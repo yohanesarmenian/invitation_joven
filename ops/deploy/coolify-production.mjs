@@ -20,6 +20,7 @@ const approvedCompose = parse(
   { merge: true },
 );
 export class DeploymentError extends Error {}
+class QueueFullError extends DeploymentError {}
 
 export const appliedConfigurationHashPattern = /^[a-f0-9]{64}$/;
 const uuidPattern = /^[a-zA-Z0-9]{8,64}$/;
@@ -202,9 +203,14 @@ export function coolifyClient(token, { fetchImpl = fetch } = {}) {
           signal: AbortSignal.timeout(30_000),
         },
       );
+      if (method === "POST" && response.status === 429)
+        throw new QueueFullError(
+          "Coolify rejected the start because its deployment queue is full.",
+        );
       if (!response.ok) throw new DeploymentError();
       return text ? await response.text() : await response.json();
-    } catch {
+    } catch (error) {
+      if (error instanceof QueueFullError) throw error;
       throw new DeploymentError(
         method === "GET"
           ? "Coolify read failed; sensitive details omitted."
@@ -322,8 +328,13 @@ export async function readSnapshot(api) {
       "Installed Coolify configuration response is unsupported.",
     );
   const images = imagesFrom(envs);
+  const history = await readDeploymentHistory(api);
+  return { app, envs, storages, document, images, history };
+}
+
+async function readDeploymentHistory(api) {
   const history = await api(
-    `/deployments/applications/${target.applicationUuid}?skip=0&take=20`,
+    "/deployments/applications/" + target.applicationUuid + "?skip=0&take=20",
   );
   if (
     !Array.isArray(history?.deployments) ||
@@ -331,43 +342,46 @@ export async function readSnapshot(api) {
     history.deployments.some(
       (item) =>
         !uuidPattern.test(item.deployment_uuid ?? "") ||
-        !/^\d+$/.test(String(item.application_id ?? "")),
+        !/^[1-9]\d*$/.test(String(item.application_id ?? "")),
     ) ||
     new Set(history.deployments.map((item) => String(item.application_id)))
-      .size !== 1
+      .size !== 1 ||
+    new Set(history.deployments.map((item) => item.deployment_uuid)).size !==
+      history.deployments.length
   )
     throw new DeploymentError(
       "Existing application deployment identity cannot be verified.",
     );
-  return {
-    app,
-    envs,
-    storages,
-    document,
-    images,
-    history: history.deployments,
-  };
+  return history.deployments;
 }
 
-function protectedStorage(row, kind, applicationUuid) {
+function protectedStorage(row, kind, snapshot) {
   const storage = Object.fromEntries(
     Object.entries(row).filter(([key]) => key !== "updated_at"),
   );
+  const owner = String(snapshot.history?.[0]?.application_id ?? "");
   if (
     kind === "file_storages" &&
     row.resource_type === "App\\Models\\Application" &&
-    Number.isSafeInteger(row.resource_id) &&
-    row.resource_id > 0 &&
-    row.resource?.id === row.resource_id &&
-    row.resource.uuid === applicationUuid
+    /^[1-9]\d*$/.test(owner) &&
+    String(row.resource_id) === owner &&
+    String(row.resource?.id) === owner &&
+    row.resource.uuid === snapshot.app.uuid
   ) {
-    // Coolify's heartbeat updates last_online_at and Eloquent touches updated_at.
-    storage.resource = { ...row.resource };
-    delete storage.resource.last_online_at;
-    delete storage.resource.updated_at;
+    // The files API loads the Eloquent owner to authorize exposing content.
+    // Its serialization includes runtime state and duplicates the application
+    // endpoint. Preserve ownership; protect configuration from its own API.
+    storage.resource = { id: owner, uuid: row.resource.uuid };
   }
   return storage;
 }
+
+const terminalDeploymentStatuses = new Set([
+  "finished",
+  "failed",
+  "cancelled",
+  "cancelled-by-user",
+]);
 
 export function protectedState(snapshot) {
   const fields = [
@@ -389,9 +403,41 @@ export function protectedState(snapshot) {
     "pre_deployment_command",
     "post_deployment_command",
     "settings",
+    "custom_docker_run_options",
+    "custom_labels",
+    "ports_exposes",
+    "ports_mappings",
+    "custom_network_aliases",
+    "health_check_enabled",
+    "health_check_type",
+    "health_check_path",
+    "health_check_port",
+    "health_check_command",
+    "health_check_host",
+    "health_check_method",
+    "health_check_scheme",
+    "health_check_return_code",
+    "health_check_response_text",
+    "health_check_interval",
+    "health_check_timeout",
+    "health_check_retries",
+    "health_check_start_period",
+    "pre_deployment_command_container",
+    "post_deployment_command_container",
   ];
   return {
-    app: Object.fromEntries(fields.map((key) => [key, snapshot.app[key]])),
+    app: Object.fromEntries(
+      fields.map((key) => [
+        key,
+        key === "settings" && snapshot.app.settings
+          ? Object.fromEntries(
+              Object.entries(snapshot.app.settings).filter(
+                ([name]) => name !== "updated_at",
+              ),
+            )
+          : snapshot.app[key],
+      ]),
+    ),
     destination: {
       uuid: snapshot.app.destination?.uuid,
       serverUuid: snapshot.app.destination?.server?.uuid,
@@ -400,7 +446,7 @@ export function protectedState(snapshot) {
     storages: Object.fromEntries(
       Object.entries(snapshot.storages).map(([kind, rows]) => [
         kind,
-        rows.map((row) => protectedStorage(row, kind, snapshot.app.uuid)),
+        rows.map((row) => protectedStorage(row, kind, snapshot)),
       ]),
     ),
     envs: snapshot.envs
@@ -428,14 +474,11 @@ export function protectedSeal(snapshot, secret) {
 function noActiveDeployment(snapshot) {
   if (
     snapshot.history.some(
-      (item) =>
-        !["finished", "failed", "cancelled", "cancelled-by-user"].includes(
-          item.status,
-        ),
+      (item) => !terminalDeploymentStatuses.has(item.status),
     )
   )
     throw new DeploymentError(
-      "Another deployment is active or has an unknown state. Reconcile before retrying.",
+      "Coolify already has a queued, active or unknown deployment.",
     );
 }
 
@@ -486,7 +529,11 @@ export async function planDeployment({
       throw new DeploymentError("Previous image revision is not verified.");
     previousRevisions.push(image.revision);
   }
-  if (new Set(previousRevisions).size !== 1)
+  if (
+    new Set(previousRevisions).size !== 1 ||
+    appliedRecord.pull_request_id !== 0 ||
+    appliedRecord.commit !== previousRevisions[0]
+  )
     throw new DeploymentError(
       "Current images are not a coordinated release. Reconcile first.",
     );
@@ -614,6 +661,10 @@ export async function deployProduction({
         "PREVIOUS_IMAGES_MISMATCH",
         !isDeepStrictEqual(before.images, plan.previousImages),
       ],
+      [
+        "DEPLOYMENT_HISTORY_CHANGED",
+        before.history[0].deployment_uuid !== plan.previousDeployments[0],
+      ],
     ]
       .filter(([, failed]) => failed)
       .map(([code]) => code);
@@ -655,6 +706,9 @@ export async function deployProduction({
           "Existing matching release is not verified healthy. Reconcile rather than redeploy automatically.",
         );
       }
+      throw new DeploymentError(
+        "Configured images already match, but the latest rollout does not prove this release. Reconcile rather than redeploy automatically.",
+      );
     }
     await save("ENV_UPDATE_REQUESTING", "OUTCOME_UNCERTAIN");
     let updateError = false;
@@ -678,7 +732,8 @@ export async function deployProduction({
     if (
       !isDeepStrictEqual(updated.images, plan.nextImages) ||
       protectedSeal(updated, secret) !== plan.protectedConfiguration ||
-      updated.app.config_hash !== plan.previousConfigurationHash
+      updated.app.config_hash !== plan.previousConfigurationHash ||
+      updated.history[0].deployment_uuid !== plan.previousDeployments[0]
     )
       throw new DeploymentError(
         "Image update is partial, conflicted, or changed protected configuration. No deploy requested.",
@@ -690,44 +745,59 @@ export async function deployProduction({
     await assertAuthority();
     noActiveDeployment(updated);
     await save("DEPLOY_REQUESTING", "OUTCOME_UNCERTAIN");
+    const knownDeployments = new Set([
+      ...plan.previousDeployments,
+      ...updated.history.map((item) => item.deployment_uuid),
+    ]);
     let queued;
     try {
-      queued = await api(`/applications/${target.applicationUuid}/start`, {
+      queued = await api("/applications/" + target.applicationUuid + "/start", {
         method: "POST",
         body: { force: false, instant_deploy: false },
       });
-    } catch {
-      /* Reconcile once by reading, never repeat the POST. */
+    } catch (error) {
+      if (error instanceof QueueFullError) {
+        await save("DEPLOY_QUEUE_FULL", "UPDATED_NOT_DEPLOYED");
+        throw error;
+      }
+      // An unacknowledged request can still be accepted. Never repeat POST.
     }
-    if (queued?.deployment_uuid && uuidPattern.test(queued.deployment_uuid))
+    if (queued?.deployment_uuid && uuidPattern.test(queued.deployment_uuid)) {
       receipt.deploymentUuid = queued.deployment_uuid;
-    else {
-      const history = await api(
-        `/deployments/applications/${target.applicationUuid}?skip=0&take=20`,
-      );
-      const fresh = history.deployments?.filter(
-        (item) =>
-          !plan.previousDeployments.includes(item.deployment_uuid) &&
-          item.is_api === true &&
-          String(item.application_id) === plan.applicationId,
-      );
-      if (
-        fresh?.length !== 1 ||
-        !uuidPattern.test(fresh[0].deployment_uuid ?? "")
-      )
+    } else {
+      for (let attempt = 0; attempt < Math.min(maxPolls, 3); attempt++) {
+        const history = await readDeploymentHistory(api);
+        const fresh = history.filter(
+          (item) => !knownDeployments.has(item.deployment_uuid),
+        );
+        if (fresh.length > 0) {
+          if (
+            fresh.length === 1 &&
+            fresh[0].is_api === true &&
+            fresh[0].is_mcp !== true &&
+            String(fresh[0].application_id) === plan.applicationId
+          )
+            receipt.deploymentUuid = fresh[0].deployment_uuid;
+          break;
+        }
+        if (attempt + 1 < Math.min(maxPolls, 3)) await wait(10_000);
+      }
+      if (!receipt.deploymentUuid)
         throw new DeploymentError(
           "Deployment request outcome is uncertain. Inspect Coolify; do not retry automatically.",
         );
-      receipt.deploymentUuid = fresh[0].deployment_uuid;
     }
-    if (plan.previousDeployments.includes(receipt.deploymentUuid))
+    // v4.7.10 can acknowledge an already-queued deployment by returning its ID.
+    if (knownDeployments.has(receipt.deploymentUuid))
       throw new DeploymentError("Deployment UUID was reused unexpectedly.");
     await save("DEPLOY_QUEUED", "DEPLOYING");
     for (let attempt = 0; attempt < maxPolls; attempt++) {
       const record = await api(`/deployments/${receipt.deploymentUuid}`);
       if (
         record.deployment_uuid !== receipt.deploymentUuid ||
-        String(record.application_id) !== plan.applicationId
+        String(record.application_id) !== plan.applicationId ||
+        record.is_api !== true ||
+        record.is_mcp === true
       )
         throw new DeploymentError("Coolify returned a different deployment.");
       if (["failed", "cancelled", "cancelled-by-user"].includes(record.status))
@@ -747,10 +817,20 @@ export async function deployProduction({
           throw new DeploymentError(
             "Production configuration drifted during deployment.",
           );
+        const latest = final.history[0].deployment_uuid;
+        if (latest !== receipt.deploymentUuid && !knownDeployments.has(latest))
+          throw new DeploymentError(
+            "A different deployment superseded the requested rollout. Reconcile manually.",
+          );
         const migration = await api(
           `/applications/${target.applicationUuid}/logs?service_name=migrate&lines=100&show_timestamps=true`,
         );
         if (
+          latest === receipt.deploymentUuid &&
+          final.history[0].status === "finished" &&
+          final.history.every((item) =>
+            terminalDeploymentStatuses.has(item.status),
+          ) &&
           final.app.status === "running:healthy" &&
           final.app.config_hash === record.configuration_hash &&
           migrationSucceeded(migration.logs, record.created_at)
