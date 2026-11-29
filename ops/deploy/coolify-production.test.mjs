@@ -139,6 +139,7 @@ function fixture(options = {}) {
     rollback: false,
     // Coolify hides configuration_snapshot from the API.
     configuration_hash: "9".repeat(64),
+    ...options.record,
   });
   let posted = false;
   const api = async (path, init = {}) => {
@@ -160,9 +161,9 @@ function fixture(options = {}) {
       assert.equal(path, `/applications/${target.applicationUuid}/start`);
       assert.deepEqual(init.body, { force: false, instant_deploy: false });
       if (options.postLost) throw Error("Simulated lost POST response");
-      return { deployment_uuid: record().deployment_uuid };
+      return { deployment_uuid: options.queueUuid ?? record().deployment_uuid };
     }
-    if (path === "/version") return options.version ?? "4.7.9";
+    if (path === "/version") return options.version ?? "4.7.10";
     if (path.endsWith("/envs")) return structuredClone(envs);
     if (path.endsWith("/storages")) return structuredClone(storages);
     if (path.startsWith("/deployments/applications/"))
@@ -170,10 +171,7 @@ function fixture(options = {}) {
         count: history.length + (posted && !options.unresolvedPost ? 1 : 0),
         deployments:
           posted && !options.unresolvedPost
-            ? [
-                { ...record(), status: "in_progress" },
-                ...structuredClone(history),
-              ]
+            ? [record(), ...structuredClone(history)]
             : structuredClone(history),
       };
     if (path.includes("/logs?"))
@@ -201,9 +199,8 @@ function fixture(options = {}) {
   };
   return { app, envs, storages, history, calls, api, record };
 }
-async function planned(options = {}) {
-  const f = fixture(options),
-    receipts = [];
+async function planned(options = {}, f = fixture(options)) {
+  const receipts = [];
   const plan = await planDeployment({
     manifest,
     api: f.api,
@@ -246,8 +243,8 @@ test("production plan captures only immutable rollback refs and keyed integrity,
   assert.ok(f.calls.every((call) => !call.method));
 });
 
-test("reviewed Coolify 4.7.9 supports read-only planning with scoped resource fields", async () => {
-  const f = fixture({ version: " \tv4.7.9\r\n" });
+test("reviewed Coolify 4.7.10 supports read-only planning with scoped resource fields", async () => {
+  const f = fixture({ version: " \tv4.7.10\r\n" });
   const reads = [];
   const api = coolifyClient(secret, {
     fetchImpl: async (url, { method }) => {
@@ -275,7 +272,7 @@ test("reviewed Coolify 4.7.9 supports read-only planning with scoped resource fi
     },
     inspect: async () => ({ revision: previous }),
   });
-  assert.equal(target.coolifyVersion, "4.7.9");
+  assert.equal(target.coolifyVersion, "4.7.10");
   assert.equal(approvals, 1);
   assert.deepEqual(plan.previousImages, previousImages);
   const resource = `/applications/${target.applicationUuid}`;
@@ -301,6 +298,7 @@ test("unreviewed Coolify versions stop after the version read before resource ac
     "4.7.6",
     "4.7.7",
     "4.7.8",
+    "4.7.9",
     "4.8.0",
     "4.7.90",
   ]) {
@@ -315,7 +313,7 @@ test("unreviewed Coolify versions stop after the version read before resource ac
         inspect: async () => ({ revision: previous }),
       }),
       {
-        message: `COOLIFY_VERSION_MISMATCH (expected=4.7.9, observed=${version}).`,
+        message: `COOLIFY_VERSION_MISMATCH (expected=4.7.10, observed=${version}).`,
       },
     );
     assert.deepEqual(f.calls, [{ path: "/version", text: true }]);
@@ -326,12 +324,12 @@ test("malformed version responses block after one HTTP GET", async () => {
   for (const body of [
     "",
     "null",
-    '"4.7.9"',
-    '{"version":"4.7.9"}',
-    "<html>4.7.9</html>",
-    "4.7.9\n4.7.9",
-    "4.7.9-beta.1",
-    `4.7.9+${secret}`,
+    '"4.7.10"',
+    '{"version":"4.7.10"}',
+    "<html>4.7.10</html>",
+    "4.7.10\n4.7.10",
+    "4.7.10-beta.1",
+    `4.7.10+${secret}`,
     `https://example.invalid/?signature=${secret}`,
   ]) {
     const requests = [];
@@ -353,7 +351,7 @@ test("malformed version responses block after one HTTP GET", async () => {
       }),
       {
         message:
-          "COOLIFY_VERSION_MISMATCH (expected=4.7.9, observed=INVALID_RESPONSE).",
+          "COOLIFY_VERSION_MISMATCH (expected=4.7.10, observed=INVALID_RESPONSE).",
       },
     );
     assert.deepEqual(requests, [`GET ${target.coolifyOrigin}/api/v1/version`]);
@@ -529,7 +527,7 @@ test("Coolify starting health is never planning or rollout success", async () =>
   assert.equal(f.calls.filter((call) => call.method === "POST").length, 1);
 });
 
-test("reviewed 4.7.9 HTTP contracts support one approved rollout with exact image updates, migration and applied hashes", async () => {
+test("reviewed 4.7.10 HTTP contracts support one approved rollout with exact image updates, migration and applied hashes", async () => {
   const f = await planned();
   const beforeProtected = structuredClone(
     f.envs.filter((row) => !Object.values(imageKeys).includes(row.key)),
@@ -967,12 +965,27 @@ test("file storage application heartbeat timestamps preserve the seal during rea
     );
     assert.equal(resource[field], later);
   }
+  resource.config_hash = "9".repeat(64);
+  resource.status = "running:degraded";
+  resource.settings.updated_at = later;
+  assert.equal((await plan()).protectedConfiguration, protectedConfiguration);
+  f.app.settings.is_force_https_enabled = false;
+  assert.notEqual(
+    (await plan()).protectedConfiguration,
+    protectedConfiguration,
+  );
   assert.ok(f.calls.every((call) => !call.method));
 });
 
-test("file storage seal preserves contents, paths, resource ownership, and nested configuration", () => {
-  const { app, storages, envs } = fileStorageApplicationFixture();
-  const snapshot = { app, storages, envs, document: assertCompose(source) };
+test("file storage seal preserves contents, paths and resource ownership", () => {
+  const { app, storages, envs, history } = fileStorageApplicationFixture();
+  const snapshot = {
+    app,
+    storages,
+    envs,
+    history,
+    document: assertCompose(source),
+  };
   const seal = protectedSeal(snapshot, secret);
   const changes = {
     content: (row) => (row.content += " changed"),
@@ -982,12 +995,6 @@ test("file storage seal preserves contents, paths, resource ownership, and neste
     resource_id: (row) => (row.resource_id += 1),
     "resource.id": (row) => (row.resource.id += 1),
     "resource.uuid": (row) => (row.resource.uuid = "different-application"),
-    "resource.environment_id": (row) => (row.resource.environment_id += 1),
-    "resource.git_branch": (row) => (row.resource.git_branch = "other"),
-    "resource.config_hash": (row) =>
-      (row.resource.config_hash = "9".repeat(64)),
-    "resource.settings.updated_at": (row) =>
-      (row.resource.settings.updated_at = "2026-11-07T01:00:01Z"),
   };
 
   for (const [field, change] of Object.entries(changes)) {
@@ -998,8 +1005,14 @@ test("file storage seal preserves contents, paths, resource ownership, and neste
 });
 
 test("storage seal keeps heartbeat fields for unverified relationships and other storage kinds", () => {
-  const { app, storages, envs } = fileStorageApplicationFixture();
-  const snapshot = { app, storages, envs, document: assertCompose(source) };
+  const { app, storages, envs, history } = fileStorageApplicationFixture();
+  const snapshot = {
+    app,
+    storages,
+    envs,
+    history,
+    document: assertCompose(source),
+  };
   const cases = {
     "other resource type": (current, row) => {
       row.resource_type = "App\\Models\\Service";
@@ -1031,6 +1044,141 @@ test("storage seal keeps heartbeat fields for unverified relationships and other
       );
       row.resource[field] = original;
     }
+  }
+});
+
+test("matching applied deployment is required for the rollback image revision", async () => {
+  const f = fixture();
+  f.history[0].commit = "c".repeat(40);
+  await assert.rejects(
+    planDeployment({
+      manifest,
+      api: f.api,
+      secret,
+      runId: 789,
+      assertAuthority: async () => {},
+      inspect: async () => ({ revision: previous }),
+    }),
+    /not a coordinated release/,
+  );
+  assert.ok(f.calls.every((call) => !call.method));
+});
+
+test("a changed latest deployment blocks a stale plan before writes", async () => {
+  const f = await planned();
+  f.history.unshift({
+    ...f.history[0],
+    deployment_uuid: "operatorchange0000000001",
+    status: "failed",
+  });
+  await assert.rejects(f.deploy(), /DEPLOYMENT_HISTORY_CHANGED/);
+  assert.ok(f.calls.every((call) => !call.method));
+});
+
+test("the fresh deployment must own the applied state and can tolerate storage-owner runtime drift", async () => {
+  const base = fileStorageApplicationFixture();
+  const f = await planned({}, base);
+  let afterStart = false;
+  const api = async (path, init) => {
+    if (init?.method === "POST") afterStart = true;
+    if (afterStart && path.endsWith("/storages")) {
+      const owner = f.storages.file_storages[0].resource;
+      owner.config_hash = "9".repeat(64);
+      owner.status = "running:healthy";
+      owner.last_online_at = "2026-11-07T01:00:15Z";
+    }
+    return f.api(path, init);
+  };
+  const outcome = await f.deploy({ api });
+  assert.equal(outcome.status, "SUCCESS");
+  assert.equal(outcome.configurationHash, "9".repeat(64));
+});
+
+test("a newer rollout prevents an earlier successful deployment from proving current state", async () => {
+  const f = await planned();
+  let afterStart = false;
+  const api = async (path, init) => {
+    if (init?.method === "POST") afterStart = true;
+    const result = await f.api(path, init);
+    if (afterStart && path.startsWith("/deployments/applications/"))
+      result.deployments.unshift({
+        ...f.record(),
+        deployment_uuid: "neweroperator0000000001",
+        status: "in_progress",
+      });
+    return result;
+  };
+  await assert.rejects(f.deploy({ api }), /superseded the requested rollout/);
+  assert.equal(f.receipts.at(-1).status, "RECONCILIATION_REQUIRED");
+  assert.equal(f.calls.filter((call) => call.method === "POST").length, 1);
+});
+
+test("a lost start acknowledgement can reconcile a delayed queue record without resending POST", async () => {
+  const f = await planned({ postLost: true });
+  let afterStart = false,
+    firstHistory = true,
+    waits = 0;
+  const api = async (path, init) => {
+    if (init?.method === "POST") afterStart = true;
+    const value = await f.api(path, init);
+    if (
+      afterStart &&
+      firstHistory &&
+      path.startsWith("/deployments/applications/")
+    ) {
+      firstHistory = false;
+      return { deployments: value.deployments.slice(1) };
+    }
+    return value;
+  };
+  const outcome = await f.deploy({
+    api,
+    maxPolls: 3,
+    wait: async () => {
+      waits++;
+    },
+  });
+  assert.equal(outcome.status, "SUCCESS");
+  assert.equal(waits, 1);
+  assert.deepEqual(
+    f.calls.filter((call) => call.method).map((call) => call.method),
+    ["PATCH", "POST"],
+  );
+});
+
+test("v4.7.10 queue-full rejects the start without searching for a different deployment", async () => {
+  const f = await planned();
+  const requests = [];
+  const api = coolifyClient(secret, {
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      const path = parsed.pathname.replace(/^\/api\/v1/, "") + parsed.search;
+      requests.push({ method: init.method, path });
+      if (init.method === "POST") return new Response(secret, { status: 429 });
+      const value = await f.api(
+        path,
+        init.method === "PATCH"
+          ? { method: "PATCH", body: JSON.parse(init.body) }
+          : {},
+      );
+      return path === "/version" ? new Response(value) : Response.json(value);
+    },
+  });
+  await assert.rejects(f.deploy({ api }), /DEPLOY_QUEUE_FULL.*queue is full/);
+  assert.equal(requests.at(-1).method, "POST");
+  assert.equal(requests.filter((r) => r.method === "POST").length, 1);
+  assert.equal(f.receipts.at(-1).deploymentUuid, null);
+  assert.ok(!JSON.stringify(f.receipts).includes(secret));
+});
+
+test("a returned duplicate ID or a non-API deployment cannot be adopted", async () => {
+  const duplicate = await planned({ queueUuid: "previousdeployment0000001" });
+  await assert.rejects(duplicate.deploy(), /UUID was reused/);
+  const manual = await planned({ record: { is_api: false, is_mcp: true } });
+  await assert.rejects(manual.deploy(), /different deployment/);
+  for (const f of [duplicate, manual]) {
+    assert.equal(f.calls.filter((call) => call.method === "POST").length, 1);
+    assert.equal(f.receipts.at(-1).status, "RECONCILIATION_REQUIRED");
   }
 });
 
