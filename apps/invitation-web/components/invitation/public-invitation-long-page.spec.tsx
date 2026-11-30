@@ -110,7 +110,7 @@ describe("PublicInvitationLongPage", () => {
       "09 Januari 2027",
       "Rangkaian Acara",
       "Dress Code",
-      "Konfirmasi Kehadiran",
+      "RSVP &amp; DIETARY INFORMATION",
       "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
       "RSVP form",
       "Galeri Pranikah",
@@ -256,7 +256,13 @@ describe("PublicInvitationLongPage", () => {
     expect(html).not.toContain("undefined");
     expect(html).not.toContain("Buka di Google Maps");
     expect(html).not.toContain("href=");
-    expect(html).not.toContain("<time");
+    const eventsStart = html.indexOf('id="events-title"');
+    const eventsHtml = html.slice(
+      eventsStart,
+      html.indexOf("</section>", eventsStart),
+    );
+    expect(eventsHtml).toContain("Quiet Ceremony");
+    expect(eventsHtml).not.toContain("<time");
   });
 
   it("renders map links only when googleMapsUrl is present", () => {
@@ -285,19 +291,23 @@ describe("PublicInvitationLongPage", () => {
     expect(greeting).not.toContain("Mrs.");
   });
 
-  it("renders RSVP deadline only from API data", () => {
+  it("keeps the requested RSVP date separate from the technical cutoff", () => {
     const withDeadline = renderInvitation({
-      rsvpDeadlineAt: "2026-12-24T17:30:00.000Z",
+      rsvpDeadlineAt: "2027-01-09T07:00:00.000Z",
     });
     const withoutDeadline = renderInvitation({ rsvpDeadlineAt: null });
 
+    for (const html of [withDeadline, withoutDeadline]) {
+      expect(html).toContain(
+        'Kindly Reply By <time dateTime="2026-12-25">25 December 2026</time>',
+      );
+    }
     expect(withDeadline).toContain(
-      "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 00.30 WIB.",
+      "Pengisian dan perubahan RSVP tersedia sampai 9 Januari 2027 pukul 14.00 WIB.",
     );
     expect(withoutDeadline).not.toContain(
       "Pengisian dan perubahan RSVP tersedia sampai",
     );
-    expect(withoutDeadline).not.toContain("25 December 2026");
   });
 
   it("keeps the RSVP slot independent and renders the Phase 7 message form in section 11", () => {

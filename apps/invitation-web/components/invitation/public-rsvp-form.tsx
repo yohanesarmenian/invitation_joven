@@ -400,16 +400,23 @@ export function PublicRsvpForm({
 
   const dietaryField = (
     <div className="rsvp-dietary">
+      <h3 lang="en">Dietary Restrictions &amp; Preferences</h3>
+      <div className="rsvp-dietary-help" id={`${id}-dietary-help`} lang="en">
+        <p>All food served at our reception is 100% Halal.</p>
+        <p>
+          To help us accommodate your family safely, please mention any specific
+          dietary needs (allergies, vegetarian, vegan, etc.).
+        </p>
+      </div>
       <label htmlFor={`${id}-dietary`}>
         Kebutuhan dan preferensi makanan <span>(opsional)</span>
       </label>
       <textarea
         id={`${id}-dietary`}
-        aria-label="Kebutuhan dan preferensi makanan (opsional)"
         rows={4}
         maxLength={500}
         value={draft.dietaryNotes}
-        aria-describedby={`${id}-dietary-limit`}
+        aria-describedby={`${id}-dietary-help ${id}-dietary-limit`}
         onChange={(event) =>
           edit({ ...draft, dietaryNotes: event.target.value })
         }

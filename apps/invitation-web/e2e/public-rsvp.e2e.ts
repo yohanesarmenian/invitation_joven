@@ -165,16 +165,24 @@ for (const width of [320, 375, 412, 768, 1280]) {
     request,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date("2026-12-26T05:00:00Z"));
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
     await configure(request, {
+      deadline: "2027-01-09T07:00:00Z",
       rules: { allowPlusOne: true, maxAdditionalChildren: 2 },
       nextVersion: 42,
     });
     await open(page);
+    await expect(page.locator(".rsvp-reply-date")).toHaveText(
+      "Kindly Reply By 25 December 2026",
+    );
+    await expect(page.locator(".deadline-copy")).toHaveText(
+      "Pengisian dan perubahan RSVP tersedia sampai 9 Januari 2027 pukul 14.00 WIB.",
+    );
     await expect(heroAction(page, "Konfirmasi Kehadiran")).toBeVisible();
     await expectNoCheckin(page);
     const form = page.getByRole("form", { name: "RSVP Anda" });

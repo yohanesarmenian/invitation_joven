@@ -646,13 +646,17 @@
   margin: 0;
 }
 
-.rsvp-section-copy .deadline-copy {
+.rsvp-section-copy .rsvp-reply-date {
   margin-top: 20px;
-}
-
-.deadline-copy {
   color: var(--romantic-plum);
   font: var(--type-label);
+  text-wrap: balance;
+}
+
+.rsvp-section-copy .deadline-copy {
+  margin-top: 8px;
+  color: var(--romantic-muted);
+  font: var(--type-support);
 }
 
 .public-rsvp-form,
@@ -806,8 +810,17 @@
   gap: 10px;
 }
 
-.rsvp-dietary > label {
+.rsvp-dietary h3 {
+  margin: 0;
   font: var(--type-subheading);
+}
+
+.rsvp-dietary-help p {
+  margin: 0;
+}
+
+.rsvp-dietary-help p + p {
+  margin-top: 8px;
 }
 
 .invitation-section .rsvp-dietary-help,

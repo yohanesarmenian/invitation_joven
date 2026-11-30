@@ -44,12 +44,34 @@ for (const width of [320, 390, 430, 1440]) {
     await capture("03-schedule.png");
     await page.locator(".invitation-hero-rsvp").click();
     await expect(
-      page.getByRole("heading", { name: "Konfirmasi Kehadiran", exact: true }),
+      page.getByRole("heading", {
+        name: "RSVP & DIETARY INFORMATION",
+        exact: true,
+      }),
     ).toBeFocused();
+    await expect(
+      page.getByText(
+        "To help us make proper arrangements with our venue and caterers, we kindly ask that you confirm your attendance.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Kindly Reply By 25 December 2026", { exact: true }),
+    ).toBeVisible();
     await capture("04-rsvp.png");
     await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
     await page.getByRole("radio", { name: "Kedua sesi" }).check();
     await page.getByRole("radio", { name: "Saya hadir sendiri" }).check();
+    await expect(
+      page.getByRole("heading", { name: "Dietary Restrictions & Preferences" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", {
+        name: "Kebutuhan dan preferensi makanan (opsional)",
+      }),
+    ).toHaveAccessibleDescription(
+      /All food served at our reception is 100% Halal\. To help us accommodate your family safely, please mention any specific dietary needs \(allergies, vegetarian, vegan, etc\.\)\./,
+    );
     await expect(
       page.getByRole("group", { name: "Pilih nama tamu yang diundang" }),
     ).toHaveCount(0);
