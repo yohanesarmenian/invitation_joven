@@ -5,6 +5,7 @@ import { getServerSession } from "../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import {
   parseRsvpQuery,
+  rsvpListHref,
   rsvpQueryString,
   type SearchParams,
 } from "../../../src/rsvps/query";
@@ -32,12 +33,23 @@ export default async function RsvpsPage({
         <div>
           <p className="eyebrow">Guest management</p>
           <h1>RSVPs</h1>
-          <p>Review persisted household responses and event attendance intent.</p>
+          <p>
+            Review persisted household responses and event attendance intent.
+          </p>
         </div>
         <Link href="/invitations" prefetch={false}>
           Back to invitations
         </Link>
       </header>
+      <p>
+        Status filters show saved responses.{" "}
+        <Link
+          href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+          prefetch={false}
+        >
+          Find unanswered invitations
+        </Link>
+      </p>
       {!query ? (
         <section className="dashboard-error" role="alert">
           <h2>Invalid search or filters</h2>
@@ -69,6 +81,25 @@ async function RsvpPageContent({
     );
   return (
     <>
+      <nav aria-label="RSVP queues" className="invitation-actions rsvp-queues">
+        {(
+          [
+            ["All responses", undefined],
+            ["Pending", "PENDING"],
+            ["Accepted", "ACCEPTED"],
+            ["Declined", "DECLINED"],
+          ] as const
+        ).map(([label, status]) => (
+          <Link
+            key={label}
+            aria-current={query.status === status ? "page" : undefined}
+            href={rsvpListHref({ ...query, status }, 1)}
+            prefetch={false}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       <RsvpFilters
         key={"filters-" + rsvpQueryString(query)}
         events={events.data.events}

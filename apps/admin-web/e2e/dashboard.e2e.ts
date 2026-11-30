@@ -23,6 +23,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
     ["Active Invitations", "7"],
     ["Archived Invitations", "2"],
     ["Opened Active Invitations", "5"],
+    ["Unopened Active Invitations", "2"],
     ["Pending", "3"],
     ["Accepted", "9"],
     ["Declined", "4"],
@@ -52,10 +53,21 @@ test("real DTO fields, exact navigation and backend event order", async ({
     "aria-current",
     "page",
   );
+  await expect(
+    page.getByRole("link", { name: "Review pending RSVPs" }),
+  ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
 });
 test("zero and empty attendance remain valid data", async ({ page }) => {
   await login(page, "dashboard-empty@example.com");
-  await expect(page.locator("dd")).toHaveText(["0", "0", "0", "0", "0", "0"]);
+  await expect(page.locator("dd")).toHaveText([
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+  ]);
   await expect(
     page.getByText("No accepted attending RSVPs yet."),
   ).toBeVisible();
@@ -88,13 +100,13 @@ test("loading announces progress without fake metrics", async ({ page }) => {
   await login(page, "dashboard-slow@example.com");
   await expect(page.getByText("Loading dashboard…")).toBeVisible();
   await expect(page.locator("dd")).toHaveCount(0);
-  await expect(page.locator("dd")).toHaveCount(6);
+  await expect(page.locator("dd")).toHaveCount(7);
 });
 for (const width of [320, 375, 412, 768, 1280])
   test(`dashboard responsive ${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
     await login(page);
-    await expect(page.locator("dd")).toHaveCount(6);
+    await expect(page.locator("dd")).toHaveCount(7);
     if (width <= 760) {
       const toggle = page.locator("button[aria-controls='primary-navigation']");
       const navigation = page.getByRole("navigation", {

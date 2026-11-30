@@ -15,10 +15,12 @@ import { currentSession } from "../auth/browser-client";
 import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import {
   isInvitationDetail,
+  isEvents,
   isInvitationEventsMutation,
   isInviteeMutation,
   isPublicUrl,
 } from "./contract";
+import type { MessageContext } from "./personal-message";
 
 export const UNCERTAIN_REGENERATION =
   "The link may already have been regenerated. Refresh the current public link before attempting another regeneration.";
@@ -55,7 +57,10 @@ export type RegenerateTokenResult =
 
 export type InviteeMutationResult =
   | { kind: "created" | "updated"; data: AdminInviteeMutationResponse }
-  | { kind: "conflict" | "validation" | "not-found" | "session-ended" | "uncertain" }
+  | {
+      kind:
+        "conflict" | "validation" | "not-found" | "session-ended" | "uncertain";
+    }
   | { kind: "csrf"; csrfToken: string; message: string }
   | { kind: "rejected"; message: string; reload?: boolean };
 
@@ -67,7 +72,10 @@ export type DeleteInviteeResult =
 
 export type ReplaceInvitationEventsResult =
   | { kind: "updated"; data: ReplaceAdminInvitationEventsResponse }
-  | { kind: "conflict" | "validation" | "not-found" | "session-ended" | "uncertain" }
+  | {
+      kind:
+        "conflict" | "validation" | "not-found" | "session-ended" | "uncertain";
+    }
   | { kind: "csrf"; csrfToken: string; message: string }
   | { kind: "rejected"; message: string; reload?: boolean };
 
@@ -208,6 +216,47 @@ export async function loadPublicUrl(
     if (response.status === 404) return { kind: "not-found" };
     if (response.status === 409) return { kind: "archived" };
     return { kind: "unavailable" };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export async function loadMessageContext(
+  invitationId: string,
+  signal: AbortSignal,
+): Promise<
+  | { kind: "loaded"; data: MessageContext }
+  | { kind: "archived" | "session-ended" | "unavailable" }
+> {
+  try {
+    const api = client();
+    const [detail, catalog] = await Promise.all([
+      api.GET(invitationPath(invitationId), { signal }),
+      api.GET("/api/admin/events", { signal }),
+    ]);
+    if (detail.response.status === 401 || catalog.response.status === 401)
+      return { kind: "session-ended" };
+    if (
+      detail.response.status !== 200 ||
+      catalog.response.status !== 200 ||
+      !isInvitationDetail(detail.data) ||
+      detail.data.invitation.id !== invitationId ||
+      !isEvents(catalog.data)
+    )
+      return { kind: "unavailable" };
+    const { invitation } = detail.data;
+    const { events } = catalog.data;
+    if (invitation.status === "ARCHIVED") return { kind: "archived" };
+    return {
+      kind: "loaded",
+      data: {
+        greeting: invitation.greetingName ?? invitation.displayName,
+        deadline: invitation.rsvpDeadlineAt,
+        events: invitation.eligibility.map(
+          ({ event }) => events.find(({ id }) => id === event.id) ?? event,
+        ),
+      },
+    };
   } catch {
     return { kind: "unavailable" };
   }

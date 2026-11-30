@@ -24,26 +24,6 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           Review wedding details
         </Link>
       </section>
-      <section
-        className="dashboard-section"
-        aria-labelledby="invitations-heading"
-      >
-        <div className="section-heading">
-          <h2 id="invitations-heading">Invitations</h2>
-          <p>Invitation status and first opens.</p>
-        </div>
-        <dl className="metric-grid">
-          <Metric label="Active Invitations" value={data.invitations.active} />
-          <Metric
-            label="Archived Invitations"
-            value={data.invitations.archived}
-          />
-          <Metric
-            label="Opened Active Invitations"
-            value={data.invitations.openedActive}
-          />
-        </dl>
-      </section>
       <div className="dashboard-columns">
         <section
           className="dashboard-section dashboard-rsvp-section"
@@ -51,7 +31,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         >
           <div className="section-heading">
             <h2 id="rsvp-heading">RSVP responses</h2>
-            <p>Responses for active invitations.</p>
+            <p>Each count represents one active invitation or household.</p>
           </div>
           <dl className="metric-grid rsvp-metrics">
             <Metric label="Pending" value={data.rsvp.pending} />
@@ -64,17 +44,27 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           aria-labelledby="dashboard-tasks-heading"
         >
           <p className="eyebrow">Your next step</p>
-          <h2 id="dashboard-tasks-heading">
-            Make room for the people you love.
-          </h2>
+          <h2 id="dashboard-tasks-heading">Manage your guest responses</h2>
           <p>
-            Create a personal invitation, check the guest names, then share
-            their link.
+            Review unanswered invitations and prepare for each wedding session.
           </p>
           <ul className="dashboard-task-links">
             <li>
+              <Link
+                href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+                prefetch={false}
+              >
+                Review pending RSVPs
+              </Link>
+            </li>
+            <li>
               <Link href="/invitations" prefetch={false}>
                 Manage invitations
+              </Link>
+            </li>
+            <li>
+              <Link href="#attendance-heading" prefetch={false}>
+                Review expected attendance
               </Link>
             </li>
             <li>
@@ -90,6 +80,30 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           </ul>
         </aside>
       </div>
+      <section
+        className="dashboard-section"
+        aria-labelledby="invitations-heading"
+      >
+        <div className="section-heading">
+          <h2 id="invitations-heading">Invitations</h2>
+          <p>Invitation status and first visits to the invitation link.</p>
+        </div>
+        <dl className="metric-grid">
+          <Metric label="Active Invitations" value={data.invitations.active} />
+          <Metric
+            label="Archived Invitations"
+            value={data.invitations.archived}
+          />
+          <Metric
+            label="Opened Active Invitations"
+            value={data.invitations.openedActive}
+          />
+          <Metric
+            label="Unopened Active Invitations"
+            value={data.invitations.active - data.invitations.openedActive}
+          />
+        </dl>
+      </section>
       <section
         className="dashboard-section attendance-section"
         aria-labelledby="attendance-heading"
