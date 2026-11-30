@@ -45,11 +45,8 @@ export function InvitationGallery() {
           : null;
     modal.showModal();
     close.current?.focus();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     return () => {
       modal.close();
-      document.body.style.overflow = overflow;
       previous?.focus();
     };
   }, [open]);
@@ -111,30 +108,44 @@ export function InvitationGallery() {
           }
         }}
       >
-        <button ref={close} type="button" onClick={() => setSelected(null)}>
-          Tutup galeri foto
-        </button>
         {frame && (
           <div className="gallery-dialog-image">
             <Image
               key={frame.fullSrc}
               src={frame.fullSrc}
               alt={`Foto pranikah Jo dan Venta, foto ke-${selected! + 1}`}
-              fill
+              width={frame.width}
+              height={frame.height}
               sizes="90vw"
-              style={{ objectFit: "contain" }}
             />
           </div>
         )}
         <div className="gallery-dialog-actions">
-          <button type="button" onClick={() => move(-1)}>
-            Foto Sebelumnya
+          <button
+            ref={close}
+            type="button"
+            className="gallery-dialog-close"
+            aria-label="Tutup galeri foto"
+            onClick={() => setSelected(null)}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Foto Sebelumnya"
+            onClick={() => move(-1)}
+          >
+            <span aria-hidden="true">‹</span>
           </button>
           <p aria-live="polite">
             Foto {(selected ?? 0) + 1} dari {frames.length}
           </p>
-          <button type="button" onClick={() => move(1)}>
-            Foto Berikutnya
+          <button
+            type="button"
+            aria-label="Foto Berikutnya"
+            onClick={() => move(1)}
+          >
+            <span aria-hidden="true">›</span>
           </button>
         </div>
       </dialog>

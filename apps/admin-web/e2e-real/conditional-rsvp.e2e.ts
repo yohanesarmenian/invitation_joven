@@ -9,7 +9,7 @@ const family = "Saya hadir bersama keluarga";
 const plusOne = "Saya hadir bersama pendamping";
 const ceremony = "Morning Gathering";
 const reception = "Evening Celebration";
-const both = `${reception} & ${ceremony}`;
+const both = "Kedua sesi";
 const firstName = "Synthetic Adult Alpha";
 const secondName = "Synthetic Adult Bravo";
 const childName = "Synthetic Named Child";
@@ -266,7 +266,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await notes(guest).fill("Synthetic first dietary preference");
     await expect(
       guest.getByRole("region", { name: "Ringkasan kehadiran" }),
-    ).toContainText("4 orang akan hadir di setiap sesi yang dipilih");
+    ).toContainText("4 orang per sesi");
     await save(guest).click();
     await waitSaved(guest);
     const four = await read();
@@ -327,7 +327,6 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     ).toBeVisible();
 
     const renamed = "Garden Gathering";
-    const renamedBoth = `${reception} & ${renamed}`;
     await fixture.prisma.event.update({
       where: { id: fixture.ceremony.id },
       data: { name: renamed, slug: `rsvp-${randomUUID()}` },
@@ -335,7 +334,12 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await open(guest, household.publicCredential);
     await edit(guest);
     await expect(radio(guest, family)).toBeChecked();
-    await expect(radio(guest, renamedBoth)).toBeChecked();
+    await expect(radio(guest, both)).toBeChecked();
+    await expect(radio(guest, renamed)).toBeVisible();
+    await expect(radio(guest, ceremony)).toHaveCount(0);
+    await expect(
+      guest.getByRole("region", { name: "Ringkasan kehadiran" }),
+    ).toContainText(renamed);
     expect((await read()).rsvp.eventSelections).toEqual(
       expect.arrayContaining(four.rsvp.eventSelections),
     );
@@ -390,7 +394,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     });
     await edit(guest);
     await radio(guest, "Mohon maaf, tidak dapat hadir").check();
-    await expect(radio(guest, renamedBoth)).toHaveCount(0);
+    await expect(radio(guest, both)).toHaveCount(0);
     await expect(notes(guest)).toHaveCount(0);
     await save(guest).click();
     await waitSaved(guest, false);

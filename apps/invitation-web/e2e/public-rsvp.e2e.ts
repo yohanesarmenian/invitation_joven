@@ -183,7 +183,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(heroAction(page, "Konfirmasi Kehadiran")).toBeVisible();
     await page
       .getByRole("radio", {
-        name: "Holy Matrimony Test & Reception Test",
+        name: "Kedua sesi",
         exact: true,
       })
       .check();
@@ -199,9 +199,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       name: "Kebutuhan dan preferensi makanan (opsional)",
     });
     await dietary.fill("No seafood");
-    await expect(
-      page.getByText("4 orang akan hadir di setiap sesi yang dipilih."),
-    ).toBeVisible();
+    await expect(page.getByText("4 orang per sesi")).toBeVisible();
     await expect(dietary).toHaveAttribute("maxlength", "500");
     await dietary.fill("x".repeat(501));
     await expect(dietary).toHaveValue("x".repeat(500));
@@ -436,9 +434,7 @@ test("validates progressive choice and incomplete family before a request", asyn
   await expect(alert).toContainText("Silakan periksa jumlah anak tambahan");
   expect(await submissions(request)).toHaveLength(0);
   await count.fill("2");
-  await expect(
-    page.getByText("3 orang akan hadir di setiap sesi yang dipilih."),
-  ).toBeVisible();
+  await expect(page.getByText("3 orang per sesi")).toBeVisible();
 });
 
 for (const width of [320, 375, 412, 1280]) {
@@ -534,7 +530,7 @@ for (const width of [320, 375, 412, 1280]) {
     await expect(alert).toBeFocused();
     await expect(
       page.getByText(
-        "Mohon berikan jawaban paling lambat 8 November 2031 pukul 23.59 WIB.",
+        "Pengisian dan perubahan RSVP tersedia sampai 8 November 2031 pukul 23.59 WIB.",
       ),
     ).toBeVisible();
     await expect(send).toBeDisabled();

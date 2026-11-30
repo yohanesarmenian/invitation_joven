@@ -29,7 +29,13 @@ const subscribeHydration = () => () => {};
 const hydratedSnapshot = () => true;
 const serverSnapshot = () => false;
 
-export function InvitationOpeningFlow({ children }: { children: ReactNode }) {
+export function InvitationOpeningFlow({
+  children,
+  weddingDate,
+}: {
+  children: ReactNode;
+  weddingDate?: { iso: string; label: string } | null;
+}) {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     hydratedSnapshot,
@@ -197,6 +203,7 @@ export function InvitationOpeningFlow({ children }: { children: ReactNode }) {
             onReady={coverReady}
             fallback={heroFallback}
             rsvpAction={rsvpHeroAction}
+            weddingDate={weddingDate}
           />
           {!concealed && (
             <InvitationStickyRsvpAction

@@ -104,8 +104,7 @@
   letter-spacing: -0.04em;
 }
 
-.invitation-hero-monogram > span,
-.invitation-hero-title i {
+.invitation-hero-monogram > span {
   color: #f0d8ba;
 }
 
@@ -128,14 +127,26 @@
 }
 
 .invitation-hero-title {
-  margin: 0 0 24px;
+  margin: 0 0 10px;
+  color: #fffefa;
   font: var(--type-display);
   letter-spacing: 0;
   overflow-wrap: break-word;
 }
 
 .invitation-hero-title i {
+  color: #bb9c68;
   font-weight: 400;
+}
+
+.invitation-hero-date {
+  display: block;
+  margin-block-end: 16px;
+  font: var(--type-support);
+}
+
+.invitation-hero[data-fallback="true"] .invitation-hero-title {
+  color: var(--romantic-ink);
 }
 
 .invitation-hero-message {
@@ -296,7 +307,7 @@
 
 .invitation-header {
   max-width: 900px;
-  padding-block: 100px 88px;
+  padding-block: 64px 48px;
 }
 
 .invitation-header .section-kicker {
@@ -304,10 +315,10 @@
   color: var(--romantic-plum);
 }
 
-.invitation-header h1 {
-  margin: 0 0 24px;
+.invitation-header h2 {
+  margin: 0 0 12px;
   max-width: 640px;
-  font: var(--type-name);
+  font: var(--type-subheading);
   letter-spacing: normal;
 }
 
@@ -321,8 +332,8 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 64px 90px;
-  padding-bottom: 140px;
+  gap: 40px 80px;
+  padding-bottom: 80px;
 }
 
 .couple-section .couple-section-title {
@@ -340,7 +351,7 @@
 }
 
 .couple-profile-groom {
-  padding-top: 90px;
+  padding-top: 64px;
 }
 
 .couple-media-slot {
@@ -500,15 +511,15 @@
 
 .event-list {
   display: grid;
-  gap: 48px;
+  gap: 28px;
 }
 
 .event-card {
   position: relative;
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr);
-  gap: 36px;
-  padding-top: 36px;
+  gap: 24px;
+  padding-top: 24px;
   border-top: 1px solid var(--romantic-line);
 }
 
@@ -524,12 +535,9 @@
   font: var(--type-support);
 }
 
-.event-time-block time {
-  font: var(--type-time);
-}
-
-.event-time-zone {
-  font: var(--type-support);
+.event-schedule-time {
+  color: var(--romantic-plum);
+  font: var(--type-label);
 }
 
 .event-icon {
@@ -589,7 +597,7 @@
 
 .dress-code-section {
   max-width: 640px;
-  padding-block: 50px 100px;
+  padding-block: 40px 64px;
   text-align: center;
 }
 
@@ -685,7 +693,7 @@
 
 .public-rsvp-form .rsvp-fields {
   display: grid;
-  gap: 36px;
+  gap: 24px;
 }
 
 .public-rsvp-form .rsvp-group legend {
@@ -713,22 +721,26 @@
   gap: 12px;
 }
 
-.rsvp-attendance-options .rsvp-choice {
-  align-items: flex-start;
-  min-height: 80px;
-  padding: 18px 14px;
+.public-rsvp-form .rsvp-attendance-options .rsvp-choice {
+  min-height: 64px;
+  padding-block: 16px;
+}
+
+.public-rsvp-form .rsvp-choice:has(input[type="radio"]) {
+  align-items: center;
+  padding-inline: 14px;
   border: 1px solid var(--romantic-line);
   border-radius: 6px;
   background: #fffdfa;
 }
 
-.rsvp-attendance-options .rsvp-choice:has(input:checked) {
+.public-rsvp-form .rsvp-choice:has(input[type="radio"]:checked) {
   border-color: var(--romantic-plum);
   background: #efe2dd;
   box-shadow: inset 0 0 0 1px var(--romantic-plum);
 }
 
-.rsvp-attendance-options .rsvp-choice:focus-within {
+.public-rsvp-form .rsvp-choice:focus-within {
   outline: 2px solid var(--romantic-plum);
   outline-offset: 3px;
 }
@@ -1026,8 +1038,10 @@
 
 .gallery-dialog {
   width: min(94vw, 1100px);
-  max-height: 95dvh;
-  padding: 20px;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 16px;
+  overscroll-behavior: contain;
   border: 0;
   border-radius: 6px;
   background: #fffaf3;
@@ -1035,23 +1049,46 @@
   font: var(--type-control);
 }
 
+.gallery-dialog[open] {
+  display: grid;
+  gap: 12px;
+}
+
 .gallery-dialog::backdrop {
   background: rgb(27 26 24 / 88%);
 }
 
-.gallery-dialog-image {
-  position: relative;
+.gallery-dialog-image img {
+  display: block;
   width: 100%;
-  height: 70dvh;
-  margin-block: 16px;
+  height: auto;
+  max-height: min(700px, calc(100dvh - 140px));
+  object-fit: contain;
 }
 
 .gallery-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  text-align: center;
+}
+
+.gallery-dialog-actions p {
+  margin: 0;
+}
+
+.gallery-dialog-actions button {
+  min-width: 48px;
+  padding-inline: 8px;
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+.gallery-dialog-actions .gallery-dialog-close {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--romantic-plum);
 }
 
 .quote-section {
@@ -1432,16 +1469,20 @@
   }
 
   .invitation-hero-introduction {
-    padding-block: 70px 30px;
+    padding-block: clamp(32px, 7svh, 68px) 20px;
     text-align: center;
   }
 
-  .invitation-hero-title {
-    font: var(--type-display);
+  .invitation-hero {
+    min-height: max(38rem, 100svh);
   }
 
-  .invitation-hero-title > :is(span, i) {
-    display: block;
+  .invitation-hero-media > img {
+    object-position: 53% 51%;
+  }
+
+  .invitation-hero-title {
+    font-size: clamp(2.875rem, 12.5vw, 5rem);
   }
 
   .invitation-hero-message {
@@ -1453,13 +1494,18 @@
   }
 
   .invitation-header {
-    padding-block: 90px 70px;
+    padding-block: 52px 36px;
+  }
+
+  .decoration-top {
+    top: 8px;
+    width: 48px;
   }
 
   .couple-section {
     grid-template-columns: minmax(0, 1fr);
-    gap: 56px;
-    padding-bottom: 90px;
+    gap: 36px;
+    padding-bottom: 56px;
   }
 
   .couple-profile {
@@ -1472,7 +1518,8 @@
   }
 
   .couple-media-slot {
-    max-width: 280px;
+    max-width: 260px;
+    aspect-ratio: 4 / 5;
   }
 
   .couple-copy {
@@ -1487,14 +1534,20 @@
   }
 
   .event-card {
-    grid-template-columns: 80px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .event-card .event-time-block {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
   }
 
   .rsvp-information-section {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-    padding-block: 70px 40px;
+    gap: 20px;
+    padding-block: 48px 36px;
   }
 
   .public-rsvp-form {
@@ -1503,12 +1556,6 @@
 
   .rsvp-attendance-options {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rsvp-attendance-options .rsvp-choice {
-    align-items: center;
-    min-height: 64px;
-    padding: 16px;
   }
 
   .gallery-mosaic {
@@ -1528,7 +1575,7 @@
   .gallery-frame-medium {
     grid-column: 1;
     grid-row: 2;
-    margin-top: 60px;
+    margin-top: 32px;
   }
 
   .gallery-frame-tall {
@@ -1556,10 +1603,6 @@
 
   .gallery-dialog {
     padding: 12px;
-  }
-
-  .gallery-dialog-actions {
-    flex-wrap: wrap;
   }
 }
 

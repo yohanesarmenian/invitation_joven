@@ -238,7 +238,11 @@ export class CateringService {
 
   private async capture(tx: Prisma.TransactionClient, scope: CateringScopeDto) {
     const events = await tx.event.findMany({
-      where: scope.eventId ? { id: scope.eventId } : {},
+      where: scope.eventId
+        ? { id: scope.eventId }
+        : scope.includeArchived
+          ? {}
+          : { isActive: true },
       select: { id: true, name: true },
       orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
     });

@@ -91,10 +91,12 @@ export function InvitationHero({
   onReady,
   fallback = false,
   rsvpAction = "rsvp",
+  weddingDate,
 }: {
   onReady?: () => void;
   fallback?: boolean;
   rsvpAction?: RsvpHeroAction;
+  weddingDate?: { iso: string; label: string } | null;
 }) {
   const [heroFailed, setHeroFailed] = useState(false);
   const ready = useRef(false);
@@ -127,6 +129,11 @@ export function InvitationHero({
           >
             <span>Jo</span> <i>&amp;</i> <span>Venta</span>
           </h1>
+          {weddingDate ? (
+            <time className="invitation-hero-date" dateTime={weddingDate.iso}>
+              {weddingDate.label}
+            </time>
+          ) : null}
           <p className="invitation-hero-message" lang="en">
             Some moments are meant
             <br />

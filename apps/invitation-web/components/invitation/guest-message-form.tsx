@@ -185,7 +185,7 @@ export function GuestMessageForm({
       <h2 id="message-title" ref={successRef} tabIndex={-1}>
         {state === "success"
           ? "Terima kasih atas ucapan Anda"
-          : "Tulis Ucapan untuk Kedua Mempelai"}
+          : "Ucapan untuk Jo & Venta"}
       </h2>
       <div role="status" aria-atomic="true">
         {state === "success" ? (

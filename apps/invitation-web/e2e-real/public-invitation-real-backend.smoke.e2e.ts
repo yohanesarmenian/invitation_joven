@@ -214,7 +214,7 @@ test("real backend: guests accept, reopen, edit and decline without digital atte
   }
 });
 
-const GUEST_MESSAGE_HEADING = "Tulis Ucapan untuk Kedua Mempelai";
+const GUEST_MESSAGE_HEADING = "Ucapan untuk Jo & Venta";
 const GUEST_MESSAGE_SUCCESS = "Terima kasih atas ucapan Anda";
 const GUEST_MESSAGE_FORM = "Ucapan untuk mempelai";
 

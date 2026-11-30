@@ -74,7 +74,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
             .querySelector(".decoration-top")!
             .getBoundingClientRect();
           const range = document.createRange();
-          range.selectNodeContents(header.querySelector("h1")!);
+          range.selectNodeContents(header.querySelector("#invitation-title")!);
           return [...range.getClientRects()].some(
             (rect) =>
               rect.left < art.right &&

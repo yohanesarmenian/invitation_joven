@@ -110,15 +110,14 @@ describe("PublicInvitationLongPage", () => {
       "09 Januari 2027",
       "Rangkaian Acara",
       "Dress Code",
-      "RSVP dan Kebutuhan Makanan",
-      "Mohon berikan jawaban paling lambat 25 Desember 2026 pukul 07.00 WIB.",
+      "Konfirmasi Kehadiran",
+      "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
       "RSVP form",
       "Galeri Pranikah",
       "1 John 4:19",
       "Happiness is only real when shared",
-      "Tulis Ucapan",
+      "Ucapan untuk Jo &amp; Venta",
       "See you at the Wedding!",
-      "Handcrafted with love by Angelina &amp; Yohanes",
     ];
 
     const positions = orderedText.map((text) => html.indexOf(text));
@@ -293,10 +292,10 @@ describe("PublicInvitationLongPage", () => {
     const withoutDeadline = renderInvitation({ rsvpDeadlineAt: null });
 
     expect(withDeadline).toContain(
-      "Mohon berikan jawaban paling lambat 25 Desember 2026 pukul 00.30 WIB.",
+      "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 00.30 WIB.",
     );
     expect(withoutDeadline).not.toContain(
-      "Mohon berikan jawaban paling lambat",
+      "Pengisian dan perubahan RSVP tersedia sampai",
     );
     expect(withoutDeadline).not.toContain("25 December 2026");
   });
@@ -315,7 +314,7 @@ describe("PublicInvitationLongPage", () => {
       "Ucapan untuk mempelais will be available in a later phase",
     );
     expect(html.indexOf('aria-label="Ucapan untuk mempelai"')).toBeGreaterThan(
-      html.indexOf("Tulis Ucapan"),
+      html.indexOf("Ucapan untuk Jo &amp; Venta"),
     );
     expect(html.indexOf('aria-label="Ucapan untuk mempelai"')).toBeLessThan(
       html.indexOf("See you at the Wedding!"),
@@ -457,7 +456,7 @@ describe("PublicInvitationLongPage", () => {
     expect(html).toContain(
       '<p class="closing-copy">See you at the Wedding!</p>',
     );
-    expect(html).toContain("100% human made, no AI.");
+    expect(html).not.toContain("100% human made, no AI.");
   });
 
   it("maps the Groom role to Yohanes Armenian Putra with the Jo nickname", () => {

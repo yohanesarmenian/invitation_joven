@@ -443,7 +443,6 @@ export function PublicRsvpForm({
       {errorNotice}
       {statusNotice}
       {restriction ? <p role="status">{restriction}</p> : null}
-      {!responded ? <p>Silakan konfirmasikan kehadiran Anda.</p> : null}
       {preserveAttendance && canonical ? (
         <>
           <SavedAttendance invitation={invitation} rsvp={canonical} />
@@ -485,7 +484,7 @@ export function PublicRsvpForm({
             tabIndex={-1}
             aria-label="Apakah Anda akan hadir?"
           >
-            <legend>Konfirmasi Kehadiran</legend>
+            <legend className="visually-hidden">Konfirmasi Kehadiran</legend>
             <div className="rsvp-attendance-options">
               {(
                 [
@@ -549,7 +548,9 @@ export function PublicRsvpForm({
                         edit({ ...draft, sessionIds: option.ids })
                       }
                     />
-                    <span>{option.label}</span>
+                    <span>
+                      {option.ids.length === 2 ? "Kedua sesi" : option.label}
+                    </span>
                   </label>
                 ))
               )}
@@ -578,42 +579,38 @@ export function PublicRsvpForm({
                   <span>{label}</span>
                 </label>
               ))}
-              {draft.partyMode && (
+              {draft.partyMode && namedOptions.length > 1 && (
                 <fieldset className="rsvp-group">
                   <legend>
                     {draft.partyMode === "FAMILY"
                       ? "Tamu dewasa yang akan hadir"
                       : "Pilih nama tamu yang diundang"}
                   </legend>
-                  {namedOptions.length === 1 ? (
-                    <p>{namedOptions[0]!.fullName}</p>
-                  ) : (
-                    namedOptions.map(({ id: inviteeId, fullName }) => (
-                      <label className="rsvp-choice" key={inviteeId}>
-                        <input
-                          type={
-                            draft.partyMode === "FAMILY" ? "checkbox" : "radio"
-                          }
-                          name={`${id}-named`}
-                          checked={draft.namedInviteeIds.includes(inviteeId)}
-                          onChange={(event) =>
-                            edit({
-                              ...draft,
-                              namedInviteeIds:
-                                draft.partyMode === "FAMILY"
-                                  ? toggleId(
-                                      draft.namedInviteeIds,
-                                      inviteeId,
-                                      event.target.checked,
-                                    )
-                                  : [inviteeId],
-                            })
-                          }
-                        />
-                        <span>{fullName}</span>
-                      </label>
-                    ))
-                  )}
+                  {namedOptions.map(({ id: inviteeId, fullName }) => (
+                    <label className="rsvp-choice" key={inviteeId}>
+                      <input
+                        type={
+                          draft.partyMode === "FAMILY" ? "checkbox" : "radio"
+                        }
+                        name={`${id}-named`}
+                        checked={draft.namedInviteeIds.includes(inviteeId)}
+                        onChange={(event) =>
+                          edit({
+                            ...draft,
+                            namedInviteeIds:
+                              draft.partyMode === "FAMILY"
+                                ? toggleId(
+                                    draft.namedInviteeIds,
+                                    inviteeId,
+                                    event.target.checked,
+                                  )
+                                : [inviteeId],
+                          })
+                        }
+                      />
+                      <span>{fullName}</span>
+                    </label>
+                  ))}
                 </fieldset>
               )}
               {draft.partyMode === "PLUS_ONE" && (
@@ -718,13 +715,16 @@ export function PublicRsvpForm({
           )}
           {partyReady && (
             <>
+              {dietaryField}
               <div
                 className="rsvp-group"
                 role="region"
                 aria-label="Ringkasan kehadiran"
               >
-                <h3>Periksa Rincian Kehadiran</h3>
-                <p>{session.label}</p>
+                <h3>Ringkasan kehadiran</h3>
+                <p>
+                  {session.label} · {total} orang per sesi
+                </p>
                 <p>
                   Nama tamu yang akan hadir:{" "}
                   {invitation.invitees
@@ -732,13 +732,13 @@ export function PublicRsvpForm({
                     .map(({ fullName }) => fullName)
                     .join(", ")}
                 </p>
-                <p>
-                  Pendamping tambahan: {Number(draft.plusOne)} · Anak tambahan:{" "}
-                  {draft.additionalChildren}
-                </p>
-                <p>{total} orang akan hadir di setiap sesi yang dipilih.</p>
+                {draft.plusOne || draft.additionalChildren > 0 ? (
+                  <p>
+                    Pendamping tambahan: {Number(draft.plusOne)} · Anak
+                    tambahan: {draft.additionalChildren}
+                  </p>
+                ) : null}
               </div>
-              {dietaryField}
             </>
           )}
           {submitButton}

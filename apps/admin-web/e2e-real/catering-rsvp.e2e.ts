@@ -347,7 +347,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await openInvitation(guest, accepted.publicCredential);
     await expect(
       guest.getByText(
-        "Mohon berikan jawaban paling lambat 2 Januari 2026 pukul 00.30 WIB.",
+        "Pengisian dan perubahan RSVP tersedia sampai 2 Januari 2026 pukul 00.30 WIB.",
       ),
     ).toBeVisible();
     await guest.getByRole("button", { name: "Ubah RSVP", exact: true }).click();
@@ -381,7 +381,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await openInvitation(firstReply, pending.publicCredential);
     await expect(
       firstReply.getByText(
-        "Mohon berikan jawaban paling lambat 2 Januari 2026 pukul 00.30 WIB.",
+        "Pengisian dan perubahan RSVP tersedia sampai 2 Januari 2026 pukul 00.30 WIB.",
       ),
     ).toBeVisible();
     await expect(
