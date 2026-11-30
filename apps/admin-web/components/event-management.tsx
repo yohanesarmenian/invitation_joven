@@ -32,7 +32,7 @@ const messages: Record<string, string> = {
   EVENT_VERSION_CONFLICT:
     "Another editor changed this event. Your draft is preserved. Reload saved events before editing again.",
   EVENT_IN_USE:
-    "Saved references protect this event’s slug and prevent deactivation. Reload to review current restrictions.",
+    "Saved references protect this event’s slug. To retire it, first review and archive any active invitations that still reference it.",
   EVENT_SCHEDULE_LOCKED:
     "Check-in has started. The event schedule cannot be changed.",
   EVENT_UNIQUE_CONFLICT:
@@ -353,9 +353,15 @@ export function EventManagement({
               </p>
               <EventFacts event={event} overview={overviews.get(event.id)} />
               {event.usage.checkins ? (
-                <p>Slug, deactivation and schedule protected.</p>
+                <p>
+                  Slug and schedule protected. Active households must be
+                  reviewed before retirement.
+                </p>
               ) : Object.values(event.usage).some((count) => count > 0) ? (
-                <p>Slug and deactivation protected.</p>
+                <p>
+                  Slug protected. Active households must be reviewed before
+                  retirement.
+                </p>
               ) : null}
               <button
                 type="button"
@@ -491,6 +497,14 @@ export function EventManagement({
             );
             return;
           }
+          if (
+            saved?.isActive &&
+            !draft.isActive &&
+            !window.confirm(
+              `Retire ${saved.name}? It will leave new invitation choices, Excel templates, and default planning reports. Its saved history will remain available.`,
+            )
+          )
+            return;
           submission.current = true;
           setBusy(true);
           setTone("info");
@@ -679,7 +693,10 @@ export function EventManagement({
                   guest page load. Events cannot be deleted here.
                 </p>
                 {used && saved?.isActive ? (
-                  <p>Existing references prevent deactivating this event.</p>
+                  <p>
+                    Archive active invitations that still reference this event
+                    before retiring it. Archived history stays available.
+                  </p>
                 ) : null}
                 <label>
                   Display order
@@ -698,7 +715,6 @@ export function EventManagement({
                 <label>
                   <input
                     type="checkbox"
-                    disabled={used && saved?.isActive}
                     checked={draft.isActive}
                     onChange={(e) => change("isActive", e.target.checked)}
                   />

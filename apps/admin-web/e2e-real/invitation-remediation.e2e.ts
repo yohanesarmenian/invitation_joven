@@ -82,7 +82,7 @@ test("guest message receipt survives a lost response, returning to the hero and 
       exact: true,
     });
     const section = page.locator(".guest-message-section");
-    for (const width of [320, 375, 768, 1280]) {
+    for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const title = page.locator("#invitation-hero-title");
       const geometry = await title.evaluate(async (element) => {
@@ -92,25 +92,20 @@ test("guest message receipt survives a lost response, returning to the hero and 
         );
         return {
           parts,
-          viewport: innerWidth,
           fits: document.documentElement.scrollWidth <= innerWidth + 1,
         };
       });
       expect(geometry.fits).toBe(true);
       expect(geometry.parts).toHaveLength(3);
+      const [firstName, ampersand, secondName] = geometry.parts;
+      expect(firstName!.left).toBeGreaterThanOrEqual(0);
+      expect(firstName!.right).toBeLessThan(ampersand!.left);
+      expect(ampersand!.right).toBeLessThan(secondName!.left);
+      expect(secondName!.right).toBeLessThanOrEqual(width);
+      expect(Math.abs(firstName!.top - secondName!.top)).toBeLessThanOrEqual(2);
       if (width < 700) {
-        for (const [index, part] of geometry.parts.entries()) {
-          expect(
-            Math.abs(part.left + part.width / 2 - width / 2),
-          ).toBeLessThanOrEqual(2);
-          if (index > 0)
-            expect(part.top).toBeGreaterThan(geometry.parts[index - 1]!.top);
-        }
-      } else {
-        expect(geometry.parts[0]!.right).toBeLessThan(geometry.parts[1]!.left);
-        expect(geometry.parts[1]!.right).toBeLessThan(geometry.parts[2]!.left);
         expect(
-          Math.abs(geometry.parts[0]!.top - geometry.parts[2]!.top),
+          Math.abs((firstName!.left + secondName!.right) / 2 - width / 2),
         ).toBeLessThanOrEqual(2);
       }
       await page.locator(".invitation-hero").screenshot({
@@ -119,7 +114,7 @@ test("guest message receipt survives a lost response, returning to the hero and 
     }
     await page.setViewportSize({ width: 320, height: 900 });
     await expect(
-      section.getByRole("heading", { name: /Tulis Ucapan/ }),
+      section.getByRole("heading", { name: /Ucapan untuk Jo & Venta/ }),
     ).toBeVisible();
     const content = "Synthetic first message\nExact second line";
     await message.fill(content);
@@ -537,7 +532,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       exact: true,
     });
     const bothSessions = guest.getByRole("radio", {
-      name: /Pemberkatan & Resepsi|Resepsi & Pemberkatan/,
+      name: "Kedua sesi",
       exact: true,
     });
     await guest

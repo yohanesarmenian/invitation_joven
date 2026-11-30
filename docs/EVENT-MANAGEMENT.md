@@ -14,11 +14,11 @@ Description tersimpan dalam konfigurasi OWNER, belum menjadi bagian proyeksi und
 
 ## Aturan perlindungan
 
-| Kondisi                                                                              | Perubahan yang diizinkan                                                                                                    | Perubahan yang ditolak                        |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Belum ada link undangan/RSVP/check-in                                                | Semua field                                                                                                                 | Slug/order duplikat atau input tidak valid    |
-| Sudah ada salah satu referensi, termasuk undangan archived dan pilihan RSVP declined | Nama, description, venue, alamat, Maps, urutan, jadwal sebelum check-in; acara inactive yang dipertahankan dapat diaktifkan | Mengganti slug, menonaktifkan acara aktif     |
-| Sudah ada check-in                                                                   | Koreksi deskripsi/nama/tempat/Maps/urutan                                                                                   | Mengubah start/end, slug, menonaktifkan acara |
+| Kondisi                                                                              | Perubahan yang diizinkan                                                                                                    | Perubahan yang ditolak                                                                         |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Belum ada link undangan/RSVP/check-in                                                | Semua field                                                                                                                 | Slug/order duplikat atau input tidak valid                                                     |
+| Sudah ada salah satu referensi, termasuk undangan archived dan pilihan RSVP declined | Nama, description, venue, alamat, Maps, urutan, jadwal sebelum check-in; acara inactive yang dipertahankan dapat diaktifkan | Mengganti slug, atau menonaktifkan acara dengan undangan aktif yang masih terkait              |
+| Sudah ada check-in                                                                   | Koreksi deskripsi/nama/tempat/Maps/urutan                                                                                   | Mengubah start/end atau slug. Penonaktifan memerlukan arsip atas semua undangan aktif terkait. |
 
 Tidak ada endpoint atau tombol delete. Identitas Event UUID tetap. Penyimpanan tidak mereset RSVP, pass, QR, pesan, invitation eligibility atau catatan check-in. Event version berbeda dari EventContent version.
 
@@ -43,7 +43,7 @@ Respons berisi field di atas, `id`, `version`, dan `usage: { invitations, rsvps,
 | 400 `VALIDATION_ERROR`       | Input invalid                               |
 | 404 `NOT_FOUND`              | UUID valid tetapi acara tidak ada           |
 
-Migration `20261016090000_event_management` menambah `events.version INTEGER NOT NULL DEFAULT 1`. Update mendapat Event `FOR UPDATE`, memeriksa version/usage, lalu increment version dalam transaksi yang sama. Creation/eligibility/import dan confirmation check-in mengambil Event `FOR SHARE` sebelum membaca fakta event yang mutable. Event locks diurut UUID; writer existing memegang invitation lock lebih dahulu jika diperlukan. Management/content tidak mengambil invitation lock. Import mengunci semua event terpilih sebelum membangun graph. RSVP tidak membutuhkan lock baru: referensi InvitationEvent yang dimilikinya sudah melarang deactivation/slug change.
+Migration `20261016090000_event_management` menambah `events.version INTEGER NOT NULL DEFAULT 1`. Update mendapat Event `FOR UPDATE`, memeriksa version/usage, lalu increment version dalam transaksi yang sama. Creation/eligibility/import dan confirmation check-in mengambil Event `FOR SHARE` sebelum membaca fakta event yang mutable. Event locks diurut UUID; writer existing memegang invitation lock lebih dahulu jika diperlukan. Management/content tidak mengambil invitation lock. Import mengunci semua event terpilih sebelum membangun graph. RSVP tidak membutuhkan lock baru: relasi undangan aktif atau pilihan RSVP aktif terkait mencegah penonaktifan. Referensi historis tetap melindungi slug.
 
 Tanggal besar undangan menggunakan tanggal acara eligible paling awal dalam WIB. Masing-masing kartu juga menampilkan tanggalnya, sehingga acara beda hari tidak tersamarkan. Countdown tetap memilih acara valid berikutnya dan menghilang ketika semuanya selesai/tanpa tanggal. Kalender menggunakan start/end backend. Tidak ada fallback tanggal pernikahan statis.
 
@@ -68,3 +68,18 @@ The overview counts active eligible households, active households with an accept
 Unsaved input requires explicit discard confirmation when switching or leaving. Application navigation, including the current sidebar link, is blocked during save and while recovery is required. Browsers control explicit close, refresh and external navigation and may omit their unload prompt. After an uncertain create, reload saved events and inspect the matching unique slug if present. A matching slug identifies a saved row for review without attesting which request created it.
 
 `admin:signout` signals intent. Credential-bearing views can clear secrets immediately. Events and Event Materials clear drafts and stop accepting delayed results at confirmed logout or authoritative expiry. A rejected or unconfirmed request leaves drafts in memory and never replays an editor operation.
+
+## Pensiunkan acara uji dan kelola riwayat
+
+1. Buka acara lama di **Events**, lalu buka daftar undangan aktif terkait. Tinjau setiap rumah tangga. Pilih **Archive invitation** pada detail hanya untuk undangan yang sudah dipastikan sebagai data uji. Arsip menonaktifkan tautan undangan dan mempertahankan data.
+2. Kembali ke editor acara, nonaktifkan **Active event**, lalu pilih **Save event** dan konfirmasi. API memeriksa kembali undangan aktif yang terkait melalui eligibility, RSVP, check-in, atau tindakan reception. Jika masih ada referensi aktif, simpan ditolak.
+3. Unduh ulang template Excel dan buka laporan default. Acara nonaktif keluar dari pilihan undangan baru, template, dan ringkasan aktif. Laporan historis tersedia melalui cakupan arsip atau sesi tertentu. Snapshot yang sudah disimpan tetap bisa dibaca dan diekspor.
+
+| Data              | Tindakan OWNER                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Undangan          | Arsip dari detail undangan, dengan konfirmasi sebelum tautan dinonaktifkan.                                               |
+| Tamu              | Edit atau hapus nama melalui detail undangan jika aturan dependensi mengizinkan.                                          |
+| RSVP              | Gunakan koreksi OWNER dengan alasan dan riwayat perubahan.                                                                |
+| Materi acara      | Sembunyikan publikasi atau hapus aset yang sudah tidak dirujuk, melalui dialog konfirmasi yang tersedia.                  |
+| Staf              | Nonaktifkan akun atau reset kata sandi dari pengelolaan staf.                                                             |
+| Snapshot katering | Ekspor atau bandingkan versi. Buat versi baru untuk pembaruan angka resmi dan pertahankan versi sebelumnya sebagai audit. |

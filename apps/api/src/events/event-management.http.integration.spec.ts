@@ -620,13 +620,34 @@ describe("OWNER event management with real PostgreSQL", () => {
         include: { eventSelections: true },
       }),
     ).toEqual(before);
-    await prisma.invitation.update({
-      where: { id: guest.id },
-      data: { status: "ARCHIVED" },
+    const archived = await app.inject({
+      method: "POST",
+      url: `/api/admin/invitations/${guest.id}/archive`,
+      headers: owner,
     });
-    expect((await save({ isActive: false }, 2)).json().error.code).toBe(
-      "EVENT_IN_USE",
-    );
+    expect(archived.statusCode).toBe(200);
+    const retired = await save({ isActive: false }, 2);
+    expect(retired.statusCode).toBe(200);
+    expect(retired.json()).toMatchObject({
+      isActive: false,
+      usage: { invitations: 1, rsvps: 1, checkins: 1 },
+    });
+    expect(
+      await prisma.rSVP.findUniqueOrThrow({
+        where: { invitationId: guest.id },
+        include: { eventSelections: true },
+      }),
+    ).toEqual(before);
+    expect(
+      await prisma.invitationEvent.count({
+        where: { eventId, invitationId: guest.id },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.checkinRecord.count({
+        where: { eventId, invitationId: guest.id },
+      }),
+    ).toBe(1);
   });
   // Observe actual PostgreSQL blocking, not elapsed-time guesses.
   async function blockedBy(pid: number) {

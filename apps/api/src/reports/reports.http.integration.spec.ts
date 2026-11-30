@@ -565,6 +565,20 @@ describe("OWNER reporting with PostgreSQL", () => {
       checkedInHouseholds: 2,
       notArrivedHouseholds: 1,
     });
+    const defaultSummary = await get("/api/admin/reports/summary");
+    expect(defaultSummary.json().events).not.toContainEqual(
+      expect.objectContaining({ id: otherEventId }),
+    );
+    const defaultCatering = await get("/api/admin/reports/catering/live");
+    expect(defaultCatering.json().totals.events).not.toContainEqual(
+      expect.objectContaining({ id: otherEventId }),
+    );
+    const historicalCatering = await get(
+      "/api/admin/reports/catering/live?archived=include",
+    );
+    expect(historicalCatering.json().totals.events).toContainEqual(
+      expect.objectContaining({ id: otherEventId }),
+    );
     const inactive = await get(
       `/api/admin/reports/summary?eventId=${otherEventId}`,
     );
@@ -574,6 +588,29 @@ describe("OWNER reporting with PostgreSQL", () => {
       actualAttendeeCount: 0,
       notArrivedHouseholds: 1,
     });
+  });
+  it("omits inactive events from default attendance detail and CSV but keeps historical access", async () => {
+    const path = "/api/admin/reports";
+    const query = "kind=NOT_ARRIVED";
+    const historicalRow = expect.objectContaining({
+      eventId: otherEventId,
+      displayName: "Accepted A",
+    });
+    const current = await get(`${path}/households?${query}`);
+    expect(current.statusCode).toBe(200);
+    expect(current.json().items).not.toContainEqual(historicalRow);
+    const currentCsv = await get(`${path}/export?${query}`);
+    expect(currentCsv.statusCode).toBe(200);
+    expect(currentCsv.body).not.toContain("Other report event");
+
+    const history = await get(`${path}/households?${query}&archived=include`);
+    expect(history.json().items).toContainEqual(historicalRow);
+    const selected = await get(
+      `${path}/households?${query}&eventId=${otherEventId}`,
+    );
+    expect(selected.json().items).toContainEqual(historicalRow);
+    const historyCsv = await get(`${path}/export?${query}&archived=include`);
+    expect(historyCsv.body).toContain("Other report event");
   });
   it("excludes historical walk-in RSVPs and capacity overrides from RSVP estimates", async () => {
     const invite = await prisma.invitation.findFirstOrThrow({

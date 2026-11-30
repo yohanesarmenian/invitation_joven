@@ -53,7 +53,11 @@ function kind(
 const active = (f: Filter) =>
   f.archived === "include" ? Prisma.sql`TRUE` : Prisma.sql`i.status='ACTIVE'`;
 const eventFilter = (f: Filter) =>
-  f.eventId ? Prisma.sql`e.id=${f.eventId}::uuid` : Prisma.sql`TRUE`;
+  f.eventId
+    ? Prisma.sql`e.id=${f.eventId}::uuid`
+    : f.archived === "include"
+      ? Prisma.sql`TRUE`
+      : Prisma.sql`e.is_active`;
 
 @Injectable()
 export class ReportsService {
@@ -82,7 +86,8 @@ export class ReportsService {
       SELECT e.id,e.name,e.is_active AS "isActive",COALESCE(x.people,0)::int AS "expectedAttendeeCount",COALESCE(x.households,0)::int AS "expectedHouseholds",
         COALESCE(a.people,0)::int AS "actualAttendeeCount",COALESCE(a.households,0)::int AS "checkedInHouseholds",COALESCE(x.missing,0)::int AS "notArrivedHouseholds"
       FROM events e LEFT JOIN expected x ON x.event_id=e.id LEFT JOIN actual a ON a.event_id=e.id
-      WHERE ${eventFilter(f)} ORDER BY e.display_order ASC,e.id ASC
+      WHERE ${eventFilter(f)}
+      ORDER BY e.display_order ASC,e.id ASC
     `);
     return {
       generatedAt: new Date().toISOString(),

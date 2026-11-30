@@ -77,7 +77,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     .getByLabel("Event to edit", { exact: true })
     .selectOption(fixture.event.id);
   await expect(page.getByLabel("Slug", { exact: true })).toBeDisabled();
-  await expect(page.getByLabel("Active event", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Active event", { exact: true })).toBeEnabled();
   await page
     .getByLabel("Start (WIB)", { exact: true })
     .fill("2028-02-11T00:30");
@@ -139,7 +139,9 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     await expect(
       guest.getByRole("heading", { name: "11 Februari 2028", exact: true }),
     ).toBeVisible();
-    await expect(guest.locator(".event-time-block time")).toHaveText("00.30");
+    await expect(guest.locator(".event-schedule-time")).toHaveText(
+      "00.30–02.30 WIB",
+    );
     await expect(
       guest.getByText("Synthetic updated venue", { exact: true }),
     ).toBeVisible();
@@ -164,6 +166,68 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     await context.close();
   }
 });
+test("OWNER confirms event retirement only after the active household is archived", async ({
+  page,
+}) => {
+  const household = await fixture.household("Synthetic retirement household", {
+    pending: true,
+  });
+  await editor(page);
+  const active = page.getByLabel("Active event", { exact: true });
+  const save = page.getByRole("button", { name: "Save event", exact: true });
+  await active.uncheck();
+  let askedBeforeSave = false;
+  page.once("dialog", async (dialog) => {
+    askedBeforeSave = dialog.message().includes("saved history");
+    await dialog.dismiss();
+  });
+  await save.click();
+  expect(askedBeforeSave).toBe(true);
+  const eventStatus = () =>
+    fixture.prisma.event.findUniqueOrThrow({ where: { id: fixture.event.id } });
+  expect((await eventStatus()).isActive).toBe(true);
+  page.once("dialog", (dialog) => dialog.accept());
+  await save.click();
+  await expect(
+    page.getByText(/first review and archive any active invitations/),
+  ).toBeVisible();
+  expect((await eventStatus()).isActive).toBe(true);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "Reload saved events", exact: true })
+    .click();
+  await expect(active).toBeChecked();
+  await page.goto("/invitations/" + household.id);
+  const archive = page.getByRole("button", {
+    name: "Archive invitation",
+    exact: true,
+  });
+  await archive.click();
+  await page
+    .getByRole("dialog", { name: "Archive invitation" })
+    .getByRole("button", { name: "Archive invitation", exact: true })
+    .click();
+  await expect(
+    page.getByText("Invitation archived.", { exact: true }),
+  ).toBeVisible();
+
+  await page.goto("/events?eventId=" + fixture.event.id);
+  await expect(active).toBeChecked();
+  await active.uncheck();
+  page.once("dialog", (dialog) => dialog.accept());
+  await save.click();
+  await expect(
+    page.getByText("Event saved successfully.", { exact: true }),
+  ).toBeVisible();
+  expect((await eventStatus()).isActive).toBe(false);
+  expect(
+    await fixture.prisma.invitationEvent.count({
+      where: { eventId: fixture.event.id, invitationId: household.id },
+    }),
+  ).toBe(1);
+});
+
 test("two OWNER editors preserve stale draft and require explicit saved-state reload", async ({
   page,
   browser,

@@ -181,11 +181,26 @@ export class EventManagementService {
             row._count.rsvpEventSelections +
             row._count.checkinRecords >
           0;
-        if (
-          used &&
-          (row.slug !== fields.slug || (row.isActive && !fields.isActive))
-        )
-          refuse("EVENT_IN_USE");
+        if (used && row.slug !== fields.slug) refuse("EVENT_IN_USE");
+        if (row.isActive && !fields.isActive) {
+          // Event writers hold this same row lock before attaching a new link.
+          // Archive households first; saved history remains tied to this event.
+          const active = await tx.invitation.findFirst({
+            where: {
+              status: "ACTIVE",
+              OR: [
+                { invitationEvents: { some: { eventId: id } } },
+                {
+                  rsvp: { is: { eventSelections: { some: { eventId: id } } } },
+                },
+                { checkinRecords: { some: { eventId: id } } },
+                { receptionActions: { some: { eventId: id } } },
+              ],
+            },
+            select: { id: true },
+          });
+          if (active) refuse("EVENT_IN_USE");
+        }
         if (
           row._count.checkinRecords > 0 &&
           (row.startsAt?.toISOString() !==

@@ -166,7 +166,7 @@ function InvitationHeader({ guestName }: { guestName: string }) {
         sizes="(min-width: 412px) 140px, 34vw"
       />
       <p className="section-kicker">Kepada Yth.</p>
-      <h1 id="invitation-title">{guestName}</h1>
+      <h2 id="invitation-title">{guestName}</h2>
       <p>
         Dengan penuh sukacita, kami mengundang Anda untuk menyaksikan dan
         merayakan hari ketika kami dipersatukan dalam Sakramen Perkawinan.
@@ -340,6 +340,17 @@ function EventSection({
   index: number;
 }) {
   const timeLabel = formatInvitationEventTime(event.startsAt);
+  const endLabel =
+    event.startsAt &&
+    event.endsAt &&
+    Date.parse(event.endsAt) > Date.parse(event.startsAt)
+      ? formatInvitationEventTime(event.endsAt)
+      : null;
+  const endsAnotherDay =
+    endLabel &&
+    event.startsAt &&
+    event.endsAt &&
+    formatEventDate(event.startsAt) !== formatEventDate(event.endsAt);
   const titleId = `event-title-${index + 1}`;
 
   return (
@@ -349,27 +360,27 @@ function EventSection({
           {String(index + 1).padStart(2, "0")}
         </span>
         <EventIcon name={event.name} />
-        {timeLabel ? (
-          <>
-            <time dateTime={event.startsAt ?? undefined}>{timeLabel}</time>
-            <span className="event-time-zone">WIB</span>
-          </>
-        ) : (
-          <span aria-hidden="true" />
-        )}
       </div>
       <div className="event-detail-block">
         <h3 id={titleId}>{event.name}</h3>
-        {event.startsAt ? (
-          <p>
-            {new Intl.DateTimeFormat("id-ID", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric",
-              timeZone: "Asia/Jakarta",
-            }).format(new Date(event.startsAt))}
+        {timeLabel ? (
+          <p className="event-schedule-time">
+            <time dateTime={event.startsAt ?? undefined}>{timeLabel}</time>
+            {endLabel ? (
+              <>
+                {"–"}
+                <time dateTime={event.endsAt ?? undefined}>
+                  {endLabel}
+                  {endsAnotherDay && event.endsAt
+                    ? ` (${formatEventDate(event.endsAt)})`
+                    : ""}
+                </time>
+              </>
+            ) : null}{" "}
+            WIB
           </p>
         ) : null}
+        {event.startsAt ? <p>{formatEventDate(event.startsAt)}</p> : null}
         {event.venueName ? (
           <p className="event-venue">{event.venueName}</p>
         ) : null}
@@ -505,15 +516,14 @@ function RsvpInformationSection({
       />
       <div className="rsvp-section-copy">
         <h2 id="rsvp-title" tabIndex={-1}>
-          RSVP dan Kebutuhan Makanan
+          Konfirmasi Kehadiran
         </h2>
         <p className="figma-rsvp-intro">
-          Mohon konfirmasi kehadiran Anda agar kami dapat menyiapkan tempat dan
-          hidangan dengan baik.
+          Mohon konfirmasi kehadiran untuk membantu kami menyiapkan acara.
         </p>
         {deadlineLabel ? (
           <p className="deadline-copy">
-            Mohon berikan jawaban paling lambat {deadlineLabel}.
+            Pengisian dan perubahan RSVP tersedia sampai {deadlineLabel}.
           </p>
         ) : null}
       </div>
@@ -619,8 +629,6 @@ function ClosingSection() {
         Y<span>&amp;</span>A
       </span>
       <p className="closing-copy">See you at the Wedding!</p>
-      <p>Handcrafted with love by Angelina &amp; Yohanes</p>
-      <p>100% human made, no AI.</p>
     </footer>
   );
 }
@@ -656,6 +664,20 @@ function formatDeadlineLabel(value: string | null): string | null {
     parts.minute +
     " WIB"
   );
+}
+
+const eventDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Jakarta",
+});
+
+function formatEventDate(value: string) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? eventDateFormatter.format(date)
+    : null;
 }
 
 function formatInvitationEventTime(value: string | null): string | null {

@@ -392,6 +392,7 @@ export class AdminReadService {
         WHERE "i"."status" = 'ACTIVE'
           AND "r"."status" = 'ACCEPTED'
           AND "s"."attending" = true
+          AND "e"."is_active" = true
           AND NOT EXISTS (SELECT 1 FROM walkin_registrations w WHERE w.invitation_id = "i"."id")
         GROUP BY "e"."id", "e"."slug", "e"."name", "e"."display_order"
         ORDER BY "e"."display_order" ASC, "e"."id" ASC

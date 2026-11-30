@@ -64,6 +64,27 @@ const publicInvitationFixture: PublicInvitationResponse = {
   },
 };
 
+if (process.env.INVITATION_MOCK_PRESENTATION === "official-preview") {
+  Object.assign(publicInvitationFixture.invitation, {
+    rsvpDeadlineAt: "2027-01-09T07:00:00.000Z",
+  });
+  Object.assign(publicInvitationFixture.invitation.events[0]!, {
+    name: "Pemberkatan Pernikahan",
+    endsAt: "2027-01-09T03:00:00.000Z",
+    venueName: "Gereja St. Paulus Depok",
+    address:
+      "Jl. Melati No. 4, Depok, Kec. Pancoran Mas, Kota Depok, Jawa Barat 16431",
+  });
+  Object.assign(publicInvitationFixture.invitation.events[1]!, {
+    name: "Resepsi Pernikahan",
+    startsAt: "2027-01-09T04:00:00.000Z",
+    endsAt: "2027-01-09T07:00:00.000Z",
+    venueName: "Ballroom The Margo Hotel",
+    address:
+      "Jl. Margonda No. 358, Kemiri Muka, Kecamatan Beji, Kota Depok, Jawa Barat 16424",
+  });
+}
+
 // Explicit local owner preview only. Regression suites keep their deterministic
 // test names/URLs. These Figma details are not persisted or published to the API.
 if (process.env.INVITATION_MOCK_PRESENTATION === "figma") {
