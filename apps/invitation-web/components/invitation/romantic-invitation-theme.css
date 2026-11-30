@@ -721,10 +721,9 @@
   gap: 12px;
 }
 
-.public-rsvp-form .rsvp-choice:where(:has(input[type="radio"])) {
+.public-rsvp-form .rsvp-choice:has(input[type="radio"]) {
   align-items: center;
-  min-height: 48px;
-  padding: 12px 14px;
+  padding-inline: 14px;
   border: 1px solid var(--romantic-line);
   border-radius: 6px;
   background: #fffdfa;
@@ -1554,10 +1553,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rsvp-attendance-options .rsvp-choice {
-    align-items: center;
+  .public-rsvp-form .rsvp-attendance-options .rsvp-choice {
     min-height: 64px;
-    padding: 16px;
+    padding-block: 16px;
   }
 
   .gallery-mosaic {
