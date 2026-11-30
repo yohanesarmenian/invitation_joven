@@ -277,7 +277,9 @@ async function createInvitation(
 }
 
 function materializeRoute(path: string, invitationId: string): string {
-  return path.replace(":invitationId", invitationId);
+  return path
+    .replace(":invitationId", invitationId)
+    .replace(":track", "default");
 }
 
 function responseKeys(value: unknown): string[] {
@@ -348,7 +350,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(66);
+    expect(routes).toHaveLength(70);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -399,6 +401,8 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/event-management",
       "GET /api/admin/events",
       "GET /api/admin/imports/guest/template",
+      "GET /api/admin/invitation-music",
+      "GET /api/admin/invitation-music/audio/:track",
       "GET /api/admin/invitations",
       "GET /api/admin/invitations/:invitationId",
       "GET /api/admin/invitations/:invitationId/messages",
@@ -437,6 +441,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/event-management",
       "POST /api/admin/imports/guest/commit",
       "POST /api/admin/imports/guest/validate",
+      "POST /api/admin/invitation-music/upload",
       "POST /api/admin/invitations",
       "POST /api/admin/invitations/:invitationId/archive",
       "POST /api/admin/invitations/:invitationId/invitees",
@@ -451,6 +456,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/staff/:staffId/reset-password",
       "PUT /api/admin/event-content/:eventId",
       "PUT /api/admin/event-management/:eventId",
+      "PUT /api/admin/invitation-music",
       "PUT /api/admin/invitations/:invitationId/events",
       "PUT /api/admin/invitations/:invitationId/rsvp",
       "PUT /api/admin/rsvp-policy",
@@ -518,6 +524,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/event-management",
       "POST /api/admin/imports/guest/commit",
       "POST /api/admin/imports/guest/validate",
+      "POST /api/admin/invitation-music/upload",
       "POST /api/admin/invitations",
       "POST /api/admin/invitations/:invitationId/archive",
       "POST /api/admin/invitations/:invitationId/invitees",
@@ -532,6 +539,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/staff/:staffId/reset-password",
       "PUT /api/admin/event-content/:eventId",
       "PUT /api/admin/event-management/:eventId",
+      "PUT /api/admin/invitation-music",
       "PUT /api/admin/invitations/:invitationId/events",
       "PUT /api/admin/invitations/:invitationId/rsvp",
       "PUT /api/admin/rsvp-policy",
@@ -582,6 +590,7 @@ describe("admin read HTTP integration", () => {
     for (const path of [
       "/api/admin/dashboard",
       "/api/admin/event-management",
+      "/api/admin/invitation-music",
       `/api/admin/invitations/${invitation.id}`,
     ]) {
       const response = await app
