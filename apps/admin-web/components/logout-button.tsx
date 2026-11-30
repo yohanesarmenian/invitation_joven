@@ -2,6 +2,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { signOut } from "../src/auth/browser-client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { setSignoutPending } from "../src/auth/signout-state";
 const subscribeHydration = () => () => {};
 const clientHydrated = () => true;
 const serverHydrated = () => false;
@@ -19,7 +20,7 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
   async function logout() {
     if (locked.current || reload) return;
     locked.current = true;
-    window.dispatchEvent(new Event("admin:signout"));
+    setSignoutPending(true);
     setPending(true);
     setMessage("");
     const result = await signOut(token);
@@ -42,6 +43,11 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
       setReload(!!result.reload);
       setMessage(result.message);
     }
+    if (
+      result.kind === "retry" ||
+      (result.kind === "failure" && !result.reload)
+    )
+      setSignoutPending(false);
     setPending(false);
     locked.current = false;
   }

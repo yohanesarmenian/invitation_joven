@@ -42,22 +42,24 @@ beforeEach(() => {
   session.mockReset();
   session.mockResolvedValue({ kind: "authenticated" });
 });
-it("maps all six independent metrics and preserves event order", () => {
+it("maps household and per-event metrics and preserves event order", () => {
   const html = renderToStaticMarkup(<Dashboard data={data} />);
   expect(
     [...html.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]),
   ).toEqual([
-    "Active Invitations",
-    "Archived Invitations",
-    "Opened Active Invitations",
     "Pending",
     "Accepted",
     "Declined",
+    "Active Invitations",
+    "Archived Invitations",
+    "Opened Active Invitations",
+    "Unopened Active Invitations",
   ]);
   for (const [label, value] of [
     ["Active Invitations", 7],
     ["Archived Invitations", 2],
     ["Opened Active Invitations", 5],
+    ["Unopened Active Invitations", 2],
     ["Pending", 3],
     ["Accepted", 9],
     ["Declined", 4],
@@ -74,6 +76,10 @@ it("links dashboard tasks and operational access to existing routes", () => {
   for (const [label, href] of [
     ["Review wedding details", "/events"],
     ["Manage invitations", "/invitations"],
+    [
+      "Review pending RSVPs",
+      "/invitations?status=ACTIVE&amp;rsvpStatus=PENDING",
+    ],
     ["RSVP overview", "/rsvps"],
     ["Guest messages", "/messages"],
     ["View RSVP and catering reports", "/reports"],
@@ -111,7 +117,7 @@ it.each(["unauthenticated", "unavailable"])(
     expect(dashboard).not.toHaveBeenCalled();
   },
 );
-it("renders six numeric zeros and an empty attendance aggregate", () => {
+it("renders seven numeric zeros and an empty attendance aggregate", () => {
   const html = renderToStaticMarkup(
     <Dashboard
       data={{
@@ -121,7 +127,7 @@ it("renders six numeric zeros and an empty attendance aggregate", () => {
       }}
     />,
   );
-  expect(html.match(/<dd>0<\/dd>/g)).toHaveLength(6);
+  expect(html.match(/<dd>0<\/dd>/g)).toHaveLength(7);
   expect(html).toContain("No accepted attending RSVPs yet.");
   expect(html).not.toContain("No Events");
 });

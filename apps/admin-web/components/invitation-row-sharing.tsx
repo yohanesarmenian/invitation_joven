@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
   safeInvitationUrl,
@@ -30,6 +31,7 @@ export function InvitationRowSharing({
 }) {
   const request = useRef<AbortController | null>(null);
   const hydrated = useHydrated();
+  const signingOut = useSignoutPending();
   const [pending, setPending] = useState(false);
   const [prepared, setPrepared] = useState<PreparedLink>();
   const [feedback, setFeedback] = useState<{
@@ -60,7 +62,7 @@ export function InvitationRowSharing({
   }, []);
 
   async function share(action: "copy" | "whatsapp" | "handoff") {
-    if (request.current) return;
+    if (request.current || isSignoutPending()) return;
     if (action === "handoff" && prepared?.action !== "whatsapp") return;
     if (action === "handoff" && handoffInFlight) {
       setFeedback({
@@ -190,7 +192,7 @@ export function InvitationRowSharing({
     <div className="invitation-row-sharing">
       <button
         type="button"
-        disabled={!hydrated}
+        disabled={!hydrated || signingOut}
         aria-disabled={pending}
         onClick={() => void share("copy")}
       >
@@ -198,7 +200,7 @@ export function InvitationRowSharing({
       </button>
       <button
         type="button"
-        disabled={!hydrated}
+        disabled={!hydrated || signingOut}
         aria-disabled={pending}
         onClick={() => void share("whatsapp")}
       >
@@ -225,7 +227,7 @@ export function InvitationRowSharing({
       {prepared?.action === "whatsapp" && (
         <button
           type="button"
-          disabled={!hydrated}
+          disabled={!hydrated || signingOut}
           aria-disabled={pending}
           onClick={() => void share("handoff")}
         >

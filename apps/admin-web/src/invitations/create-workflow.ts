@@ -82,11 +82,11 @@ export function isInvitationOrigin(value: unknown): value is string {
   }
 }
 
-export function whatsappInvitationUrl(publicUrl: string): string | null {
+export function whatsappInvitationUrl(
+  publicUrl: string,
+  message = "You are invited. Please open your invitation: " + publicUrl,
+): string | null {
   return safeInvitationUrl(publicUrl)
-    ? "https://wa.me/?text=" +
-        encodeURIComponent(
-          "You are invited. Please open your invitation: " + publicUrl,
-        )
+    ? "https://wa.me/?text=" + encodeURIComponent(message)
     : null;
 }

@@ -57,6 +57,18 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   await expect(page.getByLabel("Search RSVPs", { exact: true })).toHaveValue(
     "Household",
   );
+  const queues = page.getByRole("navigation", { name: "RSVP queues" });
+  await expect(queues.getByRole("link", { name: "Accepted" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await queues.getByRole("link", { name: "Pending" }).click();
+  await expect(page).toHaveURL(/status=PENDING/);
+  await expect(page).toHaveURL(/search=Household/);
+  await expect(page).toHaveURL(/eventId=/);
+  await expect(page).toHaveURL(/page=1(?:&|$)/);
+  await queues.getByRole("link", { name: "Accepted" }).click();
+  await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByRole("table").getByRole("link").first().click();
   await expect(
     page.getByRole("heading", { name: "RSVP detail", exact: true }),

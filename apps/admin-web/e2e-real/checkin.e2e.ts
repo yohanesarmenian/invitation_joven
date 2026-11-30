@@ -42,6 +42,8 @@ test("personal message reads the current link without recording an open and dete
   const preview = page.getByLabel("Message preview");
   await expect(preview).toContainText(household.name);
   await expect(preview).toContainText(fixture.event.name);
+  const wording = page.getByLabel("Message wording");
+  await wording.fill((await wording.inputValue()) + "\nCustom RSVP reminder");
   await page
     .getByRole("button", { name: "Copy personal message", exact: true })
     .click();
@@ -66,6 +68,7 @@ test("personal message reads the current link without recording an open and dete
     .getByRole("button", { name: "Copy personal message", exact: true })
     .click();
   await expect(page.getByText(/The invitation link changed/)).toBeVisible();
+  await expect(preview).toHaveValue(/Custom RSVP reminder/);
   expect(
     await page.evaluate(() => Reflect.get(window, "copiedMessages").length),
   ).toBe(1);

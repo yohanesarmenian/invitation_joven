@@ -241,19 +241,13 @@ export function InvitationDetail({
                 showPersonalMessage={false}
               />
             )}
-            <PersonalInviteMessage
-              key={invitation.updatedAt}
-              invitationId={invitation.id}
-              context={{
-                greeting: invitation.greetingName ?? invitation.displayName,
-                deadline: invitation.rsvpDeadlineAt,
-                events: invitation.eligibility.map(
-                  (item) =>
-                    events.find((event) => event.id === item.event.id) ??
-                    item.event,
-                ),
-              }}
-            />
+            {publicInvitationOrigin && (
+              <PersonalInviteMessage
+                key={invitation.updatedAt}
+                invitationId={invitation.id}
+                publicInvitationOrigin={publicInvitationOrigin}
+              />
+            )}
           </>
         ) : (
           <p>Sharing is unavailable for this archived invitation.</p>
