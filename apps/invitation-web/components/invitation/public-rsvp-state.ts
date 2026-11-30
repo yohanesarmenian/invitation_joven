@@ -8,7 +8,7 @@ export type RsvpInvitation = Pick<
   PublicInvitationResponse["invitation"],
   "invitees" | "rules"
 > & {
-  events: Array<{ id: string; name: string; slug?: string }>;
+  events: Array<{ id: string; name: string; slug?: string; schedule?: string }>;
 };
 export type PartyMode = NonNullable<SubmitPublicRsvpRequest["partyMode"]>;
 type SavedRsvp = NonNullable<PublicRsvpReadResponse["rsvp"]>;

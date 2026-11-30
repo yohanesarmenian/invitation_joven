@@ -177,7 +177,7 @@ test("six viewport navigation uses the real invitation and hides retired attenda
       );
       await expect(
         guest.getByRole("heading", {
-          name: "Kehadiran Terkonfirmasi",
+          name: "Terima Kasih!",
           exact: true,
         }),
       ).toBeVisible();

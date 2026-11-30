@@ -48,15 +48,15 @@ async function open(page: Page) {
   );
 }
 
-function heroAction(page: Page, name: string) {
-  return page
-    .locator(".invitation-hero")
-    .getByRole("link", { name, exact: true });
+function rsvpShortcut(page: Page, name: string) {
+  return page.locator(".invitation-sticky-rsvp-link").filter({ hasText: name });
 }
 
 async function editSaved(page: Page) {
   await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Ubah RSVP", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: "Simpan Perubahan", exact: true }),
   ).toBeVisible();
@@ -120,7 +120,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function noticeScreenshot(page: Page, info: TestInfo, name: string) {
-  const notice = page.locator(".rsvp-notice");
+  const notice = page.locator(".rsvp-notice, .rsvp-confirmation");
   await expect(notice).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
   const layout = await notice.evaluate((element) => {
@@ -178,17 +178,17 @@ for (const width of [320, 375, 412, 768, 1280]) {
     });
     await open(page);
     await expect(page.locator(".rsvp-reply-date")).toHaveText(
-      "Kindly Reply By 25 December 2026",
+      "Mohon konfirmasi sebelum 25 Desember 2026",
     );
     await expect(page.locator(".deadline-copy")).toHaveText(
       "Pengisian dan perubahan RSVP tersedia sampai 9 Januari 2027 pukul 14.00 WIB.",
     );
-    await expect(heroAction(page, "Konfirmasi Kehadiran")).toBeVisible();
+    await expect(rsvpShortcut(page, "Konfirmasi Kehadiran")).toBeAttached();
     await expectNoCheckin(page);
     const form = page.getByRole("form", { name: "RSVP Anda" });
     await expect(form.locator("input:checked")).toHaveCount(0);
     await accept(page);
-    await expect(heroAction(page, "Konfirmasi Kehadiran")).toBeVisible();
+    await expect(rsvpShortcut(page, "Konfirmasi Kehadiran")).toBeAttached();
     await page
       .getByRole("radio", {
         name: "Kedua sesi",
@@ -283,18 +283,21 @@ for (const width of [320, 375, 412, 768, 1280]) {
     });
     await expect(
       page.getByRole("heading", {
-        name: "Kehadiran Terkonfirmasi",
+        name: "Terima Kasih!",
         exact: true,
       }),
     ).toBeVisible();
     await expect(dietary).toHaveCount(0);
     await expect(
       page.locator(".public-rsvp-form").getByRole("status"),
-    ).toContainText("sebelum batas waktu RSVP");
+    ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
+    await expect(
+      page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
+    ).toBeFocused();
     await expect(page.getByText(arrival, { exact: true })).toBeVisible();
     await noticeScreenshot(page, testInfo, `accepted-${width}`);
     await expectNoCheckin(page);
-    await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+    await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
     await editSaved(page);
     await page.getByRole("form", { name: "RSVP Anda" }).screenshot({
       path: testInfo.outputPath(`rsvp-edit-${width}.png`),
@@ -302,7 +305,9 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page.getByRole("button", { name: "Batal", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expectNoCheckin(page);
-    await page.getByRole("button", { name: "Ubah RSVP", exact: true }).focus();
+    await page
+      .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+      .focus();
     await page.keyboard.press("Enter");
     await expectNoCheckin(page);
     await expect(dietary).toHaveValue("No seafood");
@@ -372,7 +377,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(page.getByText(arrival, { exact: true })).toHaveCount(0);
     await noticeScreenshot(page, testInfo, `declined-${width}`);
     await expectNoCheckin(page);
-    await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+    await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
     expect((await page.locator("body").innerText()).includes(firstPass)).toBe(
       false,
     );
@@ -559,13 +564,14 @@ for (const width of [320, 375, 412, 1280]) {
     expect(await submissions(request)).toHaveLength(3);
     await page.getByRole("button", { name: "Batal", exact: true }).click();
     await expectNoCheckin(page);
-    await expect(page.getByRole("button", { name: "Ubah RSVP" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("button", { name: "Ubah Konfirmasi" }),
+    ).toHaveCount(0);
     await expect(alert).toContainText("RSVP sudah ditutup");
-    const shortcut = heroAction(page, "Lihat RSVP");
-    await expect(shortcut).toHaveAttribute("href", "#rsvp-title");
+    await browsePastHero(page);
+    const shortcut = await expectStickyAction(page, "Lihat RSVP", "rsvp-title");
     await shortcut.focus();
+    await expect(shortcut).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("#rsvp-title")).toBeFocused();
     const afterShortcut = await request.get(`${MOCK}/__rsvp-state`);
@@ -626,7 +632,7 @@ test("temporary server failure requires reload before an explicit new edit", asy
     .getByRole("button", { name: "Simpan Perubahan", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Kehadiran Terkonfirmasi", exact: true }),
+    page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
   ).toBeVisible();
   expect(
     (await submissions(request)).map((body) => body.expectedVersion),
@@ -657,7 +663,7 @@ test("a lost save response recovers the committed result through GET without ano
   await configure(request, {});
   await page.getByRole("button", { name: "Muat Ulang RSVP" }).click();
   await expect(
-    page.getByRole("heading", { name: "Kehadiran Terkonfirmasi", exact: true }),
+    page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".public-rsvp-form")).toContainText(
     "Saved but response lost",
@@ -678,14 +684,15 @@ test("initial read retry loads existing state without re-opening the invitation"
     failure: { status: 503, code: "UNEXPECTED", method: "GET" },
   });
   await open(page);
-  await expect(heroAction(page, "Lihat RSVP")).toBeVisible();
-  await heroAction(page, "Lihat RSVP").click();
+  await browsePastHero(page);
+  await expect(rsvpShortcut(page, "Lihat RSVP")).toBeAttached();
+  await rsvpShortcut(page, "Lihat RSVP").click();
   await expect(page.locator("#rsvp-title")).toBeFocused();
   await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);
   await expectNoCheckin(page);
   const reload = page.getByRole("button", { name: "Muat Ulang RSVP" });
   await expect(reload).toBeEnabled();
-  await expect(heroAction(page, "Lihat RSVP")).toBeVisible();
+  await expect(rsvpShortcut(page, "Lihat RSVP")).toBeAttached();
   await noticeScreenshot(page, info, "initial-load-failure");
   await reload.click();
   await expect(
@@ -703,7 +710,7 @@ test("initial read retry loads existing state without re-opening the invitation"
   await expect(
     page.locator(".public-rsvp-form").getByRole("status"),
   ).toBeFocused();
-  await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+  await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
   await editSaved(page);
   await expect(
     page.locator(".public-rsvp-form").getByRole("textbox"),
@@ -836,7 +843,7 @@ test("pending state disables submission and prevents duplicate requests", async 
 });
 
 for (const status of ["ACCEPTED", "DECLINED"] as const) {
-  test(`hero RSVP link opens the saved ${status} view without submitting`, async ({
+  test(`floating RSVP opens the saved ${status} view without submitting`, async ({
     page,
     request,
   }) => {
@@ -853,11 +860,15 @@ for (const status of ["ACCEPTED", "DECLINED"] as const) {
     await expect(confirmation).toBeVisible();
     const stateBefore = await request.get(`${MOCK}/__rsvp-state`);
     const { reads } = await stateBefore.json();
-    const action = heroAction(page, "Lihat Jawaban RSVP");
+    await browsePastHero(page);
+    const action = rsvpShortcut(page, "Lihat Jawaban RSVP");
     const target = "rsvp-response-title";
     await expect(action).toHaveAttribute("href", `#${target}`);
     const heading = page.getByRole("heading", {
-      name: status === "ACCEPTED" ? "Kehadiran Terkonfirmasi" : "Tidak Hadir",
+      name:
+        status === "ACCEPTED"
+          ? "Terima Kasih!"
+          : "Terima Kasih Sudah Memberi Kabar",
     });
     if (status === "ACCEPTED") {
       await action.focus();
@@ -873,7 +884,9 @@ for (const status of ["ACCEPTED", "DECLINED"] as const) {
     expect(new URL(page.url()).hash).toBe("");
     await expect(confirmation).toBeVisible();
     await expect(confirmation).toContainText(
-      status === "ACCEPTED" ? "Kehadiran Terkonfirmasi" : "Tidak Hadir",
+      status === "ACCEPTED"
+        ? "Terima Kasih!"
+        : "Terima Kasih Sudah Memberi Kabar",
     );
     await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);
     const stateAfter = await request.get(`${MOCK}/__rsvp-state`);
@@ -1029,16 +1042,19 @@ test("conflict reload adopts a saved decline and removes the previous pass", asy
     page.locator(".public-rsvp-form").getByRole("textbox"),
   ).toHaveValue("My draft");
   await expectNoCheckin(page);
-  await expect(heroAction(page, "Lihat RSVP")).toBeVisible();
+  await expect(rsvpShortcut(page, "Lihat RSVP")).toBeAttached();
   await page.getByRole("button", { name: "Muat Ulang RSVP" }).click();
   await expect(
-    page.getByRole("heading", { name: "Tidak Hadir", exact: true }),
+    page.getByRole("heading", {
+      name: "Terima Kasih Sudah Memberi Kabar",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.locator(".public-rsvp-form").getByRole("status"),
   ).toContainText("Jawaban RSVP terbaru sudah dimuat");
   await expectNoCheckin(page);
-  await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+  await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
   expect((await page.locator("body").innerText()).includes(firstPass)).toBe(
     false,
   );
@@ -1057,11 +1073,11 @@ test("an uncertain first acceptance never shows confirmation before explicit rec
   ).toContainText("belum dapat memastikan apakah");
   await expect(page.locator("[data-rsvp-mutation-success]")).toHaveCount(0);
   await expectNoCheckin(page);
-  await expect(heroAction(page, "Lihat RSVP")).toBeVisible();
+  await expect(rsvpShortcut(page, "Lihat RSVP")).toBeAttached();
   await configure(request, {});
   await page.getByRole("button", { name: "Muat Ulang RSVP" }).click();
   await expectNoCheckin(page);
-  await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+  await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
   expect(
     (await submissions(request)).map((body) => body.expectedVersion),
   ).toEqual([null]);
@@ -1077,7 +1093,7 @@ for (const width of [320, 375, 412]) {
     await open(page);
     await expect(
       page.getByRole("heading", {
-        name: "Kehadiran Terkonfirmasi",
+        name: "Terima Kasih!",
         exact: true,
       }),
     ).toBeVisible();
@@ -1112,16 +1128,16 @@ for (const reason of ["DEADLINE_PASSED", "CHECKED_IN"] as const) {
     await open(page);
     await expect(
       page.getByRole("heading", {
-        name: "Kehadiran Terkonfirmasi",
+        name: "Terima Kasih!",
         exact: true,
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Ubah RSVP", exact: true }),
+      page.getByRole("button", { name: "Ubah Konfirmasi", exact: true }),
     ).toHaveCount(0);
     await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);
     await expectNoCheckin(page);
-    await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+    await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
     expect(await submissions(request)).toHaveLength(0);
   });
 }
@@ -1140,10 +1156,8 @@ async function browsePastHero(page: Page) {
 
 async function expectStickyAction(page: Page, label: string, target: string) {
   const action = stickyAction(page);
-  const hero = heroAction(page, label);
   await expect(action).toHaveAccessibleName(label);
   await expect(action).toHaveAttribute("href", `#${target}`);
-  await expect(hero).toHaveAttribute("href", `#${target}`);
   await expect(action).toBeInViewport({ ratio: 1 });
   return action;
 }
@@ -1169,11 +1183,12 @@ for (const width of [320, 375, 412]) {
     await page.goto(PATH);
     await expect(page.locator(".invitation-sticky-rsvp")).toHaveCount(0);
     await page.getByRole("button", { name: "Buka Undangan" }).click();
-    const hero = heroAction(page, "Konfirmasi Kehadiran");
-    await expect(hero).toBeVisible();
+    await expect(
+      page.locator(".invitation-hero").getByRole("link"),
+    ).toHaveCount(0);
     await expect(stickyAction(page)).toBeHidden();
 
-    await hero.focus();
+    await expect(page.locator(".invitation-opening-content")).toBeFocused();
     await browsePastHero(page);
     const action = await expectStickyAction(
       page,
@@ -1214,11 +1229,11 @@ for (const width of [320, 375, 412]) {
     );
     await expect(submit).toBeInViewport({ ratio: 1 });
     await expect(stickyAction(page)).toBeHidden();
-    await expect(heroAction(page, "Konfirmasi Kehadiran")).toBeVisible();
+    await expect(rsvpShortcut(page, "Konfirmasi Kehadiran")).toBeAttached();
     await expectRsvpTraffic(request, 1);
 
     await submit.click();
-    await expect(heroAction(page, "Lihat Jawaban RSVP")).toBeVisible();
+    await expect(rsvpShortcut(page, "Lihat Jawaban RSVP")).toBeAttached();
     await browsePastHero(page);
     await expectStickyAction(page, "Lihat Jawaban RSVP", "rsvp-response-title");
     await expectRsvpTraffic(request, 1, 1);
@@ -1241,8 +1256,7 @@ test("sticky RSVP shortcut responds to viewport changes, zoom and the message fo
   ]) {
     await page.setViewportSize(size);
     await browsePastHero(page);
-    await expect(stickyAction(page)).toBeHidden();
-    await expect(heroAction(page, "Konfirmasi Kehadiran")).toBeVisible();
+    await expectStickyAction(page, "Konfirmasi Kehadiran", "rsvp-title");
   }
 
   await page.setViewportSize({ width: 375, height: 640 });
@@ -1334,8 +1348,10 @@ test("sticky RSVP shortcut disconnects when observing a section fails", async ({
   await browsePastHero(page);
   await expect(stickyAction(page)).toBeHidden();
 
-  await heroAction(page, "Konfirmasi Kehadiran").press("Enter");
-  await expect(page.locator("#rsvp-title")).toBeFocused();
+  await page
+    .locator("#rsvp-title")
+    .evaluate((heading) => heading.scrollIntoView());
+  await expect(page.locator("#rsvp-title")).toBeInViewport();
   await expect(page.getByRole("form", { name: "RSVP Anda" })).toBeVisible();
   await expectRsvpTraffic(request, 1);
 });

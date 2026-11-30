@@ -10,8 +10,8 @@ export const activePass: NonNullable<PublicRsvpReadResponse["checkinPass"]> = {
 
 export const rsvpInvitation: RsvpInvitation = {
   events: [
-    { id: "event-1", name: "Holy Matrimony" },
-    { id: "event-2", name: "Reception" },
+    { id: "event-1", name: "Holy Matrimony", schedule: "08.00–10.00 WIB" },
+    { id: "event-2", name: "Reception", schedule: "11.00–14.00 WIB" },
   ],
   invitees: [
     { id: "invitee-1", fullName: "Alex Guest", category: "ADULT" },

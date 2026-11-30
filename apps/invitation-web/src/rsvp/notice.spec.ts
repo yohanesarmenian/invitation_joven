@@ -12,7 +12,7 @@ function api(httpStatus: number, code: string): RsvpFailure {
 
 describe("RSVP result notices", () => {
   it.each(["ACCEPTED", "DECLINED"] as const)(
-    "confirms %s and allows editing before the deadline",
+    "acknowledges a saved %s response",
     (status) => {
       const notice = rsvpSuccessNotice(status);
       expect(notice.tone).toBe("success");
@@ -21,7 +21,7 @@ describe("RSVP result notices", () => {
           ? "Konfirmasi kehadiran Anda telah tersimpan"
           : "tersimpan sebagai tidak hadir",
       );
-      expect(notice.message).toContain("sebelum batas waktu RSVP");
+      expect(notice.title).toMatch(/^Terima Kasih/);
       expect(notice.message).not.toMatch(/QR|pass|ticket|check-in/i);
     },
   );

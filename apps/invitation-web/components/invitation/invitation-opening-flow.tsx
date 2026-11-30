@@ -233,7 +233,6 @@ export function InvitationOpeningFlow({
           <InvitationHero
             onReady={coverReady}
             fallback={heroFallback}
-            rsvpAction={rsvpHeroAction}
             weddingDate={weddingDate}
           />
           {!concealed && (
@@ -246,13 +245,32 @@ export function InvitationOpeningFlow({
             <button
               type="button"
               className="invitation-music-toggle"
+              aria-label={musicPlaying ? "Matikan musik" : "Nyalakan musik"}
+              title={musicPlaying ? "Matikan musik" : "Nyalakan musik"}
               onClick={() => {
                 const audio = soundtrackRef.current;
                 if (musicPlaying) audio?.pause();
                 else playSoundtrack();
               }}
             >
-              {musicPlaying ? "Matikan musik" : "Nyalakan musik"}
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                {musicPlaying ? (
+                  <path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />
+                ) : (
+                  <path d="m16 10 4 4m0-4-4 4" />
+                )}
+              </svg>
             </button>
           )}
           <InvitationContentVisible value={!concealed}>

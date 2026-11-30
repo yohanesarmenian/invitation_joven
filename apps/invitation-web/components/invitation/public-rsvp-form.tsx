@@ -106,6 +106,7 @@ export function PublicRsvpForm({
   const inFlight = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
+  const responseHeadingRef = useRef<HTMLHeadingElement>(null);
   const attendanceRef = useRef<HTMLFieldSetElement>(null);
   const attendeesRef = useRef<HTMLFieldSetElement>(null);
   const eventsRef = useRef<HTMLFieldSetElement>(null);
@@ -149,15 +150,14 @@ export function PublicRsvpForm({
     lock !== null ||
     notice?.recovery === "correct";
   const savedNotice =
-    feedback === "saved" &&
-    (canonical?.status === "ACCEPTED" || canonical?.status === "DECLINED")
+    canonical?.status === "ACCEPTED" || canonical?.status === "DECLINED"
       ? rsvpSuccessNotice(canonical.status)
       : null;
 
   useEffect(() => {
     if (failure || validation) errorRef.current?.focus();
-    else if (feedback === "reloaded" || feedback === "saved")
-      statusRef.current?.focus();
+    else if (feedback === "saved") responseHeadingRef.current?.focus();
+    else if (feedback === "reloaded") statusRef.current?.focus();
   }, [failure, validation, feedback]);
 
   function edit(next: RsvpDraft) {
@@ -298,27 +298,17 @@ export function PublicRsvpForm({
       aria-atomic="true"
       ref={statusRef}
       tabIndex={-1}
-      data-rsvp-mutation-success={savedNotice ? "" : undefined}
       className={
-        savedNotice || feedback === "reloaded"
-          ? "rsvp-notice rsvp-notice-success"
-          : undefined
+        feedback === "reloaded" ? "rsvp-notice rsvp-notice-success" : undefined
       }
     >
-      {savedNotice ? (
-        <>
-          <h3>{savedNotice.title}</h3>
-          <p>{savedNotice.message}</p>
-        </>
-      ) : pending ? (
-        operation === "reload" ? (
-          "Memuat jawaban RSVP terbaru…"
-        ) : (
-          "Menyimpan jawaban Anda…"
-        )
-      ) : feedback === "reloaded" ? (
-        "Jawaban RSVP terbaru sudah dimuat. Silakan periksa sebelum mengirim jawaban."
-      ) : null}
+      {pending
+        ? operation === "reload"
+          ? "Memuat jawaban RSVP terbaru…"
+          : "Menyimpan jawaban Anda…"
+        : feedback === "reloaded"
+          ? "Jawaban RSVP terbaru sudah dimuat. Silakan periksa sebelum mengirim jawaban."
+          : null}
     </div>
   );
 
@@ -340,7 +330,8 @@ export function PublicRsvpForm({
           : "Batas waktu RSVP telah lewat. Hubungi kedua mempelai jika Anda memerlukan bantuan."
         : null;
 
-  if (responded && !editing) {
+  if (responded && !editing && savedNotice) {
+    const attending = canonical.status === "ACCEPTED";
     return (
       <section
         className="public-rsvp-form rsvp-confirmation"
@@ -348,36 +339,62 @@ export function PublicRsvpForm({
         aria-busy={pending}
       >
         {errorNotice}
-        {statusNotice}
-        <h3
-          id={RSVP_RESPONSE_HEADING_ID}
-          tabIndex={-1}
-          className="invitation-rsvp-jump-target"
-        >
-          {canonical.status === "ACCEPTED"
-            ? "Kehadiran Terkonfirmasi"
-            : "Tidak Hadir"}
-        </h3>
-        {canonical.status === "ACCEPTED" ? (
+        {pending || feedback === "reloaded" ? statusNotice : null}
+        <div className="rsvp-confirmation-heading">
+          <span className="rsvp-confirmation-icon" aria-hidden="true">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {attending ? (
+                <path d="m5 12 4 4L19 6" />
+              ) : (
+                <path d="M20.8 8.5c0 4-8.8 9-8.8 9s-8.8-5-8.8-9a4.4 4.4 0 0 1 8.8 0 4.4 4.4 0 0 1 8.8 0Z" />
+              )}
+            </svg>
+          </span>
+          <h3
+            id={RSVP_RESPONSE_HEADING_ID}
+            ref={responseHeadingRef}
+            tabIndex={-1}
+            className="invitation-rsvp-jump-target"
+          >
+            {savedNotice.title}
+          </h3>
+          <p
+            role={feedback === "saved" ? "status" : undefined}
+            data-rsvp-mutation-success={feedback === "saved" ? "" : undefined}
+          >
+            {savedNotice.message}
+          </p>
+        </div>
+        {attending ? (
           <>
             <SavedAttendance invitation={invitation} rsvp={canonical} />
-            <p>
-              Silakan tunjukkan undangan ini kepada penerima tamu saat tiba di
-              lokasi acara.
-            </p>
+            <div className="rsvp-arrival-note">
+              <p>
+                Silakan tunjukkan undangan ini kepada penerima tamu saat tiba di
+                lokasi acara.
+              </p>
+              <p>Jangan lupa mengisi buku tamu fisik kami.</p>
+            </div>
           </>
-        ) : (
-          <p>Jawaban Anda telah tersimpan sebagai tidak hadir.</p>
-        )}
+        ) : null}
         {restriction ? <p role="status">{restriction}</p> : null}
         {canonicalResponse?.canEdit && lock === null ? (
           <button
             type="button"
-            className="rsvp-submit"
+            className="rsvp-submit rsvp-cancel"
             disabled={pending}
             onClick={() => void reload(true)}
           >
-            Ubah RSVP
+            Ubah Konfirmasi
           </button>
         ) : null}
       </section>
@@ -400,12 +417,12 @@ export function PublicRsvpForm({
 
   const dietaryField = (
     <div className="rsvp-dietary">
-      <h3 lang="en">Dietary Restrictions &amp; Preferences</h3>
-      <div className="rsvp-dietary-help" id={`${id}-dietary-help`} lang="en">
-        <p>All food served at our reception is 100% Halal.</p>
+      <h3>Kebutuhan &amp; Preferensi Makanan</h3>
+      <div className="rsvp-dietary-help" id={`${id}-dietary-help`}>
+        <p>Seluruh makanan yang disajikan pada resepsi kami 100% halal.</p>
         <p>
-          To help us accommodate your family safely, please mention any specific
-          dietary needs (allergies, vegetarian, vegan, etc.).
+          Mohon informasikan jika Anda atau keluarga memiliki alergi atau
+          kebutuhan makanan khusus.
         </p>
       </div>
       <label htmlFor={`${id}-dietary`}>
@@ -785,34 +802,46 @@ function SavedAttendance({
 }) {
   return (
     <>
-      <p>Jumlah tamu yang akan hadir: {rsvp.attendeeQuantityTotal}</p>
-      <ul>
-        {rsvp.attendees.map((attendee, index) => (
-          <li key={index}>
-            {attendee.type === "NAMED_INVITEE"
-              ? (invitation.invitees.find(({ id }) => id === attendee.inviteeId)
-                  ?.fullName ?? "Tamu terdaftar")
-              : attendee.type === "PLUS_ONE"
-                ? "Pendamping tambahan"
-                : attendee.type === "UNNAMED_COMPANION"
-                  ? "Pendamping tanpa nama"
-                  : "Anak tambahan"}{" "}
-            × {attendee.quantity}
-          </li>
-        ))}
-      </ul>
-      <ul>
-        {rsvp.eventSelections
-          .filter(({ attending }) => attending)
-          .map(({ eventId, expectedAttendeeCount }) => (
-            <li key={eventId}>
-              {invitation.events.find(({ id }) => id === eventId)?.name ??
-                "Sesi pernikahan"}
-              : {expectedAttendeeCount} orang
+      <div className="rsvp-saved-party">
+        <p className="rsvp-saved-total">
+          {rsvp.attendeeQuantityTotal} tamu terkonfirmasi
+        </p>
+        <ul className="rsvp-saved-names" role="list">
+          {rsvp.attendees.map((attendee, index) => (
+            <li key={index}>
+              {attendee.type === "NAMED_INVITEE"
+                ? (invitation.invitees.find(
+                    ({ id }) => id === attendee.inviteeId,
+                  )?.fullName ?? "Tamu terdaftar")
+                : attendee.type === "PLUS_ONE"
+                  ? "Pendamping tambahan"
+                  : attendee.type === "UNNAMED_COMPANION"
+                    ? "Pendamping tanpa nama"
+                    : "Anak tambahan"}
+              {attendee.quantity > 1 ? ` × ${attendee.quantity}` : null}
             </li>
           ))}
+        </ul>
+      </div>
+      <ul className="rsvp-saved-sessions" role="list">
+        {rsvp.eventSelections
+          .filter(({ attending }) => attending)
+          .map(({ eventId, expectedAttendeeCount }) => {
+            const event = invitation.events.find(({ id }) => id === eventId);
+            return (
+              <li key={eventId}>
+                <strong>{event?.name ?? "Sesi pernikahan"}</strong>
+                {event?.schedule ? <span>{event.schedule}</span> : null}
+                <span>{expectedAttendeeCount} orang</span>
+              </li>
+            );
+          })}
       </ul>
-      {rsvp.dietaryNotes && <p>Catatan makanan: {rsvp.dietaryNotes}</p>}
+      {rsvp.dietaryNotes && (
+        <p className="rsvp-saved-dietary">
+          Catatan makanan: {rsvp.dietaryNotes}
+        </p>
+      )}
     </>
   );
 }

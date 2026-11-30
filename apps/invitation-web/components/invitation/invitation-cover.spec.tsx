@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ClosedEnvelopeCover, InvitationHero } from "./invitation-cover.js";
+import { InvitationRsvpAction } from "./invitation-rsvp-action";
 
 describe("invitation cover markup", () => {
   it("renders the closed envelope as a real accessible button", () => {
@@ -54,7 +55,7 @@ describe("invitation cover markup", () => {
     },
   );
 
-  it("renders a semantic wedding title and RSVP section link", () => {
+  it("renders the wedding title with no links or controls inside the hero", () => {
     const html = renderToStaticMarkup(createElement(InvitationHero));
 
     expect(html).toContain('<header class="invitation-hero"');
@@ -66,8 +67,7 @@ describe("invitation cover markup", () => {
       'class="invitation-hero-monogram" aria-hidden="true">Y<span>&amp;</span>A',
     );
     expect(html).toContain("invitation-hero-media");
-    expect(html).toContain('href="#rsvp-title">Lihat RSVP</a>');
-    expect(html).not.toMatch(/<(?:button|form|input|select|textarea)\b/);
+    expect(html).not.toMatch(/<(?:a|button|form|input|select|textarea)\b/);
     expect(html).not.toMatch(/(?:Open|View) invitation/i);
   });
 
@@ -78,7 +78,10 @@ describe("invitation cover markup", () => {
     "renders the %s action with a fixed fragment",
     (rsvpAction, target, label) => {
       const html = renderToStaticMarkup(
-        createElement(InvitationHero, { rsvpAction }),
+        createElement(InvitationRsvpAction, {
+          action: rsvpAction,
+          className: "test-action",
+        }),
       );
       expect(html).toContain(`href="#${target}">${label}</a>`);
     },
@@ -99,7 +102,7 @@ describe("invitation cover markup", () => {
     expect(html).not.toContain("/assets/mock/hero.svg");
     expect(html).toContain('data-nimg="fill"');
     expect(html).toContain('alt=""');
-    expect(image).toContain('sizes="100vw"');
+    expect(image).toContain('sizes="(min-width: 700px) 60vw, 100vw"');
     expect(image).toContain('loading="eager"');
     expect(image).toContain('fetchPriority="high"');
   });

@@ -125,13 +125,15 @@ function save(page: Page, initial = false) {
 async function waitSaved(page: Page, accepted = true) {
   await expect(
     page.getByRole("heading", {
-      name: accepted ? "Kehadiran Terkonfirmasi" : "Tidak Hadir",
+      name: accepted ? "Terima Kasih!" : "Terima Kasih Sudah Memberi Kabar",
       exact: true,
     }),
   ).toBeVisible();
 }
 async function edit(page: Page) {
-  await page.getByRole("button", { name: "Ubah RSVP", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .click();
   await expect(page.getByRole("form", { name: "RSVP Anda" })).toBeVisible();
 }
 const attending = (eventId: string, expectedAttendeeCount: number) => ({
@@ -580,9 +582,23 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     expect((await canonicalBefore.json()).rsvp).not.toHaveProperty("partyMode");
     await page.setViewportSize({ width: 1280, height: 900 });
     await open(page, legacy.publicCredential);
-    await expect(page.getByText("Pendamping tanpa nama × 1")).toBeVisible();
-    await expect(page.getByText(`${ceremony}: 2 orang`)).toBeVisible();
-    await expect(page.getByText(`${reception}: 1 orang`)).toBeVisible();
+    const confirmation = page.getByRole("region", {
+      name: "Konfirmasi RSVP Anda",
+    });
+    await expect(
+      confirmation.getByText("Pendamping tanpa nama", { exact: true }),
+    ).toBeVisible();
+    const sessions = confirmation.getByRole("listitem");
+    await expect(
+      sessions
+        .filter({ hasText: ceremony })
+        .getByText("2 orang", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      sessions
+        .filter({ hasText: reception })
+        .getByText("1 orang", { exact: true }),
+    ).toBeVisible();
     await edit(page);
     await expect(radio(page, family)).toHaveCount(0);
     await notes(page).fill("Synthetic legacy dietary change");

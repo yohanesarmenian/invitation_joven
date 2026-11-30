@@ -105,7 +105,9 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await open.click();
     await expect(guestPage.locator("audio")).toHaveCount(0);
     await expect(
-      guestPage.getByRole("heading", { name: "RSVP & DIETARY INFORMATION" }),
+      guestPage.getByRole("heading", {
+        name: "Konfirmasi Kehadiran & Informasi Makanan",
+      }),
     ).toBeVisible();
   } finally {
     await guestContext.close();

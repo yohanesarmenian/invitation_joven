@@ -339,18 +339,7 @@ function EventSection({
   event: DisplayInvitationEvent;
   index: number;
 }) {
-  const timeLabel = formatInvitationEventTime(event.startsAt);
-  const endLabel =
-    event.startsAt &&
-    event.endsAt &&
-    Date.parse(event.endsAt) > Date.parse(event.startsAt)
-      ? formatInvitationEventTime(event.endsAt)
-      : null;
-  const endsAnotherDay =
-    endLabel &&
-    event.startsAt &&
-    event.endsAt &&
-    formatEventDate(event.startsAt) !== formatEventDate(event.endsAt);
+  const { timeLabel, endLabel, endDate } = eventSchedule(event);
   const titleId = `event-title-${index + 1}`;
 
   return (
@@ -371,9 +360,7 @@ function EventSection({
                 {"–"}
                 <time dateTime={event.endsAt ?? undefined}>
                   {endLabel}
-                  {endsAnotherDay && event.endsAt
-                    ? ` (${formatEventDate(event.endsAt)})`
-                    : ""}
+                  {endDate ? ` (${endDate})` : ""}
                 </time>
               </>
             ) : null}{" "}
@@ -515,15 +502,16 @@ function RsvpInformationSection({
         sizes="(min-width: 412px) 126px, 31vw"
       />
       <div className="rsvp-section-copy">
-        <h2 id="rsvp-title" lang="en" tabIndex={-1}>
-          RSVP &amp; DIETARY INFORMATION
+        <h2 id="rsvp-title" tabIndex={-1}>
+          Konfirmasi Kehadiran &amp; Informasi Makanan
         </h2>
-        <p className="figma-rsvp-intro" lang="en">
-          To help us make proper arrangements with our venue and caterers, we
-          kindly ask that you confirm your attendance.
+        <p className="figma-rsvp-intro">
+          Mohon konfirmasi kehadiran Anda agar kami dapat menyiapkan tempat dan
+          hidangan untuk Anda.
         </p>
-        <p className="rsvp-reply-date" lang="en">
-          Kindly Reply By <time dateTime="2026-12-25">25 December 2026</time>
+        <p className="rsvp-reply-date">
+          Mohon konfirmasi sebelum{" "}
+          <time dateTime="2026-12-25">25 Desember 2026</time>
         </p>
         {deadlineLabel ? (
           <p className="deadline-copy">
@@ -703,4 +691,33 @@ function formatInvitationEventTime(value: string | null): string | null {
   }
 
   return `${hour}.${minute}`;
+}
+
+function eventSchedule({
+  startsAt,
+  endsAt,
+}: Pick<DisplayInvitationEvent, "startsAt" | "endsAt">) {
+  const timeLabel = formatInvitationEventTime(startsAt);
+  const endLabel =
+    startsAt && endsAt && Date.parse(endsAt) > Date.parse(startsAt)
+      ? formatInvitationEventTime(endsAt)
+      : null;
+  const endDate =
+    endLabel && startsAt && endsAt ? formatEventDate(endsAt) : null;
+  return {
+    timeLabel,
+    endLabel,
+    endDate:
+      endDate && startsAt && endDate !== formatEventDate(startsAt)
+        ? endDate
+        : null,
+  };
+}
+
+export function attendanceSchedule(
+  event: Pick<DisplayInvitationEvent, "startsAt" | "endsAt">,
+) {
+  const { timeLabel, endLabel, endDate } = eventSchedule(event);
+  if (!timeLabel) return undefined;
+  return `${timeLabel}${endLabel ? `–${endLabel}` : ""} WIB${endDate ? ` (${endDate})` : ""}`;
 }

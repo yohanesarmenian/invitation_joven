@@ -62,15 +62,23 @@ describe("PublicRsvpForm rendering", () => {
       "Anak tambahan",
       "Holy Matrimony",
       "Reception",
+      "08.00–10.00 WIB",
+      "11.00–14.00 WIB",
       "No seafood",
-      "Jumlah tamu yang akan hadir: 4",
+      "4 tamu terkonfirmasi",
     ])
       expect(html).toContain(text);
+    expect(html).toContain(
+      "<strong>Holy Matrimony</strong><span>08.00–10.00 WIB</span><span>4 orang</span>",
+    );
+    expect(html).toContain(
+      "<strong>Reception</strong><span>11.00–14.00 WIB</span><span>2 orang</span>",
+    );
     expect(html).not.toContain("<form");
     expect(html).not.toContain("Robin Guest");
     expect(html).not.toContain("<textarea");
-    expect(html).toContain("Ubah RSVP");
-    expect(html).toContain("Kehadiran Terkonfirmasi");
+    expect(html).toContain("Ubah Konfirmasi");
+    expect(html).toContain("Terima Kasih!");
     expect(html).toContain(
       "Silakan tunjukkan undangan ini kepada penerima tamu saat tiba di lokasi acara.",
     );
@@ -111,8 +119,8 @@ describe("PublicRsvpForm rendering", () => {
         },
       },
     });
-    expect(html).toContain("Tidak Hadir");
-    expect(html).toContain("Ubah RSVP");
+    expect(html).toContain("Terima Kasih Sudah Memberi Kabar");
+    expect(html).toContain("Ubah Konfirmasi");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain("No seafood");

@@ -350,7 +350,9 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
         "Pengisian dan perubahan RSVP tersedia sampai 2 Januari 2026 pukul 00.30 WIB.",
       ),
     ).toBeVisible();
-    await guest.getByRole("button", { name: "Ubah RSVP", exact: true }).click();
+    await guest
+      .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+      .click();
     await guest
       .getByRole("button", { name: "Ubah Rincian Kehadiran", exact: true })
       .click();
@@ -361,7 +363,10 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       .getByRole("button", { name: "Simpan Perubahan", exact: true })
       .click();
     await expect(
-      guest.getByRole("heading", { name: "Tidak Hadir", exact: true }),
+      guest.getByRole("heading", {
+        name: "Terima Kasih Sudah Memberi Kabar",
+        exact: true,
+      }),
     ).toBeVisible();
     expect(
       await fixture.prisma.rSVP.findUniqueOrThrow({

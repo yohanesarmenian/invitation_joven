@@ -155,8 +155,11 @@ export function rsvpSuccessNotice(status: "ACCEPTED" | "DECLINED"): RsvpNotice {
     recovery: "none",
     title:
       status === "ACCEPTED"
-        ? "Terima kasih atas konfirmasi Anda"
-        : "Terima kasih telah memberi kabar",
-    message: `${status === "ACCEPTED" ? "Konfirmasi kehadiran Anda telah tersimpan. Kami menantikan kehadiran Anda." : "Jawaban Anda telah tersimpan sebagai tidak hadir."} Anda dapat memperbarui jawaban sebelum batas waktu RSVP.`,
+        ? "Terima Kasih!"
+        : "Terima Kasih Sudah Memberi Kabar",
+    message:
+      status === "ACCEPTED"
+        ? "Konfirmasi kehadiran Anda telah tersimpan."
+        : "Jawaban Anda telah tersimpan sebagai tidak hadir.",
   };
 }
