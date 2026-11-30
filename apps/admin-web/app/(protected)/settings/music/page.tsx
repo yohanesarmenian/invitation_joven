@@ -1,0 +1,21 @@
+import { redirect } from "next/navigation";
+import { getServerSession } from "../../../../src/auth/server-session";
+import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
+import { SessionUnavailable } from "../../../../components/session-unavailable";
+import { InvitationMusicSettings } from "../../../../components/invitation-music-settings";
+
+export default async function InvitationMusicPage() {
+  const session = await getServerSession();
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
+  if (session.auth.user.mustChangePassword) redirect("/account/password");
+  if (session.auth.user.role !== "OWNER")
+    return <SessionUnavailable forbidden />;
+  return (
+    <>
+      <h1>Musik Undangan</h1>
+      <InvitationMusicSettings csrfToken={session.auth.csrfToken} />
+    </>
+  );
+}

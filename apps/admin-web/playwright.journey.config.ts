@@ -9,6 +9,7 @@ export default defineConfig({
   testMatch: [
     "**/checkin.e2e.ts",
     "**/event-content.e2e.ts",
+    "**/invitation-music.e2e.ts",
     "**/event-management.e2e.ts",
     "**/invitation-journey.e2e.ts",
     "**/admin-feedback.e2e.ts",

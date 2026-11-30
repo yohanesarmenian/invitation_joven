@@ -282,6 +282,23 @@
     );
 }
 
+.invitation-opening-flow[data-motion="full"] .invitation-envelope-layer-front {
+  transition-delay: 85ms, calc(var(--invitation-fold-duration, 900ms) - 155ms);
+}
+
+.invitation-opening-flow[data-motion="full"] .invitation-envelope-wax {
+  transition:
+    translate 390ms var(--invitation-easing, ease),
+    opacity 260ms ease 65ms;
+}
+
+.invitation-opening-flow[data-motion="full"]
+  .invitation-closed-stage[data-opening="true"]
+  .invitation-envelope-wax {
+  translate: 0 -26px;
+  opacity: 0;
+}
+
 .invitation-opening-flow
   .invitation-closed-stage[data-opening="true"]
   .invitation-envelope-layer-front {

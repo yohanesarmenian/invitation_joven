@@ -11,6 +11,7 @@ import { SecurityModule } from "./security/security.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { EventContentModule } from "./event-content/event-content.module.js";
 import { ReceptionModule } from "./reception/reception.module.js";
+import { InvitationMusicModule } from "./invitation-music/invitation-music.module.js";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { ReceptionModule } from "./reception/reception.module.js";
     HealthModule,
     ReportsModule,
     EventContentModule,
+    InvitationMusicModule,
     ReceptionModule,
   ],
 })

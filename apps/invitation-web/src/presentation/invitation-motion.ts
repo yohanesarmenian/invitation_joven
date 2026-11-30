@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 
 // CSS and fallback deadlines share these values. End events normally finish stages.
 export const invitationMotion = {
-  fold: 1100,
-  stagger: 100,
+  fold: 900,
+  stagger: 140,
   entry: 750,
   reveal: 650,
   fallbackGrace: 250,

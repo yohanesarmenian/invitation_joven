@@ -1532,3 +1532,51 @@ button:disabled {
   padding: 0;
   margin: 0;
 }
+.invitation-music-settings {
+  max-inline-size: 42rem;
+}
+
+.invitation-music-fields {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.invitation-music-fields legend {
+  margin-block-end: 12px;
+  font-weight: 600;
+}
+
+.invitation-music-fields label,
+.invitation-music-fields label > input:not([type="checkbox"]),
+.invitation-music-fields select {
+  max-inline-size: 100%;
+}
+
+.invitation-music-fields label:has(> select),
+.invitation-music-fields label:has(> input[type="file"]) {
+  display: grid;
+  gap: 6px;
+}
+
+.invitation-music-fields input[type="checkbox"] {
+  margin-inline-end: 8px;
+}
+
+.invitation-music-fields :is(input[type="checkbox"], input[type="range"]) {
+  accent-color: var(--admin-navy);
+}
+
+.invitation-music-volume {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.invitation-music-volume input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 44px;
+}

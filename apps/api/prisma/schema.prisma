@@ -130,6 +130,18 @@ model WeddingRsvpPolicy {
   @@map("wedding_rsvp_policy")
 }
 
+model InvitationMusic {
+  id            Int     @id
+  version       Int     @default(1)
+  enabled       Boolean @default(true)
+  volume        Int     @default(20)
+  track         String  @default("default")
+  uploadedId    String? @map("uploaded_id") @db.Uuid
+  uploadedBytes Bytes?  @map("uploaded_bytes")
+
+  @@map("invitation_music")
+}
+
 model CateringSnapshot {
   version       Int       @id
   operationId   String    @unique @map("operation_id") @db.Uuid
