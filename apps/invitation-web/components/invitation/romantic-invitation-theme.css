@@ -721,6 +721,11 @@
   gap: 12px;
 }
 
+.public-rsvp-form .rsvp-attendance-options .rsvp-choice {
+  min-height: 64px;
+  padding-block: 16px;
+}
+
 .public-rsvp-form .rsvp-choice:has(input[type="radio"]) {
   align-items: center;
   padding-inline: 14px;
@@ -1551,11 +1556,6 @@
 
   .rsvp-attendance-options {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .public-rsvp-form .rsvp-attendance-options .rsvp-choice {
-    min-height: 64px;
-    padding-block: 16px;
   }
 
   .gallery-mosaic {
