@@ -233,7 +233,7 @@ test("hero RSVP link waits for opening and moves keyboard focus only on activati
   const content = page.locator(".invitation-opening-content");
   const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
   const heading = page.getByRole("heading", {
-    name: "Konfirmasi Kehadiran",
+    name: "RSVP & DIETARY INFORMATION",
   });
 
   await expect(content).toHaveAttribute("inert", "");
@@ -269,7 +269,7 @@ test.describe("touch RSVP navigation", () => {
     await advanceToContent(page);
     const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
     const heading = page.getByRole("heading", {
-      name: "Konfirmasi Kehadiran",
+      name: "RSVP & DIETARY INFORMATION",
     });
     await expect(rsvp).toBeInViewport({ ratio: 1 });
     expect((await rsvp.boundingBox())!.height).toBeGreaterThanOrEqual(44);

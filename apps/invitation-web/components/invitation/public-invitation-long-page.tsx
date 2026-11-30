@@ -515,11 +515,15 @@ function RsvpInformationSection({
         sizes="(min-width: 412px) 126px, 31vw"
       />
       <div className="rsvp-section-copy">
-        <h2 id="rsvp-title" tabIndex={-1}>
-          Konfirmasi Kehadiran
+        <h2 id="rsvp-title" lang="en" tabIndex={-1}>
+          RSVP &amp; DIETARY INFORMATION
         </h2>
-        <p className="figma-rsvp-intro">
-          Mohon konfirmasi kehadiran untuk membantu kami menyiapkan acara.
+        <p className="figma-rsvp-intro" lang="en">
+          To help us make proper arrangements with our venue and caterers, we
+          kindly ask that you confirm your attendance.
+        </p>
+        <p className="rsvp-reply-date" lang="en">
+          Kindly Reply By <time dateTime="2026-12-25">25 December 2026</time>
         </p>
         {deadlineLabel ? (
           <p className="deadline-copy">
