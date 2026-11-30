@@ -7,6 +7,7 @@ import {
 } from "@/components/invitation/public-invitation-long-page";
 import { retrievePublicInvitation } from "@/src/server/public-invitation";
 import { retrievePublishedVenue } from "@/src/server/published-venue";
+import { retrieveInvitationMusic } from "@/src/server/invitation-music";
 import {
   retrievePublicRsvp,
   submitPublicRsvp,
@@ -41,11 +42,11 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  const initialRsvp = await retrievePublicRsvp(publicCredential);
-  const venueContent = await retrievePublishedVenue(
-    publicCredential,
-    result.data.invitation.events,
-  );
+  const [initialRsvp, venueContent, soundtrack] = await Promise.all([
+    retrievePublicRsvp(publicCredential),
+    retrievePublishedVenue(publicCredential, result.data.invitation.events),
+    retrieveInvitationMusic(publicCredential),
+  ]);
   async function sendGuestMessage(request: SubmitPublicGuestMessageRequest) {
     "use server";
     return submitPublicGuestMessage(publicCredential, request);
@@ -83,7 +84,10 @@ export default async function PublicInvitationPage({
   };
 
   return (
-    <InvitationOpeningFlow weddingDate={firstWeddingDate(invitation.events)}>
+    <InvitationOpeningFlow
+      weddingDate={firstWeddingDate(invitation.events)}
+      soundtrack={soundtrack}
+    >
       <PublicInvitationLongPage
         initialNow={result.receivedAt}
         invitation={invitation}

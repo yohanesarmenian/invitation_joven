@@ -148,6 +148,7 @@ export function InvitationHero({
           Together with our families
         </p>
       </div>
+      <span className="invitation-hero-foreground" aria-hidden="true" />
       <div className="invitation-hero-media" aria-hidden="true">
         {showFallback ? (
           <div className="invitation-hero-paper">

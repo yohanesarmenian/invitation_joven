@@ -50,6 +50,11 @@ const groups = [
         icon: "M3 4h7l2 3h9v14H3zM8 12h8M8 16h5",
       },
       {
+        label: "Musik Undangan",
+        href: "/settings/music",
+        icon: "M9 18V5l12-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0M21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0",
+      },
+      {
         label: "Staff",
         href: "/settings/staff",
         icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3a7 7 0 0 1 14 0v3M17 4a4 4 0 0 1 0 7M19 15a6 6 0 0 1 3 6",

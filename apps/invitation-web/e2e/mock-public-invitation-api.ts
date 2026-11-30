@@ -192,6 +192,29 @@ function sendJson(
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? "/", `http://${MOCK_HOST}`);
 
+  if (
+    request.method === "GET" &&
+    /^\/api\/public\/invitations\/[^/]+\/music$/.test(pathname)
+  ) {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ track: "default", volume: 20 }));
+    return;
+  }
+  if (
+    request.method === "GET" &&
+    /^\/api\/public\/invitations\/[^/]+\/music\/default$/.test(pathname)
+  ) {
+    const audio = readFileSync(
+      resolve(process.cwd(), "../api/assets/heyjo-piano-strings.wav"),
+    );
+    response.writeHead(200, {
+      "Content-Type": "audio/wav",
+      "Content-Length": audio.length,
+    });
+    response.end(audio);
+    return;
+  }
+
   if (request.method === "GET" && pathname === "/__health") {
     response.writeHead(200, { "content-type": "text/plain" });
     response.end("ok");

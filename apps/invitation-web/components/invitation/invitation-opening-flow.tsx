@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { ClosedEnvelopeCover, InvitationHero } from "./invitation-cover";
+import { createSoundtrackPlayback } from "../../../../packages/shared-types/src/soundtrack-playback";
 import { InvitationStickyRsvpAction } from "./invitation-rsvp-action";
 import {
   InvitationContentVisible,
@@ -32,9 +33,11 @@ const serverSnapshot = () => false;
 export function InvitationOpeningFlow({
   children,
   weddingDate,
+  soundtrack,
 }: {
   children: ReactNode;
   weddingDate?: { iso: string; label: string } | null;
+  soundtrack?: { src: string; volume: number };
 }) {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
@@ -44,6 +47,11 @@ export function InvitationOpeningFlow({
   const [stage, setStage] = useState<InvitationStage>(INITIAL_INVITATION_STAGE);
   const stageRef = useRef<InvitationStage>(INITIAL_INVITATION_STAGE);
   const contentRef = useRef<HTMLDivElement>(null);
+  const soundtrackRef = useRef<HTMLAudioElement>(null);
+  const playbackRef = useRef<ReturnType<
+    typeof createSoundtrackPlayback
+  > | null>(null);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const [heroFallback, setHeroFallback] = useState(false);
   const preparedRef = useRef(false);
@@ -105,6 +113,26 @@ export function InvitationOpeningFlow({
     setStage(stageRef.current);
   }, []);
 
+  const volume = soundtrack?.volume;
+  const playSoundtrack = useCallback(() => {
+    const audio = soundtrackRef.current;
+    if (!audio || volume === undefined) return;
+    const playback = (playbackRef.current ??= createSoundtrackPlayback(audio));
+    playback.setVolume(volume);
+    void playback.play().then(
+      () => setMusicPlaying(!audio.paused),
+      () => setMusicPlaying(false),
+    );
+  }, [volume]);
+
+  useEffect(
+    () => () => {
+      playbackRef.current?.close();
+      playbackRef.current = null;
+    },
+    [],
+  );
+
   const advance = useCallback(() => {
     if (!hydrated || !preparedRef.current || stageRef.current !== "closed")
       return;
@@ -121,13 +149,16 @@ export function InvitationOpeningFlow({
           invitationMotion.fallbackGrace,
       );
     }
-  }, [finishOpening, hydrated, reduced]);
+    // Start during the tap, independently of the photo and fold transitions.
+    playSoundtrack();
+  }, [finishOpening, hydrated, playSoundtrack, reduced]);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = () => {
-      setReduced(preference.matches);
-      if (preference.matches) finishOpening();
+      const shouldReduce = preference.matches;
+      setReduced(shouldReduce);
+      if (shouldReduce) finishOpening();
     };
     onChange();
     preference.addEventListener("change", onChange);
@@ -211,12 +242,35 @@ export function InvitationOpeningFlow({
               content={contentRef}
             />
           )}
+          {soundtrack && !concealed && (
+            <button
+              type="button"
+              className="invitation-music-toggle"
+              onClick={() => {
+                const audio = soundtrackRef.current;
+                if (musicPlaying) audio?.pause();
+                else playSoundtrack();
+              }}
+            >
+              {musicPlaying ? "Matikan musik" : "Nyalakan musik"}
+            </button>
+          )}
           <InvitationContentVisible value={!concealed}>
             <RsvpHeroActionUpdate value={setRsvpHeroAction}>
               {children}
             </RsvpHeroActionUpdate>
           </InvitationContentVisible>
         </div>
+        {soundtrack && (
+          <audio
+            ref={soundtrackRef}
+            src={soundtrack.src}
+            preload="none"
+            loop
+            onPause={() => setMusicPlaying(false)}
+            onError={() => setMusicPlaying(false)}
+          />
+        )}
         {concealed && (
           <div className="invitation-cover-stack">
             <ClosedEnvelopeCover

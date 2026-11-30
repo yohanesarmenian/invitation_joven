@@ -70,11 +70,95 @@
   position: absolute;
   inset: 0;
   z-index: -2;
+  overflow: clip;
 }
 
 .invitation-hero-media > img {
   object-fit: cover;
   object-position: 50% 38%;
+}
+
+.invitation-hero-foreground {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: max(1%, env(safe-area-inset-right));
+  inset-block-end: clamp(3.75rem, 11%, 7.5rem);
+  width: clamp(7.5rem, 32vw, 16rem);
+  aspect-ratio: 1;
+  background: url("/assets/decorative/hydrangea-cluster.png") center / contain
+    no-repeat;
+  opacity: 0.87;
+  pointer-events: none;
+}
+
+.invitation-hero[data-fallback="true"] .invitation-hero-foreground {
+  display: none;
+}
+
+.invitation-music-toggle {
+  position: fixed;
+  z-index: 6;
+  inset-block-start: max(12px, env(safe-area-inset-top));
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 1px solid var(--romantic-line);
+  border-radius: 999px;
+  background: #fffaf3;
+  color: var(--romantic-plum);
+  font: var(--type-control);
+}
+
+.invitation-opening-flow[data-stage="opening"][data-motion="full"]
+  .invitation-hero-media
+  > img {
+  animation: invitation-hero-unveil
+    calc(var(--invitation-fold-duration) + var(--invitation-fold-stagger))
+    ease-in-out both;
+}
+
+@supports ((animation-timeline: view()) and (animation-range: entry)) {
+  .invitation-opening-flow[data-stage="content"][data-motion="full"]
+    .invitation-hero {
+    view-timeline: --invitation-hero;
+  }
+
+  .invitation-opening-flow[data-stage="content"][data-motion="full"]
+    :is(.invitation-hero-media > img, .invitation-hero-foreground) {
+    animation: invitation-hero-depth linear both;
+    animation-timeline: --invitation-hero;
+    animation-range: exit 0% exit 52%;
+  }
+
+  .invitation-hero-media > img {
+    --hero-travel: 125px;
+  }
+
+  .invitation-hero-foreground {
+    --hero-travel: -112px;
+  }
+}
+
+@keyframes invitation-hero-unveil {
+  from {
+    clip-path: inset(13% 15% 14% round 16px);
+    scale: 1.12;
+    opacity: 0.74;
+  }
+  to {
+    clip-path: inset(0 round 0);
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes invitation-hero-depth {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--hero-travel);
+  }
 }
 
 .invitation-hero::after {
