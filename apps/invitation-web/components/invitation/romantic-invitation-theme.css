@@ -1035,7 +1035,6 @@
 .gallery-dialog {
   width: min(94vw, 1100px);
   max-height: calc(100dvh - 24px);
-  height: min(86dvh, 760px);
   margin: auto;
   padding: 16px;
   overscroll-behavior: contain;
@@ -1048,27 +1047,24 @@
 
 .gallery-dialog[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
-}
-
-.gallery-dialog > button {
-  justify-self: start;
 }
 
 .gallery-dialog::backdrop {
   background: rgb(27 26 24 / 88%);
 }
 
-.gallery-dialog-image {
-  position: relative;
+.gallery-dialog-image img {
+  display: block;
   width: 100%;
-  min-height: 0;
+  height: auto;
+  max-height: min(700px, calc(100dvh - 140px));
+  object-fit: contain;
 }
 
 .gallery-dialog-actions {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   text-align: center;
@@ -1083,6 +1079,12 @@
   padding-inline: 8px;
   font-size: 1.625rem;
   line-height: 1;
+}
+
+.gallery-dialog-actions .gallery-dialog-close {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--romantic-plum);
 }
 
 .quote-section {

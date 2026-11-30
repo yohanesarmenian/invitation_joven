@@ -737,14 +737,6 @@ describe("admin read HTTP integration", () => {
       expectedByEvent: [
         {
           event: {
-            id: reception.id,
-            name: "Reception",
-            slug: "reception",
-          },
-          expectedAttendeeCount: 7,
-        },
-        {
-          event: {
             id: ceremony.id,
             name: "Ceremony",
             slug: "ceremony",

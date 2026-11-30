@@ -108,22 +108,28 @@ export function InvitationGallery() {
           }
         }}
       >
-        <button ref={close} type="button" onClick={() => setSelected(null)}>
-          Tutup galeri foto
-        </button>
         {frame && (
           <div className="gallery-dialog-image">
             <Image
               key={frame.fullSrc}
               src={frame.fullSrc}
               alt={`Foto pranikah Jo dan Venta, foto ke-${selected! + 1}`}
-              fill
+              width={frame.width}
+              height={frame.height}
               sizes="90vw"
-              style={{ objectFit: "contain" }}
             />
           </div>
         )}
         <div className="gallery-dialog-actions">
+          <button
+            ref={close}
+            type="button"
+            className="gallery-dialog-close"
+            aria-label="Tutup galeri foto"
+            onClick={() => setSelected(null)}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
           <button
             type="button"
             aria-label="Foto Sebelumnya"

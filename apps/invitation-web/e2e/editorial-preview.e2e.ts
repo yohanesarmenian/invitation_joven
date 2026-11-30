@@ -78,6 +78,17 @@ for (const width of [320, 390, 430, 1440]) {
         (dialog) => dialog.scrollHeight - dialog.clientHeight,
       ),
     ).toBeLessThanOrEqual(2);
+    const controls = await gallery
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().toJSON()),
+      );
+    expect(controls).toHaveLength(3);
+    for (const [index, button] of controls.entries()) {
+      expect(button.top).toBe(controls[0]!.top);
+      if (index > 0)
+        expect(button.left).toBeGreaterThan(controls[index - 1]!.right);
+    }
     await capture("06-gallery.png");
     await gallery.getByRole("button", { name: "Foto Berikutnya" }).click();
     await expect(gallery.getByText("Foto 2 dari 4")).toBeVisible();
