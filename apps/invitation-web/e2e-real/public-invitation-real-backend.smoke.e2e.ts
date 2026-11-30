@@ -73,14 +73,18 @@ async function openInvitation(page: Page, publicCredential: string) {
 }
 
 async function editSaved(page: Page) {
-  await page.getByRole("button", { name: "Ubah RSVP", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: "Simpan Perubahan", exact: true }),
   ).toBeVisible();
 }
 async function acceptInBrowser(page: Page) {
   if (
-    await page.getByRole("button", { name: "Ubah RSVP", exact: true }).count()
+    await page
+      .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+      .count()
   )
     await editSaved(page);
   await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
@@ -197,12 +201,18 @@ test("real backend: guests accept, reopen, edit and decline without digital atte
       .getByRole("button", { name: "Simpan Perubahan", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Tidak Hadir", exact: true }),
+      page.getByRole("heading", {
+        name: "Terima Kasih Sudah Memberi Kabar",
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(page.getByText(ARRIVAL, { exact: true })).toHaveCount(0);
     await openInvitation(page, state.publicCredential);
     await expect(
-      page.getByRole("heading", { name: "Tidak Hadir", exact: true }),
+      page.getByRole("heading", {
+        name: "Terima Kasih Sudah Memberi Kabar",
+        exact: true,
+      }),
     ).toBeVisible();
     expect(await fetchCanonicalRsvp(state.publicCredential)).toMatchObject({
       checkinPass: null,
@@ -634,7 +644,7 @@ test("real backend: guest messages stay available after a decline and past the R
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "Terima kasih telah memberi kabar" }),
+      .filter({ hasText: "Jawaban Anda telah tersimpan sebagai tidak hadir." }),
   ).toBeVisible();
 
   expect(passState().rsvpStatus).toBe("DECLINED");
@@ -656,7 +666,7 @@ test("real backend: guest messages stay available after a decline and past the R
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "Terima kasih atas konfirmasi Anda" }),
+      .filter({ hasText: "Konfirmasi kehadiran Anda telah tersimpan." }),
   ).toBeVisible();
 
   runFixtureCli<{ status: string }>("set-deadline", ["past"]);
@@ -667,7 +677,7 @@ test("real backend: guest messages stay available after a decline and past the R
     await page.getByRole("button", { name: "Tulis Ucapan Lain" }).click();
     await expect(guestMessageForm(page)).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Ubah RSVP", exact: true }),
+      page.getByRole("button", { name: "Ubah Konfirmasi", exact: true }),
     ).toHaveCount(0);
     const denied = await fetch(
       `${REAL_API_BASE_URL}/api/public/invitations/${state.publicCredential}/rsvp`,

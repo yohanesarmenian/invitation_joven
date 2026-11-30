@@ -226,14 +226,14 @@ test("reduced motion reaches focused content with one activation", async ({
   await expect(page.getByText("Test Ballroom")).toBeVisible();
 });
 
-test("hero RSVP link waits for opening and moves keyboard focus only on activation", async ({
+test("floating RSVP waits for scrolling and moves keyboard focus only on activation", async ({
   page,
 }) => {
   await page.goto(SUCCESS_PATH);
   const content = page.locator(".invitation-opening-content");
   const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
   const heading = page.getByRole("heading", {
-    name: "RSVP & DIETARY INFORMATION",
+    name: "Konfirmasi Kehadiran & Informasi Makanan",
   });
 
   await expect(content).toHaveAttribute("inert", "");
@@ -246,7 +246,15 @@ test("hero RSVP link waits for opening and moves keyboard focus only on activati
   await expect(content).toBeFocused();
   await expect(heading).not.toBeInViewport();
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(rsvp).toBeHidden();
+  await expect(page.locator(".invitation-hero").getByRole("link")).toHaveCount(
+    0,
+  );
+  await page
+    .locator("#couple-title")
+    .evaluate((element) => element.scrollIntoView());
 
+  await expect(rsvp).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Tab");
   await expect(rsvp).toBeFocused();
   await expect(rsvp).toHaveCSS("outline-style", "solid");
@@ -261,15 +269,18 @@ test("hero RSVP link waits for opening and moves keyboard focus only on activati
 test.describe("touch RSVP navigation", () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
 
-  test("hero RSVP link fits narrow mobile and jumps instantly with reduced motion", async ({
+  test("floating RSVP fits narrow mobile and jumps instantly with reduced motion", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(SUCCESS_PATH);
     await advanceToContent(page);
+    await page
+      .locator("#couple-title")
+      .evaluate((element) => element.scrollIntoView());
     const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
     const heading = page.getByRole("heading", {
-      name: "RSVP & DIETARY INFORMATION",
+      name: "Konfirmasi Kehadiran & Informasi Makanan",
     });
     await expect(rsvp).toBeInViewport({ ratio: 1 });
     expect((await rsvp.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -291,8 +302,9 @@ test.describe("touch RSVP navigation", () => {
     await expect(heading).toBeInViewport({ ratio: 1 });
     await expect(heading).toHaveCSS("outline-style", "solid");
     const top = Number(await heading.getAttribute("data-top-after-click"));
-    expect(top).toBeGreaterThanOrEqual(23);
-    expect(top).toBeLessThanOrEqual(25);
+    const music = await page.locator(".invitation-music-toggle").boundingBox();
+    expect(top).toBeGreaterThan((music?.y ?? 0) + (music?.height ?? 0));
+    expect(top).toBeLessThanOrEqual(69);
   });
 });
 

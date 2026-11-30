@@ -544,8 +544,11 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await guest
       .getByRole("button", { name: "Kirim RSVP", exact: true })
       .click();
+    const savedCard = guest.getByRole("region", {
+      name: "Konfirmasi RSVP Anda",
+    });
     await expect(
-      guest.getByText("Synthetic Named B × 1", { exact: true }),
+      savedCard.getByText("Synthetic Named B", { exact: true }),
     ).toBeVisible();
     const first = await readRsvp();
     const namedId = invitation.invitees.find(
@@ -563,7 +566,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
         })),
       ),
     });
-    const edit = () => guest.getByRole("button", { name: "Ubah RSVP" }).click();
+    const edit = () =>
+      guest.getByRole("button", { name: "Ubah Konfirmasi" }).click();
     const save = () =>
       guest
         .getByRole("button", { name: "Simpan Perubahan", exact: true })
@@ -577,7 +581,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await withPlusOne.check();
     await save();
     await expect(
-      guest.getByText("Jumlah tamu yang akan hadir: 2", { exact: true }),
+      guest.getByText("2 tamu terkonfirmasi", { exact: true }),
     ).toBeVisible();
     const withCompanion = await readRsvp();
     expect(
@@ -599,7 +603,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(bothSessions).toBeChecked();
     await save();
     await expect(
-      guest.getByText("Jumlah tamu yang akan hadir: 1", { exact: true }),
+      guest.getByText("1 tamu terkonfirmasi", { exact: true }),
     ).toBeVisible();
     await edit();
     await dietary.fill("Synthetic no peanuts");
@@ -660,7 +664,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     expect(await readRsvp()).toEqual(latest);
     await openInvitation(guest, credential);
     await expect(
-      guest.getByText("Synthetic Named B × 1", { exact: true }),
+      savedCard.getByText("Synthetic Named B", { exact: true }),
     ).toBeVisible();
     await expect(
       guest.getByText("Catatan makanan: Synthetic no peanuts", {

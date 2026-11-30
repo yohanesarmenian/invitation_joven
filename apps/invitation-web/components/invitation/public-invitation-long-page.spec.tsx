@@ -110,7 +110,7 @@ describe("PublicInvitationLongPage", () => {
       "09 Januari 2027",
       "Rangkaian Acara",
       "Dress Code",
-      "RSVP &amp; DIETARY INFORMATION",
+      "Konfirmasi Kehadiran &amp; Informasi Makanan",
       "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
       "RSVP form",
       "Galeri Pranikah",
@@ -299,7 +299,7 @@ describe("PublicInvitationLongPage", () => {
 
     for (const html of [withDeadline, withoutDeadline]) {
       expect(html).toContain(
-        'Kindly Reply By <time dateTime="2026-12-25">25 December 2026</time>',
+        'Mohon konfirmasi sebelum <time dateTime="2026-12-25">25 Desember 2026</time>',
       );
     }
     expect(withDeadline).toContain(

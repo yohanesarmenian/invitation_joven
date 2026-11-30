@@ -3,8 +3,6 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { weddingMedia } from "../../src/presentation/wedding-media";
-import type { RsvpHeroAction } from "./invitation-opening-context";
-import { InvitationRsvpAction } from "./invitation-rsvp-action";
 
 export function ClosedEnvelopeCover({
   onOpen,
@@ -90,12 +88,10 @@ export function ClosedEnvelopeCover({
 export function InvitationHero({
   onReady,
   fallback = false,
-  rsvpAction = "rsvp",
   weddingDate,
 }: {
   onReady?: () => void;
   fallback?: boolean;
-  rsvpAction?: RsvpHeroAction;
   weddingDate?: { iso: string; label: string } | null;
 }) {
   const [heroFailed, setHeroFailed] = useState(false);
@@ -139,16 +135,11 @@ export function InvitationHero({
             <br />
             to be shared with you.
           </p>
-          <InvitationRsvpAction
-            action={rsvpAction}
-            className="invitation-hero-rsvp"
-          />
         </div>
         <p className="invitation-hero-foot" lang="en">
           Together with our families
         </p>
       </div>
-      <span className="invitation-hero-foreground" aria-hidden="true" />
       <div className="invitation-hero-media" aria-hidden="true">
         {showFallback ? (
           <div className="invitation-hero-paper">
@@ -162,7 +153,7 @@ export function InvitationHero({
             src={weddingMedia.hero}
             alt=""
             fill
-            sizes="100vw"
+            sizes="(min-width: 700px) 60vw, 100vw"
             loading="eager"
             fetchPriority="high"
             onLoad={async (event) => {
@@ -180,6 +171,7 @@ export function InvitationHero({
             }}
           />
         )}
+        {showFallback ? null : <span className="invitation-hero-foreground" />}
       </div>
     </header>
   );

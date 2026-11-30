@@ -57,56 +57,63 @@
   outline-offset: 4px;
 }
 
-/* Text stays above the subjects. A separate lower scrim protects the footer. */
+/* Separate the title from the photograph so cropping never puts type over faces. */
 .invitation-hero {
-  position: relative;
-  isolation: isolate;
-  min-height: max(840px, 100svh);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: 100svh;
   color: #fffaf3;
   background: #493d42;
 }
 
 .invitation-hero-media {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
+  position: relative;
+  isolation: isolate;
+  min-height: 32rem;
   overflow: clip;
 }
 
 .invitation-hero-media > img {
   object-fit: cover;
-  object-position: 50% 38%;
+  object-position: 50% 72%;
+  transform-origin: 50% 66%;
 }
 
 .invitation-hero-foreground {
   position: absolute;
-  z-index: -1;
-  inset-inline-end: max(1%, env(safe-area-inset-right));
-  inset-block-end: clamp(3.75rem, 11%, 7.5rem);
-  width: clamp(7.5rem, 32vw, 16rem);
+  inset-inline-end: -1%;
+  inset-block-end: -3%;
+  width: clamp(6.5rem, 22vw, 15rem);
   aspect-ratio: 1;
   background: url("/assets/decorative/hydrangea-cluster.png") center / contain
     no-repeat;
-  opacity: 0.87;
+  opacity: 0.85;
   pointer-events: none;
-}
-
-.invitation-hero[data-fallback="true"] .invitation-hero-foreground {
-  display: none;
 }
 
 .invitation-music-toggle {
   position: fixed;
   z-index: 6;
-  inset-block-start: max(12px, env(safe-area-inset-top));
-  inset-inline-end: max(16px, env(safe-area-inset-right));
-  min-height: 44px;
-  padding: 8px 15px;
+  inset-block-start: max(12px, env(safe-area-inset-top, 0px));
+  inset-inline-end: max(12px, env(safe-area-inset-right, 0px));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid var(--romantic-line);
-  border-radius: 999px;
-  background: #fffaf3;
+  border-radius: 50%;
+  background: var(--romantic-paper);
   color: var(--romantic-plum);
-  font: var(--type-control);
+  box-shadow: 0 2px 10px rgb(73 61 66 / 17%);
+}
+
+.invitation-opening-flow .invitation-music-toggle:focus-visible {
+  outline: 2px solid var(--romantic-paper);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--romantic-plum),
+    0 0 0 6px var(--romantic-plum);
 }
 
 .invitation-opening-flow[data-stage="opening"][data-motion="full"]
@@ -115,28 +122,6 @@
   animation: invitation-hero-unveil
     calc(var(--invitation-fold-duration) + var(--invitation-fold-stagger))
     ease-in-out both;
-}
-
-@supports ((animation-timeline: view()) and (animation-range: entry)) {
-  .invitation-opening-flow[data-stage="content"][data-motion="full"]
-    .invitation-hero {
-    view-timeline: --invitation-hero;
-  }
-
-  .invitation-opening-flow[data-stage="content"][data-motion="full"]
-    :is(.invitation-hero-media > img, .invitation-hero-foreground) {
-    animation: invitation-hero-depth linear both;
-    animation-timeline: --invitation-hero;
-    animation-range: exit 0% exit 52%;
-  }
-
-  .invitation-hero-media > img {
-    --hero-travel: 125px;
-  }
-
-  .invitation-hero-foreground {
-    --hero-travel: -112px;
-  }
 }
 
 @keyframes invitation-hero-unveil {
@@ -152,38 +137,116 @@
   }
 }
 
-@keyframes invitation-hero-depth {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 var(--hero-travel);
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and
+    (animation-range: entry 5% cover 40%) {
+    [data-stage="content"][data-motion="full"] .invitation-hero {
+      view-timeline: --invitation-hero;
+    }
+
+    [data-stage="content"][data-motion="full"] .invitation-hero-media > img {
+      animation: romantic-hero-camera linear both;
+      animation-timeline: --invitation-hero;
+      animation-range: exit 0% exit 90%;
+    }
+
+    [data-stage="content"][data-motion="full"] .invitation-hero-foreground {
+      animation: romantic-hero-bloom linear both;
+      animation-timeline: --invitation-hero;
+      animation-range: exit 0% exit 90%;
+    }
+
+    [data-stage="content"][data-motion="full"] .couple-profile {
+      view-timeline: --invitation-portrait;
+    }
+
+    [data-stage="content"][data-motion="full"] .couple-media-slot img {
+      animation: romantic-portrait-camera linear both;
+      animation-timeline: --invitation-portrait;
+      animation-range: entry 0% exit 60%;
+    }
+
+    [data-stage="content"][data-motion="full"]
+      :is(.decoration-top, .decoration-bride-bloom, .decoration-gallery)
+      img {
+      animation: romantic-scene-bloom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+
+    [data-stage="content"][data-motion="full"]
+      .invitation-header
+      :is(.section-kicker, h2, p:last-child) {
+      animation: romantic-scene-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
   }
 }
 
-.invitation-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    180deg,
-    rgb(32 31 29 / 72%),
-    rgb(32 31 29 / 62%) 50%,
-    rgb(32 31 29 / 10%) 65%,
-    rgb(32 31 29 / 72%)
-  );
+@keyframes romantic-hero-camera {
+  0% {
+    transform: scale(1);
+  }
+
+  65% {
+    transform: translateY(-1.5%) scale(1.13);
+  }
+
+  100% {
+    transform: translateY(-2%) scale(1.08);
+  }
+}
+
+@keyframes romantic-hero-bloom {
+  0% {
+    transform: none;
+  }
+
+  100% {
+    transform: translate(-22%, -76%) scale(1.28);
+    opacity: 0.52;
+  }
+}
+
+@keyframes romantic-portrait-camera {
+  0% {
+    transform: scale(1.12) translateY(2%);
+  }
+
+  55% {
+    transform: scale(1);
+  }
+
+  100% {
+    transform: scale(1.08) translateY(-1.5%);
+  }
+}
+
+@keyframes romantic-scene-bloom {
+  from {
+    transform: translateY(30%) scale(0.88);
+    opacity: 0.35;
+  }
+}
+
+@keyframes romantic-scene-arrive {
+  from {
+    transform: translateY(18px);
+    opacity: 0.78;
+  }
 }
 
 .invitation-hero-copy {
-  display: flex;
-  flex-direction: column;
-  min-height: inherit;
-  padding: 42px clamp(28px, 7vw, 110px) 40px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1rem, 4vh, 2.75rem);
+  min-width: 0;
+  padding: clamp(1.5rem, 5vh, 3rem) clamp(1.5rem, 4vw, 4.5rem);
+  background: radial-gradient(ellipse at 15% 15%, #614b52, #493d42 72%);
 }
 
 .invitation-hero-monogram {
-  align-self: flex-start;
   font: var(--type-monogram);
   letter-spacing: -0.04em;
 }
@@ -193,9 +256,7 @@
 }
 
 .invitation-hero-introduction {
-  padding-block: clamp(64px, 9vh, 100px) 40px;
-  max-width: 620px;
-  text-shadow: 0 2px 16px rgb(0 0 0 / 28%);
+  align-self: center;
 }
 
 .invitation-hero-kicker,
@@ -207,13 +268,14 @@
 }
 
 .invitation-hero-kicker {
-  margin: 0 0 20px;
+  margin: 0 0 8px;
 }
 
 .invitation-hero-title {
   margin: 0 0 10px;
   color: #fffefa;
   font: var(--type-display);
+  font-size: clamp(3.375rem, 7vw, 7rem);
   letter-spacing: 0;
   overflow-wrap: break-word;
 }
@@ -229,37 +291,13 @@
   font: var(--type-support);
 }
 
-.invitation-hero[data-fallback="true"] .invitation-hero-title {
-  color: var(--romantic-ink);
-}
-
 .invitation-hero-message {
   margin: 0;
   max-width: 360px;
   font: var(--type-body);
 }
 
-.invitation-hero-rsvp {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  margin-top: 24px;
-  padding: 8px 20px;
-  border: 1px solid #f0d8ba;
-  border-radius: 999px;
-  background: #fffaf3;
-  color: var(--romantic-plum);
-  font: var(--type-label);
-  text-decoration: none;
-  text-shadow: none;
-}
-
-.invitation-hero-rsvp:hover {
-  text-decoration: underline;
-}
-
-.invitation-opening-flow .invitation-hero-rsvp:focus-visible {
+.invitation-opening-flow .invitation-hero-title:focus-visible {
   outline: 3px solid #fffaf3;
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--romantic-plum);
@@ -268,16 +306,15 @@
 .invitation-sticky-rsvp {
   display: none;
   position: fixed;
-  inset: auto 0 0;
+  inset: auto max(24px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px)) auto;
   z-index: 5;
-  padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  padding-inline: max(16px, env(safe-area-inset-left, 0px))
-    max(16px, env(safe-area-inset-right, 0px));
-  background: var(--romantic-paper);
-  border-block-start: 1px solid #eadbd5;
+  border-radius: 999px;
+  box-shadow: 0 3px 14px rgb(73 61 66 / 20%);
 }
 
 /* Keep a keyboard user's focus visible until they leave or activate the link. */
+.invitation-sticky-rsvp[data-visible],
 .invitation-sticky-rsvp:focus-within {
   display: block;
 }
@@ -285,10 +322,9 @@
 .invitation-sticky-rsvp-link {
   display: grid;
   place-items: center;
-  width: min(100%, 26rem);
   min-height: 48px;
   margin-inline: auto;
-  padding: 8px 16px;
+  padding: 8px 22px;
   border-radius: 999px;
   background: var(--romantic-plum);
   color: var(--romantic-paper);
@@ -313,8 +349,7 @@
 }
 
 .invitation-hero-foot {
-  margin: auto 0 0;
-  padding-top: 100px;
+  margin: 0;
   font: var(--type-support);
 }
 
@@ -324,9 +359,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 20px;
-  padding: 48px 24px 140px;
+  padding: 24px;
   color: #493d42;
   background: radial-gradient(ellipse at 10% 20%, #fffaf3, #eadbd5);
   font: var(--type-support);
@@ -338,23 +373,6 @@
 }
 
 .invitation-hero-paper-monogram > i {
-  color: #714c59;
-}
-
-.invitation-hero[data-fallback="true"] {
-  color: #493d42;
-}
-
-.invitation-hero[data-fallback="true"]::after {
-  background: none;
-}
-
-.invitation-hero[data-fallback="true"] .invitation-hero-introduction {
-  text-shadow: none;
-}
-
-.invitation-hero[data-fallback="true"]
-  :is(.invitation-hero-monogram > span, .invitation-hero-title i) {
   color: #714c59;
 }
 
@@ -762,8 +780,86 @@
   overflow-wrap: anywhere;
 }
 
-.public-rsvp-form.rsvp-confirmation > :is(h3, p, ul) {
-  margin-block: 0 20px;
+.rsvp-confirmation {
+  display: grid;
+  gap: 18px;
+  text-align: center;
+  background: linear-gradient(#f7ede7, var(--romantic-paper) 13rem);
+}
+
+.rsvp-confirmation-heading > h3 {
+  margin: 6px 0 2px;
+  color: var(--romantic-plum);
+  font: var(--type-title);
+  text-wrap: balance;
+}
+
+.rsvp-confirmation :is(p, ul) {
+  margin: 0;
+}
+
+.rsvp-confirmation-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--romantic-line);
+  border-radius: 50%;
+  color: var(--romantic-plum);
+}
+
+.rsvp-confirmation-heading p,
+.rsvp-saved-names,
+.rsvp-saved-sessions li span,
+.rsvp-saved-dietary {
+  color: var(--romantic-muted);
+  font: var(--type-support);
+}
+
+.public-rsvp-form .rsvp-saved-total {
+  font: var(--type-subheading);
+}
+
+.rsvp-saved-names,
+.rsvp-saved-sessions {
+  list-style: none;
+  padding: 0;
+}
+
+.rsvp-saved-sessions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rsvp-saved-sessions li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  flex: 1 1 9rem;
+  padding: 12px;
+  border: 1px solid var(--romantic-line);
+  border-radius: 4px;
+}
+
+.rsvp-saved-sessions li strong {
+  font: var(--type-label);
+}
+
+.rsvp-arrival-note {
+  padding: 12px;
+  background: #f5eae4;
+  border-radius: 4px;
+  font: var(--type-support);
+}
+
+.rsvp-arrival-note p + p {
+  margin-top: 4px;
+}
+
+.rsvp-confirmation .rsvp-cancel {
+  justify-self: center;
+  margin: 0;
 }
 
 .public-rsvp-form .rsvp-cancel {
@@ -1549,8 +1645,24 @@
 }
 
 @media (max-width: 699px) {
-  .invitation-sticky-rsvp[data-visible] {
-    display: block;
+  .rsvp-section-copy #rsvp-title,
+  .invitation-rsvp-jump-target {
+    /* Leave space above the focused heading for the persistent audio control. */
+    scroll-margin-block-start: calc(68px + env(safe-area-inset-top, 0px));
+  }
+
+  .invitation-sticky-rsvp {
+    inset: auto 0 0;
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding-inline: max(16px, env(safe-area-inset-left, 0px))
+      max(16px, env(safe-area-inset-right, 0px));
+    border-block-start: 1px solid #eadbd5;
+    border-radius: 0;
+    background: var(--romantic-paper);
+  }
+
+  .invitation-sticky-rsvp-link {
+    width: min(100%, 26rem);
   }
 
   .invitation-opening-content:has(:is(input, select, textarea):focus)
@@ -1562,32 +1674,35 @@
     padding-block-end: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
   .invitation-hero-copy {
-    padding: 34px 28px;
-  }
-
-  .invitation-hero-introduction {
-    padding-block: clamp(32px, 7svh, 68px) 20px;
+    padding: 16px 20px 22px;
+    gap: 12px;
     text-align: center;
   }
 
+  .invitation-hero-monogram {
+    justify-self: start;
+    font-size: 1.75rem;
+  }
+
   .invitation-hero {
-    min-height: max(38rem, 100svh);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .invitation-hero-media {
+    min-height: clamp(22rem, 60svh, 36rem);
   }
 
   .invitation-hero-media > img {
-    object-position: 53% 51%;
+    object-position: 53% 72%;
   }
 
   .invitation-hero-title {
-    font-size: clamp(2.875rem, 12.5vw, 5rem);
+    font-size: clamp(3.375rem, 13vw, 6rem);
   }
 
   .invitation-hero-message {
     margin-inline: auto;
-  }
-
-  .invitation-hero-foot {
-    text-align: center;
   }
 
   .invitation-header {

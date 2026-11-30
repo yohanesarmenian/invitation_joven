@@ -33,6 +33,16 @@ for (const width of [320, 390, 430, 1440]) {
       "Sabtu, 9 Januari 2027",
     );
     await expect(page.locator("h1")).toHaveCount(1);
+    await expect(
+      page.locator(".invitation-hero").getByRole("link"),
+    ).toHaveCount(0);
+    const copy = (await page.locator(".invitation-hero-copy").boundingBox())!;
+    const photo = (await page.locator(".invitation-hero-media").boundingBox())!;
+    if (width === 1440) {
+      expect(copy.x + copy.width).toBeLessThanOrEqual(photo.x);
+    } else {
+      expect(copy.y + copy.height).toBeLessThanOrEqual(photo.y);
+    }
     await capture("02-hero.png");
     const schedule = page.getByRole("heading", {
       name: "Rangkaian Acara",
@@ -42,35 +52,37 @@ for (const width of [320, 390, 430, 1440]) {
       element.scrollIntoView({ block: "start" }),
     );
     await capture("03-schedule.png");
-    await page.locator(".invitation-hero-rsvp").click();
+    await page.getByRole("link", { name: "Konfirmasi Kehadiran" }).click();
     await expect(
       page.getByRole("heading", {
-        name: "RSVP & DIETARY INFORMATION",
+        name: "Konfirmasi Kehadiran & Informasi Makanan",
         exact: true,
       }),
     ).toBeFocused();
     await expect(
       page.getByText(
-        "To help us make proper arrangements with our venue and caterers, we kindly ask that you confirm your attendance.",
+        "Mohon konfirmasi kehadiran Anda agar kami dapat menyiapkan tempat dan hidangan untuk Anda.",
         { exact: true },
       ),
     ).toBeVisible();
     await expect(
-      page.getByText("Kindly Reply By 25 December 2026", { exact: true }),
+      page.getByText("Mohon konfirmasi sebelum 25 Desember 2026", {
+        exact: true,
+      }),
     ).toBeVisible();
     await capture("04-rsvp.png");
     await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
     await page.getByRole("radio", { name: "Kedua sesi" }).check();
     await page.getByRole("radio", { name: "Saya hadir sendiri" }).check();
     await expect(
-      page.getByRole("heading", { name: "Dietary Restrictions & Preferences" }),
+      page.getByRole("heading", { name: "Kebutuhan & Preferensi Makanan" }),
     ).toBeVisible();
     await expect(
       page.getByRole("textbox", {
         name: "Kebutuhan dan preferensi makanan (opsional)",
       }),
     ).toHaveAccessibleDescription(
-      /All food served at our reception is 100% Halal\. To help us accommodate your family safely, please mention any specific dietary needs \(allergies, vegetarian, vegan, etc\.\)\./,
+      /Seluruh makanan yang disajikan pada resepsi kami 100% halal\. Mohon informasikan jika Anda atau keluarga memiliki alergi atau kebutuhan makanan khusus\./,
     );
     await expect(
       page.getByRole("group", { name: "Pilih nama tamu yang diundang" }),

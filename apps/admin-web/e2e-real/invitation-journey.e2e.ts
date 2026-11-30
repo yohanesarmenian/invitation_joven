@@ -198,7 +198,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     await open(guest, new URL(url).pathname.split("/").at(-1)!);
     await expect(
       guest.getByRole("heading", {
-        name: "Kehadiran Terkonfirmasi",
+        name: "Terima Kasih!",
         exact: true,
       }),
     ).toBeVisible();

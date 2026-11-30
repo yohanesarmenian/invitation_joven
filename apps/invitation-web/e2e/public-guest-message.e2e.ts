@@ -359,7 +359,7 @@ for (const mode of ["accepted", "declined", "deadline"]) {
     if (mode === "accepted") {
       await expect(arrival).toBeVisible();
       await rsvp
-        .getByRole("button", { name: "Ubah RSVP", exact: true })
+        .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
         .click();
       await draft.fill("Unsaved RSVP draft");
       await expect(arrival).toHaveCount(0);
@@ -371,7 +371,7 @@ for (const mode of ["accepted", "declined", "deadline"]) {
           .filter({ hasText: "Waktu untuk mengubah RSVP sudah berakhir" }),
       ).toBeVisible();
       await expect(
-        rsvp.getByRole("button", { name: "Ubah RSVP", exact: true }),
+        rsvp.getByRole("button", { name: "Ubah Konfirmasi", exact: true }),
       ).toHaveCount(0);
     }
     const before = await rsvp.innerHTML();
