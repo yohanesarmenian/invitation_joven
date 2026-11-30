@@ -163,7 +163,7 @@ function InvitationHeader({ guestName }: { guestName: string }) {
       <Decoration
         asset="corner"
         className="decoration-top"
-        sizes="(min-width: 412px) 140px, 34vw"
+        sizes="(min-width: 700px) 96px, 48px"
       />
       <p className="section-kicker">Kepada Yth.</p>
       <h2 id="invitation-title">{guestName}</h2>
