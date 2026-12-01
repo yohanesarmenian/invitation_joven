@@ -7,6 +7,7 @@ import {
   github,
   repository,
   loadPublishedRelease,
+  loadInterruptedRelease,
   verifyProductionProtection,
   productionProtectionDiagnostic,
 } from "./release-authority.mjs";
@@ -175,6 +176,20 @@ async function executeRelease(
       runId: env.GITHUB_RUN_ID,
       assertAuthority,
       inspect,
+      loadInterruptedRelease: async (sourceSha, deploymentUuid) => {
+        try {
+          return await loadInterruptedRelease({
+            get,
+            directory,
+            sourceSha,
+            deploymentUuid,
+          });
+        } catch {
+          throw new DeploymentError(
+            "No verifiable OWNER-approved GitHub outcome for the interrupted rollout.",
+          );
+        }
+      },
     });
     await comparePrevious(plan.previousSourceSha, manifest.sourceSha);
     await writeFile(

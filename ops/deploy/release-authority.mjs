@@ -232,18 +232,21 @@ export function validateManifest(content, checksum, context) {
   return manifest;
 }
 
+function extractArtifactEntry(archive, entry) {
+  return execFileSync("unzip", ["-p", archive, entry], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 64_000,
+  });
+}
+
 export async function loadPublishedRelease({
   runId,
   token,
   directory,
   onStage = () => {},
   fetchImpl = fetch,
-  extract = (archive, entry) =>
-    execFileSync("unzip", ["-p", archive, entry], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      maxBuffer: 64_000,
-    }),
+  extract = extractArtifactEntry,
 }) {
   if (!idPattern.test(String(runId))) throw Error("Invalid publisher run ID.");
   onStage("RELEASE_AUTHORITY");
@@ -285,8 +288,42 @@ export async function loadPublishedRelease({
   });
   onStage("ARTIFACT_VALIDATION");
   const artifactName = `production-images-${runId}-${run.run_attempt}`;
+  const { archive, digest } = await downloadRunArtifact({
+    get,
+    run,
+    artifactName,
+    directory,
+    filename: "release.zip",
+    fetchImpl,
+  });
+  let content, checksum;
+  try {
+    content = extract(archive, "release.json");
+    checksum = extract(archive, "SHA256SUMS");
+  } catch {
+    throw Error("Release archive entries are invalid.");
+  }
+  const manifest = validateManifest(content, checksum, {
+    sha: run.head_sha,
+    runId,
+    runAttempt: run.run_attempt,
+    ciRunId: authority.ciRunId,
+  });
+  await writeFile(resolve(directory, "release.json"), content);
+  await writeFile(resolve(directory, "SHA256SUMS"), checksum);
+  return { manifest, artifactDigest: digest };
+}
+
+async function downloadRunArtifact({
+  get,
+  run,
+  artifactName,
+  directory,
+  filename,
+  fetchImpl,
+}) {
   const artifacts = await get(
-    `/actions/runs/${runId}/artifacts?name=${artifactName}&per_page=100`,
+    `/actions/runs/${run.id}/artifacts?name=${artifactName}&per_page=100`,
   );
   if (artifacts.total_count !== 1 || artifacts.artifacts?.length !== 1)
     throw Error("A unique complete release artifact is required.");
@@ -294,7 +331,7 @@ export async function loadPublishedRelease({
   if (
     artifact.name !== artifactName ||
     artifact.expired !== false ||
-    artifact.workflow_run?.id !== Number(runId) ||
+    artifact.workflow_run?.id !== run.id ||
     artifact.workflow_run?.head_sha !== run.head_sha ||
     !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? "") ||
     !Number.isSafeInteger(artifact.id) ||
@@ -333,23 +370,61 @@ export async function loadPublishedRelease({
   )
     throw Error("GitHub release archive digest does not match.");
   await mkdir(directory, { recursive: true });
-  const archive = resolve(directory, "release.zip");
+  const archive = resolve(directory, filename);
   await writeFile(archive, bytes, { mode: 0o600 });
-  let content, checksum;
-  try {
-    // Read only the two named entries: no arbitrary ZIP paths are extracted.
-    content = extract(archive, "release.json");
-    checksum = extract(archive, "SHA256SUMS");
-  } catch {
-    throw Error("Release archive entries are invalid.");
+  return { archive, digest: artifact.digest };
+}
+
+export async function loadInterruptedRelease({
+  get,
+  directory,
+  sourceSha,
+  deploymentUuid,
+  fetchImpl = fetch,
+  extract = extractArtifactEntry,
+}) {
+  if (!shaPattern.test(sourceSha))
+    throw Error("Invalid interrupted source SHA.");
+  const { workflow_runs: runs } = await get(
+    `/actions/workflows/production-deploy.yml/runs?branch=master&head_sha=${sourceSha}&status=failure&per_page=10`,
+  );
+  for (const run of runs) {
+    if (
+      !Number.isSafeInteger(run.id) ||
+      run.id <= 0 ||
+      run.path !== ".github/workflows/production-deploy.yml" ||
+      run.run_attempt !== 1 ||
+      run.status !== "completed" ||
+      run.conclusion !== "failure" ||
+      run.head_branch !== "master" ||
+      run.head_sha !== sourceSha ||
+      run.head_repository?.full_name !== repository ||
+      !["workflow_dispatch", "workflow_run"].includes(run.event)
+    )
+      continue;
+    let plan, outcome;
+    try {
+      const { archive } = await downloadRunArtifact({
+        get,
+        run,
+        artifactName: `production-outcome-${run.id}-1`,
+        directory,
+        filename: "interrupted-outcome.zip",
+        fetchImpl,
+      });
+      plan = JSON.parse(extract(archive, "plan.json"));
+      outcome = JSON.parse(extract(archive, "outcome.json"));
+    } catch {
+      // A failed run may never have reached planning or recorded an outcome.
+      continue;
+    }
+    if (
+      plan?.runId !== String(run.id) ||
+      outcome?.deploymentUuid !== deploymentUuid
+    )
+      continue;
+    await verifyProductionProtection(get, run.id);
+    return { plan, outcome };
   }
-  const manifest = validateManifest(content, checksum, {
-    sha: run.head_sha,
-    runId,
-    runAttempt: run.run_attempt,
-    ciRunId: authority.ciRunId,
-  });
-  await writeFile(resolve(directory, "release.json"), content);
-  await writeFile(resolve(directory, "SHA256SUMS"), checksum);
-  return { manifest, artifactDigest: artifact.digest };
+  throw Error("No verified GitHub outcome matches the interrupted rollout.");
 }

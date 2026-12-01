@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
 import { parse } from "yaml";
@@ -18,6 +18,7 @@ import {
   productionProtectionDiagnostic,
   validateManifest,
   loadPublishedRelease,
+  loadInterruptedRelease,
 } from "./release-authority.mjs";
 import { inspectImage, verifyImages } from "./verify-images.mjs";
 
@@ -545,6 +546,75 @@ test("artifact download verifies exact trusted publisher, CI jobs, archive SHA a
     /successful trusted/,
   );
   assert.deepEqual(stages, ["RELEASE_AUTHORITY"]);
+});
+
+test("recovery uses only the matching first-attempt outcome with a verified archive and OWNER approval", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "invitation-release-test-"));
+  t.after(async () => {
+    await rm(join(directory, "interrupted-outcome.zip"), { force: true });
+    await rmdir(directory);
+  });
+  const bytes = Buffer.from("synthetic outcome archive");
+  const archiveDigest = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+  const run = {
+    ...productionRun,
+    id: 789,
+    head_sha: sha,
+    status: "completed",
+    conclusion: "failure",
+  };
+  const artifact = {
+    id: 999,
+    name: "production-outcome-789-1",
+    expired: false,
+    workflow_run: { id: 789, head_sha: sha },
+    digest: archiveDigest,
+    size_in_bytes: bytes.length,
+  };
+  const plan = { runId: "789" };
+  const outcome = { deploymentUuid: "interrupteddeployment001" };
+  const load = (changes = {}) =>
+    loadInterruptedRelease({
+      get: protectionGet({
+        [`/actions/workflows/production-deploy.yml/runs?branch=master&head_sha=${sha}&status=failure&per_page=10`]:
+          {
+            workflow_runs: [run],
+          },
+        "/actions/runs/789/artifacts?name=production-outcome-789-1&per_page=100":
+          {
+            total_count: 1,
+            artifacts: [artifact],
+          },
+        "/actions/artifacts/999/zip": new Response(null, {
+          status: 302,
+          headers: { location: "https://build.blob.core.windows.net/outcome" },
+        }),
+        ...changes,
+      }),
+      directory,
+      sourceSha: sha,
+      deploymentUuid: "interrupteddeployment001",
+      fetchImpl: async (_url, options) => {
+        assert.equal(options.headers, undefined);
+        return new Response(bytes);
+      },
+      extract: (_archive, entry) => {
+        assert.ok(["plan.json", "outcome.json"].includes(entry));
+        return JSON.stringify(entry === "plan.json" ? plan : outcome);
+      },
+    });
+  assert.deepEqual(await load(), { plan, outcome });
+  await assert.rejects(
+    load({ "/actions/runs/789/approvals": [] }),
+    /approval/i,
+  );
+  artifact.digest = digest("f");
+  await assert.rejects(load(), /No verified GitHub outcome/);
+  artifact.digest = archiveDigest;
+  outcome.deploymentUuid = "differentdeployment001";
+  await assert.rejects(load(), /No verified GitHub outcome/);
+  run.run_attempt = 2;
+  await assert.rejects(load(), /No verified GitHub outcome/);
 });
 
 test("workflow chain keeps all production writes behind OWNER environment, lock and verified read-only preparation", async () => {
