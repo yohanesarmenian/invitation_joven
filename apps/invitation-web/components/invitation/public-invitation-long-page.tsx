@@ -402,7 +402,9 @@ function EventSection({
 function EventIcon({ name }: { name: string }) {
   const kind = /\b(reception|resepsi)\b/i.test(name)
     ? "celebration"
-    : /\b(matrimony|ceremony|pemberkatan|akad)\b/i.test(name)
+    : /\b(matrimony|ceremony|pemberkatan|sakramen pernikahan|akad)\b/i.test(
+          name,
+        )
       ? "rings"
       : "calendar";
   return (
@@ -506,8 +508,8 @@ function RsvpInformationSection({
           Konfirmasi Kehadiran &amp; Informasi Makanan
         </h2>
         <p className="figma-rsvp-intro">
-          Mohon konfirmasi kehadiran Anda agar kami dapat menyiapkan tempat dan
-          hidangan untuk Anda.
+          Mohon konfirmasi kehadiran Anda agar kami dapat mengatur persiapan
+          tempat dan hidangan dengan baik.
         </p>
         <p className="rsvp-reply-date">
           Mohon konfirmasi sebelum{" "}
@@ -623,6 +625,11 @@ function ClosingSection() {
         Y<span>&amp;</span>A
       </span>
       <p className="closing-copy">See you at the Wedding!</p>
+      <p className="closing-credit">
+        Handcrafted with love by Angelina &amp; Yohanes
+        <br />
+        100% human made, no AI.
+      </p>
     </footer>
   );
 }

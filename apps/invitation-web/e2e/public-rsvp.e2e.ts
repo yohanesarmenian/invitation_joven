@@ -172,7 +172,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       if (message.type() === "error") errors.push(message.text());
     });
     await configure(request, {
-      deadline: "2027-01-09T07:00:00Z",
+      deadline: "2027-01-08T16:59:00Z",
       rules: { allowPlusOne: true, maxAdditionalChildren: 2 },
       nextVersion: 42,
     });
@@ -181,7 +181,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       "Mohon konfirmasi sebelum 25 Desember 2026",
     );
     await expect(page.locator(".deadline-copy")).toHaveText(
-      "Pengisian dan perubahan RSVP tersedia sampai 9 Januari 2027 pukul 14.00 WIB.",
+      "Pengisian dan perubahan RSVP tersedia sampai 8 Januari 2027 pukul 23.59 WIB.",
     );
     await expect(rsvpShortcut(page, "Konfirmasi Kehadiran")).toBeAttached();
     await expectNoCheckin(page);
@@ -294,6 +294,9 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(
       page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
     ).toBeFocused();
+    await expect(
+      page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
+    ).toHaveCSS("outline-style", "none");
     await expect(page.getByText(arrival, { exact: true })).toBeVisible();
     await noticeScreenshot(page, testInfo, `accepted-${width}`);
     await expectNoCheckin(page);
@@ -880,7 +883,13 @@ for (const status of ["ACCEPTED", "DECLINED"] as const) {
     }
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport({ ratio: 1 });
-    await expect(heading).toHaveCSS("outline-style", "solid");
+    await expect(heading).toHaveCSS(
+      "outline-style",
+      status === "ACCEPTED" ? "solid" : "none",
+    );
+    await heading.blur();
+    await heading.click({ force: true });
+    await expect(heading).not.toBeFocused();
     expect(new URL(page.url()).hash).toBe("");
     await expect(confirmation).toBeVisible();
     await expect(confirmation).toContainText(

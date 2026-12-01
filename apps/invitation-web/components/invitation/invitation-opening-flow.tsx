@@ -49,6 +49,9 @@ export function InvitationOpeningFlow({
   const playbackRef = useRef<ReturnType<
     typeof createSoundtrackPlayback
   > | null>(null);
+  const pendingPlayback = useRef<Promise<void> | null>(null);
+  const playbackStarted = useRef(false);
+  const resumeMusicOnShow = useRef(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const [heroFallback, setHeroFallback] = useState(false);
@@ -114,19 +117,69 @@ export function InvitationOpeningFlow({
   const volume = soundtrack?.volume;
   const playSoundtrack = useCallback(() => {
     const audio = soundtrackRef.current;
-    if (!audio || volume === undefined) return;
+    if (
+      !audio ||
+      volume === undefined ||
+      document.hidden ||
+      pendingPlayback.current
+    )
+      return;
     const playback = (playbackRef.current ??= createSoundtrackPlayback(audio));
     playback.setVolume(volume);
-    void playback.play().then(
-      () => setMusicPlaying(!audio.paused),
+    playbackStarted.current = false;
+    const pending = playback.play().then(
+      () => {
+        playbackStarted.current = !audio.paused;
+        setMusicPlaying(playbackStarted.current);
+      },
       () => setMusicPlaying(false),
     );
+    pendingPlayback.current = pending;
+    void pending.then(() => {
+      if (pendingPlayback.current === pending) pendingPlayback.current = null;
+    });
   }, [volume]);
+
+  useEffect(() => {
+    if (volume === undefined) return;
+
+    function onVisibilityChange() {
+      const audio = soundtrackRef.current;
+      if (!audio) return;
+      if (document.hidden) {
+        if (!audio.paused) {
+          // A pending play() can already report paused=false while buffering.
+          resumeMusicOnShow.current = playbackStarted.current;
+          audio.pause();
+        }
+        return;
+      }
+      if (!resumeMusicOnShow.current) return;
+
+      function resumeIfVisible() {
+        if (document.hidden || !resumeMusicOnShow.current) return;
+        resumeMusicOnShow.current = false;
+        playSoundtrack();
+      }
+
+      // Let a play interrupted by pause settle before trying to resume it.
+      if (pendingPlayback.current)
+        void pendingPlayback.current.then(resumeIfVisible);
+      else resumeIfVisible();
+    }
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      resumeMusicOnShow.current = false;
+    };
+  }, [playSoundtrack, volume]);
 
   useEffect(
     () => () => {
       playbackRef.current?.close();
       playbackRef.current = null;
+      pendingPlayback.current = null;
     },
     [],
   );
@@ -243,7 +296,8 @@ export function InvitationOpeningFlow({
               title={musicPlaying ? "Matikan musik" : "Nyalakan musik"}
               onClick={() => {
                 const audio = soundtrackRef.current;
-                if (musicPlaying) audio?.pause();
+                resumeMusicOnShow.current = false;
+                if (audio && !audio.paused) audio.pause();
                 else playSoundtrack();
               }}
             >

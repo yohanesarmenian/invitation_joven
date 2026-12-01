@@ -1,6 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const invitationPath = "/i/" + "A".repeat(43);
+
+function setInvitationHidden(page: Page, hidden: boolean) {
+  return page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", { configurable: true, value });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -139,11 +146,96 @@ test.describe("invitation soundtrack", () => {
     const flow = page.locator(".invitation-opening-flow");
     await expect(flow).toHaveAttribute("data-motion", "full");
     await expect(flow).toHaveAttribute("data-stage", "opening");
+    await expect(page.locator(".invitation-hero")).toHaveCSS(
+      "background-color",
+      "rgb(20, 39, 55)",
+    );
     await expect(page.locator(".invitation-hero-media > img")).toHaveCSS(
       "animation-name",
       "invitation-hero-unveil",
     );
     await expect(flow).toHaveAttribute("data-stage", "content");
+  });
+
+  test("pauses when the invitation is hidden and resumes only previously playing music", async ({
+    page,
+  }) => {
+    await page.goto(invitationPath);
+    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    const audio = page.locator("audio");
+    const currentTime = () =>
+      audio.evaluate((node) =>
+        node instanceof HTMLAudioElement ? node.currentTime : 0,
+      );
+    const pause = page.getByRole("button", { name: "Matikan musik" });
+    const play = page.getByRole("button", { name: "Nyalakan musik" });
+    await expect(pause).toBeVisible();
+    await expect.poll(currentTime).toBeGreaterThan(0);
+    await setInvitationHidden(page, true);
+    await expect(audio).toHaveJSProperty("paused", true);
+    const pausedAt = await currentTime();
+    expect(pausedAt).toBeGreaterThan(0);
+    await setInvitationHidden(page, false);
+    await expect(pause).toBeVisible();
+    await expect.poll(currentTime).toBeGreaterThan(pausedAt);
+
+    await pause.click();
+    await expect(play).toBeVisible();
+    await setInvitationHidden(page, true);
+    await setInvitationHidden(page, false);
+    await expect(audio).toHaveJSProperty("paused", true);
+    await expect(play).toBeVisible();
+  });
+
+  test("does not restart music that was still waiting for its first audio data", async ({
+    page,
+  }) => {
+    let releaseTrack!: () => void;
+    const trackReady = new Promise<void>((resolve) => {
+      releaseTrack = resolve;
+    });
+    await page.route("**/music/default", async (route) => {
+      await trackReady;
+      await route.continue();
+    });
+    try {
+      await page.goto(invitationPath);
+      const audio = page.locator("audio");
+      await audio.evaluate((node) => {
+        if (!(node instanceof HTMLAudioElement))
+          throw new Error("Missing audio");
+        const play = node.play.bind(node);
+        let attempts = 0;
+        node.play = () => {
+          const attempt = ++attempts;
+          node.dataset.playAttempts = String(attempt);
+          const playback = play();
+          function markFirstAttemptSettled() {
+            if (attempt === 1) node.dataset.firstPlaySettled = "true";
+          }
+          void playback.then(markFirstAttemptSettled, markFirstAttemptSettled);
+          return playback;
+        };
+      });
+      const requested = page.waitForRequest("**/music/default");
+      await page.getByRole("button", { name: "Buka Undangan" }).click();
+      await requested;
+      await expect(audio).toHaveJSProperty("paused", false);
+      await expect(audio).toHaveJSProperty("currentTime", 0);
+      await setInvitationHidden(page, true);
+      await expect(audio).toHaveAttribute("data-first-play-settled", "true");
+      await setInvitationHidden(page, false);
+      expect(await audio.getAttribute("data-play-attempts")).toBe("1");
+      await expect(audio).toHaveJSProperty("paused", true);
+
+      releaseTrack();
+      await page.getByRole("button", { name: "Nyalakan musik" }).click();
+      await expect(
+        page.getByRole("button", { name: "Matikan musik" }),
+      ).toBeVisible();
+    } finally {
+      releaseTrack();
+    }
   });
 
   test("keeps the invitation usable when playback is rejected", async ({

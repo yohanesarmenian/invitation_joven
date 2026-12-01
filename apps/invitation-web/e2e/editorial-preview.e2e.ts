@@ -60,7 +60,7 @@ for (const width of [320, 390, 430, 1440]) {
     ).toBeFocused();
     await expect(
       page.getByText(
-        "Mohon konfirmasi kehadiran Anda agar kami dapat menyiapkan tempat dan hidangan untuk Anda.",
+        "Mohon konfirmasi kehadiran Anda agar kami dapat mengatur persiapan tempat dan hidangan dengan baik.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -143,6 +143,12 @@ for (const width of [320, 390, 430, 1440]) {
     await expect(
       page.getByRole("heading", { name: "Ucapan untuk Jo & Venta" }),
     ).toBeVisible();
+    const credit = page.locator(".invitation-footer .closing-credit");
+    await expect(credit).toBeVisible();
+    await expect(credit).toContainText(
+      "Handcrafted with love by Angelina & Yohanes",
+    );
+    await expect(credit).toContainText("100% human made, no AI.");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width + 1);

@@ -130,6 +130,12 @@
 }
 
 .invitation-opening-flow[data-stage="opening"][data-motion="full"]
+  .invitation-hero:not([data-fallback="true"]) {
+  /* The framed photo exposes this matte as the navy folds separate. */
+  background: var(--envelope-navy);
+}
+
+.invitation-opening-flow[data-stage="opening"][data-motion="full"]
   .invitation-hero-media
   > img {
   animation: invitation-hero-unveil
@@ -352,6 +358,15 @@
 .invitation-rsvp-jump-target:focus {
   outline: 3px solid var(--romantic-accent);
   outline-offset: 4px;
+}
+
+.rsvp-confirmation-heading .invitation-rsvp-jump-target {
+  pointer-events: none;
+}
+
+.rsvp-confirmation-heading
+  .invitation-rsvp-jump-target:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .invitation-hero-foot {

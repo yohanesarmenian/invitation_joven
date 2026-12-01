@@ -66,10 +66,10 @@ const publicInvitationFixture: PublicInvitationResponse = {
 
 if (process.env.INVITATION_MOCK_PRESENTATION === "official-preview") {
   Object.assign(publicInvitationFixture.invitation, {
-    rsvpDeadlineAt: "2027-01-09T07:00:00.000Z",
+    rsvpDeadlineAt: "2027-01-08T16:59:00.000Z",
   });
   Object.assign(publicInvitationFixture.invitation.events[0]!, {
-    name: "Pemberkatan Pernikahan",
+    name: "Sakramen Pernikahan",
     endsAt: "2027-01-09T03:00:00.000Z",
     venueName: "Gereja St. Paulus Depok",
     address:

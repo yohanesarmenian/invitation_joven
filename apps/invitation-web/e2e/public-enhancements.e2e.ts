@@ -70,7 +70,7 @@ for (const width of [360, 390, 412])
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(
       page.getByRole("region", {
-        name: "Hitung mundur menuju Holy Matrimony Test",
+        name: "Menghitung hari menuju momen bahagia",
       }),
     ).toBeVisible();
     await page

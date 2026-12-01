@@ -466,7 +466,9 @@ describe("PublicInvitationLongPage", () => {
     expect(html).toContain(
       '<p class="closing-copy">See you at the Wedding!</p>',
     );
-    expect(html).not.toContain("100% human made, no AI.");
+    expect(html).toContain(
+      '<p class="closing-credit">Handcrafted with love by Angelina &amp; Yohanes<br/>100% human made, no AI.</p>',
+    );
   });
 
   it("maps the Groom role to Yohanes Armenian Putra with the Jo nickname", () => {
