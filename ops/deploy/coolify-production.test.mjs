@@ -1064,6 +1064,130 @@ test("matching applied deployment is required for the rollback image revision", 
   assert.ok(f.calls.every((call) => !call.method));
 });
 
+async function interruptedRollout(options = {}) {
+  const f = fixture();
+  const old = await planned({}, f);
+  const interruptedManifest = options.interruptedManifest ?? manifest;
+  const interruptedPlan = await planDeployment({
+    manifest: interruptedManifest,
+    api: f.api,
+    secret,
+    runId: 789,
+    assertAuthority: async () => {},
+    inspect: async () => ({ revision: previous }),
+  });
+  for (const [app, key] of Object.entries(imageKeys)) {
+    f.envs.find((row) => row.key === key).value =
+      interruptedPlan.nextImages[app];
+  }
+  const interrupted = {
+    ...f.record(),
+    deployment_uuid: "interrupteddeployment001",
+    commit: interruptedPlan.sourceSha,
+    status: "failed",
+    deploy_started_at: null,
+    ...options.record,
+  };
+  f.history.unshift(interrupted);
+  const outcome = {
+    sourceSha: interruptedPlan.sourceSha,
+    releaseId: interruptedPlan.releaseId,
+    applicationUuid: interruptedPlan.applicationUuid,
+    previousImages: interruptedPlan.previousImages,
+    nextImages: interruptedPlan.nextImages,
+    deploymentUuid: interrupted.deployment_uuid,
+    stage: "DEPLOY_QUEUED",
+    status: "RECONCILIATION_REQUIRED",
+    ...options.outcome,
+  };
+  const plan = () =>
+    planDeployment({
+      manifest,
+      api: f.api,
+      secret,
+      runId: 790,
+      assertAuthority: async () => {},
+      inspect: async (reference, app) => ({
+        revision:
+          reference === previousImages[app]
+            ? previous
+            : interruptedPlan.sourceSha,
+      }),
+      loadInterruptedRelease: async () => ({
+        plan: { ...interruptedPlan, ...options.plan },
+        outcome,
+      }),
+    });
+  const deploy = (plan) => old.deploy({ plan, runId: 790 });
+  return { ...f, interrupted, plan, deploy };
+}
+
+test("recovery resumes the verified pre-start failure with the true rollback refs and no redundant image write", async () => {
+  const f = await interruptedRollout();
+  const plan = await f.plan();
+  assert.deepEqual(plan.previousImages, previousImages);
+  assert.deepEqual(plan.configuredImages, nextImages);
+  assert.ok(f.calls.every((call) => !call.method));
+
+  const result = await f.deploy(plan);
+  assert.equal(result.status, "SUCCESS");
+  assert.deepEqual(
+    f.calls.filter((call) => call.method).map((call) => call.method),
+    ["POST"],
+  );
+});
+
+test("a newer approved release writes its full image trio and deploys once after an interrupted rollout", async () => {
+  const f = await interruptedRollout({
+    interruptedManifest: releaseManifest({
+      repository,
+      sha: "c".repeat(40),
+      workflowSha: "c".repeat(40),
+      runId: 455,
+      runAttempt: 1,
+      ciRunId: 122,
+      digests: {
+        api: `sha256:${"7".repeat(64)}`,
+        "admin-web": `sha256:${"8".repeat(64)}`,
+        "invitation-web": `sha256:${"9".repeat(64)}`,
+      },
+    }),
+  });
+  const plan = await f.plan();
+  assert.deepEqual(plan.previousImages, previousImages);
+  assert.notDeepEqual(plan.configuredImages, nextImages);
+  assert.equal((await f.deploy(plan)).status, "SUCCESS");
+  const writes = f.calls.filter((call) => call.method);
+  assert.deepEqual(
+    writes.map((call) => call.method),
+    ["PATCH", "POST"],
+  );
+  assert.deepEqual(
+    writes[0].body.data.map(({ value }) => value),
+    Object.values(nextImages),
+  );
+});
+
+test("recovery rejects missing pre-start evidence, mismatched receipts, and subsequent drift", async (t) => {
+  for (const options of [
+    { record: { deploy_started_at: undefined } },
+    { record: { deploy_started_at: "2026-11-07T01:01:00Z" } },
+    { outcome: { deploymentUuid: "anotherdeployment00001" } },
+    { plan: { previousImages: nextImages } },
+  ]) {
+    await t.test(JSON.stringify(options), async () => {
+      const f = await interruptedRollout(options);
+      await assert.rejects(f.plan(), /interrupted rollout/i);
+      assert.ok(f.calls.every((call) => !call.method));
+    });
+  }
+  const f = await interruptedRollout();
+  const plan = await f.plan();
+  f.interrupted.deploy_started_at = "2026-11-07T01:01:00Z";
+  await assert.rejects(f.deploy(plan), /interrupted rollout/i);
+  assert.ok(f.calls.every((call) => !call.method));
+});
+
 test("a changed latest deployment blocks a stale plan before writes", async () => {
   const f = await planned();
   f.history.unshift({

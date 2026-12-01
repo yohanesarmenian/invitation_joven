@@ -482,6 +482,27 @@ function noActiveDeployment(snapshot) {
     );
 }
 
+async function verifyInterruptedRollout(api, history, sourceSha) {
+  const latest = history[0];
+  const record = await api(`/deployments/${latest.deployment_uuid}`);
+  if (
+    !["failed", "cancelled", "cancelled-by-user"].includes(latest.status) ||
+    record.status !== latest.status ||
+    record.deployment_uuid !== latest.deployment_uuid ||
+    String(record.application_id) !== String(latest.application_id) ||
+    record.commit !== sourceSha ||
+    record.pull_request_id !== 0 ||
+    record.is_api !== true ||
+    record.is_mcp === true ||
+    record.restart_only === true ||
+    record.rollback === true ||
+    record.deploy_started_at !== null
+  )
+    throw new DeploymentError(
+      "Coolify cannot prove the interrupted rollout stopped before container changes.",
+    );
+}
+
 export async function planDeployment({
   manifest,
   api,
@@ -489,6 +510,7 @@ export async function planDeployment({
   runId,
   assertAuthority,
   inspect,
+  loadInterruptedRelease,
 }) {
   await assertAuthority();
   const snapshot = await readSnapshot(api);
@@ -522,21 +544,74 @@ export async function planDeployment({
     throw new DeploymentError(
       "Installed deployment API did not expose matching applied configuration evidence.",
     );
-  const previousRevisions = [];
+  const configuredRevisions = [];
   for (const app of apps) {
     const image = await inspect(snapshot.images[app], app);
     if (!shaPattern.test(image.revision))
       throw new DeploymentError("Previous image revision is not verified.");
-    previousRevisions.push(image.revision);
+    configuredRevisions.push(image.revision);
   }
+  const previousSourceSha = appliedRecord.commit;
   if (
-    new Set(previousRevisions).size !== 1 ||
     appliedRecord.pull_request_id !== 0 ||
-    appliedRecord.commit !== previousRevisions[0]
+    !shaPattern.test(previousSourceSha)
   )
-    throw new DeploymentError(
-      "Current images are not a coordinated release. Reconcile first.",
-    );
+    throw new DeploymentError("Applied master revision is not verified.");
+  const protectedConfiguration = protectedSeal(snapshot, secret);
+  let previousImages = snapshot.images;
+  let interrupted;
+  if (
+    !configuredRevisions.every((revision) => revision === previousSourceSha)
+  ) {
+    if (!loadInterruptedRelease || new Set(configuredRevisions).size !== 1)
+      throw new DeploymentError(
+        "Current images are not a coordinated release. Reconcile first.",
+      );
+    const [sourceSha] = configuredRevisions;
+    await verifyInterruptedRollout(api, snapshot.history, sourceSha);
+    const deploymentUuid = snapshot.history[0].deployment_uuid;
+    const evidence = await loadInterruptedRelease(sourceSha, deploymentUuid);
+    const { seal: signature, ...prior } = evidence?.plan ?? {};
+    const outcome = evidence?.outcome;
+    if (
+      signature !== seal(prior, secret) ||
+      prior.schemaVersion !== 1 ||
+      prior.applicationUuid !== target.applicationUuid ||
+      prior.serverUuid !== target.serverUuid ||
+      prior.applicationId !== String(applied.application_id) ||
+      prior.previousSourceSha !== previousSourceSha ||
+      prior.previousConfigurationHash !== snapshot.app.config_hash ||
+      prior.protectedConfiguration !== protectedConfiguration ||
+      !snapshot.history
+        .slice(1)
+        .every(
+          (item, index) =>
+            item.deployment_uuid === prior.previousDeployments?.[index],
+        ) ||
+      prior.sourceSha !== sourceSha ||
+      !isDeepStrictEqual(prior.nextImages, snapshot.images) ||
+      outcome?.applicationUuid !== prior.applicationUuid ||
+      outcome?.sourceSha !== sourceSha ||
+      outcome?.releaseId !== prior.releaseId ||
+      outcome?.deploymentUuid !== deploymentUuid ||
+      outcome?.stage !== "DEPLOY_QUEUED" ||
+      outcome?.status !== "RECONCILIATION_REQUIRED" ||
+      !isDeepStrictEqual(outcome.previousImages, prior.previousImages) ||
+      !isDeepStrictEqual(outcome.nextImages, prior.nextImages)
+    )
+      throw new DeploymentError(
+        "The interrupted rollout does not match an approved recovery receipt.",
+      );
+    for (const app of apps) {
+      const image = await inspect(prior.previousImages[app], app);
+      if (image.revision !== previousSourceSha)
+        throw new DeploymentError(
+          "The interrupted rollout rollback images do not match the applied release.",
+        );
+    }
+    previousImages = prior.previousImages;
+    interrupted = { sourceSha, deploymentUuid, runId: prior.runId };
+  }
   const plan = {
     schemaVersion: 1,
     applicationUuid: target.applicationUuid,
@@ -545,13 +620,14 @@ export async function planDeployment({
     releaseId: manifest.releaseId,
     runId: String(runId),
     applicationId: String(snapshot.history[0].application_id),
-    previousImages: snapshot.images,
-    previousSourceSha: previousRevisions[0],
+    previousImages,
+    previousSourceSha,
+    ...(interrupted && { configuredImages: snapshot.images, interrupted }),
     previousConfigurationHash: snapshot.app.config_hash,
     nextImages: Object.fromEntries(
       apps.map((app) => [app, manifest.images[app].reference]),
     ),
-    protectedConfiguration: protectedSeal(snapshot, secret),
+    protectedConfiguration,
     previousDeployments: snapshot.history.map((item) => item.deployment_uuid),
   };
   return { ...plan, seal: seal(plan, secret) };
@@ -659,7 +735,10 @@ export async function deployProduction({
       ],
       [
         "PREVIOUS_IMAGES_MISMATCH",
-        !isDeepStrictEqual(before.images, plan.previousImages),
+        !isDeepStrictEqual(
+          before.images,
+          plan.configuredImages ?? plan.previousImages,
+        ),
       ],
       [
         "DEPLOYMENT_HISTORY_CHANGED",
@@ -674,9 +753,19 @@ export async function deployProduction({
         `Production changed after planning. No mutation is safe. Failed checks: ${preflightFailures.join(", ")}.`,
       );
     }
+    if (plan.interrupted)
+      await verifyInterruptedRollout(
+        api,
+        before.history,
+        plan.interrupted.sourceSha,
+      );
+    const imagesAlreadyConfigured = isDeepStrictEqual(
+      before.images,
+      plan.nextImages,
+    );
     // A second publisher for the same commit must not automatically redeploy a
     // release already proven running. Reconcile the exact snapshot and health.
-    if (isDeepStrictEqual(before.images, plan.nextImages)) {
+    if (imagesAlreadyConfigured && !plan.interrupted) {
       const existing = before.history[0];
       if (
         existing.status === "finished" &&
@@ -710,21 +799,23 @@ export async function deployProduction({
         "Configured images already match, but the latest rollout does not prove this release. Reconcile rather than redeploy automatically.",
       );
     }
-    await save("ENV_UPDATE_REQUESTING", "OUTCOME_UNCERTAIN");
     let updateError = false;
-    try {
-      await api(`/applications/${target.applicationUuid}/envs/bulk`, {
-        method: "PATCH",
-        body: {
-          data: apps.map((app) => ({
-            key: imageKeys[app],
-            value: plan.nextImages[app],
-            is_preview: false,
-          })),
-        },
-      });
-    } catch {
-      updateError = true;
+    if (!imagesAlreadyConfigured) {
+      await save("ENV_UPDATE_REQUESTING", "OUTCOME_UNCERTAIN");
+      try {
+        await api(`/applications/${target.applicationUuid}/envs/bulk`, {
+          method: "PATCH",
+          body: {
+            data: apps.map((app) => ({
+              key: imageKeys[app],
+              value: plan.nextImages[app],
+              is_preview: false,
+            })),
+          },
+        });
+      } catch {
+        updateError = true;
+      }
     }
     // Coolify bulk upsert is not transactional. Read back every
     // image and the protected configuration, even after a refused/lost response.
