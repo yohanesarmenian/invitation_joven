@@ -1789,6 +1789,24 @@
     margin-inline: auto;
   }
 
+  .invitation-hero:not([data-fallback="true"]) .invitation-hero-message {
+    position: relative;
+    isolation: isolate;
+    width: fit-content;
+  }
+
+  .invitation-hero:not([data-fallback="true"])
+    .invitation-hero-message::before {
+    position: absolute;
+    z-index: -1;
+    inset: -6px -12px;
+    border-radius: 20px;
+    background: rgb(32 31 29 / 50%);
+    filter: blur(12px);
+    pointer-events: none;
+    content: "";
+  }
+
   .invitation-hero-foot {
     text-align: center;
   }
