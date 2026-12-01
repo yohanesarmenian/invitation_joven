@@ -29,20 +29,13 @@ for (const width of [320, 390, 430, 1440]) {
       "data-stage",
       "content",
     );
-    await expect(page.locator(".invitation-hero-date")).toHaveText(
-      "Sabtu, 9 Januari 2027",
-    );
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(
       page.locator(".invitation-hero").getByRole("link"),
     ).toHaveCount(0);
-    const copy = (await page.locator(".invitation-hero-copy").boundingBox())!;
-    const photo = (await page.locator(".invitation-hero-media").boundingBox())!;
-    if (width === 1440) {
-      expect(copy.x + copy.width).toBeLessThanOrEqual(photo.x);
-    } else {
-      expect(copy.y + copy.height).toBeLessThanOrEqual(photo.y);
-    }
+    const hero = await page.locator(".invitation-hero").boundingBox();
+    const photo = await page.locator(".invitation-hero-media").boundingBox();
+    expect(photo).toEqual(hero);
     await capture("02-hero.png");
     const schedule = page.getByRole("heading", {
       name: "Rangkaian Acara",
@@ -51,8 +44,14 @@ for (const width of [320, 390, 430, 1440]) {
     await schedule.evaluate((element) =>
       element.scrollIntoView({ block: "start" }),
     );
+    await expect(
+      page.getByRole("heading", { name: "09 Januari 2027", exact: true }),
+    ).toBeVisible();
     await capture("03-schedule.png");
-    await page.getByRole("link", { name: "Konfirmasi Kehadiran" }).click();
+    await page
+      .locator(".invitation-sticky-rsvp")
+      .getByRole("link", { name: "Konfirmasi Kehadiran" })
+      .click();
     await expect(
       page.getByRole("heading", {
         name: "Konfirmasi Kehadiran & Informasi Makanan",
@@ -89,6 +88,16 @@ for (const width of [320, 390, 430, 1440]) {
     ).toHaveCount(0);
     const summary = page.getByRole("region", { name: "Ringkasan kehadiran" });
     await expect(summary).toContainText("1 orang per sesi");
+    await expect(
+      summary
+        .getByRole("list", { name: "Sesi yang dipilih" })
+        .getByRole("listitem"),
+    ).toHaveText(["Holy Matrimony Test", "Reception Test"]);
+    await expect(
+      summary
+        .getByRole("list", { name: "Tamu yang hadir" })
+        .getByRole("listitem"),
+    ).toHaveText(["Test Guest"]);
     await expect(summary.locator("+ button")).toHaveText("Kirim RSVP");
     await summary.scrollIntoViewIfNeeded();
     await capture("05-rsvp-summary.png");
@@ -99,6 +108,9 @@ for (const width of [320, 390, 430, 1440]) {
       0,
     );
     await expect(summary).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Our Photos" }),
+    ).toHaveAttribute("lang", "en");
     const firstPhoto = page.getByRole("button", {
       name: "Lihat foto pranikah 1",
     });

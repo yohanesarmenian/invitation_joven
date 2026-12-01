@@ -113,7 +113,7 @@ describe("PublicInvitationLongPage", () => {
       "Konfirmasi Kehadiran &amp; Informasi Makanan",
       "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
       "RSVP form",
-      "Galeri Pranikah",
+      "Our Photos",
       "1 John 4:19",
       "Happiness is only real when shared",
       "Ucapan untuk Jo &amp; Venta",
@@ -511,7 +511,9 @@ describe("PublicInvitationLongPage", () => {
     const quoteIndex = html.indexOf("Happiness is only real when shared");
 
     expect(html).not.toContain("Scripture &amp; Words");
-    expect(scriptureIndex).toBeGreaterThan(html.indexOf("Galeri Pranikah"));
+    expect(scriptureIndex).toBeGreaterThan(
+      html.indexOf('<h2 id="gallery-title" lang="en">Our Photos</h2>'),
+    );
     expect(scriptureIndex).toBeLessThan(quoteIndex);
     expect(html).toContain("<cite>1 John 4:19</cite>");
     expect(html).toContain("<cite>Christopher McCandless</cite>");

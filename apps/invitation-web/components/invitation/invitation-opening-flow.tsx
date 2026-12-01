@@ -32,11 +32,9 @@ const serverSnapshot = () => false;
 
 export function InvitationOpeningFlow({
   children,
-  weddingDate,
   soundtrack,
 }: {
   children: ReactNode;
-  weddingDate?: { iso: string; label: string } | null;
   soundtrack?: { src: string; volume: number };
 }) {
   const hydrated = useSyncExternalStore(
@@ -230,11 +228,7 @@ export function InvitationOpeningFlow({
           inert={concealed}
           aria-hidden={concealed || undefined}
         >
-          <InvitationHero
-            onReady={coverReady}
-            fallback={heroFallback}
-            weddingDate={weddingDate}
-          />
+          <InvitationHero onReady={coverReady} fallback={heroFallback} />
           {!concealed && (
             <InvitationStickyRsvpAction
               action={rsvpHeroAction}

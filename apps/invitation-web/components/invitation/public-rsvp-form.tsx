@@ -740,29 +740,47 @@ export function PublicRsvpForm({
           {partyReady && (
             <>
               {dietaryField}
-              <div
-                className="rsvp-group"
-                role="region"
-                aria-label="Ringkasan kehadiran"
+              <section
+                className="rsvp-attendance-summary"
+                aria-labelledby={`${id}-attendance-summary`}
               >
-                <h3>Ringkasan kehadiran</h3>
-                <p>
-                  {session.label} · {total} orang per sesi
-                </p>
-                <p>
-                  Nama tamu yang akan hadir:{" "}
-                  {invitation.invitees
-                    .filter(({ id }) => draft.namedInviteeIds.includes(id))
-                    .map(({ fullName }) => fullName)
-                    .join(", ")}
-                </p>
-                {draft.plusOne || draft.additionalChildren > 0 ? (
-                  <p>
-                    Pendamping tambahan: {Number(draft.plusOne)} · Anak
-                    tambahan: {draft.additionalChildren}
-                  </p>
-                ) : null}
-              </div>
+                <header className="rsvp-summary-heading">
+                  <h3 id={`${id}-attendance-summary`}>Ringkasan kehadiran</h3>
+                  <p>{total} orang per sesi</p>
+                </header>
+                <div className="rsvp-summary-details">
+                  <div>
+                    <h4 id={`${id}-summary-sessions`}>Sesi yang dipilih</h4>
+                    <ul role="list" aria-labelledby={`${id}-summary-sessions`}>
+                      {sessions
+                        .filter(
+                          ({ ids }) =>
+                            ids.length === 1 &&
+                            ids.some((eventId) =>
+                              session.ids.includes(eventId),
+                            ),
+                        )
+                        .map(({ ids, label }) => (
+                          <li key={ids[0]}>{label}</li>
+                        ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 id={`${id}-summary-guests`}>Tamu yang hadir</h4>
+                    <ul role="list" aria-labelledby={`${id}-summary-guests`}>
+                      {invitation.invitees
+                        .filter(({ id }) => draft.namedInviteeIds.includes(id))
+                        .map(({ id, fullName }) => (
+                          <li key={id}>{fullName}</li>
+                        ))}
+                      {draft.plusOne ? <li>Pendamping tambahan</li> : null}
+                      {draft.additionalChildren > 0 ? (
+                        <li>{draft.additionalChildren} anak tambahan</li>
+                      ) : null}
+                    </ul>
+                  </div>
+                </div>
+              </section>
             </>
           )}
           {submitButton}
