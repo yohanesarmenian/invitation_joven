@@ -1137,41 +1137,50 @@ test("recovery resumes the verified pre-start failure with the true rollback ref
   );
 });
 
-test("a newer approved release writes its full image trio and deploys once after an interrupted rollout", async () => {
-  const f = await interruptedRollout({
-    interruptedManifest: releaseManifest({
-      repository,
-      sha: "c".repeat(40),
-      workflowSha: "c".repeat(40),
-      runId: 455,
-      runAttempt: 1,
-      ciRunId: 122,
-      digests: {
-        api: `sha256:${"7".repeat(64)}`,
-        "admin-web": `sha256:${"8".repeat(64)}`,
-        "invitation-web": `sha256:${"9".repeat(64)}`,
-      },
-    }),
-  });
-  const plan = await f.plan();
-  assert.deepEqual(plan.previousImages, previousImages);
-  assert.notDeepEqual(plan.configuredImages, nextImages);
-  assert.equal((await f.deploy(plan)).status, "SUCCESS");
-  const writes = f.calls.filter((call) => call.method);
-  assert.deepEqual(
-    writes.map((call) => call.method),
-    ["PATCH", "POST"],
-  );
-  assert.deepEqual(
-    writes[0].body.data.map(({ value }) => value),
-    Object.values(nextImages),
-  );
+test("a newer approved release replaces interrupted digests once, including a same-commit republish", async (t) => {
+  for (const [label, interruptedSha] of [
+    ["different commit", "c".repeat(40)],
+    ["same commit, different digests", previous],
+  ]) {
+    await t.test(label, async () => {
+      const f = await interruptedRollout({
+        interruptedManifest: releaseManifest({
+          repository,
+          sha: interruptedSha,
+          workflowSha: interruptedSha,
+          runId: 455,
+          runAttempt: 1,
+          ciRunId: 122,
+          digests: {
+            api: `sha256:${"7".repeat(64)}`,
+            "admin-web": `sha256:${"8".repeat(64)}`,
+            "invitation-web": `sha256:${"9".repeat(64)}`,
+          },
+        }),
+      });
+      const plan = await f.plan();
+      assert.deepEqual(plan.previousImages, previousImages);
+      assert.ok(plan.configuredImages);
+      assert.notDeepEqual(plan.configuredImages, nextImages);
+      assert.equal((await f.deploy(plan)).status, "SUCCESS");
+      const writes = f.calls.filter((call) => call.method);
+      assert.deepEqual(
+        writes.map((call) => call.method),
+        ["PATCH", "POST"],
+      );
+      assert.deepEqual(
+        writes[0].body.data.map(({ value }) => value),
+        Object.values(nextImages),
+      );
+    });
+  }
 });
 
 test("recovery rejects missing pre-start evidence, mismatched receipts, and subsequent drift", async (t) => {
   for (const options of [
     { record: { deploy_started_at: undefined } },
     { record: { deploy_started_at: "2026-11-07T01:01:00Z" } },
+    { record: { status: "cancelled", commit: "HEAD" } },
     { outcome: { deploymentUuid: "anotherdeployment00001" } },
     { plan: { previousImages: nextImages } },
   ]) {

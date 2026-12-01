@@ -560,7 +560,10 @@ export async function planDeployment({
   const protectedConfiguration = protectedSeal(snapshot, secret);
   let previousImages = snapshot.images;
   let interrupted;
+  // Rebuilding the same commit can produce a new trio. A later deployment
+  // record needs recovery evidence even when all OCI revisions still match.
   if (
+    applied.deployment_uuid !== snapshot.history[0].deployment_uuid ||
     !configuredRevisions.every((revision) => revision === previousSourceSha)
   ) {
     if (!loadInterruptedRelease || new Set(configuredRevisions).size !== 1)
