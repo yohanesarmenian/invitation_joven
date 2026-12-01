@@ -50,6 +50,7 @@ export function InvitationOpeningFlow({
     typeof createSoundtrackPlayback
   > | null>(null);
   const pendingPlayback = useRef<Promise<void> | null>(null);
+  const playbackStarted = useRef(false);
   const resumeMusicOnShow = useRef(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [prepared, setPrepared] = useState(false);
@@ -125,8 +126,12 @@ export function InvitationOpeningFlow({
       return;
     const playback = (playbackRef.current ??= createSoundtrackPlayback(audio));
     playback.setVolume(volume);
+    playbackStarted.current = false;
     const pending = playback.play().then(
-      () => setMusicPlaying(!audio.paused),
+      () => {
+        playbackStarted.current = !audio.paused;
+        setMusicPlaying(playbackStarted.current);
+      },
       () => setMusicPlaying(false),
     );
     pendingPlayback.current = pending;
@@ -143,7 +148,8 @@ export function InvitationOpeningFlow({
       if (!audio) return;
       if (document.hidden) {
         if (!audio.paused) {
-          resumeMusicOnShow.current = true;
+          // A pending play() can already report paused=false while buffering.
+          resumeMusicOnShow.current = playbackStarted.current;
           audio.pause();
         }
         return;
