@@ -87,9 +87,14 @@ test("guest message receipt survives a lost response, returning to the hero and 
       const title = page.locator("#invitation-hero-title");
       const geometry = await title.evaluate(async (element) => {
         await document.fonts.ready;
-        const parts = Array.from(element.children, (child) =>
-          child.getBoundingClientRect().toJSON(),
-        );
+        const parts = Array.from(element.children, (child) => {
+          const text = document.createRange();
+          text.selectNodeContents(child);
+          return {
+            line: child.getBoundingClientRect().toJSON(),
+            text: text.getBoundingClientRect().toJSON(),
+          };
+        });
         return {
           parts,
           fits: document.documentElement.scrollWidth <= innerWidth + 1,
@@ -98,14 +103,25 @@ test("guest message receipt survives a lost response, returning to the hero and 
       expect(geometry.fits).toBe(true);
       expect(geometry.parts).toHaveLength(3);
       const [firstName, ampersand, secondName] = geometry.parts;
-      expect(firstName!.left).toBeGreaterThanOrEqual(0);
-      expect(firstName!.right).toBeLessThan(ampersand!.left);
-      expect(ampersand!.right).toBeLessThan(secondName!.left);
-      expect(secondName!.right).toBeLessThanOrEqual(width);
-      expect(Math.abs(firstName!.top - secondName!.top)).toBeLessThanOrEqual(2);
+      for (const { text } of geometry.parts) {
+        expect(text.left).toBeGreaterThanOrEqual(0);
+        expect(text.right).toBeLessThanOrEqual(width);
+      }
       if (width < 700) {
+        expect(firstName!.line.bottom).toBeLessThanOrEqual(ampersand!.line.top);
+        expect(ampersand!.line.bottom).toBeLessThanOrEqual(
+          secondName!.line.top,
+        );
+        for (const { text } of geometry.parts) {
+          expect(
+            Math.abs((text.left + text.right) / 2 - width / 2),
+          ).toBeLessThanOrEqual(2);
+        }
+      } else {
+        expect(firstName!.text.right).toBeLessThan(ampersand!.text.left);
+        expect(ampersand!.text.right).toBeLessThan(secondName!.text.left);
         expect(
-          Math.abs((firstName!.left + secondName!.right) / 2 - width / 2),
+          Math.abs(firstName!.text.top - secondName!.text.top),
         ).toBeLessThanOrEqual(2);
       }
       await page.locator(".invitation-hero").screenshot({
