@@ -1,4 +1,3 @@
-import { firstWeddingDate } from "../../../src/presentation/wedding-date";
 import { notFound } from "next/navigation";
 import { InvitationOpeningFlow } from "@/components/invitation/invitation-opening-flow";
 import {
@@ -85,10 +84,7 @@ export default async function PublicInvitationPage({
   };
 
   return (
-    <InvitationOpeningFlow
-      weddingDate={firstWeddingDate(invitation.events)}
-      soundtrack={soundtrack}
-    >
+    <InvitationOpeningFlow soundtrack={soundtrack}>
       <PublicInvitationLongPage
         initialNow={result.receivedAt}
         invitation={invitation}

@@ -72,7 +72,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     ).toBeVisible();
     await expect(accept.locator("..")).toHaveCSS(
       "background-color",
-      "rgb(239, 226, 221)",
+      "rgb(232, 239, 247)",
     );
     await accept.focus();
     await expect(accept).toBeFocused();

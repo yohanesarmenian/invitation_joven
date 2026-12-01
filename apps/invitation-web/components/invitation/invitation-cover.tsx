@@ -88,11 +88,9 @@ export function ClosedEnvelopeCover({
 export function InvitationHero({
   onReady,
   fallback = false,
-  weddingDate,
 }: {
   onReady?: () => void;
   fallback?: boolean;
-  weddingDate?: { iso: string; label: string } | null;
 }) {
   const [heroFailed, setHeroFailed] = useState(false);
   const ready = useRef(false);
@@ -125,11 +123,6 @@ export function InvitationHero({
           >
             <span>Jo</span> <i>&amp;</i> <span>Venta</span>
           </h1>
-          {weddingDate ? (
-            <time className="invitation-hero-date" dateTime={weddingDate.iso}>
-              {weddingDate.label}
-            </time>
-          ) : null}
           <p className="invitation-hero-message" lang="en">
             Some moments are meant
             <br />
@@ -153,7 +146,7 @@ export function InvitationHero({
             src={weddingMedia.hero}
             alt=""
             fill
-            sizes="(min-width: 700px) 60vw, 100vw"
+            sizes="100vw"
             loading="eager"
             fetchPriority="high"
             onLoad={async (event) => {

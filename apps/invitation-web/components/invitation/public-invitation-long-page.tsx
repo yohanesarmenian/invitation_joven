@@ -548,7 +548,9 @@ function GallerySection() {
       aria-labelledby="gallery-title"
       data-invitation-reveal
     >
-      <h2 id="gallery-title">Galeri Pranikah</h2>
+      <h2 id="gallery-title" lang="en">
+        Our Photos
+      </h2>
       <InvitationGallery />
       {/* Scripture belongs with the gallery in the updated baseline, not under
           an invented combined "scripture and words" heading. */}

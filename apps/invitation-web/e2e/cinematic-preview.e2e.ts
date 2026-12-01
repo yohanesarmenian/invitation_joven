@@ -4,7 +4,7 @@ const invitationPath = "/i/" + "A".repeat(43);
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("normal scrolling moves the photo and bloom independently without covering them with hero text", async ({
+test("opening keeps the original photo-backed hero and reveals depth only on scroll", async ({
   page,
 }) => {
   await page.goto(invitationPath);
@@ -16,13 +16,28 @@ test("normal scrolling moves the photo and bloom independently without covering 
   const hero = page.locator(".invitation-hero");
   const photo = hero.locator(".invitation-hero-media > img");
   const foreground = hero.locator(".invitation-hero-foreground");
-  const copy = hero.locator(".invitation-hero-copy");
   const frame = hero.locator(".invitation-hero-media");
   await expect(hero.getByRole("link")).toHaveCount(0);
   await expect(page.locator(".invitation-sticky-rsvp")).toBeHidden();
-  const copyBox = (await copy.boundingBox())!;
+  const heroBox = (await hero.boundingBox())!;
   const frameBox = (await frame.boundingBox())!;
-  expect(copyBox.y + copyBox.height).toBeLessThanOrEqual(frameBox.y + 1);
+  expect(frameBox).toEqual(heroBox);
+  await expect(hero.locator(".invitation-hero-title > span").first()).toHaveCSS(
+    "display",
+    "block",
+  );
+  await expect(hero.locator(".invitation-hero-copy")).toHaveCSS(
+    "background-image",
+    "none",
+  );
+  await expect(foreground).toHaveCSS("opacity", "0");
+  await expect
+    .poll(() =>
+      photo.evaluate(
+        (node) => new DOMMatrix(getComputedStyle(node).transform).a,
+      ),
+    )
+    .toBe(1);
   const scroll = 300;
   await page.evaluate((y) => window.scrollTo(0, y), scroll);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll);
@@ -33,16 +48,22 @@ test("normal scrolling moves the photo and bloom independently without covering 
       ),
     )
     .toBeGreaterThan(1.04);
-  expect(
-    await foreground.evaluate(
-      (node) => new DOMMatrix(getComputedStyle(node).transform).f,
-    ),
-  ).toBeLessThan(-20);
+  await expect
+    .poll(() =>
+      foreground.evaluate((node) => Number(getComputedStyle(node).opacity)),
+    )
+    .toBeGreaterThan(0);
   await page.locator(".couple-media-slot").first().scrollIntoViewIfNeeded();
   await expect(page.locator(".couple-media-slot img").first()).toHaveCSS(
     "animation-name",
     "romantic-portrait-camera",
   );
+  const stickyRsvp = page
+    .locator(".invitation-sticky-rsvp")
+    .getByRole("link", { name: "Konfirmasi Kehadiran" });
+  await expect(stickyRsvp).toBeInViewport();
+  await stickyRsvp.click();
+  await expect(page.locator("#rsvp-title")).toBeFocused();
 });
 
 test("reduced motion leaves the hero static with a one-click opening", async ({
@@ -63,6 +84,10 @@ test("reduced motion leaves the hero static with a one-click opening", async ({
   await expect(page.locator(".invitation-hero-foreground")).toHaveCSS(
     "transform",
     "none",
+  );
+  await expect(page.locator(".invitation-hero-foreground")).toHaveCSS(
+    "opacity",
+    "0",
   );
   await expect(page.locator(".couple-media-slot img").first()).toHaveCSS(
     "animation-name",
