@@ -71,10 +71,12 @@ export function EventCountdown({
   return (
     <section
       className="event-countdown"
-      aria-label={`Hitung mundur menuju ${next.name}`}
+      aria-labelledby="wedding-countdown-label"
       aria-live="off"
     >
-      <p className="countdown-kicker">Hitung mundur menuju {next.name}</p>
+      <p className="countdown-kicker" id="wedding-countdown-label">
+        Menghitung hari menuju momen bahagia
+      </p>
       <div className="countdown-grid">
         {parts.map(({ unit, label, value }) => (
           <div className="countdown-part" key={unit}>

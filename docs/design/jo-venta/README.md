@@ -1,4 +1,6 @@
-# Figma Jo & Venta — aplikasi lokal
+# Jo&Venta
+
+Jo&Venta adalah nama template undangan yang digunakan HeyJo saat ini.
 
 Acuan terbaru owner, 16 Oktober 2026: **konten, identitas dan pertanyaan RSVP mengikuti Figma; halaman memenuhi layar; foto prewed memakai komposisi original yang terinspirasi riset REA**. Keputusan ini menggantikan frame tengah 412 px. Tidak ada foto atau kode vendor yang disalin.
 

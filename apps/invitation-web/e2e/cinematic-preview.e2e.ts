@@ -139,11 +139,54 @@ test.describe("invitation soundtrack", () => {
     const flow = page.locator(".invitation-opening-flow");
     await expect(flow).toHaveAttribute("data-motion", "full");
     await expect(flow).toHaveAttribute("data-stage", "opening");
+    await expect(page.locator(".invitation-hero")).toHaveCSS(
+      "background-color",
+      "rgb(20, 39, 55)",
+    );
     await expect(page.locator(".invitation-hero-media > img")).toHaveCSS(
       "animation-name",
       "invitation-hero-unveil",
     );
     await expect(flow).toHaveAttribute("data-stage", "content");
+  });
+
+  test("pauses when the invitation is hidden and resumes only previously playing music", async ({
+    page,
+  }) => {
+    await page.goto(invitationPath);
+    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    const audio = page.locator("audio");
+    const currentTime = () =>
+      audio.evaluate((node) =>
+        node instanceof HTMLAudioElement ? node.currentTime : 0,
+      );
+    const pause = page.getByRole("button", { name: "Matikan musik" });
+    const play = page.getByRole("button", { name: "Nyalakan musik" });
+    const setHidden = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, "hidden", {
+          configurable: true,
+          value,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+
+    await expect(pause).toBeVisible();
+    await expect.poll(currentTime).toBeGreaterThan(0);
+    await setHidden(true);
+    await expect(audio).toHaveJSProperty("paused", true);
+    const pausedAt = await currentTime();
+    expect(pausedAt).toBeGreaterThan(0);
+    await setHidden(false);
+    await expect(pause).toBeVisible();
+    await expect.poll(currentTime).toBeGreaterThan(pausedAt);
+
+    await pause.click();
+    await expect(play).toBeVisible();
+    await setHidden(true);
+    await setHidden(false);
+    await expect(audio).toHaveJSProperty("paused", true);
+    await expect(play).toBeVisible();
   });
 
   test("keeps the invitation usable when playback is rejected", async ({
