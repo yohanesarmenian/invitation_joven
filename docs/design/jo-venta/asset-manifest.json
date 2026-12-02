@@ -2,7 +2,7 @@
   "version": 1,
   "date": "2026-10-15",
   "scope": "Owner photo source mapping and derivatives for original Figma-layout application and prototype; legacy assets retained",
-  "selection": "Six supplied photos fill hero, profiles and four gallery positions. Cover is intentionally reused as gallery 4; no fourth distinct gallery photo is invented.",
+  "selection": "Pic1 through Pic6 fill the runtime gallery in order. Cover and the profile photos remain separate. The archived prototype retains Cover in its fourth slot.",
   "assets": [
     {
       "source": {
@@ -15,7 +15,11 @@
       "output": "cover.webp",
       "width": 1400,
       "height": 2100,
-      "slots": ["opening hero", "desktop identity", "gallery 4"],
+      "slots": [
+        "opening hero",
+        "desktop identity",
+        "original prototype gallery 4"
+      ],
       "focalPoint": {
         "x": 50,
         "y": 58
@@ -105,7 +109,7 @@
       "output": "pic-01.webp",
       "width": 1200,
       "height": 1800,
-      "slots": ["gallery 3 portrait"],
+      "slots": ["runtime gallery 1 portrait", "quote backdrop"],
       "focalPoint": {
         "x": 50,
         "y": 52
@@ -135,7 +139,7 @@
       "output": "pic-02.webp",
       "width": 1400,
       "height": 1000,
-      "slots": ["gallery 1 portrait thumbnail", "gallery 1 uncropped lightbox"],
+      "slots": ["runtime gallery 2 landscape", "original prototype thumbnail"],
       "focalPoint": {
         "x": 50,
         "y": 50
@@ -173,7 +177,7 @@
       "output": "pic-03.webp",
       "width": 1200,
       "height": 1800,
-      "slots": ["gallery 2 portrait"],
+      "slots": ["runtime gallery 3 portrait"],
       "focalPoint": {
         "x": 52,
         "y": 65
@@ -190,6 +194,96 @@
       },
       "provenance": "Owner supplied location in this chat on 2026-10-15; visually inspected before slot assignment",
       "status": "Mapped after owner supplied photos; active application follows owner-requested Figma layout",
+      "transform": "EXIF orientation normalization, bounded resize, WebP encoding; no retouch, compositing, color treatment or face alteration"
+    },
+    {
+      "source": {
+        "width": 6000,
+        "height": 4000,
+        "exifOrientation": 1,
+        "bytes": 17780469,
+        "sha256": "514b308ec9035dad659e4560827cace16cd2f74f66f8291e78f70c6d95341883"
+      },
+      "output": "pic-04.webp",
+      "width": 1400,
+      "height": 1000,
+      "slots": ["runtime gallery 4 landscape"],
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      },
+      "visual": "Jo and Venta laughing together by a sofa",
+      "provenance": "Owner supplied original in gambar-edit",
+      "status": "Selected for the Our Photos album",
+      "sourcePath": "gambar-edit/Pic4.JPG",
+      "normalizedDimensions": [1400, 933],
+      "derivative": {
+        "path": "docs/design/jo-venta/media/pic-04.webp",
+        "bytes": 93988,
+        "sha256": "7edd7992518122c94d238ff99a9df922bf0b941479f5c9d1c6e7f16bf945aedc",
+        "format": "webp",
+        "exifRemoved": true
+      },
+      "transform": "EXIF orientation normalization, bounded resize, WebP encoding; no retouch, compositing, color treatment or face alteration"
+    },
+    {
+      "source": {
+        "width": 6000,
+        "height": 4000,
+        "exifOrientation": null,
+        "bytes": 13195785,
+        "sha256": "7adad5a056c7aaa91cb2fbc0ee75d4d4123216691c1df2d7b068898befff58b8"
+      },
+      "output": "pic-05.webp",
+      "width": 1400,
+      "height": 1000,
+      "slots": ["runtime gallery 5 landscape"],
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      },
+      "visual": "Jo and Venta sitting together with their cats indoors",
+      "provenance": "Owner supplied original in gambar-edit",
+      "status": "Selected for the Our Photos album",
+      "sourcePath": "gambar-edit/Pic5.jpg",
+      "normalizedDimensions": [1400, 933],
+      "derivative": {
+        "path": "docs/design/jo-venta/media/pic-05.webp",
+        "bytes": 89386,
+        "sha256": "cf671adb925990b693274ddf5be3f1356dfaa8c8392b70a437c87e19728134a8",
+        "format": "webp",
+        "exifRemoved": true
+      },
+      "transform": "EXIF orientation normalization, bounded resize, WebP encoding; no retouch, compositing, color treatment or face alteration"
+    },
+    {
+      "source": {
+        "width": 1920,
+        "height": 1280,
+        "exifOrientation": 8,
+        "bytes": 1590210,
+        "sha256": "edf0fa89ca74ee7adc693eb26abc854cd117577e71dbd51e0a888fed205140c5"
+      },
+      "output": "pic-06.webp",
+      "width": 1280,
+      "height": 1920,
+      "slots": ["runtime gallery 6 portrait"],
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      },
+      "visual": "Jo and Venta wearing denim, sitting together by a window",
+      "provenance": "Owner supplied original in gambar-edit",
+      "status": "Selected for the Our Photos album",
+      "sourcePath": "gambar-edit/Pic6.JPG",
+      "normalizedDimensions": [1280, 1920],
+      "derivative": {
+        "path": "docs/design/jo-venta/media/pic-06.webp",
+        "bytes": 175880,
+        "sha256": "591fbf2d2b189a1132eba50bcf7ab226d7e09c8e82121e8794e1b60e03c162fb",
+        "format": "webp",
+        "exifRemoved": true
+      },
       "transform": "EXIF orientation normalization, bounded resize, WebP encoding; no retouch, compositing, color treatment or face alteration"
     }
   ],

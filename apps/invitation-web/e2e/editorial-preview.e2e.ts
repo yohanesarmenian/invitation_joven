@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-for (const width of [320, 390, 430, 1440]) {
+for (const width of [320, 390, 430, 768, 1024, 1440]) {
   test(`invitation is readable through the RSVP and gallery at ${width}px`, async ({
     page,
   }) => {
@@ -47,6 +47,10 @@ for (const width of [320, 390, 430, 1440]) {
     await expect(
       page.getByRole("heading", { name: "09 Januari 2027", exact: true }),
     ).toBeVisible();
+    await expect(page.getByText("Sabtu", { exact: true })).toHaveCSS(
+      "font-size",
+      /^(?:2\d)(?:\.\d+)?px$/,
+    );
     await capture("03-schedule.png");
     await page
       .locator(".invitation-sticky-rsvp")
@@ -111,6 +115,40 @@ for (const width of [320, 390, 430, 1440]) {
     await expect(
       page.getByRole("heading", { name: "Our Photos" }),
     ).toHaveAttribute("lang", "en");
+    const album = page.locator(".gallery-mosaic");
+    const frames = album.getByRole("button");
+    await expect(frames).toHaveCount(6);
+    await expect(frames.first()).toHaveCSS("border-top-width", "0px");
+    await expect(frames.first()).toHaveCSS("padding-top", "0px");
+    const bounds = await frames.evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect().toJSON()),
+    );
+    const albumBounds = (await album.boundingBox())!;
+    expect(albumBounds.width).toBeLessThanOrEqual(896);
+    for (const [index, frame] of bounds.entries()) {
+      await expect(frames.nth(index).locator("img")).toHaveAttribute(
+        "src",
+        new RegExp(`pic-0${index + 1}-[a-f0-9]{16}\\.webp`),
+      );
+      const previous = bounds[index - 1];
+      expect(frame.width).toBeGreaterThanOrEqual(44);
+      expect(frame.height).toBeGreaterThanOrEqual(44);
+      if (index % 2 === 1) {
+        expect(frame.top).toBe(previous.top);
+        expect(frame.height).toBeCloseTo(previous.height, 0);
+        const gap = frame.left - previous.right;
+        expect(gap).toBeGreaterThanOrEqual(8);
+        expect(gap).toBeLessThanOrEqual(10);
+        expect(frame.right).toBeCloseTo(albumBounds.x + albumBounds.width, 0);
+      } else {
+        expect(frame.left).toBeCloseTo(albumBounds.x, 0);
+        if (previous) {
+          const gap = frame.top - previous.bottom;
+          expect(gap).toBeGreaterThanOrEqual(8);
+          expect(gap).toBeLessThanOrEqual(10);
+        }
+      }
+    }
     const firstPhoto = page.getByRole("button", {
       name: "Lihat foto pranikah 1",
     });
@@ -136,8 +174,11 @@ for (const width of [320, 390, 430, 1440]) {
         expect(button.left).toBeGreaterThan(controls[index - 1]!.right);
     }
     await capture("06-gallery.png");
+    await page.keyboard.press("ArrowLeft");
+    await expect(gallery.getByText("Foto 6 dari 6")).toBeVisible();
+    await expect(gallery.getByRole("img")).toHaveAttribute("src", /pic-06-/);
     await gallery.getByRole("button", { name: "Foto Berikutnya" }).click();
-    await expect(gallery.getByText("Foto 2 dari 4")).toBeVisible();
+    await expect(gallery.getByText("Foto 1 dari 6")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(firstPhoto).toBeFocused();
     await expect(

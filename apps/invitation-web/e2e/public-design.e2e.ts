@@ -251,17 +251,17 @@ test("authorized content is already mounted and inaccessible behind the prepared
   ).toBe(1);
   expect(writes).toBe(0);
   expect(externalRequests).toEqual([]);
-  expect(imageRequests.some((source) => /\/pic-0[123]-/.test(source))).toBe(
+  expect(imageRequests.some((source) => /\/pic-0[1-6]-/.test(source))).toBe(
     false,
   );
   // Frame geometry exists before opening, while image sources remain deferred.
-  await expect(page.locator(".gallery-frame")).toHaveCount(4);
+  await expect(page.locator(".gallery-frame")).toHaveCount(6);
   await expect(page.locator(".gallery-frame img")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Buka Undangan", exact: true })
     .click();
   await expectContent(page);
-  await expect(page.locator(".gallery-frame img")).toHaveCount(4);
+  await expect(page.locator(".gallery-frame img")).toHaveCount(6);
   // Images then retain normal lazy loading below the prepared initial hero.
   expect(
     await page
@@ -854,7 +854,7 @@ test("missing reveal observer leaves invitation text, forms and gallery usable",
   ).toBeVisible();
   await expect(page.locator(".gallery-dialog-image img")).toHaveAttribute(
     "src",
-    /pic-03-/,
+    /pic-02-/,
   );
 });
 

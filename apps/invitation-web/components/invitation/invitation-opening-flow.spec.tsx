@@ -42,9 +42,7 @@ describe("server-rendered opening preparation", () => {
         <InvitationGallery />
       </InvitationOpeningFlow>,
     );
-    expect(html.match(/class="gallery-frame /g)).toHaveLength(4);
-    expect(html).not.toContain("pic-02-");
-    expect(html).not.toContain("pic-03-");
-    expect(html).not.toContain("pic-01-");
+    expect(html.match(/class="gallery-frame /g)).toHaveLength(6);
+    expect(html).not.toMatch(/pic-0[1-6]-/);
   });
 });

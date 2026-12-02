@@ -27,6 +27,9 @@ const allowed = new Set([
   "pic-02.webp",
   "pic-03.webp",
   "gallery-cats-thumb.webp",
+  "pic-04.webp",
+  "pic-05.webp",
+  "pic-06.webp",
 ]);
 const prepared = [];
 for (const asset of manifest.assets) {
@@ -83,6 +86,9 @@ const keys = {
   "pic-02.webp": "pic02",
   "pic-03.webp": "pic03",
   "gallery-cats-thumb.webp": "galleryCatsThumb",
+  "pic-04.webp": "pic04",
+  "pic-05.webp": "pic05",
+  "pic-06.webp": "pic06",
 };
 const urls = Object.fromEntries(
   prepared.map((item) => [

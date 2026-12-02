@@ -378,7 +378,7 @@ describe("PublicInvitationLongPage", () => {
     );
   });
 
-  it("renders all four real gallery assets in the approved order", () => {
+  it("renders all six real gallery assets in the approved order", () => {
     const html = renderInvitation().replace(
       /(?:src|srcSet)="[^"]*"/g,
       decodeURIComponent,
@@ -392,7 +392,7 @@ describe("PublicInvitationLongPage", () => {
     );
     const assets = weddingMedia.gallery.map((image) => image.src);
 
-    expect(images).toHaveLength(4);
+    expect(images).toHaveLength(6);
     assets.forEach((asset, index) => {
       expect(images[index]).toContain(asset);
     });
@@ -407,7 +407,7 @@ describe("PublicInvitationLongPage", () => {
       /\/assets\/photography\//.test(image),
     );
 
-    expect(images).toHaveLength(7);
+    expect(images).toHaveLength(9);
 
     for (const image of images) {
       expect(image).toMatch(/\/assets\/photography\/[a-z0-9-]+\.webp/);

@@ -553,15 +553,15 @@ function GallerySection() {
       <h2 id="gallery-title" lang="en">
         Our Photos
       </h2>
-      <InvitationGallery />
-      {/* Scripture belongs with the gallery in the updated baseline, not under
-          an invented combined "scripture and words" heading. */}
-      <div className="gallery-scripture">
+      <div className="gallery-divider" aria-hidden="true">
         <Decoration
           asset="corner"
           className="decoration-gallery"
-          sizes="(min-width: 412px) 102px, 25vw"
+          sizes="50px"
         />
+      </div>
+      <InvitationGallery />
+      <div className="gallery-scripture">
         <blockquote lang="en">
           <p>We love because he first loved us.</p>
           <cite>1 John 4:19</cite>
@@ -579,7 +579,7 @@ function McCandlessQuoteSection() {
     >
       <Image
         className="quote-photograph"
-        src={weddingMedia.gallery[2].src}
+        src={weddingMedia.quoteBackdrop}
         alt=""
         fill
         sizes="100vw"

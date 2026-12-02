@@ -59,7 +59,7 @@ test("gallery contains keyboard focus, navigates photos and restores its trigger
     modal.getByRole("button", { name: "Foto Berikutnya" }),
   ).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(modal.getByText("Foto 2 dari 4", { exact: true })).toBeVisible();
+  await expect(modal.getByText("Foto 2 dari 6", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(modal).not.toBeVisible();
   await expect(trigger).toBeFocused();
