@@ -16,7 +16,7 @@ const specs = [
     output: "cover.webp",
     width: 1400,
     height: 2100,
-    slots: ["opening hero", "desktop identity", "gallery 4"],
+    slots: ["opening hero", "desktop identity", "original prototype gallery 4"],
     focalPoint: { x: 50, y: 58 },
     visual:
       "Couple holding hands in the garden, portrait after EXIF orientation",
@@ -44,7 +44,7 @@ const specs = [
     output: "pic-01.webp",
     width: 1200,
     height: 1800,
-    slots: ["gallery 3 portrait"],
+    slots: ["runtime gallery 1 portrait", "quote backdrop"],
     focalPoint: { x: 50, y: 52 },
     visual: "Couple walking together under an archway",
   },
@@ -53,7 +53,7 @@ const specs = [
     output: "pic-02.webp",
     width: 1400,
     height: 1000,
-    slots: ["gallery 1 portrait thumbnail", "gallery 1 uncropped lightbox"],
+    slots: ["runtime gallery 2 landscape", "original prototype thumbnail"],
     focalPoint: { x: 50, y: 50 },
     visual: "Couple with cats in the garden; preserve landscape composition",
   },
@@ -62,9 +62,42 @@ const specs = [
     output: "pic-03.webp",
     width: 1200,
     height: 1800,
-    slots: ["gallery 2 portrait"],
+    slots: ["runtime gallery 3 portrait"],
     focalPoint: { x: 52, y: 65 },
     visual: "Couple dancing in the garden",
+  },
+  {
+    source: "Pic4.JPG",
+    output: "pic-04.webp",
+    width: 1400,
+    height: 1000,
+    slots: ["runtime gallery 4 landscape"],
+    focalPoint: { x: 50, y: 50 },
+    visual: "Jo and Venta laughing together by a sofa",
+    provenance: "Owner supplied original in gambar-edit",
+    status: "Selected for the Our Photos album",
+  },
+  {
+    source: "Pic5.jpg",
+    output: "pic-05.webp",
+    width: 1400,
+    height: 1000,
+    slots: ["runtime gallery 5 landscape"],
+    focalPoint: { x: 50, y: 50 },
+    visual: "Jo and Venta sitting together with their cats indoors",
+    provenance: "Owner supplied original in gambar-edit",
+    status: "Selected for the Our Photos album",
+  },
+  {
+    source: "Pic6.JPG",
+    output: "pic-06.webp",
+    width: 1280,
+    height: 1920,
+    slots: ["runtime gallery 6 portrait"],
+    focalPoint: { x: 50, y: 50 },
+    visual: "Jo and Venta wearing denim, sitting together by a window",
+    provenance: "Owner supplied original in gambar-edit",
+    status: "Selected for the Our Photos album",
   },
 ];
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -134,8 +167,10 @@ for (const spec of specs) {
     },
     ...(thumbnail ? { thumbnail } : {}),
     provenance:
+      spec.provenance ??
       "Owner supplied location in this chat on 2026-10-15; visually inspected before slot assignment",
     status:
+      spec.status ??
       "Mapped after owner supplied photos; active application follows owner-requested Figma layout",
     transform:
       "EXIF orientation normalization, bounded resize, WebP encoding; no retouch, compositing, color treatment or face alteration",
@@ -147,7 +182,7 @@ const manifest = {
   scope:
     "Owner photo source mapping and derivatives for original Figma-layout application and prototype; legacy assets retained",
   selection:
-    "Six supplied photos fill hero, profiles and four gallery positions. Cover is intentionally reused as gallery 4; no fourth distinct gallery photo is invented.",
+    "Pic1 through Pic6 fill the runtime gallery in order. Cover and the profile photos remain separate. The archived prototype retains Cover in its fourth slot.",
   assets: records,
   preservedApplicationHero: "/assets/hero/opened-hero.png",
   notes: [

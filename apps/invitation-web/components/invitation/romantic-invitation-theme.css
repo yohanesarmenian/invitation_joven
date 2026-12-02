@@ -14,15 +14,19 @@
   /* Shared type roles. Rem bounds preserve browser text enlargement. */
   --type-display: 400 clamp(4.5rem, 10vw, 8rem)/1.1 var(--romantic-script);
   --type-name: 400 clamp(2rem, 1.6rem + 2vw, 3rem)/1.3 var(--romantic-serif);
-  --type-title: 400 clamp(2rem, 1.5rem + 1.6vw, 2.75rem)/1.3
+  --type-title: 400 clamp(2rem, 1.55rem + 1.8vw, 3rem)/1.25
     var(--romantic-serif);
-  --type-subheading: 400 clamp(1.5rem, 1.1rem + 0.8vw, 1.75rem)/1.4
+  --type-subheading: 400 clamp(1.5rem, 1.25rem + 0.9vw, 2rem)/1.35
     var(--romantic-serif);
   --type-label: italic 400 1.25rem/1.5 var(--romantic-serif);
-  --type-body: 400 1rem/1.8 var(--romantic-serif);
-  --type-support: 400 0.875rem/1.65 var(--romantic-sans);
-  --type-control: 400 1rem/1.6 var(--romantic-sans);
-  --type-action: 600 0.9375rem/1.5 var(--romantic-sans);
+  --type-body: 400 clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem)/1.7
+    var(--romantic-serif);
+  --type-support: 400 clamp(0.9375rem, 0.875rem + 0.24vw, 1.0625rem)/1.6
+    var(--romantic-sans);
+  --type-control: 400 clamp(1rem, 0.95rem + 0.22vw, 1.125rem)/1.55
+    var(--romantic-sans);
+  --type-action: 600 clamp(1rem, 0.95rem + 0.18vw, 1.0625rem)/1.45
+    var(--romantic-sans);
   --type-time: 400 clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem)/1.2
     var(--romantic-serif);
   --type-quote: italic 400 clamp(1.5rem, 1.125rem + 1.75vw, 2.5rem)/1.5
@@ -306,7 +310,7 @@
 .invitation-hero-message {
   margin: 0;
   max-width: 360px;
-  font: var(--type-body);
+  font: 400 1rem/1.8 var(--romantic-serif);
 }
 
 .invitation-opening-flow .invitation-hero-title:focus-visible {
@@ -543,8 +547,7 @@
 
 .couple-copy .couple-family-names {
   margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.8;
+  font: var(--type-body);
 }
 
 /* Full-width color fields retain centered, bounded content. */
@@ -578,7 +581,8 @@
 
 .wedding-date-day {
   margin: 0 0 12px;
-  font-style: italic;
+  font: italic 400 clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem)/1.4
+    var(--romantic-serif);
 }
 
 .wedding-date-section h2 {
@@ -1110,14 +1114,14 @@
 .rsvp-summary-details h4 {
   margin: 0;
   color: var(--romantic-muted);
-  font: italic 400 0.9375rem / 1.5 var(--romantic-serif);
+  font: var(--type-support);
 }
 
 .rsvp-summary-details ul {
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
-  font: 400 1rem / 1.5 var(--romantic-serif);
+  font: var(--type-body);
 }
 
 .rsvp-summary-details li + li {
@@ -1260,68 +1264,88 @@
 }
 
 .gallery-section {
-  padding-block: 110px 0;
+  padding-block: clamp(64px, 9vw, 110px) 0;
 }
 
 .gallery-section > h2 {
-  max-width: 1200px;
-  margin: 0 auto 54px;
+  margin: 0;
+  color: var(--romantic-accent);
   font: var(--type-title);
   text-align: center;
 }
 
+.gallery-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-block: 8px clamp(24px, 4vw, 40px);
+}
+
+.gallery-divider::before,
+.gallery-divider::after {
+  width: clamp(24px, 7vw, 54px);
+  border-block-start: 1px solid var(--romantic-line);
+  content: "";
+}
+
 .gallery-mosaic {
+  --gallery-gap: clamp(8px, 2.5vw, 10px);
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 32px;
-  max-width: 1200px;
+  gap: var(--gallery-gap);
+  max-width: 56rem;
   margin-inline: auto;
-  align-items: start;
+}
+
+.gallery-pair {
+  /* At equal height a 2:3 portrait takes 4 of the 13 image width units. */
+  --portrait-track: calc((100% - var(--gallery-gap)) * 4 / 13);
+  display: grid;
+  grid-template-columns: var(--portrait-track) minmax(0, 1fr);
+  gap: var(--gallery-gap);
+  min-width: 0;
+}
+
+.gallery-pair-landscape-first {
+  grid-template-columns: minmax(0, 1fr) var(--portrait-track);
 }
 
 .gallery-mosaic .gallery-frame {
-  position: relative;
+  display: grid;
   min-width: 0;
-  overflow: hidden;
+  width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 2px;
-  background: var(--romantic-tint);
+  background: transparent;
   cursor: zoom-in;
 }
 
-.gallery-frame-large {
-  grid-column: 1 / 8;
+.gallery-frame-image {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--romantic-tint);
+}
+
+.gallery-frame-landscape .gallery-frame-image {
   aspect-ratio: 3 / 2;
-}
-
-.gallery-frame-small {
-  grid-column: 9 / 13;
-  aspect-ratio: 2 / 3;
-  margin-top: 90px;
-}
-
-.gallery-frame-medium {
-  grid-column: 1 / 6;
-  aspect-ratio: 2 / 3;
-  margin-top: -40px;
-}
-
-.gallery-frame-tall {
-  grid-column: 7 / 13;
-  aspect-ratio: 2 / 3;
-  margin-top: 80px;
 }
 
 .gallery-frame img {
   object-fit: cover;
 }
 
+@media (width < 640px) {
+  .gallery-section {
+    padding-inline: 16px;
+  }
+}
+
 .gallery-scripture {
-  position: relative;
   max-width: 760px;
-  margin: 70px auto 0;
-  padding: 50px 24px 90px;
+  margin: clamp(40px, 7vw, 72px) auto 0;
+  padding-block: 24px clamp(56px, 8vw, 90px);
+  border-top: 1px solid var(--romantic-line);
   text-align: center;
 }
 
@@ -1611,8 +1635,7 @@
 }
 
 .decoration-gallery {
-  width: 80px;
-  margin: 0 auto 24px;
+  width: clamp(32px, 7vw, 50px);
   opacity: 0.6;
 }
 
@@ -1889,32 +1912,6 @@
 
   .rsvp-attendance-options {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .gallery-mosaic {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-
-  .gallery-frame-large {
-    grid-column: 1 / -1;
-  }
-
-  .gallery-frame-small {
-    grid-column: 2;
-    margin-top: 20px;
-  }
-
-  .gallery-frame-medium {
-    grid-column: 1;
-    grid-row: 2;
-    margin-top: 32px;
-  }
-
-  .gallery-frame-tall {
-    grid-column: 1 / -1;
-    margin-top: 12px;
-    aspect-ratio: 2 / 3;
   }
 
   .quote-section {

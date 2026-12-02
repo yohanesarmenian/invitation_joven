@@ -8,4 +8,7 @@ export const ownerPhotography = {
   galleryCatsThumb:
     "/assets/photography/gallery-cats-thumb-1d3c1e19701fbc6b.webp",
   pic03: "/assets/photography/pic-03-491a72e14bf8e23a.webp",
+  pic04: "/assets/photography/pic-04-7edd7992518122c9.webp",
+  pic05: "/assets/photography/pic-05-cf671adb925990b6.webp",
+  pic06: "/assets/photography/pic-06-591fbf2d2b189a11.webp",
 } as const;

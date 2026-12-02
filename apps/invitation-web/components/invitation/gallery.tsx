@@ -3,32 +3,18 @@ import Image from "next/image";
 import { useContext, useEffect, useRef, useState } from "react";
 import { weddingMedia } from "../../src/presentation/wedding-media";
 import { InvitationContentVisible } from "./invitation-opening-context";
-const frames = [
-  {
-    ...weddingMedia.gallery[0],
-    variant: "gallery-frame-large",
-    sizes:
-      "(min-width: 1248px) 688px, (min-width: 700px) 58vw, calc(100vw - 48px)",
-  },
-  {
-    ...weddingMedia.gallery[1],
-    variant: "gallery-frame-small",
-    sizes:
-      "(min-width: 1248px) 380px, (min-width: 700px) 32vw, calc(50vw - 34px)",
-  },
-  {
-    ...weddingMedia.gallery[2],
-    variant: "gallery-frame-medium",
-    sizes:
-      "(min-width: 1248px) 484px, (min-width: 700px) 40vw, calc(50vw - 34px)",
-  },
-  {
-    ...weddingMedia.gallery[3],
-    variant: "gallery-frame-tall",
-    sizes:
-      "(min-width: 1248px) 584px, (min-width: 700px) 48vw, calc(100vw - 48px)",
-  },
+
+const frames = weddingMedia.gallery;
+const photoPairs = [
+  [0, 1],
+  [2, 3],
+  [4, 5],
 ] as const;
+const portraitSizes =
+  "(min-width: 944px) 273px, (min-width: 640px) calc(30.77vw - 18px), calc(30.77vw - 13px)";
+const landscapeSizes =
+  "(min-width: 944px) 614px, (min-width: 640px) calc(69.23vw - 40px), calc(69.23vw - 29px)";
+
 export function InvitationGallery() {
   const contentVisible = useContext(InvitationContentVisible);
   const [selected, setSelected] = useState<number | null>(null),
@@ -58,24 +44,40 @@ export function InvitationGallery() {
   return (
     <>
       <div className="gallery-mosaic">
-        {frames.map((item, index) => (
-          <button
-            type="button"
-            key={item.src}
-            className={`gallery-frame ${item.variant}`}
-            aria-label={`Lihat foto pranikah ${index + 1}`}
-            onClick={() => setSelected(index)}
+        {photoPairs.map(([first, second]) => (
+          <div
+            key={first}
+            className={
+              frames[first].width > frames[first].height
+                ? "gallery-pair gallery-pair-landscape-first"
+                : "gallery-pair"
+            }
           >
-            {contentVisible && (
-              <Image
-                src={item.src}
-                alt=""
-                fill
-                sizes={item.sizes}
-                style={{ objectPosition: item.position }}
-              />
-            )}
-          </button>
+            {[first, second].map((index) => {
+              const item = frames[index];
+              const landscape = item.width > item.height;
+              return (
+                <button
+                  type="button"
+                  key={item.src}
+                  className={`gallery-frame ${landscape ? "gallery-frame-landscape" : "gallery-frame-portrait"}`}
+                  aria-label={`Lihat foto pranikah ${index + 1}`}
+                  onClick={() => setSelected(index)}
+                >
+                  <span className="gallery-frame-image">
+                    {contentVisible && (
+                      <Image
+                        src={item.src}
+                        alt=""
+                        fill
+                        sizes={landscape ? landscapeSizes : portraitSizes}
+                      />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         ))}
       </div>
       <dialog
