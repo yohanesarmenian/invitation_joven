@@ -344,6 +344,7 @@ describe("GET /api/public/invitations/:publicCredential", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers["x-request-id"]).toBe("req-public-success");
+    expect(response.headers["cache-control"]).toBe("no-store");
     expect(response.json()).toMatchObject({
       invitation: {
         displayName: expect.stringContaining("Slice 4 Household"),
@@ -445,6 +446,7 @@ describe("GET /api/public/invitations/:publicCredential", () => {
         });
 
       expect(response.statusCode).toBe(404);
+      expect(response.headers["cache-control"]).toBe("no-store");
       expect(response.json()).toEqual({
         error: {
           code: "INVITATION_NOT_AVAILABLE",
@@ -606,6 +608,7 @@ describe("GET /api/public/invitations/:publicCredential", () => {
       });
 
     expect(putResponse.statusCode).toBe(200);
+    expect(putResponse.headers["cache-control"]).toBe("no-store");
 
     const response = await app
       .getHttpAdapter()
@@ -617,6 +620,7 @@ describe("GET /api/public/invitations/:publicCredential", () => {
     const invitationState = await getInvitationState(fixture.invitationId);
 
     expect(response.statusCode).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
     expect(response.json()).toEqual({
       checkinPass: null,
       canEdit: true,
