@@ -380,11 +380,39 @@ describe("admin auth HTTP integration", () => {
     const session = await prisma.adminSession.findFirstOrThrow();
 
     expect(response.statusCode).toBe(200);
+    expect(loginResponse.headers["cache-control"]).toBe("no-store");
+    expect(response.headers["cache-control"]).toBe("no-store");
     expect(response.json()).toEqual(loginResponse.json());
     expect(session.lastSeenAt).toEqual(currentTime);
     expect(session.expiresAt.toISOString()).toBe(
       loginResponse.json().session.expiresAt,
     );
+  });
+
+  it("prevents caching authentication errors without changing unrelated responses", async () => {
+    const fastify = app.getHttpAdapter().getInstance();
+    const failedLogin = await login(app);
+    const anonymousSession = await fastify.inject({
+      method: "GET",
+      url: "/api/admin/auth/me",
+    });
+    const malformedLogin = await fastify.inject({
+      headers: { origin: ADMIN_ORIGIN, "content-type": "application/json" },
+      method: "POST",
+      payload: "{",
+      url: "/api/admin/auth/login",
+    });
+    for (const [response, status] of [
+      [failedLogin, 401],
+      [anonymousSession, 401],
+      [malformedLogin, 400],
+    ] as const) {
+      expect(response.statusCode).toBe(status);
+      expect(response.headers["cache-control"]).toBe("no-store");
+    }
+    const unrelated = await fastify.inject({ method: "GET", url: "/unrelated" });
+    expect(unrelated.statusCode).toBe(404);
+    expect(unrelated.headers["cache-control"]).toBeUndefined();
   });
 
   it("allows CHECKIN_STAFF sessions to read /me and change their own password", async () => {

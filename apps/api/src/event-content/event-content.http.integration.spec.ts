@@ -6,7 +6,15 @@ import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { AppModule } from "../app.module.js";
 import { configureApp } from "../app.setup.js";
 import { PrismaService } from "../database/prisma.service.js";
@@ -474,6 +482,46 @@ describe("OWNER event content, assets and publication with PostgreSQL", () => {
       await prisma.eventContentAsset.count({ where: { id: asset.id } }),
     ).toBe(0);
   });
+  it("rejects unsupported image bytes before invoking the image decoder", async () => {
+    const metadata = vi.spyOn(sharp.prototype, "metadata");
+    try {
+      const response = await upload(
+        Buffer.from("not a png"),
+        "map.png",
+        "image/png",
+        0,
+      );
+      expect(response.statusCode).toBe(400);
+      expect(metadata).not.toHaveBeenCalled();
+      expect(await prisma.eventContentAsset.count({ where: { eventId } })).toBe(
+        0,
+      );
+    } finally {
+      metadata.mockRestore();
+    }
+  });
+
+  it.each(["png", "webp"] as const)(
+    "normalizes a valid %s upload",
+    async (format) => {
+      const image = await sharp({
+        create: { width: 4, height: 2, channels: 3, background: "white" },
+      })
+        .toFormat(format)
+        .toBuffer();
+      const response = await upload(
+        image,
+        `map.${format}`,
+        `image/${format}`,
+        0,
+      );
+      expect(response.statusCode).toBe(200);
+      expect(response.json<AdminEventContentDto>().assets[0]?.mimeType).toBe(
+        "image/png",
+      );
+    },
+  );
+
   it("rejects unsupported/corrupt/mismatched/oversized uploads and serves PDFs as attachments", async () => {
     expect(
       (await upload(Buffer.from("<svg/>"), "map.svg", "image/svg+xml", 0))

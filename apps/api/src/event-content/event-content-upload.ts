@@ -2,6 +2,31 @@ import sharp from "sharp";
 import { validationError } from "../auth/auth-errors.js";
 import { MAX_VENUE_ASSET_BYTES } from "./event-content.validation.js";
 
+// Venue uploads support only JPEG, PNG and WebP through sharp.
+sharp.block({ operation: ["VipsForeignLoadSvg"] });
+
+const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
+const PNG_SIGNATURE = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+
+function matchesRasterSignature(
+  buffer: Buffer,
+  format: "jpeg" | "png" | "webp",
+): boolean {
+  switch (format) {
+    case "jpeg":
+      return buffer.subarray(0, JPEG_SIGNATURE.length).equals(JPEG_SIGNATURE);
+    case "png":
+      return buffer.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
+    case "webp":
+      return (
+        buffer.subarray(0, 4).toString("latin1") === "RIFF" &&
+        buffer.subarray(8, 12).toString("latin1") === "WEBP"
+      );
+  }
+}
+
 export async function normalizeVenueUpload(source: {
   buffer: Buffer;
   filename: string;
@@ -28,7 +53,13 @@ export async function normalizeVenueUpload(source: {
         : ext === "webp"
           ? "webp"
           : null;
-  if (!expected || mimetype !== `image/${expected}`) validationError();
+  if (
+    !expected ||
+    mimetype !== `image/${expected}` ||
+    !matchesRasterSignature(buffer, expected)
+  ) {
+    validationError();
+  }
   try {
     const image = sharp(buffer, {
       limitInputPixels: 20_000_000,

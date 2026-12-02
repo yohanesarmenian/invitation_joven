@@ -1,6 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+overrides:
+  # Patch Fastify without requiring a synchronized Nest core upgrade.
+  "@nestjs/platform-fastify@12.0.3>fastify": "5.12.7"
 allowBuilds:
   "@prisma/engines": true
   "@scarf/scarf": false
