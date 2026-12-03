@@ -13,6 +13,8 @@ import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
 
+export const metadata = { title: "RSVPs" };
+
 export default async function RsvpsPage({
   searchParams,
 }: {
@@ -33,9 +35,7 @@ export default async function RsvpsPage({
         <div>
           <p className="eyebrow">Guest management</p>
           <h1>RSVPs</h1>
-          <p>
-            Review persisted household responses and event attendance intent.
-          </p>
+          <p>See who has replied and which sessions they plan to attend.</p>
         </div>
         <Link href="/invitations" prefetch={false}>
           Back to invitations

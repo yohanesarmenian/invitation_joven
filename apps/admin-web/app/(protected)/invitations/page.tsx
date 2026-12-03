@@ -8,6 +8,8 @@ import {
   type SearchParams,
 } from "../../../src/invitations/query";
 import { InvitationResults } from "../../../components/invitation-list";
+export const metadata = { title: "Invitations" };
+
 export default async function InvitationsPage({
   searchParams,
 }: {

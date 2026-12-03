@@ -85,6 +85,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       <div className="field">
         <label htmlFor="new-password">New password</label>
         <input
+          aria-describedby="password-requirements"
           id="new-password"
           name="newPassword"
           type="password"
@@ -95,6 +96,9 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
           disabled={pending || !hydrated}
         />
       </div>
+      <p className="hint" id="password-requirements">
+        Use 15 to 128 characters. Spaces count.
+      </p>
       <div aria-live="polite" aria-atomic="true">
         {message && (
           <p className="form-error" role="alert">

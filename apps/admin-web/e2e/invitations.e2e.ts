@@ -1,3 +1,4 @@
+import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { events } from "../tests/invitation-fixtures";
 async function login(page: Page, email = "list-owner@example.com") {
@@ -820,10 +821,11 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await expect(page.getByText("Invitee updated.")).toBeVisible();
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
-  await page
+  const deleteGuest = page
     .getByRole("row", { name: /Edited guest Child Child/ })
-    .getByRole("button", { name: "Delete" })
-    .click();
+    .getByRole("button", { name: "Delete" });
+  await checkConfirmationKeyboard(page, deleteGuest, "Delete invitee");
+  await deleteGuest.click();
   await page
     .getByRole("dialog", { name: "Delete invitee" })
     .getByRole("button", { name: "Delete invitee" })
@@ -999,7 +1001,12 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
     "http://localhost:3000/i/mock-",
   );
   expect(regeneratePosts).toBe(1);
-  await page.getByRole("button", { name: "Archive invitation" }).click();
+  const archive = page.getByRole("button", {
+    name: "Archive invitation",
+    exact: true,
+  });
+  await checkConfirmationKeyboard(page, archive, "Archive invitation");
+  await archive.click();
   await expect(
     page.getByRole("dialog", { name: "Archive invitation" }),
   ).toBeVisible();

@@ -4,6 +4,8 @@ import { DashboardContent } from "../../components/dashboard-content";
 import { DashboardLoading } from "../../components/dashboard";
 import Link from "next/link";
 
+export const metadata = { title: "Dashboard" };
+
 export default async function DashboardPage() {
   // Next may evaluate pages alongside layouts. Gate this payload too, before
   // producing any protected content for the server-component stream.

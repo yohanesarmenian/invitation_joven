@@ -78,7 +78,7 @@ export function RsvpDetail({
       <section className="detail-section">
         <div className="section-heading">
           <h2>RSVP summary</h2>
-          <p>Current persisted RSVP state.</p>
+          <p>The household’s latest saved reply.</p>
         </div>
         <DefinitionList
           rows={[
@@ -134,8 +134,8 @@ export function RsvpDetail({
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>Attendee snapshots</h2>
-          <p>Submitted RSVP attendee rows, not current invitee records.</p>
+          <h2>Guests in this response</h2>
+          <p>Guest details as they were when this response was saved.</p>
         </div>
         {rsvp.attendees.length ? (
           <div className="detail-table-scroll">
@@ -218,8 +218,8 @@ export function RsvpDetail({
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>Admin attribution</h2>
-          <p>Current-state OWNER attribution only.</p>
+          <h2>OWNER updates</h2>
+          <p>See whether the OWNER submitted the current response.</p>
         </div>
         <DefinitionList
           rows={[

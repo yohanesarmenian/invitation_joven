@@ -242,8 +242,12 @@ test.describe.serial("real guest import integration", () => {
     expect(uploadHeaders.cookie).toContain("admin_session=");
     expect((await validateResponse).status()).toBe(201);
 
-    await expect(page.getByText("RSVP deadline (UTC)").first()).toBeVisible();
-    await expect(page.getByText("2027-01-16T11:30:00.000Z")).toBeVisible();
+    await expect(
+      page.getByText("RSVP deadline (Asia/Jakarta)").first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('time[datetime="2027-01-16T11:30:00.000Z"]').first(),
+    ).toBeVisible();
     await expect(
       page.getByText(`${fixture.ceremonySlug}, ${fixture.receptionSlug}`),
     ).toBeVisible();
@@ -459,13 +463,11 @@ test.describe.serial("real guest import integration", () => {
     await expect(
       page.getByRole("heading", { name: "Household preview" }),
     ).toBeVisible();
-    const row = page
-      .getByRole("listitem")
-      .filter({
-        has: page.getByRole("heading", {
-          name: /Invitations row 2.*Excel Household/,
-        }),
-      });
+    const row = page.getByRole("listitem").filter({
+      has: page.getByRole("heading", {
+        name: /Invitations row 2.*Excel Household/,
+      }),
+    });
     await expect(row.getByText("VALID", { exact: true })).toBeVisible();
     await expect(row.getByText(/Ceremony, .*Reception/)).toBeVisible();
     await row.getByText(/Invitees \(2\)/).click();

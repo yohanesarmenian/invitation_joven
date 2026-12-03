@@ -4,6 +4,8 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { EventManagement } from "../../../components/event-management";
 import { eventSelection } from "../../../src/events/selection";
+export const metadata = { title: "Events" };
+
 export default async function EventsPage({
   searchParams,
 }: {

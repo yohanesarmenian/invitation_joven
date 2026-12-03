@@ -1,8 +1,13 @@
+import Link from "next/link";
+import { LogoutButton } from "../../../components/logout-button";
+import { accountHome } from "../../../src/auth/navigation";
 import { redirect } from "next/navigation";
 import { PasswordChangeForm } from "../../../components/password-change-form";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { getServerSession } from "../../../src/auth/server-session";
+
+export const metadata = { title: "Change password" };
 
 export default async function PasswordPage() {
   const session = await getServerSession();
@@ -12,12 +17,22 @@ export default async function PasswordPage() {
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
 
   return (
-    <main className="admin-shell">
-      <section className="dashboard-heading">
+    <main className="login-page">
+      <section className="panel login-card" aria-labelledby="password-title">
         <p className="eyebrow">Account security</p>
-        <h1>Change password</h1>
+        <h1 id="password-title">Change password</h1>
+        <PasswordChangeForm auth={session.auth} />
+        {session.auth.user.mustChangePassword ? (
+          <LogoutButton csrfToken={session.auth.csrfToken} />
+        ) : (
+          <Link
+            className="account-return"
+            href={accountHome(session.auth.user.role)}
+          >
+            Back to workspace
+          </Link>
+        )}
       </section>
-      <PasswordChangeForm auth={session.auth} />
     </main>
   );
 }

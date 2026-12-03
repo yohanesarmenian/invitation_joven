@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { WeddingSessionOption } from "./wedding-session-option";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
@@ -525,38 +526,21 @@ export function InviteeEventManagement({
         </div>
       )}
       {deleteTarget && (
-        <div className="dialog-backdrop" role="presentation">
-          <div
-            aria-modal="true"
-            className="confirm-dialog"
-            role="dialog"
-            aria-labelledby="delete-invitee-title"
-          >
-            <h2 id="delete-invitee-title">Delete invitee</h2>
-            <p>
-              Delete {deleteTarget.fullName}? This cannot remove RSVP attendance
-              that already references the invitee.
-            </p>
-            <div className="dialog-actions">
-              <button
-                className="danger-secondary"
-                disabled={locked || pending !== null}
-                onClick={confirmDelete}
-                type="button"
-              >
-                {pending === "delete" ? "Deleting..." : "Delete invitee"}
-              </button>
-              <button
-                className="invitation-secondary"
-                disabled={pending !== null}
-                onClick={() => setDeleteTarget(null)}
-                type="button"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmationDialog
+          heading="Delete invitee"
+          id="delete-invitee-title"
+          describedBy="delete-invitee-desc"
+          confirmLabel="Delete invitee"
+          pending={pending !== null}
+          confirmDisabled={locked}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={confirmDelete}
+        >
+          <p>
+            Delete {deleteTarget.fullName}? A guest already included in an RSVP
+            cannot be removed.
+          </p>
+        </ConfirmationDialog>
       )}
     </>
   );

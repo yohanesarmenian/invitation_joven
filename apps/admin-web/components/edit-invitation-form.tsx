@@ -185,7 +185,8 @@ export function EditInvitationForm({
       <fieldset disabled={pending}>
         <legend>Editable invitation fields</legend>
         <p className="hint">
-          The concurrency version is the state loaded with this form.
+          If someone else updates this invitation, you’ll be asked to review
+          their changes before saving.
         </p>
         <div className="create-grid">
           <div className="field">

@@ -101,7 +101,7 @@ test("staff never receives staff-management HTML or fetches the list", async ({
   await page.goto("/settings/staff");
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
-    page.getByRole("heading", { name: "Check-in staff", exact: true }),
+    page.getByRole("heading", { name: "Staff accounts", exact: true }),
   ).toHaveCount(0);
   expect(requests).toBe(0);
 });

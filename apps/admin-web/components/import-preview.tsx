@@ -1,5 +1,11 @@
 import type { ImportState, ImportAction } from "../src/imports/state";
 
+const previewTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 export function ImportPreview({
   state,
   dispatch,
@@ -88,7 +94,10 @@ export function ImportPreview({
       )}
       <p>
         Preview expires:{" "}
-        <time dateTime={preview.expiresAt}>{preview.expiresAt}</time> (UTC).
+        <time dateTime={preview.expiresAt}>
+          {previewTime.format(new Date(preview.expiresAt))} WIB
+        </time>
+        .
       </p>
       <ol className="import-rows" aria-label="Preview households">
         {preview.rows.map((row) => (
@@ -123,11 +132,15 @@ export function ImportPreview({
                   </div>
                   <div>
                     <dt>RSVP deadline (Asia/Jakarta)</dt>
-                    <dd>{row.parsed.rsvpDeadlineLocal ?? blankDeadline}</dd>
-                  </div>
-                  <div>
-                    <dt>RSVP deadline (UTC)</dt>
-                    <dd>{row.parsed.rsvpDeadlineAt ?? blankDeadline}</dd>
+                    <dd>
+                      {row.parsed.rsvpDeadlineAt ? (
+                        <time dateTime={row.parsed.rsvpDeadlineAt}>
+                          {row.parsed.rsvpDeadlineLocal}
+                        </time>
+                      ) : (
+                        blankDeadline
+                      )}
+                    </dd>
                   </div>
                   <div>
                     <dt>

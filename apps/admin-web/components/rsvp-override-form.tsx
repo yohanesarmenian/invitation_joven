@@ -1,6 +1,7 @@
 "use client";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type {
   AdminInvitationDetailResponse,
@@ -403,24 +404,6 @@ function OverrideEditor({
     feedback(resultMessage(result), result.kind === "uncertain");
   }
 
-  useEffect(() => {
-    if (!confirming) return;
-    const previous =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const cancel = document.getElementById("rsvp-override-cancel");
-    cancel?.focus();
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) setConfirming(false);
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      previous?.focus();
-    };
-  }, [confirming, pending]);
-
   return (
     <section className="detail-section lifecycle-section rsvp-override">
       <div className="section-heading management-heading">
@@ -662,43 +645,21 @@ function OverrideEditor({
         </form>
       )}
       {confirming && (
-        <div className="dialog-backdrop" role="presentation">
-          <section
-            aria-describedby="rsvp-override-confirm-desc"
-            aria-labelledby="rsvp-override-confirm-title"
-            aria-modal="true"
-            className="confirm-dialog"
-            role="dialog"
-          >
-            <h2 id="rsvp-override-confirm-title">Override RSVP</h2>
-            <div id="rsvp-override-confirm-desc">
-              <p>
-                This will replace the RSVP attendance with the entered OWNER
-                state, check that the saved response is still current, and store
-                the override reason with current admin attribution.
-              </p>
-              <p>
-                The guest deadline may be bypassed, but eligibility, capacity,
-                active invitation, and concurrency safeguards still apply.
-              </p>
-              <p>Current status: {statusLabel(rsvp.status)}.</p>
-            </div>
-            <div className="dialog-actions">
-              <button
-                id="rsvp-override-cancel"
-                className="invitation-secondary"
-                disabled={pending}
-                onClick={() => setConfirming(false)}
-                type="button"
-              >
-                Cancel
-              </button>
-              <button disabled={pending} onClick={submitOverride} type="button">
-                {pending ? "Overriding..." : "Override RSVP"}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmationDialog
+          heading="Override RSVP"
+          id="rsvp-override-confirm-title"
+          describedBy="rsvp-override-confirm-desc"
+          confirmLabel="Override RSVP"
+          pending={pending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={submitOverride}
+        >
+          <p>
+            This replaces the saved response and records your name and reason.
+            Guest and session limits still apply, even after the guest deadline.
+          </p>
+          <p>Current status: {statusLabel(rsvp.status)}.</p>
+        </ConfirmationDialog>
       )}
     </section>
   );

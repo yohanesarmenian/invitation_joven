@@ -119,7 +119,7 @@ export function EventContentWorkspace({
       setTone("warning");
       setBlocked(true);
       setMessage(
-        "The result is uncertain. Reload saved state before another action; do not repeat the mutation blindly.",
+        "We couldn’t confirm whether your changes were saved. Reload the saved version before trying again.",
       );
       return;
     }

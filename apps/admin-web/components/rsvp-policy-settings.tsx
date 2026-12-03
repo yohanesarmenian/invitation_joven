@@ -179,15 +179,16 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                     Clear final deadline
                   </button>
                   <p>
-                    A blank final deadline leaves late edits open until
-                    check-in. An invitation with a later initial deadline keeps
-                    its original RSVP window.
+                    Leave this blank to allow previous respondents to edit
+                    without a final time limit. An invitation with a later
+                    initial deadline keeps its original RSVP window.
                   </p>
                 </>
               )}
               <p>
-                After the first check-in, the household’s RSVP is locked.
-                Reception staff can assist on site.
+                On the wedding day, guests sign the physical guestbook.
+                Households with a historical check-in keep their existing RSVP
+                lock.
               </p>
               <button type="submit">
                 {pending ? "Saving…" : "Save RSVP settings"}

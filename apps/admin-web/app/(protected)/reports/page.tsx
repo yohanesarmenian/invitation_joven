@@ -4,6 +4,8 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { ReportsWorkspace } from "../../../components/reports-workspace";
 import { CateringReports } from "../../../components/catering-reports";
+export const metadata = { title: "Reports" };
+
 export default async function ReportsPage() {
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);

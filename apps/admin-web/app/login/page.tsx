@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "../../src/auth/server-session";
 import { AUTH_UNAVAILABLE, FORBIDDEN } from "../../src/auth/auth-state";
 import { LoginForm } from "../../components/login-form";
+export const metadata = { title: "Sign in" };
+
 export default async function LoginPage({
   searchParams,
 }: {

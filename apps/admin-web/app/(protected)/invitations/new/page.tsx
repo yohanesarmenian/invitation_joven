@@ -20,6 +20,8 @@ async function CreateContent({ csrfToken }: { csrfToken: string }) {
     <CreateInvitationForm events={result.data.events} csrfToken={csrfToken} />
   );
 }
+export const metadata = { title: "Create invitation" };
+
 export default async function NewInvitationPage() {
   const session = await getServerSession();
   if (session.kind !== "authenticated") return null;

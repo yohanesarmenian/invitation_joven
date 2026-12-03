@@ -37,6 +37,68 @@ async function openReports(page: Page) {
   return fixture;
 }
 
+test("household report columns match their data and long sessions fit on mobile", async ({
+  page,
+}) => {
+  const fixture = await openReports(page);
+  const longName =
+    "Wedding reception with family and friends in the garden pavilion";
+  await fixture.prisma.event.update({
+    where: { id: fixture.event.id },
+    data: { name: longName },
+  });
+  const historic = await fixture.household("Historical guest");
+  await fixture.prisma.checkinRecord.create({
+    data: {
+      invitationId: historic.id,
+      eventId: fixture.event.id,
+      confirmedByAdminUserId: fixture.owner.id,
+      attendeeCount: 1,
+      method: "MANUAL",
+      checkedInAt: new Date("2027-01-09T03:47:00Z"),
+    },
+  });
+  await page.reload();
+  const rows = page.getByRole("table", {
+    name: "One row per household",
+    exact: true,
+  });
+  await expect(
+    rows.getByRole("row", { name: /Synthetic catering recovery household/ }),
+  ).toContainText("ACCEPTED");
+  await expect(rows.getByRole("columnheader")).toHaveCount(4);
+  const session = page
+    .getByRole("group", { name: "Live and next snapshot scope" })
+    .getByRole("combobox");
+  await session.selectOption({ label: longName });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await expect(session.locator("option:checked")).toHaveText(longName);
+  }
+  await page.getByLabel("Report type").selectOption("CHECKIN");
+  const historical = page.getByRole("table", {
+    name: "One row per household and event",
+  });
+  await expect(
+    historical.getByRole("columnheader", {
+      name: "Historical check-in time (WIB)",
+    }),
+  ).toBeVisible();
+  await expect(
+    historical.getByRole("row", { name: /Historical guest/ }),
+  ).toContainText("10:47");
+  await page.getByLabel("Report type").selectOption("NOT_ARRIVED");
+  await expect(
+    historical.getByRole("row", {
+      name: /Synthetic catering recovery household/,
+    }),
+  ).toBeVisible();
+  await expect(historical.getByRole("columnheader")).toHaveCount(6);
+});
+
 for (const failure of [
   "503 after commit",
   "network before commit",

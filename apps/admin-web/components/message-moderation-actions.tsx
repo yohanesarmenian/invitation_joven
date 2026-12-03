@@ -23,8 +23,8 @@ function messageForResult(result: ModerateMessageResult) {
       return UNCERTAIN_MESSAGE_MODERATION;
     case "updated":
       return result.data.isHidden
-        ? "Message hidden. Reloading the authoritative list."
-        : "Message unhidden. Reloading the authoritative list.";
+        ? "Message hidden. Updating the list."
+        : "Message unhidden. Updating the list.";
   }
 }
 
@@ -50,7 +50,7 @@ export function MessageModerationActions({
   const action = targetHidden ? "Hide message" : "Unhide message";
 
   async function confirm() {
-    if (pendingRef.current) return;
+    if (pendingRef.current || message === UNCERTAIN_MESSAGE_MODERATION) return;
     pendingRef.current = true;
     setPending(true);
     const result = await moderateGuestMessage(
@@ -60,6 +60,7 @@ export function MessageModerationActions({
     );
     pendingRef.current = false;
     setPending(false);
+    dialogRef.current?.close();
     setMessage(messageForResult(result));
     setTimeout(() => noticeRef.current?.focus(), 0);
     if (result.kind === "csrf") setToken(result.csrfToken);
@@ -73,7 +74,7 @@ export function MessageModerationActions({
         type="button"
         className="message-action"
         onClick={() => dialogRef.current?.showModal()}
-        disabled={pending}
+        disabled={pending || message === UNCERTAIN_MESSAGE_MODERATION}
       >
         {action}
       </button>
@@ -94,8 +95,8 @@ export function MessageModerationActions({
         <form method="dialog" className="confirm-dialog">
           <h3>{action}</h3>
           <p>
-            This changes only the admin moderation visibility flag. The original
-            guest-authored message text is preserved.
+            This changes the message’s visibility in Admin. The guest’s original
+            words will be kept.
           </p>
           <div className="invitation-actions">
             <button
