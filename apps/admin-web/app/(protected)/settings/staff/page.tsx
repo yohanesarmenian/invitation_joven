@@ -3,6 +3,8 @@ import { getServerSession } from "../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { StaffManagement } from "../../../../components/staff-management";
+export const metadata = { title: "Staff accounts" };
+
 export default async function StaffPage() {
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -12,7 +14,7 @@ export default async function StaffPage() {
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Check-in staff</h1>
+      <h1>Staff accounts</h1>
       <StaffManagement csrfToken={session.auth.csrfToken} />
     </>
   );

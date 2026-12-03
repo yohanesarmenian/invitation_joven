@@ -219,7 +219,7 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     page
       .getByRole("region", { name: "Event materials editor", exact: true })
       .getByRole("status"),
-  ).toContainText("result is uncertain");
+  ).toContainText("confirm whether your changes were saved");
   await expect(
     page
       .getByRole("region", { name: "Event materials editor", exact: true })

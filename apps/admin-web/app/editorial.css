@@ -1438,3 +1438,31 @@ label {
     scroll-behavior: auto;
   }
 }
+
+.catering-panel,
+.catering-panel fieldset {
+  min-inline-size: 0;
+}
+
+.catering-panel select {
+  max-inline-size: 100%;
+}
+
+dialog.confirm-dialog {
+  margin: auto;
+  max-inline-size: calc(100% - 2rem);
+  overscroll-behavior: contain;
+}
+
+dialog.confirm-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.login-card .account-return {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  margin-block-start: 0.5rem;
+  text-decoration: underline;
+}

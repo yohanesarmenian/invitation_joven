@@ -5,6 +5,8 @@ import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { getEvents } from "../../../../src/invitations/server-invitations";
 import { GuestImport } from "../../../../components/guest-import";
 import { InvitationReadError } from "../../../../components/invitation-list";
+export const metadata = { title: "Import invitations" };
+
 export default async function ImportPage() {
   const session = await getServerSession();
   if (session.kind !== "authenticated") return null;

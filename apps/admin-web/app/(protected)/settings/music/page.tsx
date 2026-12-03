@@ -4,6 +4,8 @@ import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { InvitationMusicSettings } from "../../../../components/invitation-music-settings";
 
+export const metadata = { title: "Musik Undangan" };
+
 export default async function InvitationMusicPage() {
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);

@@ -5,7 +5,7 @@ import "./editorial.css";
 import { editorial, interfaceFont } from "./fonts";
 
 export const metadata: Metadata = {
-  title: "HeyJo — Wedding Workspace",
+  title: { default: "HeyJo — Wedding Workspace", template: "%s · HeyJo" },
   description: "Jo and Venta’s wedding invitation workspace.",
 };
 

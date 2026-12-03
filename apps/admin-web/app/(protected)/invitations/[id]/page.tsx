@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { DetailContent } from "../../../../components/invitation-detail-content";
 
+export const metadata = { title: "Invitation detail" };
+
 export default async function InvitationDetailPage({
   params,
   searchParams,
@@ -19,7 +21,9 @@ export default async function InvitationDetailPage({
         <div>
           <p className="eyebrow">Guest management</p>
           <h1>Invitation detail</h1>
-          <p>Review safe operational state and lifecycle actions.</p>
+          <p>
+            Manage guests, choose their sessions, and share their invitation.
+          </p>
         </div>
         <Link href="/invitations" prefetch={false}>
           Back to invitations

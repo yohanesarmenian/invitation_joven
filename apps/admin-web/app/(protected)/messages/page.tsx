@@ -9,6 +9,8 @@ import {
 import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
 
+export const metadata = { title: "Messages" };
+
 export default async function MessagesPage({
   searchParams,
 }: {

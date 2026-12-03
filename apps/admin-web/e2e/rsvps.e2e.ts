@@ -1,3 +1,4 @@
+import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { rsvpEvents } from "../tests/rsvp-fixtures";
 
@@ -81,7 +82,7 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await login(page, "rsvp-empty@example.com");
   await page.goto("/rsvps");
   await expect(
-    page.getByRole("heading", { name: "No persisted RSVPs yet" }),
+    page.getByRole("heading", { name: "No responses yet" }),
   ).toBeVisible();
   await page.goto("/rsvps?search=absent");
   await expect(
@@ -148,6 +149,11 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
     .getByLabel("Override reason (required)")
     .fill("Guest called the owner");
   await page.getByLabel("Declined").check();
+  await checkConfirmationKeyboard(
+    page,
+    page.getByRole("button", { name: "Review override" }),
+    "Override RSVP",
+  );
   await page.getByRole("button", { name: "Review override" }).click();
   await expect(
     page.getByRole("dialog", { name: "Override RSVP" }),

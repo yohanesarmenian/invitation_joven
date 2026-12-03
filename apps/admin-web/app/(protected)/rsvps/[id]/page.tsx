@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { RsvpDetailContent } from "../../../../components/rsvp-detail-content";
 
+export const metadata = { title: "RSVP detail" };
+
 export default async function RsvpDetailPage({
   params,
 }: {
@@ -18,8 +20,8 @@ export default async function RsvpDetailPage({
           <p className="eyebrow">Guest management</p>
           <h1>RSVP detail</h1>
           <p>
-            Review attendee snapshots, event selections, notes, and safe pass
-            metadata.
+            Review the guests, sessions, and notes in this household’s saved
+            response.
           </p>
         </div>
         <Link href="/rsvps" prefetch={false}>

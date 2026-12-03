@@ -171,7 +171,10 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
         <summary>Configure RSVP deadlines</summary>
         <RsvpPolicySettings csrfToken={csrfToken} />
       </details>
-      <section className="import-panel" aria-labelledby="catering-reports">
+      <section
+        className="import-panel catering-panel"
+        aria-labelledby="catering-reports"
+      >
         <h2 id="catering-reports">Catering reports</h2>
         <p>
           Counts represent people per session. One person can appear in more
@@ -223,7 +226,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
         )}
         {view === "LIVE" ? (
           <>
-            <h3>Current RSVP and physical attendance</h3>
+            <h3>Expected guests and historical check-ins</h3>
             <fieldset disabled={busy || !!uncertain}>
               <legend>Live and next snapshot scope</legend>
               <label>

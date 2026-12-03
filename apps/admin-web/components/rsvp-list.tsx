@@ -61,7 +61,7 @@ export function RsvpList({
   return (
     <section aria-label="RSVP results" className="invitation-results">
       <div className="results-heading">
-        <h2>Persisted RSVPs</h2>
+        <h2>Saved responses</h2>
         <p>
           {page.totalItems} {page.totalItems === 1 ? "RSVP" : "RSVPs"}
           {filtered ? " matching your search and filters" : " in total"}
@@ -74,14 +74,14 @@ export function RsvpList({
               ? "No RSVPs on this page"
               : filtered
                 ? "No matching RSVPs"
-                : "No persisted RSVPs yet"}
+                : "No responses yet"}
           </h3>
           <p>
             {page.totalItems > 0
               ? "This page is beyond the current results. Return to the first page to see RSVPs."
               : filtered
                 ? "Try another search or clear the filters."
-                : "Invitations without an RSVP row stay in the invitation list and are not synthesized here."}
+                : "Guest replies will appear here. You can follow up with households that haven’t replied from Invitations."}
           </p>
           <Link
             href={
@@ -109,7 +109,7 @@ export function RsvpList({
           >
             <table className="invitation-table">
               <caption className="sr-only">
-                Persisted RSVPs with invitation context and attendee aggregates
+                Guest responses and attendance by invitation
               </caption>
               <thead>
                 <tr>

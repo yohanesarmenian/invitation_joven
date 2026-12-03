@@ -168,6 +168,10 @@ test("forced password-change sessions cannot bypass the password route", async (
     page.getByRole("heading", { name: "Change password", exact: true }),
   ).toBeVisible();
 
+  await expect(
+    page.getByRole("link", { name: "Back to workspace" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   for (const path of ["/", "/checkin", "/invitations"]) {
     await page.goto(path);
     await expect(page).toHaveURL("http://localhost:3001/account/password");
@@ -260,4 +264,26 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
     page.getByRole("heading", { name: "Change password", exact: true }),
   ).toBeVisible();
   expect(navigations).toBeLessThanOrEqual(3);
+});
+
+test("voluntary password changes retain a route back and private page titles follow history", async ({
+  page,
+}) => {
+  await signIn(page, "owner@example.com");
+  await expect(page).toHaveTitle("Dashboard · HeyJo");
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/account/password");
+    await expect(page).toHaveTitle("Change password · HeyJo");
+    await expect(page.getByLabel("New password")).toHaveAccessibleDescription(
+      "Use 15 to 128 characters. Spaces count.",
+    );
+    const back = page.getByRole("link", { name: "Back to workspace" });
+    await back.focus();
+    await back.press("Enter");
+    await expect(page).toHaveTitle("Dashboard · HeyJo");
+    await page.goBack();
+    await page.reload();
+    await expect(page).toHaveTitle("Change password · HeyJo");
+  }
 });

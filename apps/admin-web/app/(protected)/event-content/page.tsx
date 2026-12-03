@@ -4,6 +4,8 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { EventContentWorkspace } from "../../../components/event-content-workspace";
 import { eventSelection } from "../../../src/events/selection";
+export const metadata = { title: "Event materials" };
+
 export default async function EventContentPage({
   searchParams,
 }: {

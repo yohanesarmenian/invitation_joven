@@ -1,6 +1,7 @@
 "use client";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import {
   archiveInvitation,
@@ -8,71 +9,6 @@ import {
   regenerateInvitationToken,
   UNCERTAIN_REGENERATION,
 } from "../src/invitations/lifecycle";
-
-function Dialog({
-  children,
-  confirmLabel,
-  describedBy,
-  heading,
-  id,
-  onCancel,
-  onConfirm,
-  pending,
-}: {
-  children: ReactNode;
-  confirmLabel: string;
-  describedBy: string;
-  heading: string;
-  id: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  pending: boolean;
-}) {
-  const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const previous =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    close.current?.focus();
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) onCancel();
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      previous?.focus();
-    };
-  }, [onCancel, pending]);
-  return (
-    <div className="dialog-backdrop" role="presentation">
-      <section
-        aria-describedby={describedBy}
-        aria-labelledby={id}
-        aria-modal="true"
-        className="confirm-dialog"
-        role="dialog"
-      >
-        <h2 id={id}>{heading}</h2>
-        <div id={describedBy}>{children}</div>
-        <div className="dialog-actions">
-          <button
-            ref={close}
-            className="invitation-secondary"
-            disabled={pending}
-            onClick={onCancel}
-            type="button"
-          >
-            Cancel
-          </button>
-          <button disabled={pending} onClick={onConfirm} type="button">
-            {pending ? "Working..." : confirmLabel}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 export function InvitationActions({
   archivedAt,
@@ -277,7 +213,7 @@ export function InvitationActions({
         </button>
       )}
       {dialog === "archive" && (
-        <Dialog
+        <ConfirmationDialog
           confirmLabel="Archive invitation"
           describedBy="archive-desc"
           heading="Archive invitation"
@@ -287,14 +223,13 @@ export function InvitationActions({
           pending={pending === "archive"}
         >
           <p>
-            The public invitation, RSVP, guest message submission, and public
-            check-in access will stop resolving. Admin history remains
-            available.
+            Guests will no longer be able to open this invitation, reply, or
+            leave a message. Its history will stay in Admin.
           </p>
-        </Dialog>
+        </ConfirmationDialog>
       )}
       {dialog === "regenerate" && (
-        <Dialog
+        <ConfirmationDialog
           confirmLabel="Regenerate public link"
           describedBy="regenerate-desc"
           heading="Regenerate public link"
@@ -308,7 +243,7 @@ export function InvitationActions({
             success. A new public link will be created, and anyone with the old
             link must receive the new one.
           </p>
-        </Dialog>
+        </ConfirmationDialog>
       )}
     </section>
   );

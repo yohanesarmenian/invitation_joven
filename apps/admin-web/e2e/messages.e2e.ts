@@ -40,7 +40,9 @@ test("message list filters, pagination, scoped context and safe text rendering",
     0,
   );
   await expect(page.locator("body")).not.toContainText("tokenHash");
-  await expect(page.getByRole("cell", { name: "Anonymous guest" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "Anonymous guest" }).first(),
+  ).toBeVisible();
   await page.getByLabel("Visibility").selectOption("hidden");
   await page.getByLabel("Sort direction").selectOption("asc");
   await page.getByLabel("Per page").fill("2");
@@ -69,7 +71,9 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
   ).toBeVisible();
   await page.context().clearCookies();
   await login(page);
-  await page.goto("/messages?hidden=hidden&invitationId=dddddddd-dddd-4ddd-8ddd-dddddddddddd");
+  await page.goto(
+    "/messages?hidden=hidden&invitationId=dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  );
   await expect(
     page.getByRole("heading", { name: "No matching messages" }),
   ).toBeVisible();
@@ -127,7 +131,9 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .getByRole("button", { name: "Unhide message" })
     .click();
   await expect(
-    page.getByText("Your session was refreshed. The message visibility change was not replayed."),
+    page.getByText(
+      "Your session was refreshed. The message visibility change was not replayed.",
+    ),
   ).toBeVisible();
   expect(csrfPatches).toHaveLength(1);
 
@@ -152,7 +158,30 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
   await expect(page.locator(".dashboard-retry")).toHaveText(
     "Reload message list",
   );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const reload = page.getByRole("link", { name: "Reload message list" });
+  const row = page.getByRole("row").filter({ has: reload });
+  await expect(
+    row.getByRole("button", { name: "Unhide message" }),
+  ).toBeDisabled();
+  await reload.focus();
+  await expect(reload).toBeFocused();
+  await reload.press("Enter");
+  await expect(row).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Unhide message" }).first(),
+  ).toBeEnabled();
   expect(uncertainPatches).toHaveLength(1);
+  await page.getByRole("button", { name: "Unhide message" }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Unhide message" })
+    .click();
+  await reload.click();
+  await expect(
+    page.getByRole("button", { name: "Unhide message" }).first(),
+  ).toBeEnabled();
+  expect(uncertainPatches).toHaveLength(2);
 });
 
 for (const [email, title] of [

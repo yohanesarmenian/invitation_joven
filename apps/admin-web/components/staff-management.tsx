@@ -133,9 +133,9 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
   return (
     <div className="checkin-workspace">
       <p>
-        Individual Guest Manager accounts handle reception. Legacy CHECKIN_STAFF
-        accounts remain available. Disabling an account or resetting its
-        password revokes its sessions.
+        Guests sign the physical guestbook. Both staff roles can sign in and
+        manage their own password. Digital attendance is closed. Disabling an
+        account or resetting its password signs it out everywhere.
       </p>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
@@ -195,14 +195,14 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                 setStaffRole(event.target.value as typeof staffRole)
               }
             >
-              <option value="GUEST_MANAGER">Guest Manager — recommended</option>
+              <option value="GUEST_MANAGER">Guest Manager</option>
               <option value="CHECKIN_STAFF">Check-in staff — legacy</option>
             </select>
           </label>
         </form>
       </section>
       <section className="import-panel">
-        <h2>Staff accounts</h2>
+        <h2>Account list</h2>
         <label>
           Status
           <select

@@ -52,6 +52,8 @@ async function EditContent({
   );
 }
 
+export const metadata = { title: "Edit invitation" };
+
 export default async function EditInvitationPage({
   params,
 }: {
@@ -65,7 +67,7 @@ export default async function EditInvitationPage({
       <header className="dashboard-heading">
         <p className="eyebrow">Guest management</p>
         <h1>Edit invitation</h1>
-        <p>Update fields using the version loaded with this form.</p>
+        <p>Update the household name, guest allowances, or RSVP deadline.</p>
         <Link href={`/invitations/${id}`} prefetch={false}>
           Back to detail
         </Link>

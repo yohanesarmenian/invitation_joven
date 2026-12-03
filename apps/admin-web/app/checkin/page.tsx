@@ -5,6 +5,8 @@ import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { getServerSession } from "../../src/auth/server-session";
 import Link from "next/link";
 
+export const metadata = { title: "Digital attendance" };
+
 export default async function CheckinPage() {
   const session = await getServerSession();
 

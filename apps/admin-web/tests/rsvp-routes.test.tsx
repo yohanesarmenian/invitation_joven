@@ -71,7 +71,7 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
     "02 Oct 2026, 00:30",
   ])
     expect(html).toContain(value);
-  expect(html).toContain("Persisted RSVPs");
+  expect(html).toContain("Saved responses");
   expect(html).not.toContain("No RSVP");
   expect(html).not.toContain(`>${rsvpList.items[0]!.id}<`);
   expect(html).not.toContain("qrPayload");

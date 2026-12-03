@@ -247,11 +247,14 @@ export function ReportsWorkspace() {
                         "RSVP",
                         "Intended household size",
                         "Dietary notes",
-                        "Event",
-                        "Expected",
-                        "Historical actual",
-                        "Confirmed at (Jakarta)",
-                        "Method / operator",
+                        ...(kind === "RSVP" ? [] : ["Event", "Expected"]),
+                        ...(kind === "CHECKIN"
+                          ? [
+                              "Historical actual",
+                              "Historical check-in time (WIB)",
+                              "Method / operator",
+                            ]
+                          : []),
                       ].map((label) => (
                         <th scope="col" key={label}>
                           {label}
@@ -271,21 +274,29 @@ export function ReportsWorkspace() {
                         <td>{r.rsvpStatus}</td>
                         <td>{r.rsvpHouseholdSize}</td>
                         <td>{r.dietaryNotes ?? "—"}</td>
-                        <td>{r.eventName ?? "—"}</td>
-                        <td>{r.expectedAttendeeCount ?? "—"}</td>
-                        <td>{r.actualAttendeeCount ?? "—"}</td>
-                        <td>
-                          {r.checkedInAt
-                            ? new Intl.DateTimeFormat("en-GB", {
-                                timeZone: "Asia/Jakarta",
-                                dateStyle: "short",
-                                timeStyle: "short",
-                              }).format(new Date(r.checkedInAt))
-                            : "—"}
-                        </td>
-                        <td>
-                          {r.method ?? "—"} {r.operatorEmail ?? ""}
-                        </td>
+                        {kind !== "RSVP" && (
+                          <>
+                            <td>{r.eventName ?? "—"}</td>
+                            <td>{r.expectedAttendeeCount ?? "—"}</td>
+                          </>
+                        )}
+                        {kind === "CHECKIN" && (
+                          <>
+                            <td>{r.actualAttendeeCount ?? "—"}</td>
+                            <td>
+                              {r.checkedInAt
+                                ? new Intl.DateTimeFormat("en-GB", {
+                                    timeZone: "Asia/Jakarta",
+                                    dateStyle: "short",
+                                    timeStyle: "short",
+                                  }).format(new Date(r.checkedInAt))
+                                : "—"}
+                            </td>
+                            <td>
+                              {r.method ?? "—"} {r.operatorEmail ?? ""}
+                            </td>
+                          </>
+                        )}
                       </tr>
                     ))}
                   </tbody>
