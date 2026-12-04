@@ -23,11 +23,11 @@ type PreparedLink =
 export function InvitationRowSharing({
   invitationId,
   publicInvitationOrigin,
-  showPersonalMessage = true,
+  copyOnly = false,
 }: {
   invitationId: string;
   publicInvitationOrigin: string;
-  showPersonalMessage?: boolean;
+  copyOnly?: boolean;
 }) {
   const request = useRef<AbortController | null>(null);
   const hydrated = useHydrated();
@@ -75,8 +75,7 @@ export function InvitationRowSharing({
     if (action === "copy" && copyInFlight) {
       setFeedback({
         tone: "info",
-        message:
-          "Tautan lain sedang disalin. Coba lagi setelah selesai.",
+        message: "Tautan lain sedang disalin. Coba lagi setelah selesai.",
       });
       return;
     }
@@ -104,8 +103,7 @@ export function InvitationRowSharing({
           setPrepared(undefined);
           setFeedback({
             tone: "error",
-            message:
-              "Waktu pemeriksaan tautan habis. Coba lagi.",
+            message: "Waktu pemeriksaan tautan habis. Coba lagi.",
           });
         }
         return;
@@ -175,7 +173,8 @@ export function InvitationRowSharing({
         setPrepared({ link, action });
         setFeedback({
           tone: "warning",
-          message: "Papan klip tidak tersedia. Pilih dan salin tautan secara manual.",
+          message:
+            "Papan klip tidak tersedia. Pilih dan salin tautan secara manual.",
         });
       }
     } finally {
@@ -189,27 +188,32 @@ export function InvitationRowSharing({
   }
 
   return (
-    <div className="invitation-row-sharing">
+    <div
+      className={copyOnly ? "invitation-copy-link" : "invitation-row-sharing"}
+    >
       <button
         type="button"
         disabled={!hydrated || signingOut}
         aria-disabled={pending}
+        className={copyOnly ? "invitation-secondary" : undefined}
         onClick={() => void share("copy")}
       >
         Salin tautan
       </button>
-      <button
-        type="button"
-        disabled={!hydrated || signingOut}
-        aria-disabled={pending}
-        onClick={() => void share("whatsapp")}
-      >
-        Siapkan WhatsApp
-      </button>
-      {showPersonalMessage && (
-        <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
-          Pesan pribadi
-        </Link>
+      {!copyOnly && (
+        <>
+          <button
+            type="button"
+            disabled={!hydrated || signingOut}
+            aria-disabled={pending}
+            onClick={() => void share("whatsapp")}
+          >
+            Siapkan WhatsApp
+          </button>
+          <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
+            Pesan pribadi
+          </Link>
+        </>
       )}
       {pending && <p role="status">Memuat tautan terbaru…</p>}
       {prepared?.action === "copy" && (

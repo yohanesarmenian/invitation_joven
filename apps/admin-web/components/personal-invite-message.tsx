@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
@@ -29,9 +29,11 @@ type Draft = {
 };
 
 export function PersonalInviteMessage({
+  copyLink,
   invitationId,
   publicInvitationOrigin,
 }: {
+  copyLink: ReactNode;
   invitationId: string;
   publicInvitationOrigin: string;
 }) {
@@ -47,6 +49,17 @@ export function PersonalInviteMessage({
   const signingOut = useSignoutPending();
   const request = useRef<AbortController | null>(null);
   const preview = useRef<HTMLTextAreaElement>(null);
+
+  const prepare = useRef<HTMLButtonElement>(null);
+  const wordingInput = useRef<HTMLTextAreaElement>(null);
+  const hasDraft = Boolean(draft);
+
+  useEffect(() => {
+    const active = document.activeElement;
+    if (hasDraft && (active === prepare.current || active === document.body)) {
+      wordingInput.current?.focus();
+    }
+  }, [hasDraft]);
 
   useEffect(() => {
     function clearLink() {
@@ -218,87 +231,111 @@ export function PersonalInviteMessage({
 
   const busy = !hydrated || pending || signingOut;
   return (
-    <section className="detail-section">
-      <h2>Pesan undangan pribadi</h2>
-      <p>Pilih templat dan periksa isi pesan sebelum membagikannya.</p>
-      <div className="invitation-actions">
-        <label htmlFor="personal-message-language">Bahasa templat</label>
-        <select
-          id="personal-message-language"
-          value={language}
+    <div className="invitation-sharing-flow">
+      <div className="invitation-sharing-controls">
+        <div>
+          <label htmlFor="personal-message-language">Bahasa pesan</label>
+          <select
+            id="personal-message-language"
+            value={language}
+            disabled={busy}
+            onChange={(event) =>
+              setLanguage(event.target.value === "id" ? "id" : "en")
+            }
+          >
+            <option value="id" lang="id">
+              Bahasa Indonesia
+            </option>
+            <option value="en" lang="en">
+              English
+            </option>
+          </select>
+        </div>
+        <button
+          ref={prepare}
+          className={draft ? "invitation-secondary" : "invitation-primary"}
           disabled={busy}
-          onChange={(event) =>
-            setLanguage(event.target.value === "id" ? "id" : "en")
-          }
+          onClick={() => void share("template")}
         >
-          <option value="id" lang="id">Bahasa Indonesia</option>
-          <option value="en" lang="en">English</option>
-        </select>
-        <button disabled={busy} onClick={() => void share("template")}>
-          {draft
-            ? "Ganti dengan templat terpilih"
-            : "Siapkan pesan pribadi"}
+          {draft ? "Gunakan templat ini" : "Siapkan pesan WhatsApp"}
         </button>
+        {copyLink}
       </div>
       {draft && (
-        <>
-          <label htmlFor="personal-message-wording">Isi pesan</label>
-          <textarea
-            id="personal-message-wording"
-            lang={draft.language}
-            rows={5}
-            value={draft.wording}
-            readOnly={busy}
-            onChange={(event) =>
-              setDraft({
-                ...draft,
-                wording: withoutInvitationLinks(
-                  event.target.value,
-                  publicInvitationOrigin,
-                ),
-              })
-            }
-          />
-          <label htmlFor="personal-message">Pratinjau pesan</label>
-          <textarea
-            ref={preview}
-            id="personal-message"
-            lang={draft.language}
-            rows={10}
-            value={personalMessage(
-              draft.context,
-              link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
-              draft.language,
-              draft.wording,
-            )}
-            readOnly
-          />
-          <div className="invitation-actions">
-            <button disabled={busy} onClick={() => void share("copy")}>
-              Salin pesan pribadi
-            </button>
-            <button disabled={busy} onClick={() => void share("whatsapp")}>
-              Buka WhatsApp dengan pesan ini
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => {
-                setDraft(undefined);
-                setLink(undefined);
-                setFeedback(undefined);
-              }}
-            >
-              Tutup pratinjau pesan
-            </button>
+        <div className="invitation-message-editor">
+          <div>
+            <label htmlFor="personal-message-wording">Isi pesan</label>
+            <textarea
+              ref={wordingInput}
+              id="personal-message-wording"
+              lang={draft.language}
+              rows={5}
+              value={draft.wording}
+              readOnly={busy}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  wording: withoutInvitationLinks(
+                    event.target.value,
+                    publicInvitationOrigin,
+                  ),
+                })
+              }
+            />
           </div>
-        </>
+          <div>
+            <label htmlFor="personal-message">Pratinjau pesan</label>
+            <textarea
+              ref={preview}
+              id="personal-message"
+              lang={draft.language}
+              rows={10}
+              value={personalMessage(
+                draft.context,
+                link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
+                draft.language,
+                draft.wording,
+              )}
+              readOnly
+            />
+          </div>
+          <div className="invitation-message-actions">
+            <p>Periksa penerima di WhatsApp sebelum mengirim.</p>
+            <div className="invitation-actions">
+              <button
+                className="invitation-primary"
+                disabled={busy}
+                onClick={() => void share("whatsapp")}
+              >
+                Buka WhatsApp
+              </button>
+              <button
+                className="invitation-secondary"
+                disabled={busy}
+                onClick={() => void share("copy")}
+              >
+                Salin pesan pribadi
+              </button>
+              <button
+                className="invitation-secondary"
+                disabled={busy}
+                onClick={() => {
+                  setDraft(undefined);
+                  setLink(undefined);
+                  setFeedback(undefined);
+                  prepare.current?.focus();
+                }}
+              >
+                Tutup pratinjau
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-      {pending && (
-        <p role="status">Memeriksa tautan dan detail undangan…</p>
-      )}
+      {pending && <p role="status">Memeriksa tautan dan detail undangan…</p>}
       {feedback && (
         <ActionFeedback tone={feedback.tone}>{feedback.text}</ActionFeedback>
       )}
-    </section>
+    </div>
   );
 }

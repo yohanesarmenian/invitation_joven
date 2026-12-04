@@ -19,11 +19,7 @@ export default async function InvitationDetailPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Pengelolaan tamu</p>
           <h1>Detail undangan</h1>
-          <p>
-            Kelola tamu, pilih sesi, dan bagikan undangan mereka.
-          </p>
         </div>
         <Link href="/invitations" prefetch={false}>
           Kembali ke undangan
