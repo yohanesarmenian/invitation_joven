@@ -482,6 +482,33 @@ function noActiveDeployment(snapshot) {
     );
 }
 
+// An early SSH failure can leave Coolify's checkout label unresolved. The
+// digest trio and the sealed GitHub receipt still have to prove its identity.
+function failedBeforeCheckout(latest, record) {
+  if (
+    latest.commit !== "HEAD" ||
+    record.commit !== "HEAD" ||
+    record.status !== "failed" ||
+    typeof record.logs !== "string"
+  )
+    return false;
+  try {
+    const entries = JSON.parse(record.logs);
+    return (
+      Array.isArray(entries) &&
+      entries.some(
+        (entry) =>
+          entry?.type === "stderr" &&
+          entry.command === null &&
+          entry.output ===
+            "Deployment failed: SSH command failed with exit code: 255",
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function verifyInterruptedRollout(api, history, sourceSha) {
   const latest = history[0];
   const record = await api(`/deployments/${latest.deployment_uuid}`);
@@ -490,7 +517,7 @@ async function verifyInterruptedRollout(api, history, sourceSha) {
     record.status !== latest.status ||
     record.deployment_uuid !== latest.deployment_uuid ||
     String(record.application_id) !== String(latest.application_id) ||
-    record.commit !== sourceSha ||
+    (record.commit !== sourceSha && !failedBeforeCheckout(latest, record)) ||
     record.pull_request_id !== 0 ||
     record.is_api !== true ||
     record.is_mcp === true ||
