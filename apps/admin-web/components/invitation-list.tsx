@@ -21,22 +21,22 @@ export function InvitationReadError({
     <section className="dashboard-error" role="alert">
       <h2>
         {forbidden
-          ? "Invitation access unavailable"
-          : "Unable to load invitations"}
+          ? "Akses undangan tidak tersedia"
+          : "Undangan belum dapat dimuat"}
       </h2>
       <p>
         {forbidden
-          ? "Your account cannot access this information."
-          : "Please try again. No changes have been made."}
+          ? "Akun Anda tidak memiliki akses ke informasi ini."
+          : "Coba lagi. Belum ada perubahan yang disimpan."}
       </p>
       {/* A full document request rechecks the session and avoids stale router data. */}
       <a className="dashboard-retry" href={href}>
-        Try again
+        Coba lagi
       </a>
     </section>
   );
 }
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "2-digit",
   month: "short",
@@ -62,43 +62,41 @@ function InvitationOverview({
       className="invitation-overview"
       aria-labelledby="invitation-overview-heading"
     >
-      <h2 id="invitation-overview-heading">Active invitation overview</h2>
-      <p className="hint">All active households, across filters and pages.</p>
+      <h2 id="invitation-overview-heading">Ringkasan undangan aktif</h2>
+      <p className="hint">Semua keluarga aktif, termasuk yang berada di luar filter atau halaman ini.</p>
       <dl className="invitation-overview-metrics">
         <div>
-          <dt>Households</dt>
+          <dt>Keluarga</dt>
           <dd>{overview.households}</dd>
         </div>
         <div>
-          <dt>Named guests</dt>
+          <dt>Tamu terdaftar</dt>
           <dd>{overview.namedGuests}</dd>
         </div>
         <div>
-          <dt>Opened</dt>
+          <dt>Sudah dibuka</dt>
           <dd>{overview.opened}</dd>
         </div>
         <div>
-          <dt>Unopened</dt>
+          <dt>Belum dibuka</dt>
           <dd>{overview.unopened}</dd>
         </div>
         <div>
-          <dt>Accepted</dt>
+          <dt>Hadir</dt>
           <dd>{overview.rsvp.accepted}</dd>
         </div>
         <div>
-          <dt>Pending</dt>
+          <dt>Belum menjawab</dt>
           <dd>{overview.rsvp.pending}</dd>
         </div>
         <div>
-          <dt>Declined</dt>
+          <dt>Tidak hadir</dt>
           <dd>{overview.rsvp.declined}</dd>
         </div>
       </dl>
-      <h3>Eligible households by session</h3>
+      <h3>Keluarga yang diundang per sesi</h3>
       <p className="hint">
-        A household can count in several sessions. Eligibility is permission to
-        attend. Opening activity measures recorded link opens; delivery status
-        is unavailable.
+        Satu keluarga dapat diundang ke beberapa sesi. Riwayat pembukaan mencatat kunjungan ke tautan. Status pengiriman tidak tersedia.
       </p>
       {overview.events.length > 0 ? (
         <ul className="invitation-overview-sessions">
@@ -106,14 +104,14 @@ function InvitationOverview({
             <li key={event.id}>
               <span>
                 {event.name}
-                {!event.isActive && " · Inactive"}
+                {!event.isActive && " · Tidak aktif"}
               </span>
               <strong>{event.eligibleHouseholds}</strong>
             </li>
           ))}
         </ul>
       ) : (
-        <p>No wedding sessions in the catalog.</p>
+        <p>Belum ada sesi pernikahan dalam daftar acara.</p>
       )}
     </section>
   );
@@ -135,30 +133,29 @@ export function InvitationList({
     query.opening,
   );
   return (
-    <section aria-label="Invitation results" className="invitation-results">
+    <section aria-label="Hasil pencarian undangan" className="invitation-results">
       <div className="results-heading">
         <InvitationResultsHeading />
         <p>
-          {page.totalItems}{" "}
-          {page.totalItems === 1 ? "invitation" : "invitations"}
-          {filtered ? " matching your search and filters" : " in total"}
+          {page.totalItems} undangan
+          {filtered ? " sesuai pencarian dan filter" : " seluruhnya"}
         </p>
       </div>
       {!items.length ? (
         <div className="invitation-empty">
           <h3>
             {page.totalItems > 0
-              ? "No invitations on this page"
+              ? "Tidak ada undangan di halaman ini"
               : filtered
-                ? "No matching invitations"
-                : "No invitations yet"}
+                ? "Tidak ada undangan yang cocok"
+                : "Belum ada undangan"}
           </h3>
           <p>
             {page.totalItems > 0
-              ? "This page is beyond the current results. Return to the first page to see invitations."
+              ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat undangan."
               : filtered
-                ? "Try another search or clear the filters."
-                : "Create your first invitation to start managing your guest list."}
+                ? "Coba pencarian lain atau hapus filter."
+                : "Buat undangan pertama untuk mulai mengelola daftar tamu."}
           </p>
           <Link
             href={
@@ -171,22 +168,21 @@ export function InvitationList({
             prefetch={false}
           >
             {page.totalItems > 0
-              ? "First page"
+              ? "Halaman pertama"
               : filtered
-                ? "Clear search and filters"
-                : "Create an invitation"}
+                ? "Hapus pencarian dan filter"
+                : "Buat undangan"}
           </Link>
         </div>
       ) : (
         <>
           <p className="hint" id="table-help">
-            Dates are shown in Asia/Jakarta (UTC+07:00). Select an invitation to
-            manage its guest details, sharing and settings.
+            Waktu ditampilkan dalam WIB (UTC+07:00). Pilih undangan untuk mengelola tamu, tautan, dan pengaturannya.
           </p>
           <div
             className="invitation-table-scroll"
             role="region"
-            aria-label="Invitations table"
+            aria-label="Tabel undangan"
             aria-describedby="table-help"
             tabIndex={0}
           >
@@ -195,30 +191,30 @@ export function InvitationList({
               role="table"
             >
               <caption className="sr-only">
-                Invitations with status, RSVP and opening activity
+                Status undangan, RSVP, dan riwayat pembukaan
               </caption>
               <thead role="rowgroup">
                 <tr role="row">
                   <th scope="col" role="columnheader">
-                    Invitation
+                    Undangan
                   </th>
                   <th scope="col" role="columnheader">
                     Status
                   </th>
                   <th scope="col" role="columnheader">
-                    Eligible sessions
+                    Sesi yang dapat dihadiri
                   </th>
                   <th scope="col" role="columnheader">
                     RSVP
                   </th>
                   <th scope="col" role="columnheader">
-                    Named guests
+                    Tamu terdaftar
                   </th>
                   <th scope="col" role="columnheader">
-                    Opening activity
+                    Riwayat pembukaan
                   </th>
                   <th scope="col" role="columnheader">
-                    Sharing
+                    Bagikan
                   </th>
                 </tr>
               </thead>
@@ -240,7 +236,7 @@ export function InvitationList({
                         </span>
                         {/* One link keeps the existing guest-name selector and tab stop. */}
                         <span className="invitation-manage" aria-hidden="true">
-                          Manage invitation <span>↗</span>
+                          Kelola undangan <span>↗</span>
                         </span>
                       </Link>
                       {item.greetingName && (
@@ -255,17 +251,17 @@ export function InvitationList({
                       data-label="Status"
                     >
                       <span className="status-label" data-status={item.status}>
-                        {item.status === "ACTIVE" ? "Active" : "Archived"}
+                        {item.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
                       </span>
                     </td>
                     <td
                       role="cell"
                       className="invitation-eligibility-cell"
-                      data-label="Eligible sessions"
+                      data-label="Sesi yang dapat dihadiri"
                     >
                       <InvitationSessionLabels
                         sessions={item.eligibleEvents}
-                        empty="No eligible sessions"
+                        empty="Tidak ada sesi yang dapat dihadiri"
                       />
                       {(!item.eligibleEvents.length ||
                         item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS) && (
@@ -273,7 +269,7 @@ export function InvitationList({
                           {item.eligibleEvents.length >
                             MAX_ELIGIBLE_SESSIONS && (
                             <span>
-                              Legacy eligibility exceeds two sessions.
+                              Undangan lama ini mencakup lebih dari dua sesi.
                             </span>
                           )}
                           <Link
@@ -281,8 +277,8 @@ export function InvitationList({
                             prefetch={false}
                           >
                             {item.status === "ACTIVE"
-                              ? "Review eligibility"
-                              : "View eligibility"}
+                              ? "Periksa akses sesi"
+                              : "Lihat akses sesi"}
                           </Link>
                         </div>
                       )}
@@ -297,44 +293,44 @@ export function InvitationList({
                         data-rsvp-status={item.rsvpStatus}
                       >
                         {item.rsvpStatus === "PENDING"
-                          ? "Pending"
+                          ? "Belum menjawab"
                           : item.rsvpStatus === "ACCEPTED"
-                            ? "Accepted"
-                            : "Declined"}
+                            ? "Hadir"
+                            : "Tidak hadir"}
                       </span>
                     </td>
                     <td
                       role="cell"
                       className="invitation-invitees-cell"
-                      data-label="Named guests"
+                      data-label="Tamu terdaftar"
                     >
                       {item.inviteeCount}
                     </td>
                     <td
                       role="cell"
                       className="invitation-activity-cell"
-                      data-label="Opening activity"
+                      data-label="Riwayat pembukaan"
                     >
                       <span>
                         {item.openCount === 0
-                          ? "Not opened"
-                          : `${item.openCount} ${item.openCount === 1 ? "open" : "opens"}`}
+                          ? "Belum dibuka"
+                          : `${item.openCount} kali dibuka`}
                       </span>
                       <details className="invitation-row-history">
-                        <summary>History and deadline</summary>
+                        <summary>Riwayat dan batas waktu</summary>
                         <dl>
-                          <dt>Last opened</dt>
+                          <dt>Terakhir dibuka</dt>
                           <dd>
                             <DateValue
                               value={item.lastOpenedAt}
-                              empty="Not opened"
+                              empty="Belum dibuka"
                             />
                           </dd>
-                          <dt>RSVP deadline</dt>
+                          <dt>Batas waktu RSVP</dt>
                           <dd>
                             <DateValue
                               value={item.rsvpDeadlineAt}
-                              empty="Wedding default"
+                              empty="Bawaan pernikahan"
                             />
                           </dd>
                         </dl>
@@ -342,18 +338,18 @@ export function InvitationList({
                     </td>
                     <td
                       role="cell"
-                      data-label="Sharing"
+                      data-label="Bagikan"
                       className="invitation-sharing-cell"
                     >
                       {item.status !== "ACTIVE" ? (
-                        <span>Unavailable for archived invitations</span>
+                        <span>Tidak tersedia untuk undangan yang diarsipkan</span>
                       ) : data.publicInvitationOrigin ? (
                         <InvitationRowSharing
                           invitationId={item.id}
                           publicInvitationOrigin={data.publicInvitationOrigin}
                         />
                       ) : (
-                        <span>Sharing unavailable</span>
+                        <span>Undangan tidak dapat dibagikan</span>
                       )}
                     </td>
                   </tr>
@@ -363,25 +359,24 @@ export function InvitationList({
           </div>
         </>
       )}
-      <nav className="invitation-pagination" aria-label="Invitation pagination">
+      <nav className="invitation-pagination" aria-label="Navigasi halaman undangan">
         <p>
-          Page {page.number} · {page.totalPages}{" "}
-          {page.totalPages === 1 ? "page" : "pages"} of results
+          Halaman {page.number} dari {page.totalPages}
         </p>
         <div>
           {page.number > 1 ? (
             <Link prefetch={false} href={listHref(query, page.number - 1)}>
-              Previous
+              Sebelumnya
             </Link>
           ) : (
-            <span aria-disabled="true">Previous</span>
+            <span aria-disabled="true">Sebelumnya</span>
           )}
           {page.number < page.totalPages ? (
             <Link prefetch={false} href={listHref(query, page.number + 1)}>
-              Next
+              Berikutnya
             </Link>
           ) : (
-            <span aria-disabled="true">Next</span>
+            <span aria-disabled="true">Berikutnya</span>
           )}
         </div>
       </nav>

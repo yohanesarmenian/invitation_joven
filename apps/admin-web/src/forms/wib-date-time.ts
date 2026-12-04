@@ -18,7 +18,7 @@ export function fromWibMinute(value: string): string | null {
 }
 
 export const wibMinuteError =
-  "Enter a complete date, hour and minute in WIB, or use Clear to remove it.";
+  "Isi tanggal, jam, dan menit dalam WIB atau pilih Hapus untuk mengosongkannya.";
 
 export type WibMinuteEdit =
   | { kind: "valid"; input: string; timestamp: string }

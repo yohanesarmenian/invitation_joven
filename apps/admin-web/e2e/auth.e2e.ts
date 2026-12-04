@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const password = "synthetic test password 💐";
-const ended = "Your admin session has ended. Please sign in again.";
+const ended = "Sesi admin Anda telah berakhir. Silakan masuk kembali.";
 let pageErrors: string[] = [];
 let consoleErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -27,13 +27,13 @@ test.afterEach(() => {
 });
 async function fill(page: Page, email = "owner@example.com", value = password) {
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(value);
+  await page.getByLabel("Kata sandi", { exact: true }).fill(value);
 }
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
   await fill(page, email);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
 }
 async function noOverflow(page: Page) {
   expect(
@@ -42,6 +42,19 @@ async function noOverflow(page: Page) {
     ),
   ).toBe(true);
 }
+
+test("sign-in uses the values present in the form when the browser fills them without input events", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+  await page.getByLabel("Email", { exact: true }).evaluate((input: HTMLInputElement) => {
+    input.value = "owner@example.com";
+  });
+  await page.getByLabel("Kata sandi", { exact: true }).evaluate((input: HTMLInputElement, value) => {
+    input.value = value;
+  }, password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dasbor", exact: true })).toBeVisible();
+});
 
 test("same-origin login, HttpOnly session, refresh, login redirect, logout and denied revisit", async ({
   page,
@@ -84,17 +97,17 @@ test("same-origin login, HttpOnly session, refresh, login redirect, logout and d
     await page.evaluate(() => [localStorage.length, sessionStorage.length]),
   ).toEqual([0, 0]);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
   await page.goto("/login");
   await expect(page).toHaveURL("http://localhost:3001/");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/login");
   expect(
     (await context.cookies()).some((item) => item.name === "admin_session"),
   ).toBe(false);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Sign in", exact: true }),
+    page.getByRole("heading", { name: "Masuk", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(ended)).toBeVisible();
   expect(requests.length).toBeGreaterThanOrEqual(2);
@@ -124,11 +137,11 @@ test("direct unauthenticated response contains no protected shell or content", a
   expect([307, 308]).toContain(response.status());
   // Dev RSC debug metadata can name DashboardPage; no rendered/payload content.
   expect(html.includes("Invitation management and reporting")).toBe(false);
-  expect(html.includes("<h1>Dashboard</h1>")).toBe(false);
-  expect(html.includes("Sign out")).toBe(false);
+  expect(html.includes("<h1>Dasbor</h1>")).toBe(false);
+  expect(html.includes("Keluar")).toBe(false);
   await page.goto("/");
   await expect(page.getByText(ended)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toHaveCount(0);
 });
 
 test("local validation makes no API request, focuses errors, handles code points and spaces", async ({
@@ -139,14 +152,14 @@ test("local validation makes no API request, focuses errors, handles code points
     if (request.url().endsWith("/auth/login")) count++;
   });
   await page.goto("/login");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page.getByLabel("Email", { exact: true })).toBeFocused();
-  await expect(page.getByText("Enter your password.")).toBeVisible();
+  await expect(page.getByText("Masukkan kata sandi Anda.")).toBeVisible();
   for (const email of ["bad", "x".repeat(249) + "@x.com"]) {
     await fill(page, email);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByText("Enter a valid email address of at most 254 characters."),
+      page.getByText("Masukkan alamat email yang valid, maksimal 254 karakter."),
     ).toBeVisible();
   }
   for (const value of [
@@ -156,10 +169,10 @@ test("local validation makes no API request, focuses errors, handles code points
     "💐".repeat(129),
   ]) {
     await fill(page, "owner@example.com", value);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await expect(page.getByLabel("Kata sandi", { exact: true })).toBeFocused();
     await expect(
-      page.getByText("Use 15 to 128 characters, including spaces."),
+      page.getByRole("alert").filter({ hasText: "Gunakan 15–128 karakter, termasuk spasi." }),
     ).toBeVisible();
   }
   expect(count).toBe(0);
@@ -167,9 +180,9 @@ test("local validation makes no API request, focuses errors, handles code points
   const posted = page.waitForRequest((request) =>
     request.url().endsWith("/auth/login"),
   );
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   expect((await posted).postDataJSON().password === " ".repeat(15)).toBe(true);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
 });
 
 for (const value of [
@@ -183,23 +196,23 @@ for (const value of [
   }) => {
     await page.goto("/login");
     await fill(page, "owner@example.com", value);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
+      page.getByRole("heading", { name: "Dasbor" }),
     ).toBeVisible();
   });
 }
 
 for (const [email, message] of [
-  ["unknown@example.com", "Email or password is incorrect."],
-  ["disabled@example.com", "Email or password is incorrect."],
-  ["wrong@example.com", "Email or password is incorrect."],
+  ["unknown@example.com", "Email atau kata sandi salah."],
+  ["disabled@example.com", "Email atau kata sandi salah."],
+  ["wrong@example.com", "Email atau kata sandi salah."],
   [
     "throttled@example.com",
-    "Too many sign-in attempts. Please try again later.",
+    "Terlalu banyak percobaan masuk. Coba lagi nanti.",
   ],
-  ["validation@example.com", "Check your email and password, then try again."],
-  ["unexpected@example.com", "Unable to sign in. Please try again."],
+  ["validation@example.com", "Periksa email dan kata sandi, lalu coba lagi."],
+  ["unexpected@example.com", "Gagal masuk. Coba lagi."],
 ] as const) {
   test(`safe login response ${email.split("@")[0]}`, async ({ page }) => {
     let count = 0;
@@ -208,10 +221,10 @@ for (const [email, message] of [
     });
     await page.goto("/login");
     await fill(page, email);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText(message!);
     await expect(
-      page.getByRole("button", { name: "Sign in", exact: true }),
+      page.getByRole("button", { name: "Masuk", exact: true }),
     ).toBeEnabled();
     expect(count).toBe(1);
     expect(
@@ -242,12 +255,12 @@ test("pending login synchronously blocks duplicate form submits", async ({
     (form as HTMLFormElement).requestSubmit();
   });
   await expect(
-    page.getByRole("button", { name: "Signing in…" }),
+    page.getByRole("button", { name: "Sedang masuk…" }),
   ).toBeDisabled();
-  await expect(page.getByLabel("Password", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Kata sandi", { exact: true })).toBeDisabled();
   expect(count).toBe(1);
   release();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
 });
 
 test("logout pending guard sends one request with CSRF", async ({ page }) => {
@@ -264,13 +277,13 @@ test("logout pending guard sends one request with CSRF", async ({ page }) => {
     await route.continue();
   });
   await page
-    .getByRole("button", { name: "Sign out", exact: true })
+    .getByRole("button", { name: "Keluar", exact: true })
     .evaluate((button) => {
       (button as HTMLButtonElement).click();
       (button as HTMLButtonElement).click();
     });
   await expect(
-    page.getByRole("button", { name: "Signing out…" }),
+    page.getByRole("button", { name: "Sedang keluar…" }),
   ).toBeDisabled();
   expect(count).toBe(1);
   release();
@@ -286,14 +299,14 @@ test("logout CSRF recovery reads once and waits for explicit retry", async ({
     if (request.url().includes("/api/admin/auth/"))
       methods.push(request.method());
   });
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(
     page
-      .getByRole("complementary", { name: "Admin workspace" })
+      .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
-  ).toContainText("Select Sign out again");
+  ).toContainText("Pilih Keluar sekali lagi");
   expect(methods).toEqual(["POST", "GET"]);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/login");
   expect(methods).toEqual(["POST", "GET", "POST"]);
 });
@@ -302,34 +315,34 @@ test("logout 401 shows generic session-ended notice and empty password", async (
   page,
 }) => {
   await login(page, "ended@example.com");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page.getByText(ended)).toBeVisible();
-  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Kata sandi", { exact: true })).toHaveValue("");
   expect(page.url()).toBe("http://localhost:3001/login?session=ended");
 });
 test("forbidden logout stays in shell with authorization error", async ({
   page,
 }) => {
   await login(page, "forbidden@example.com");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(
     page
-      .getByRole("complementary", { name: "Admin workspace" })
+      .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
-  ).toHaveText("You are not authorized to perform this action.");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  ).toHaveText("Anda tidak memiliki akses untuk melakukan tindakan ini.");
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
 });
 test("malformed me never renders protected shell", async ({ page }) => {
   await page.goto("/login");
   await fill(page, "malformed@example.com");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Admin access unavailable" }),
+    page.getByRole("heading", { name: "Akses admin tidak tersedia" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Sign out", exact: true }),
+    page.getByRole("button", { name: "Keluar", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toHaveCount(0);
 });
 test("lost cookie on protected refresh ends session", async ({
   page,
@@ -351,9 +364,9 @@ test("network login failure is safe and never retries automatically", async ({
   });
   await page.goto("/login");
   await fill(page);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText(
-    "Unable to sign in. Please try again.",
+    "Gagal masuk. Coba lagi.",
   );
   expect(count).toBe(1);
 });
@@ -368,11 +381,11 @@ test("failed CSRF recovery requires reload without another logout POST", async (
   await page.route("**/api/admin/auth/me", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
   );
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Sign out", exact: true }),
+    page.getByRole("button", { name: "Keluar", exact: true }),
   ).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Reload page" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Muat ulang halaman" })).toBeVisible();
   expect(count).toBe(1);
 });
 test("network logout failure keeps shell and requires an explicit retry", async ({
@@ -384,15 +397,15 @@ test("network logout failure keeps shell and requires an explicit retry", async 
     count++;
     await route.abort("connectionfailed");
   });
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(
     page
-      .getByRole("complementary", { name: "Admin workspace" })
+      .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
   ).toHaveText(
-    "Sign-out could not be confirmed. Select Sign out again to check your session.",
+    "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
   );
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
   expect(count).toBe(1);
 });
 
@@ -403,27 +416,27 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/login");
     await noOverflow(page);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.getByText("Enter your email address.")).toBeVisible();
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await expect(page.getByText("Masukkan alamat email Anda.")).toBeVisible();
     await noOverflow(page);
     await fill(page);
-    await page.getByLabel("Password", { exact: true }).press("Enter");
+    await page.getByLabel("Kata sandi", { exact: true }).press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
+      page.getByRole("heading", { name: "Dasbor" }),
     ).toBeVisible();
     await noOverflow(page);
     await page.keyboard.press("Tab");
     await expect(
-      page.getByRole("link", { name: "Skip to content" }),
+      page.getByRole("link", { name: "Langsung ke konten" }),
     ).toBeFocused();
     await page.screenshot({
       path: testInfo.outputPath(`shell-${width}.png`),
       fullPage: true,
       caret: "initial",
     });
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Sign in", exact: true }),
+      page.getByRole("heading", { name: "Masuk", exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`login-${width}.png`),

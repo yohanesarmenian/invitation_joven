@@ -45,10 +45,10 @@ export function codePointCount(value: string) {
 
 function statusLabel(status: Rsvp["status"]) {
   return status === "ACCEPTED"
-    ? "Accepted"
+    ? "Hadir"
     : status === "DECLINED"
-      ? "Declined"
-      : "Pending";
+      ? "Tidak hadir"
+      : "Belum menjawab";
 }
 
 function currentQuantity(rsvp: Rsvp, type: AttendeeType) {
@@ -94,7 +94,7 @@ function namedInviteeOptions(invitation: Invitation, rsvp: Rsvp) {
     if (!rows.has(attendee.inviteeId))
       rows.set(attendee.inviteeId, {
         id: attendee.inviteeId,
-        label: attendee.displayName ?? "Historical invitee",
+        label: attendee.displayName ?? "Tamu dari catatan lama",
         inactive: true,
       });
   }
@@ -140,13 +140,13 @@ export function prepareOverridePayload(input: {
 }): { body?: OverrideAdminRsvpRequest; errors: FormErrors } {
   const reason = input.overrideReason.trim();
   const errors: FormErrors = {};
-  if (!reason) errors.reason = "Enter an override reason.";
+  if (!reason) errors.reason = "Masukkan alasan perubahan.";
   else if (cpLength(reason) > REASON_LIMIT)
-    errors.reason = `Reason must be ${REASON_LIMIT} characters or fewer.`;
+    errors.reason = `Alasan maksimal ${REASON_LIMIT} karakter.`;
 
   const dietaryNotes = nullableText(input.dietaryNotes);
   if (dietaryNotes && cpLength(dietaryNotes) > REASON_LIMIT)
-    errors.dietaryNotes = `Dietary notes must be ${REASON_LIMIT} characters or fewer.`;
+    errors.dietaryNotes = `Catatan makanan maksimal ${REASON_LIMIT} karakter.`;
 
   if (input.status === "DECLINED") {
     return Object.keys(errors).length
@@ -173,7 +173,7 @@ export function prepareOverridePayload(input: {
     children < 0
   )
     errors.attendee =
-      "Attendee quantities must be whole numbers zero or greater.";
+      "Jumlah tamu harus bilangan bulat nol atau lebih.";
 
   const attendees: OverrideAdminRsvpRequest["attendees"] = [
     ...input.selectedNamedIds.map((inviteeId) => ({
@@ -191,7 +191,7 @@ export function prepareOverridePayload(input: {
       quantity: children,
     });
   if (!attendees.length)
-    errors.attendee = "Select at least one attendee for an accepted RSVP.";
+    errors.attendee = "Pilih minimal satu tamu untuk RSVP hadir.";
 
   const eventSelections = Object.entries(input.eventFields)
     .filter(([, field]) => field.attending)
@@ -201,7 +201,7 @@ export function prepareOverridePayload(input: {
       expectedAttendeeCount: Number(field.expectedAttendeeCount || 0),
     }));
   if (!eventSelections.length)
-    errors.eventSelections = "Select at least one eligible event.";
+    errors.eventSelections = "Pilih minimal satu acara yang diizinkan.";
   if (
     eventSelections.some(
       (selection) =>
@@ -210,7 +210,7 @@ export function prepareOverridePayload(input: {
     )
   )
     errors.eventSelections =
-      "Expected attendee counts must be whole numbers of at least one.";
+      "Perkiraan jumlah tamu harus bilangan bulat minimal satu.";
 
   return Object.keys(errors).length
     ? { errors }
@@ -229,9 +229,9 @@ export function prepareOverridePayload(input: {
 
 function resultMessage(result: OverrideRsvpResult) {
   if (result.kind === "not-found")
-    return "The RSVP or invitation was not found.";
+    return "RSVP atau undangan tidak ditemukan.";
   if (result.kind === "validation")
-    return "The override was not accepted. Review attendee, event, capacity, and reason values before submitting again.";
+    return "Perubahan ditolak. Periksa tamu, acara, kuota, dan alasan sebelum mengirim kembali.";
   if (result.kind === "rejected") return result.message;
   return UNCERTAIN_RSVP_OVERRIDE;
 }
@@ -249,7 +249,7 @@ export function RsvpOverrideForm(props: OverrideProps) {
     <>
       {saved && (
         <ActionFeedback tone="success">
-          RSVP updated successfully.
+          RSVP berhasil diperbarui.
         </ActionFeedback>
       )}
       <OverrideEditor
@@ -348,7 +348,7 @@ function OverrideEditor({
     });
     setErrors(prepared.errors);
     if (!prepared.body) {
-      feedback("Review the highlighted fields.");
+      feedback("Periksa kolom yang ditandai.");
       requestAnimationFrame(() =>
         firstInvalid.current
           ?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
@@ -396,7 +396,7 @@ function OverrideEditor({
     }
     if (result.kind === "conflict") {
       feedback(
-        "This RSVP changed elsewhere. Your override values are still here. Reload current RSVP detail before deciding whether to replace them.",
+        "RSVP ini telah berubah. Isian Anda masih tersedia. Muat ulang detail terbaru sebelum memutuskan untuk mengganti isian.",
         true,
       );
       return;
@@ -408,11 +408,9 @@ function OverrideEditor({
     <section className="detail-section lifecycle-section rsvp-override">
       <div className="section-heading management-heading">
         <div>
-          <h2>OWNER RSVP override</h2>
+          <h2>Ubah RSVP sebagai pemilik</h2>
           <p>
-            Replace the current RSVP state using the latest saved response. The
-            guest deadline may be bypassed; all other RSVP rules remain
-            authoritative.
+            Ganti tanggapan RSVP yang tersimpan. Pemilik dapat melewati batas waktu tamu. Aturan RSVP lainnya tetap berlaku.
           </p>
         </div>
         <button
@@ -423,34 +421,34 @@ function OverrideEditor({
           }}
           type="button"
         >
-          {expanded ? "Close override" : "Override RSVP"}
+          {expanded ? "Tutup perubahan" : "Ubah RSVP"}
         </button>
       </div>
       {invitation.status !== "ACTIVE" && (
-        <p className="hint">Archived invitations cannot be overridden.</p>
+        <p className="hint">RSVP untuk undangan yang diarsipkan tidak dapat diubah.</p>
       )}
       <div ref={notice} tabIndex={-1}>
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {reload && (
           <a className="dashboard-retry" href={reloadDetail(rsvp.id)}>
-            Reload current RSVP detail
+            Muat ulang detail RSVP
           </a>
         )}
       </div>
       {expanded && (
         <form
-          aria-label="OWNER RSVP override"
+          aria-label="Ubah RSVP sebagai pemilik"
           className="rsvp-override-form"
           noValidate
           onSubmit={requestConfirmation}
           ref={firstInvalid}
         >
           <p className="hint">
-            Current guest note is read-only: {rsvp.guestNote ?? "No guest note"}
+            Catatan tamu (hanya baca): {rsvp.guestNote ?? "Tidak ada catatan tamu"}
             .
           </p>
           <fieldset disabled={locked || pending}>
-            <legend>Override status</legend>
+            <legend>Status baru</legend>
             <label className="checkbox-label">
               <input
                 checked={status === "ACCEPTED"}
@@ -458,7 +456,7 @@ function OverrideEditor({
                 onChange={() => setStatus("ACCEPTED")}
                 type="radio"
               />
-              <span>Accepted</span>
+              <span>Hadir</span>
             </label>
             <label className="checkbox-label">
               <input
@@ -467,7 +465,7 @@ function OverrideEditor({
                 onChange={() => setStatus("DECLINED")}
                 type="radio"
               />
-              <span>Declined</span>
+              <span>Tidak hadir</span>
             </label>
           </fieldset>
           {status === "ACCEPTED" && (
@@ -478,7 +476,7 @@ function OverrideEditor({
                 }
                 disabled={locked || pending}
               >
-                <legend>Attendee composition</legend>
+                <legend>Rincian tamu</legend>
                 {namedOptions.map((invitee) => (
                   <label className="checkbox-label" key={invitee.id}>
                     <input
@@ -492,8 +490,8 @@ function OverrideEditor({
                       {invitee.label}
                       <span className="event-state">
                         {invitee.inactive
-                          ? "Snapshot invitee, no longer in current invitee list"
-                          : "Named invitee"}
+                          ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
+                          : "Tamu terdaftar"}
                       </span>
                     </span>
                   </label>
@@ -513,7 +511,7 @@ function OverrideEditor({
                     />
                   </label>
                   <label>
-                    Additional children
+                    Anak tambahan
                     <input
                       inputMode="numeric"
                       min="0"
@@ -524,7 +522,7 @@ function OverrideEditor({
                     />
                   </label>
                 </div>
-                <p className="hint">Selected attendee count: {attendeeCount}</p>
+                <p className="hint">Jumlah tamu terpilih: {attendeeCount}</p>
                 {errors.attendee && (
                   <p className="field-error" id="attendee-error" role="alert">
                     {errors.attendee}
@@ -537,7 +535,7 @@ function OverrideEditor({
                 }
                 disabled={locked || pending}
               >
-                <legend>Eligible event selections</legend>
+                <legend>Pilihan acara yang dapat dihadiri</legend>
                 {invitation.eligibility.map(({ event }) => (
                   <div className="event-override-row" key={event.id}>
                     <label className="checkbox-label">
@@ -554,12 +552,12 @@ function OverrideEditor({
                       <span>
                         {event.name}
                         <span className="event-state">
-                          {event.isActive ? "Eligible event" : "Inactive event"}
+                          {event.isActive ? "Acara yang diizinkan" : "Acara tidak aktif"}
                         </span>
                       </span>
                     </label>
                     <label>
-                      Expected attendees
+                      Perkiraan jumlah tamu
                       <input
                         disabled={
                           !(eventFields[event.id]?.attending ?? false) ||
@@ -592,7 +590,7 @@ function OverrideEditor({
                 )}
               </fieldset>
               <label className="field">
-                Dietary notes
+                Catatan makanan
                 <textarea
                   aria-describedby={
                     errors.dietaryNotes ? "dietaryNotes-error" : "dietary-count"
@@ -604,7 +602,7 @@ function OverrideEditor({
                 />
               </label>
               <p className="hint" id="dietary-count">
-                {dietaryCount}/{REASON_LIMIT} characters.
+                {dietaryCount}/{REASON_LIMIT} karakter.
               </p>
               {errors.dietaryNotes && (
                 <p className="field-error" id="dietaryNotes-error" role="alert">
@@ -614,7 +612,7 @@ function OverrideEditor({
             </>
           )}
           <label className="field">
-            Override reason (required)
+            Alasan perubahan (wajib)
             <textarea
               aria-describedby={errors.reason ? "reason-error" : "reason-count"}
               aria-invalid={Boolean(errors.reason)}
@@ -625,8 +623,7 @@ function OverrideEditor({
             />
           </label>
           <p className="hint" id="reason-count">
-            {reasonCount}/{REASON_LIMIT} characters. Stored as current OWNER
-            attribution, not audit history.
+            {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan perubahan terbaru oleh pemilik.
           </p>
           {errors.reason && (
             <p className="field-error" id="reason-error" role="alert">
@@ -634,31 +631,30 @@ function OverrideEditor({
             </p>
           )}
           <p role="status" aria-live="polite">
-            {pending ? "Submitting RSVP override..." : ""}
+            {pending ? "Mengirim perubahan RSVP…" : ""}
           </p>
           <div className="form-actions">
             <button disabled={locked || pending} type="submit">
-              Review override
+              Periksa perubahan
             </button>
-            <a href={reloadDetail(rsvp.id)}>Reload current RSVP detail</a>
+            <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
           </div>
         </form>
       )}
       {confirming && (
         <ConfirmationDialog
-          heading="Override RSVP"
+          heading="Ubah RSVP"
           id="rsvp-override-confirm-title"
           describedBy="rsvp-override-confirm-desc"
-          confirmLabel="Override RSVP"
+          confirmLabel="Ubah RSVP"
           pending={pending}
           onCancel={() => setConfirming(false)}
           onConfirm={submitOverride}
         >
           <p>
-            This replaces the saved response and records your name and reason.
-            Guest and session limits still apply, even after the guest deadline.
+            Tanggapan tersimpan akan diganti. Nama dan alasan Anda akan dicatat. Batas tamu dan sesi tetap berlaku setelah batas waktu RSVP.
           </p>
-          <p>Current status: {statusLabel(rsvp.status)}.</p>
+          <p>Status saat ini: {statusLabel(rsvp.status)}.</p>
         </ConfirmationDialog>
       )}
     </section>

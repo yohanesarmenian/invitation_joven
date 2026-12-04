@@ -10,7 +10,7 @@ export function InvitationResultsHeading() {
   }, []);
   return (
     <h2 ref={heading} id="invitation-results-heading" tabIndex={-1}>
-      Invitations
+      Undangan
     </h2>
   );
 }

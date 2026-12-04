@@ -9,7 +9,7 @@ import { RsvpOverrideForm } from "./rsvp-override-form";
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "2-digit",
   month: "short",
@@ -46,20 +46,20 @@ function DefinitionList({
 
 function statusLabel(status: Rsvp["status"]) {
   return status === "PENDING"
-    ? "Pending"
+    ? "Belum menjawab"
     : status === "ACCEPTED"
-      ? "Accepted"
-      : "Declined";
+      ? "Hadir"
+      : "Tidak hadir";
 }
 
 function attendeeLabel(type: Rsvp["attendees"][number]["type"]) {
   return type === "NAMED_INVITEE"
-    ? "Named invitee"
+    ? "Tamu terdaftar"
     : type === "PLUS_ONE"
-      ? "Plus-one"
+      ? "Pendamping"
       : type === "UNNAMED_COMPANION"
-        ? "Unnamed companions"
-        : "Additional child";
+        ? "Pendamping tanpa nama"
+        : "Anak tambahan";
 }
 
 export function RsvpDetail({
@@ -77,8 +77,8 @@ export function RsvpDetail({
     <div className="invitation-detail">
       <section className="detail-section">
         <div className="section-heading">
-          <h2>RSVP summary</h2>
-          <p>The household’s latest saved reply.</p>
+          <h2>Ringkasan RSVP</h2>
+          <p>Tanggapan terakhir yang disimpan untuk keluarga ini.</p>
         </div>
         <DefinitionList
           rows={[
@@ -89,17 +89,17 @@ export function RsvpDetail({
               ),
             },
             {
-              label: "Submitted",
+              label: "Dikirim",
               value: (
-                <DateValue value={rsvp.submittedAt} empty="Not submitted" />
+                <DateValue value={rsvp.submittedAt} empty="Belum dikirim" />
               ),
             },
             {
-              label: "Created",
+              label: "Dibuat",
               value: <DateValue value={rsvp.createdAt} empty="" />,
             },
             {
-              label: "Updated",
+              label: "Diperbarui",
               value: <DateValue value={rsvp.updatedAt} empty="" />,
             },
           ]}
@@ -107,25 +107,25 @@ export function RsvpDetail({
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>Invitation context</h2>
-          <p>Bounded invitation identity.</p>
+          <h2>Undangan terkait</h2>
+          <p>Identitas undangan terkait.</p>
         </div>
         <DefinitionList
           rows={[
-            { label: "Display name", value: rsvp.invitation.displayName },
+            { label: "Nama tampilan", value: rsvp.invitation.displayName },
             {
-              label: "Invitation status",
+              label: "Status undangan",
               value:
-                rsvp.invitation.status === "ACTIVE" ? "Active" : "Archived",
+                rsvp.invitation.status === "ACTIVE" ? "Aktif" : "Diarsipkan",
             },
             {
-              label: "Invitation",
+              label: "Undangan",
               value: (
                 <Link
                   href={`/invitations/${rsvp.invitation.id}`}
                   prefetch={false}
                 >
-                  Open invitation detail
+                  Buka detail undangan
                 </Link>
               ),
             },
@@ -134,17 +134,17 @@ export function RsvpDetail({
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>Guests in this response</h2>
-          <p>Guest details as they were when this response was saved.</p>
+          <h2>Tamu dalam tanggapan ini</h2>
+          <p>Data tamu saat tanggapan disimpan.</p>
         </div>
         {rsvp.attendees.length ? (
           <div className="detail-table-scroll">
             <table className="detail-table">
               <thead>
                 <tr>
-                  <th scope="col">Attendee</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Quantity</th>
+                  <th scope="col">Tamu</th>
+                  <th scope="col">Jenis</th>
+                  <th scope="col">Jumlah</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,22 +163,22 @@ export function RsvpDetail({
             </table>
           </div>
         ) : (
-          <p>No attendee rows.</p>
+          <p>Belum ada data tamu.</p>
         )}
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>Event selections</h2>
-          <p>Persisted attendance choices and expected counts.</p>
+          <h2>Pilihan acara</h2>
+          <p>Pilihan kehadiran dan perkiraan jumlah tamu yang tersimpan.</p>
         </div>
         {rsvp.eventSelections.length ? (
           <div className="detail-table-scroll">
             <table className="detail-table">
               <thead>
                 <tr>
-                  <th scope="col">Event</th>
-                  <th scope="col">Attending</th>
-                  <th scope="col">Expected attendees</th>
+                  <th scope="col">Acara</th>
+                  <th scope="col">Hadir</th>
+                  <th scope="col">Perkiraan jumlah tamu</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,10 +187,10 @@ export function RsvpDetail({
                     <th scope="row">
                       {selection.event.name}
                       {!selection.event.isActive && (
-                        <span className="event-state">Inactive</span>
+                        <span className="event-state">Tidak aktif</span>
                       )}
                     </th>
-                    <td>{selection.attending ? "Yes" : "No"}</td>
+                    <td>{selection.attending ? "Ya" : "Tidak"}</td>
                     <td>{selection.expectedAttendeeCount}</td>
                   </tr>
                 ))}
@@ -198,66 +198,66 @@ export function RsvpDetail({
             </table>
           </div>
         ) : (
-          <p>No event selections.</p>
+          <p>Belum ada acara yang dipilih.</p>
         )}
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>Notes</h2>
-          <p>Household RSVP notes only. Guest messages are separate.</p>
+          <h2>Catatan</h2>
+          <p>Catatan RSVP keluarga. Pesan tamu tersedia di menu Pesan.</p>
         </div>
         <DefinitionList
           rows={[
             {
-              label: "Dietary notes",
-              value: rsvp.dietaryNotes ?? "No dietary notes",
+              label: "Catatan makanan",
+              value: rsvp.dietaryNotes ?? "Tidak ada catatan makanan",
             },
-            { label: "Guest note", value: rsvp.guestNote ?? "No guest note" },
+            { label: "Catatan tamu", value: rsvp.guestNote ?? "Tidak ada catatan tamu" },
           ]}
         />
       </section>
       <section className="detail-section">
         <div className="section-heading">
-          <h2>OWNER updates</h2>
-          <p>See whether the OWNER submitted the current response.</p>
+          <h2>Pembaruan pemilik</h2>
+          <p>Periksa apakah pemilik mengirim tanggapan terbaru.</p>
         </div>
         <DefinitionList
           rows={[
             {
-              label: "Submitted by admin",
-              value: rsvp.submittedByAdmin ? "Yes" : "No",
+              label: "Dikirim oleh admin",
+              value: rsvp.submittedByAdmin ? "Ya" : "Tidak",
             },
             {
-              label: "Admin user",
-              value: rsvp.adminUser?.email ?? "None",
+              label: "Akun admin",
+              value: rsvp.adminUser?.email ?? "Tidak ada",
             },
             {
-              label: "Override reason",
-              value: rsvp.overrideReason ?? "None",
+              label: "Alasan perubahan",
+              value: rsvp.overrideReason ?? "Tidak ada",
             },
           ]}
         />
       </section>
-      <section className="detail-section" aria-label="RSVP Change History">
-        <h2>RSVP Change History</h2>
+      <section className="detail-section" aria-label="Riwayat perubahan RSVP">
+        <h2>Riwayat perubahan RSVP</h2>
         {history.length ? (
           <ol className="rsvp-history">
             {history.map((entry) => (
               <li key={entry.id}>
                 <h3>
                   {entry.action === "INITIAL_SUBMISSION"
-                    ? "Initial RSVP submission"
+                    ? "Pengiriman RSVP pertama"
                     : entry.action === "OWNER_OVERRIDE"
-                      ? "OWNER override"
+                      ? "Perubahan oleh pemilik"
                       : entry.action === "ON_SITE_RSVP"
-                        ? "On-site RSVP"
-                        : "Guest updated RSVP"}
+                        ? "RSVP di lokasi"
+                        : "Tamu memperbarui RSVP"}
                 </h3>
                 <p>
                   <DateValue value={entry.createdAt} empty="" /> WIB —{" "}
                   {entry.actorCategory === "GUEST_LINK"
-                    ? "Guest-link holder"
-                    : `Authenticated Admin (${entry.actorRole ?? "Admin"})`}
+                    ? "Pemegang tautan undangan"
+                    : `Admin terautentikasi (${entry.actorRole ?? "Admin"})`}
                 </p>
                 <DefinitionList
                   rows={entry.changes.map((change) => ({
@@ -270,11 +270,11 @@ export function RsvpDetail({
                   }))}
                 />
                 {entry.overrideReason ? (
-                  <p>Override reason: {entry.overrideReason}</p>
+                  <p>Alasan perubahan: {entry.overrideReason}</p>
                 ) : null}
                 {entry.verificationMethod ? (
                   <p>
-                    Verification:{" "}
+                    Verifikasi:{" "}
                     {entry.verificationMethod
                       .replaceAll("_", " ")
                       .toLowerCase()}
@@ -285,8 +285,7 @@ export function RsvpDetail({
           </ol>
         ) : (
           <p>
-            No recorded changes. History starts with changes saved after this
-            feature was introduced; earlier responses have no recorded history.
+            Belum ada perubahan tercatat. Riwayat hanya mencakup perubahan sejak fitur ini tersedia.
           </p>
         )}
       </section>
@@ -299,17 +298,17 @@ export function RsvpDetail({
       ) : (
         <section className="detail-section lifecycle-section">
           <div className="section-heading">
-            <h2>OWNER RSVP override</h2>
-            <p>Supporting invitation data was unavailable.</p>
+            <h2>Ubah RSVP sebagai pemilik</h2>
+            <p>Data undangan terkait belum tersedia.</p>
           </div>
           <p className="notice" role="alert">
-            Reload this RSVP detail before attempting an OWNER override.
+            Muat ulang detail RSVP sebelum mengubahnya sebagai pemilik.
           </p>
         </section>
       )}
       <div className="detail-actions">
         <Link href="/rsvps" prefetch={false}>
-          Back to RSVPs
+          Kembali ke RSVP
         </Link>
       </div>
     </div>

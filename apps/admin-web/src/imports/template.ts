@@ -21,7 +21,7 @@ export function importTemplate(eventSlugs: readonly string[]): string {
   );
 }
 export function fileProblem(file: Pick<File, "name" | "size">): string | null {
-  if (!/\.(csv|xlsx)$/i.test(file.name)) return "Choose a .csv or .xlsx file.";
-  if (file.size > 5 * 1024 * 1024) return "The file exceeds the 5 MiB limit.";
+  if (!/\.(csv|xlsx)$/i.test(file.name)) return "Pilih berkas .csv atau .xlsx.";
+  if (file.size > 5 * 1024 * 1024) return "Ukuran berkas melebihi batas 5 MiB.";
   return null;
 }

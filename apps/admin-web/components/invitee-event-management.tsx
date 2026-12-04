@@ -59,7 +59,7 @@ function prepareInvitee(
   errors: InviteeErrors;
 } {
   const errors: InviteeErrors = {};
-  if (!fields.fullName.trim()) errors.fullName = "Enter a full name.";
+  if (!fields.fullName.trim()) errors.fullName = "Masukkan nama lengkap.";
   return {
     errors,
     body:
@@ -86,11 +86,11 @@ function mutationMessage(
   result:
     InviteeMutationResult | DeleteInviteeResult | ReplaceInvitationEventsResult,
 ) {
-  if (result.kind === "not-found") return "Invitation data was not found.";
+  if (result.kind === "not-found") return "Data undangan tidak ditemukan.";
   if (result.kind === "validation")
-    return "The request was not accepted. Review the values and submit again.";
+    return "Permintaan ditolak. Periksa isian lalu kirim kembali.";
   if (result.kind === "rejected") return result.message;
-  return "The result could not be confirmed. Reload the detail before trying another change.";
+  return "Hasil belum terkonfirmasi. Muat ulang detail sebelum mengubah lagi.";
 }
 
 function eventOptions(
@@ -206,7 +206,7 @@ export function InviteeEventManagement({
     );
     setErrors(prepared.errors);
     if (Object.keys(prepared.errors).length) {
-      feedback("Review the highlighted fields.");
+      feedback("Periksa kolom yang ditandai.");
       requestAnimationFrame(() =>
         form.current
           ?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
@@ -242,8 +242,8 @@ export function InviteeEventManagement({
     if (result.kind === "conflict") {
       feedback(
         dialog.mode === "edit"
-          ? "This invitee changed elsewhere. Your edits are still here. Reload latest detail before replacing them."
-          : "The invitee could not be added because the current invitation state conflicts. Reload latest detail before trying again.",
+          ? "Data tamu ini telah berubah. Isian Anda masih tersedia. Muat ulang detail terbaru jika siap mengganti isian."
+          : "Tamu belum dapat ditambahkan karena data undangan berubah. Muat ulang detail sebelum mencoba lagi.",
       );
       return;
     }
@@ -263,7 +263,7 @@ export function InviteeEventManagement({
     }
     if (result.kind === "conflict") {
       feedback(
-        "This invitee is referenced by RSVP attendance and cannot be deleted.",
+        "Tamu ini tercantum dalam RSVP dan tidak dapat dihapus.",
       );
       setDeleteTarget(null);
       return;
@@ -300,7 +300,7 @@ export function InviteeEventManagement({
     }
     if (result.kind === "conflict") {
       feedback(
-        "These event assignments conflict with current RSVP data. Your selection is still here; reload latest detail before replacing it.",
+        "Pilihan sesi bertentangan dengan RSVP tersimpan. Pilihan Anda masih tersedia. Muat ulang detail sebelum menggantinya.",
       );
       return;
     }
@@ -321,43 +321,43 @@ export function InviteeEventManagement({
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {reload && (
           <a className="dashboard-retry" href={reloadDetail(invitation.id)}>
-            Reload latest detail
+            Muat ulang detail terbaru
           </a>
         )}
       </div>
       {invitation.status !== "ACTIVE" && (
-        <p className="hint">Archived invitations cannot be changed.</p>
+        <p className="hint">Undangan yang diarsipkan tidak dapat diubah.</p>
       )}
       <section className="detail-section">
         <div className="section-heading management-heading">
           <div>
-            <h2>Invitees</h2>
-            <p>Add, edit, or delete named invitees for this invitation.</p>
+            <h2>Daftar tamu</h2>
+            <p>Tambah, ubah, atau hapus tamu dalam undangan ini.</p>
           </div>
           <button
             disabled={locked || pending !== null}
             onClick={openCreate}
             type="button"
           >
-            Add invitee
+            Tambah tamu
           </button>
         </div>
         <div className="detail-table-scroll">
           <table className="detail-table invitee-management-table">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Category</th>
+                <th scope="col">Nama</th>
+                <th scope="col">Kategori</th>
                 <th scope="col">Label</th>
-                <th scope="col">Actions</th>
+                <th scope="col">Tindakan</th>
               </tr>
             </thead>
             <tbody>
               {sortedInvitees.map((invitee) => (
                 <tr key={invitee.id}>
                   <th scope="row">{invitee.fullName}</th>
-                  <td>{invitee.category === "ADULT" ? "Adult" : "Child"}</td>
-                  <td>{invitee.label ?? "None"}</td>
+                  <td>{invitee.category === "ADULT" ? "Dewasa" : "Anak"}</td>
+                  <td>{invitee.label ?? "Tidak ada"}</td>
                   <td>
                     <div className="table-actions">
                       <button
@@ -366,7 +366,7 @@ export function InviteeEventManagement({
                         onClick={() => openEdit(invitee)}
                         type="button"
                       >
-                        Edit
+                        Ubah
                       </button>
                       <button
                         className="danger-secondary"
@@ -374,7 +374,7 @@ export function InviteeEventManagement({
                         onClick={() => setDeleteTarget(invitee)}
                         type="button"
                       >
-                        Delete
+                        Hapus
                       </button>
                     </div>
                   </td>
@@ -390,28 +390,25 @@ export function InviteeEventManagement({
       >
         <div className="section-heading">
           <h2 id="eligible-events-title" tabIndex={-1}>
-            Eligible events
+            Acara yang dapat dihadiri
           </h2>
           <p id="edit-session-limit">
-            Save replaces the current set with the checked sessions. Choose no
-            more than two. Sessions referenced by an RSVP cannot be removed.
+            Pilih maksimal dua sesi. Saat disimpan, pilihan ini menggantikan sesi sebelumnya. Sesi yang sudah tercantum dalam RSVP tidak dapat dihapus.
           </p>
         </div>
         {initialEventIds.size > MAX_ELIGIBLE_SESSIONS && (
           <p className="wedding-session-warning">
-            This invitation currently has more than two sessions. Guests cannot
-            accept its RSVP until eligibility is corrected. Review the selection
-            before saving. No session is removed automatically.
+            Undangan ini memiliki lebih dari dua sesi. Tamu baru dapat mengonfirmasi hadir setelah pilihan diperbaiki. Periksa pilihan sebelum menyimpan. Tidak ada sesi yang dihapus otomatis.
           </p>
         )}
         <p className="wedding-session-count" role="status">
-          {initialEventIds.size} currently eligible · {selectedEvents.size}{" "}
-          selected for this update
+          {initialEventIds.size} sesi diizinkan saat ini · {selectedEvents.size}{" "}
+          dipilih untuk pembaruan ini
         </p>
         <div
           className="wedding-session-grid"
           role="group"
-          aria-label="Proposed eligible sessions"
+          aria-label="Pilihan sesi baru"
         >
           {options.map((event) => {
             const checked = selectedEvents.has(event.id);
@@ -435,11 +432,11 @@ export function InviteeEventManagement({
         </div>
         {selectedEvents.size === 0 && (
           <p className="wedding-session-warning">
-            Saving with no sessions removes all eligibility where permitted.
+            Menyimpan tanpa memilih sesi akan menghapus semua akses sesi yang boleh dihapus.
           </p>
         )}
         <p role="status" aria-live="polite">
-          {pending === "events" ? "Saving event eligibility..." : ""}
+          {pending === "events" ? "Menyimpan akses sesi…" : ""}
         </p>
         <div className="form-actions">
           <button
@@ -447,26 +444,26 @@ export function InviteeEventManagement({
             onClick={saveEvents}
             type="button"
           >
-            {pending === "events" ? "Saving..." : "Save event eligibility"}
+            {pending === "events" ? "Menyimpan…" : "Simpan akses sesi"}
           </button>
-          <a href={reloadDetail(invitation.id)}>Reload latest detail</a>
+          <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
         </div>
       </section>
       {dialog && (
         <div className="dialog-backdrop" role="presentation">
           <form
             aria-label={
-              dialog.mode === "create" ? "Add invitee" : "Edit invitee"
+              dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"
             }
             className="confirm-dialog invitation-dialog-form"
             noValidate
             onSubmit={submitInvitee}
             ref={form}
           >
-            <h2>{dialog.mode === "create" ? "Add invitee" : "Edit invitee"}</h2>
+            <h2>{dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}</h2>
             <fieldset disabled={pending === "invitee" || locked}>
               <div className="field">
-                <label htmlFor="invitee-fullName">Full name (required)</label>
+                <label htmlFor="invitee-fullName">Nama lengkap (wajib)</label>
                 <input
                   id="invitee-fullName"
                   required
@@ -481,7 +478,7 @@ export function InviteeEventManagement({
                 )}
               </div>
               <div className="field">
-                <label htmlFor="invitee-category">Category</label>
+                <label htmlFor="invitee-category">Kategori</label>
                 <select
                   id="invitee-category"
                   value={dialog.fields.category}
@@ -489,8 +486,8 @@ export function InviteeEventManagement({
                     setField("category", event.target.value as Category)
                   }
                 >
-                  <option value="ADULT">Adult</option>
-                  <option value="CHILD">Child</option>
+                  <option value="ADULT">Dewasa</option>
+                  <option value="CHILD">Anak</option>
                 </select>
               </div>
               <div className="field">
@@ -503,15 +500,15 @@ export function InviteeEventManagement({
               </div>
             </fieldset>
             <p role="status" aria-live="polite">
-              {pending === "invitee" ? "Saving invitee..." : ""}
+              {pending === "invitee" ? "Menyimpan data tamu…" : ""}
             </p>
             <div className="dialog-actions">
               <button disabled={locked || pending !== null} type="submit">
                 {pending === "invitee"
-                  ? "Saving..."
+                  ? "Menyimpan…"
                   : dialog.mode === "create"
-                    ? "Add invitee"
-                    : "Save invitee"}
+                    ? "Tambah tamu"
+                    : "Simpan tamu"}
               </button>
               <button
                 className="invitation-secondary"
@@ -519,7 +516,7 @@ export function InviteeEventManagement({
                 onClick={() => setDialog(null)}
                 type="button"
               >
-                Cancel
+                Batal
               </button>
             </div>
           </form>
@@ -527,18 +524,17 @@ export function InviteeEventManagement({
       )}
       {deleteTarget && (
         <ConfirmationDialog
-          heading="Delete invitee"
+          heading="Hapus tamu"
           id="delete-invitee-title"
           describedBy="delete-invitee-desc"
-          confirmLabel="Delete invitee"
+          confirmLabel="Hapus tamu"
           pending={pending !== null}
           confirmDisabled={locked}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={confirmDelete}
         >
           <p>
-            Delete {deleteTarget.fullName}? A guest already included in an RSVP
-            cannot be removed.
+            Hapus {deleteTarget.fullName}? Tamu yang tercantum dalam RSVP tidak dapat dihapus.
           </p>
         </ConfirmationDialog>
       )}

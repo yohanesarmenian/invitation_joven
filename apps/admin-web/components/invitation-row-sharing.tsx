@@ -68,7 +68,7 @@ export function InvitationRowSharing({
       setFeedback({
         tone: "info",
         message:
-          "Another WhatsApp link is being checked. Try again when it finishes.",
+          "Tautan WhatsApp lain sedang diperiksa. Coba lagi setelah selesai.",
       });
       return;
     }
@@ -76,7 +76,7 @@ export function InvitationRowSharing({
       setFeedback({
         tone: "info",
         message:
-          "Another link is being copied. Try this household again when it finishes.",
+          "Tautan lain sedang disalin. Coba lagi setelah selesai.",
       });
       return;
     }
@@ -105,7 +105,7 @@ export function InvitationRowSharing({
           setFeedback({
             tone: "error",
             message:
-              "Checking the current invitation link timed out. Try again.",
+              "Waktu pemeriksaan tautan habis. Coba lagi.",
           });
         }
         return;
@@ -123,12 +123,12 @@ export function InvitationRowSharing({
         setPrepared(undefined);
         const message =
           result.kind === "archived"
-            ? "This invitation is now archived. Refresh the list."
+            ? "Undangan ini sudah diarsipkan. Muat ulang daftar."
             : result.kind === "not-found"
-              ? "This invitation could not be found."
+              ? "Undangan ini tidak ditemukan."
               : result.kind === "rejected"
                 ? result.message
-                : "The current invitation link could not be verified.";
+                : "Tautan undangan terbaru belum dapat diverifikasi.";
         setFeedback({ tone: "error", message });
         return;
       }
@@ -139,7 +139,7 @@ export function InvitationRowSharing({
         setFeedback({
           tone: "info",
           message:
-            "WhatsApp will open in this tab. Review the recipient before sending.",
+            "WhatsApp akan terbuka di tab ini. Periksa penerima sebelum mengirim.",
         });
         return;
       }
@@ -150,7 +150,7 @@ export function InvitationRowSharing({
           setFeedback({
             tone: "warning",
             message:
-              "The invitation link changed. Confirm again to open WhatsApp with the updated link.",
+              "Tautan undangan berubah. Konfirmasikan lagi untuk membuka WhatsApp dengan tautan terbaru.",
           });
           return;
         }
@@ -169,13 +169,13 @@ export function InvitationRowSharing({
       try {
         await navigator.clipboard.writeText(link);
         if (!controller.signal.aborted)
-          setFeedback({ tone: "success", message: "Invitation link copied." });
+          setFeedback({ tone: "success", message: "Tautan undangan disalin." });
       } catch {
         if (controller.signal.aborted) return;
         setPrepared({ link, action });
         setFeedback({
           tone: "warning",
-          message: "Clipboard unavailable. Select and copy the link manually.",
+          message: "Papan klip tidak tersedia. Pilih dan salin tautan secara manual.",
         });
       }
     } finally {
@@ -196,7 +196,7 @@ export function InvitationRowSharing({
         aria-disabled={pending}
         onClick={() => void share("copy")}
       >
-        Copy link
+        Salin tautan
       </button>
       <button
         type="button"
@@ -204,17 +204,17 @@ export function InvitationRowSharing({
         aria-disabled={pending}
         onClick={() => void share("whatsapp")}
       >
-        Prepare WhatsApp
+        Siapkan WhatsApp
       </button>
       {showPersonalMessage && (
         <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
-          Personal message
+          Pesan pribadi
         </Link>
       )}
-      {pending && <p role="status">Loading current link…</p>}
+      {pending && <p role="status">Memuat tautan terbaru…</p>}
       {prepared?.action === "copy" && (
         <label>
-          Current link
+          Tautan terbaru
           <input
             readOnly
             value={prepared.link}
@@ -231,7 +231,7 @@ export function InvitationRowSharing({
           aria-disabled={pending}
           onClick={() => void share("handoff")}
         >
-          Open WhatsApp
+          Buka WhatsApp
         </button>
       )}
       {prepared && (
@@ -243,7 +243,7 @@ export function InvitationRowSharing({
             setFeedback(undefined);
           }}
         >
-          Dismiss prepared link
+          Tutup tautan
         </button>
       )}
       {feedback && (

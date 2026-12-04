@@ -120,7 +120,7 @@ it("validates reason with Unicode code points", () => {
       dietaryNotes: "",
       overrideReason: "😀".repeat(501),
     }).errors.reason,
-  ).toBe("Reason must be 500 characters or fewer.");
+  ).toBe("Alasan maksimal 500 karakter.");
   expect(
     prepareOverridePayload({
       rsvp: rsvpDetail.rsvp,
@@ -132,7 +132,7 @@ it("validates reason with Unicode code points", () => {
       dietaryNotes: "",
       overrideReason: "   ",
     }).errors.reason,
-  ).toBe("Enter an override reason.");
+  ).toBe("Masukkan alasan perubahan.");
 });
 
 it("sends one generated override PUT with CSRF and no retry headers", async () => {

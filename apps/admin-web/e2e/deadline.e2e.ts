@@ -6,16 +6,16 @@ async function edit(page: Page) {
     .getByLabel("Email", { exact: true })
     .fill("list-owner@example.com");
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await page
-    .getByRole("link", { name: "Edit invitation", exact: true })
+    .getByRole("link", { name: "Ubah undangan", exact: true })
     .click();
 }
 
@@ -34,11 +34,11 @@ test("non-minute deadline is rejected inline without sending a clearing PATCH", 
       },
     });
   });
-  const deadline = page.getByLabel("RSVP deadline", { exact: true });
+  const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   for (const value of ["2027-06-01T18:30:45", "2027-06-01T18:30:45.678", ""]) {
     await deadline.fill(value);
     await page
-      .getByRole("button", { name: "Save changes", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(deadline).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#deadline-error")).toBeVisible();
@@ -60,9 +60,9 @@ test("incomplete native deadline date, hour and minute never send PATCH", async 
       json: { error: { code: "VALIDATION_ERROR" } },
     });
   });
-  const deadline = page.getByLabel("RSVP deadline", { exact: true });
-  const notes = page.getByLabel("Internal notes", { exact: true });
-  const clear = page.getByRole("button", { name: "Clear RSVP deadline" });
+  const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
+  const notes = page.getByLabel("Catatan internal", { exact: true });
+  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
   for (const width of [320, 375, 412, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const control of [deadline, clear]) {
@@ -85,7 +85,7 @@ test("incomplete native deadline date, hour and minute never send PATCH", async 
       ),
     ).toBe(true);
     await page
-      .getByRole("button", { name: "Save changes", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(deadline).toHaveAttribute("aria-invalid", "true");
     await expect(deadline).toBeFocused();
@@ -100,10 +100,10 @@ test("incomplete native deadline date, hour and minute never send PATCH", async 
       (input: HTMLInputElement) => input.validity.badInput,
     ),
   ).toBe(false);
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
   await expect(
-    page.getByRole("form", { name: "Edit invitation" }).getByRole("alert"),
-  ).toContainText("not accepted");
+    page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
+  ).toContainText("Perubahan ditolak.");
   expect(writes).toHaveLength(1);
   expect(writes[0]?.rsvpDeadlineAt).toBeNull();
 });
@@ -122,26 +122,26 @@ test("unrelated edits preserve precision and valid minute and explicit clear pay
     });
   });
   await page
-    .getByLabel("Internal notes", { exact: true })
+    .getByLabel("Catatan internal", { exact: true })
     .fill("Synthetic deadline review");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
   await expect(
-    page.getByRole("form", { name: "Edit invitation" }).getByRole("alert"),
-  ).toContainText("changed elsewhere");
+    page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
+  ).toContainText("Undangan ini telah diubah oleh pengguna lain.");
   expect(bodies[0]?.rsvpDeadlineAt).toBe("2026-12-25T16:59:59.000Z");
-  const deadline = page.getByLabel("RSVP deadline", { exact: true });
+  const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   for (const [value, expected] of [
     ["2027-06-01T18:30", "2027-06-01T11:30:00.000Z"],
     ["", null],
   ] as const) {
     if (value) await deadline.fill(value);
     else
-      await page.getByRole("button", { name: "Clear RSVP deadline" }).click();
+      await page.getByRole("button", { name: "Hapus batas waktu RSVP" }).click();
     const pending = page.waitForResponse(
       (response) => response.request().method() === "PATCH",
     );
     await page
-      .getByRole("button", { name: "Save changes", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await pending;
     expect(bodies.at(-1)!.rsvpDeadlineAt).toBe(expected);
@@ -162,10 +162,10 @@ test("typing into a cleared deadline blocks Save even without input or change ev
       json: { error: { code: "VALIDATION_ERROR" } },
     });
   });
-  const deadline = page.getByLabel("RSVP deadline", { exact: true });
-  const notes = page.getByLabel("Internal notes", { exact: true });
-  const clear = page.getByRole("button", { name: "Clear RSVP deadline" });
-  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
+  const notes = page.getByLabel("Catatan internal", { exact: true });
+  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
+  const save = page.getByRole("button", { name: "Simpan perubahan", exact: true });
   for (const segment of [0, 3, 4]) {
     await clear.click();
     await deadline.evaluate((input) => {
@@ -216,10 +216,10 @@ test("known API failure preserves the draft and double submission sends one PATC
   page,
 }) => {
   await edit(page);
-  const deadline = page.getByLabel("RSVP deadline", { exact: true });
+  const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   await deadline.fill("2027-06-01T18:30");
   await page
-    .getByLabel("Internal notes", { exact: true })
+    .getByLabel("Catatan internal", { exact: true })
     .fill("Keep this draft");
   let writes = 0;
   await page.route("**/api/admin/invitations/*", async (route) => {
@@ -233,17 +233,17 @@ test("known API failure preserves the draft and double submission sends one PATC
     });
   });
   await page
-    .getByRole("button", { name: "Save changes", exact: true })
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
     .evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
     });
   await expect(
-    page.getByRole("form", { name: "Edit invitation" }).getByRole("alert"),
-  ).toContainText("not accepted");
+    page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
+  ).toContainText("Perubahan ditolak.");
   expect(writes).toBe(1);
   await expect(deadline).toHaveValue("2027-06-01T18:30");
-  await expect(page.getByLabel("Internal notes", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Catatan internal", { exact: true })).toHaveValue(
     "Keep this draft",
   );
 });

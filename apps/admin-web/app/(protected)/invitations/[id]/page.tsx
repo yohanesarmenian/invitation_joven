@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { DetailContent } from "../../../../components/invitation-detail-content";
 
-export const metadata = { title: "Invitation detail" };
+export const metadata = { title: "Detail undangan" };
 
 export default async function InvitationDetailPage({
   params,
@@ -19,47 +19,47 @@ export default async function InvitationDetailPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Guest management</p>
-          <h1>Invitation detail</h1>
+          <p className="eyebrow">Pengelolaan tamu</p>
+          <h1>Detail undangan</h1>
           <p>
-            Manage guests, choose their sessions, and share their invitation.
+            Kelola tamu, pilih sesi, dan bagikan undangan mereka.
           </p>
         </div>
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </header>
       {search.updated === "1" && (
         <p className="notice" role="status">
-          Invitation updated.
+          Undangan diperbarui.
         </p>
       )}
       {search.archived === "1" && (
         <p className="notice" role="status">
-          Invitation archived.
+          Undangan diarsipkan.
         </p>
       )}
       {search.inviteeCreated === "1" && (
         <p className="notice" role="status">
-          Invitee added.
+          Tamu ditambahkan.
         </p>
       )}
       {search.inviteeUpdated === "1" && (
         <p className="notice" role="status">
-          Invitee updated.
+          Data tamu diperbarui.
         </p>
       )}
       {search.inviteeDeleted === "1" && (
         <p className="notice" role="status">
-          Invitee deleted.
+          Tamu dihapus.
         </p>
       )}
       {search.eventsUpdated === "1" && (
         <p className="notice" role="status">
-          Event eligibility updated.
+          Akses sesi diperbarui.
         </p>
       )}
-      <Suspense fallback={<p role="status">Loading invitation detail...</p>}>
+      <Suspense fallback={<p role="status">Memuat detail undangan…</p>}>
         <DetailContent csrfToken={session.auth.csrfToken} id={id} />
       </Suspense>
     </>

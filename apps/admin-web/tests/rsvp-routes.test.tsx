@@ -52,7 +52,7 @@ it("invalid RSVP URL does not request backend data or echo contents", async () =
       searchParams: Promise.resolve({ search: "private".repeat(100) }),
     }),
   );
-  expect(html).toContain("Invalid search or filters");
+  expect(html).toContain("Pencarian atau filter tidak valid");
   expect(html).not.toContain("private");
   expect(read).not.toHaveBeenCalled();
 });
@@ -62,16 +62,16 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
   for (const value of [
     "Sample household",
     "Owner override household",
-    "Accepted",
-    "Declined",
+    "Hadir",
+    "Tidak hadir",
     ">4<",
     ">1<",
-    "Guest",
+    "Tamu",
     "OWNER",
-    "02 Oct 2026, 00:30",
+    "02 Okt 2026, 00.30",
   ])
     expect(html).toContain(value);
-  expect(html).toContain("Saved responses");
+  expect(html).toContain("Tanggapan tersimpan");
   expect(html).not.toContain("No RSVP");
   expect(html).not.toContain(`>${rsvpList.items[0]!.id}<`);
   expect(html).not.toContain("qrPayload");
@@ -84,7 +84,7 @@ it("late RSVP backend 401 redirects; 403 remains bounded", async () => {
   );
   read.mockResolvedValue({ kind: "forbidden" });
   expect(renderToStaticMarkup(await RsvpResults({ query }))).toContain(
-    "RSVP access unavailable",
+    "Akses RSVP tidak tersedia",
   );
 });
 
@@ -100,15 +100,15 @@ it("maps RSVP detail snapshots, selections, notes, and attribution", () => {
   const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
   for (const value of [
     "Sample household",
-    "Accepted",
+    "Hadir",
     "Snapshot Guest",
     "Snapshot Companion",
-    "Additional child",
+    "Anak tambahan",
     ">2<",
     "Reception",
     "Ceremony",
-    "Yes",
-    "No",
+    "Ya",
+    "Tidak",
     "Vegetarian",
     "Please seat us near family",
     "owner@example.com",
@@ -148,11 +148,11 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
     />,
   );
   for (const value of [
-    "RSVP Change History",
-    "11 Nov 2026, 10:15",
+    "Riwayat perubahan RSVP",
+    "11 Nov 2026, 10.15",
     "WIB",
-    "OWNER override",
-    "Authenticated Admin (OWNER)",
+    "Perubahan oleh pemilik",
+    "Admin terautentikasi (OWNER)",
     "Reception assistance",
     "Dietary requirements",
     "&lt;script&gt;",
@@ -164,9 +164,9 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
 });
 
 it.each([
-  ["not-found", "RSVP not found"],
-  ["forbidden", "RSVP access unavailable"],
-  ["unavailable", "Unable to load RSVPs"],
+  ["not-found", "RSVP tidak ditemukan"],
+  ["forbidden", "Akses RSVP tidak tersedia"],
+  ["unavailable", "RSVP belum dapat dimuat"],
 ] as const)("renders bounded RSVP detail read state %s", async (kind, copy) => {
   read.mockResolvedValue({ kind });
   const html = renderToStaticMarkup(
@@ -182,7 +182,7 @@ it.each([
 
 it("withholds override form when supporting invitation context is unavailable", () => {
   const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
-  expect(html).toContain("OWNER RSVP override");
-  expect(html).toContain("Supporting invitation data was unavailable");
+  expect(html).toContain("Ubah RSVP sebagai pemilik");
+  expect(html).toContain("Data undangan terkait belum tersedia");
   expect(html).not.toContain("<form");
 });

@@ -4,7 +4,7 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { ReportsWorkspace } from "../../../components/reports-workspace";
 import { CateringReports } from "../../../components/catering-reports";
-export const metadata = { title: "Reports" };
+export const metadata = { title: "Laporan" };
 
 export default async function ReportsPage() {
   const session = await getServerSession();
@@ -15,7 +15,7 @@ export default async function ReportsPage() {
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Reports</h1>
+      <h1>Laporan</h1>
       <CateringReports csrfToken={session.auth.csrfToken} />
       <ReportsWorkspace />
     </>

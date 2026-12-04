@@ -5,31 +5,31 @@ async function login(page: Page, email = "list-owner@example.com") {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
 }
 async function form(page: Page, email = "create-owner@example.com") {
   await login(page, email);
   await page.goto("/invitations/new");
-  await page.getByText("Household name (optional)", { exact: true }).click();
+  await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
   await expect(
-    page.getByLabel("Invitation / household name (optional)"),
+    page.getByLabel("Nama undangan / keluarga (opsional)"),
   ).toBeVisible();
   await page
-    .getByLabel("Invitation / household name (optional)")
+    .getByLabel("Nama undangan / keluarga (opsional)")
     .fill("  New sample household  ");
   await page
-    .getByLabel("Full name (required)", { exact: true })
+    .getByLabel("Nama lengkap (wajib)", { exact: true })
     .fill("Sample guest");
   await expect(
-    page.getByRole("region", { name: "Wedding event" }),
-  ).toContainText("included automatically");
+    page.getByRole("region", { name: "Acara pernikahan" }),
+  ).toContainText("disertakan secara otomatis");
   await page
-    .getByText("Greeting, additional guests, children and RSVP deadline", {
+    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
       exact: true,
     })
     .click();
@@ -59,36 +59,36 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByRole("table")).toContainText("Archived");
-  await expect(page.getByRole("table")).toContainText("Accepted");
-  await expect(page.getByRole("table")).toContainText("Declined");
+  await expect(page.getByRole("table")).toContainText("Diarsipkan");
+  await expect(page.getByRole("table").getByText("Hadir", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("Tidak hadir");
   await page
-    .getByLabel("Search invitations", { exact: true })
+    .getByLabel("Cari undangan", { exact: true })
     .fill("  Household  ");
   await page
-    .getByLabel("Invitation status", { exact: true })
+    .getByLabel("Status undangan", { exact: true })
     .selectOption("ACTIVE");
-  await page.getByLabel("RSVP status", { exact: true }).selectOption("PENDING");
-  await page.getByLabel("Sort by", { exact: true }).selectOption("displayName");
-  await page.getByLabel("Sort direction").selectOption("asc");
-  await page.getByLabel("Per page").fill("2");
-  await page.getByRole("button", { name: "Apply search and filters" }).click();
+  await page.getByLabel("Status RSVP", { exact: true }).selectOption("PENDING");
+  await page.getByLabel("Urutkan berdasarkan", { exact: true }).selectOption("displayName");
+  await page.getByLabel("Urutan").selectOption("asc");
+  await page.getByLabel("Per halaman").fill("2");
+  await page.getByRole("button", { name: "Terapkan pencarian dan filter" }).click();
   await expect(page).toHaveURL(/search=Household/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
-  await page.getByRole("link", { name: "Next", exact: true }).click();
+  await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
   expect(new URL(page.url()).searchParams.get("status")).toBe("ACTIVE");
   expect(new URL(page.url()).searchParams.get("rsvpStatus")).toBe("PENDING");
   await page.reload();
   await expect(
-    page.getByLabel("Search invitations", { exact: true }),
+    page.getByLabel("Cari undangan", { exact: true }),
   ).toHaveValue("Household");
   await page.goBack();
   await expect(page).toHaveURL(/page=1/);
-  await page.getByRole("link", { name: "Reset all" }).click();
+  await page.getByRole("link", { name: "Atur ulang semua" }).click();
   await expect(page).toHaveURL(/\/invitations$/);
   await expect(
-    page.getByLabel("Invitation status", { exact: true }),
+    page.getByLabel("Status undangan", { exact: true }),
   ).toHaveValue("");
 });
 test("sharing keeps delayed responses on their row and uses an honest clipboard fallback", async ({
@@ -105,7 +105,7 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
   });
   await login(page, "sharing-owner@example.com");
   await page.goto("/invitations");
-  const results = page.getByRole("region", { name: "Invitation results" });
+  const results = page.getByRole("region", { name: "Hasil pencarian undangan" });
   const first = results.getByRole("row").filter({ hasText: "Household 01" });
   const second = results.getByRole("row").filter({ hasText: "Household 03" });
   const firstId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
@@ -137,32 +137,32 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
   });
   try {
     await expect(
-      first.getByRole("button", { name: "Copy link" }),
+      first.getByRole("button", { name: "Salin tautan" }),
     ).toBeEnabled();
     expect(calls).toEqual([]);
-    await first.getByRole("button", { name: "Copy link" }).press("Enter");
+    await first.getByRole("button", { name: "Salin tautan" }).press("Enter");
     await expect(
-      first.getByRole("button", { name: "Prepare WhatsApp" }),
+      first.getByRole("button", { name: "Siapkan WhatsApp" }),
     ).toBeDisabled();
     await expect.poll(() => calls).toEqual([firstId]);
-    await second.getByRole("button", { name: "Copy link" }).click();
-    await expect(second).toContainText("Another link is being copied");
+    await second.getByRole("button", { name: "Salin tautan" }).click();
+    await expect(second).toContainText("Tautan lain sedang disalin");
     expect(calls).toEqual([firstId]);
-    await second.getByRole("button", { name: "Prepare WhatsApp" }).click();
-    const handoff = second.getByRole("button", { name: "Open WhatsApp" });
+    await second.getByRole("button", { name: "Siapkan WhatsApp" }).click();
+    const handoff = second.getByRole("button", { name: "Buka WhatsApp" });
     await expect(handoff).toBeVisible();
-    await expect(second).toContainText("Review the recipient");
+    await expect(second).toContainText("Periksa penerima");
     await expect(
-      first.getByRole("button", { name: "Open WhatsApp" }),
+      first.getByRole("button", { name: "Buka WhatsApp" }),
     ).toHaveCount(0);
     releaseFirst();
-    await expect(first.getByLabel("Current link")).toHaveValue(firstLink);
+    await expect(first.getByLabel("Tautan terbaru")).toHaveValue(firstLink);
     await expect(
-      second.getByRole("button", { name: "Prepare WhatsApp" }),
+      second.getByRole("button", { name: "Siapkan WhatsApp" }),
     ).toBeFocused();
-    await expect(first).toContainText("Clipboard unavailable");
-    await expect(first).not.toContainText("Invitation link copied.");
-    await expect(second.getByLabel("Current link")).toHaveCount(0);
+    await expect(first).toContainText("Papan klip tidak tersedia");
+    await expect(first).not.toContainText("Tautan undangan disalin.");
+    await expect(second.getByLabel("Tautan terbaru")).toHaveCount(0);
     expect(calls).toEqual([firstId, secondId]);
     expect(page.url().includes("/i/")).toBe(false);
     expect(
@@ -174,15 +174,15 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
           ].some((value) => value.includes("localhost:3000/i/")),
       ),
     ).toBe(true);
-    await first.getByRole("button", { name: "Dismiss prepared link" }).click();
-    await expect(first.getByLabel("Current link")).toHaveCount(0);
+    await first.getByRole("button", { name: "Tutup tautan" }).click();
+    await expect(first.getByLabel("Tautan terbaru")).toHaveCount(0);
     const third = results.getByRole("row").filter({ hasText: "Household 05" });
-    await third.getByRole("button", { name: "Prepare WhatsApp" }).click();
+    await third.getByRole("button", { name: "Siapkan WhatsApp" }).click();
     await expect(third.getByRole("alert")).toContainText(
-      "could not be verified",
+      "belum dapat diverifikasi",
     );
     await expect(
-      third.getByRole("button", { name: "Open WhatsApp" }),
+      third.getByRole("button", { name: "Buka WhatsApp" }),
     ).toHaveCount(0);
     expect((await page.content()).includes(wrongOriginLink)).toBe(false);
 
@@ -220,8 +220,8 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
   await login(page, "sharing-check-owner@example.com");
   await page.goto("/invitations");
   const row = page.getByRole("row").filter({ hasText: "Household 01" });
-  const prepare = row.getByRole("button", { name: "Prepare WhatsApp" });
-  const handoff = row.getByRole("button", { name: "Open WhatsApp" });
+  const prepare = row.getByRole("button", { name: "Siapkan WhatsApp" });
+  const handoff = row.getByRole("button", { name: "Buka WhatsApp" });
   const valid = `http://localhost:3000/i/${"a".repeat(43)}`;
   const endpoint = "**/api/admin/invitations/*/public-url";
   let external = 0;
@@ -230,20 +230,20 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
     await route.abort();
   });
   const failures = [
-    { status: 403, message: "not authorized" },
-    { status: 404, message: "could not be found" },
+    { status: 403, message: "tidak memiliki akses" },
+    { status: 404, message: "tidak ditemukan" },
     {
       status: 200,
       publicUrl: "https://untrusted.example.invalid" + new URL(valid).pathname,
-      message: "could not be verified",
+      message: "belum dapat diverifikasi",
     },
     {
       status: 200,
       publicUrl: valid + "?unexpected=1",
-      message: "could not be verified",
+      message: "belum dapat diverifikasi",
     },
-    { status: 500, message: "could not be verified" },
-    { status: null, message: "could not be verified" },
+    { status: 500, message: "belum dapat diverifikasi" },
+    { status: null, message: "belum dapat diverifikasi" },
   ];
   for (const failure of failures) {
     await page.route(
@@ -300,9 +300,9 @@ test("pending WhatsApp validation serializes row handoffs and cancels on navigat
   });
   for (const exit of ["navigate", "sign out"]) {
     const prepare = (row: typeof first) =>
-      row.getByRole("button", { name: "Prepare WhatsApp" });
+      row.getByRole("button", { name: "Siapkan WhatsApp" });
     const open = (row: typeof first) =>
-      row.getByRole("button", { name: "Open WhatsApp" });
+      row.getByRole("button", { name: "Buka WhatsApp" });
     await prepare(first).click();
     await expect(open(first)).toBeEnabled();
     await prepare(second).click();
@@ -323,18 +323,18 @@ test("pending WhatsApp validation serializes row handoffs and cancels on navigat
       await expect(open(first)).toBeDisabled();
       await open(second).click();
       await expect(second).toContainText(
-        "Another WhatsApp link is being checked",
+        "Tautan WhatsApp lain sedang diperiksa",
       );
       expect(currentCalls - before).toBe(1);
       if (exit === "navigate") {
         await first.getByRole("link", { name: "Household 01" }).click();
         await expect(
-          page.getByRole("heading", { name: "Invitation detail" }),
+          page.getByRole("heading", { name: "Detail undangan" }),
         ).toBeVisible();
       } else {
-        await page.getByRole("button", { name: "Sign out" }).click();
+        await page.getByRole("button", { name: "Keluar" }).click();
         await expect(
-          page.getByLabel("Password", { exact: true }),
+          page.getByLabel("Kata sandi", { exact: true }),
         ).toBeVisible();
       }
     } finally {
@@ -355,27 +355,27 @@ test("eligibility form rejects duplicate event selections and restores URL state
 }) => {
   await login(page, "filter-owner@example.com");
   await page.goto("/invitations");
-  const apply = page.getByRole("button", { name: "Apply search and filters" });
+  const apply = page.getByRole("button", { name: "Terapkan pencarian dan filter" });
   await expect(apply).toBeEnabled();
-  await page.getByLabel("Match", { exact: true }).selectOption("exact");
-  await page.getByLabel("Session", { exact: true }).selectOption(events[0]!.id);
-  const second = page.getByLabel("Second session (optional)");
+  await page.getByLabel("Kriteria sesi", { exact: true }).selectOption("exact");
+  await page.getByRole("combobox", { name: "Sesi", exact: true }).selectOption(events[0]!.id);
+  const second = page.getByLabel("Sesi kedua (opsional)");
   await second.selectOption(events[0]!.id);
   await apply.click();
   const error = page
-    .getByRole("form", { name: "Search and filter invitations" })
+    .getByRole("form", { name: "Cari dan filter undangan" })
     .getByRole("alert");
-  await expect(error).toContainText("Choose distinct sessions");
+  await expect(error).toContainText("Pilih sesi yang berbeda");
   await expect(error).toBeFocused();
   await second.selectOption(events[1]!.id);
   await apply.click();
   await expect(page).toHaveURL(/eligibility=exact/);
   await expect(page.locator("#invitation-results-heading")).toBeFocused();
   await expect(
-    page.getByRole("region", { name: "Invitation results" }),
-  ).toContainText("6 invitations matching");
+    page.getByRole("region", { name: "Hasil pencarian undangan" }),
+  ).toContainText("6 undangan sesuai pencarian");
   await page.goBack();
-  await expect(page.getByLabel("Match", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Kriteria sesi", { exact: true })).toHaveValue("");
   await page.goForward();
   await expect(second).toHaveValue(events[1]!.id);
 });
@@ -386,22 +386,22 @@ test("empty, no matches, beyond last and invalid URL are distinct", async ({
   await login(page, "list-empty@example.com");
   await page.goto("/invitations");
   await expect(
-    page.getByRole("heading", { name: "No invitations yet" }),
+    page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Invitation pagination" }),
-  ).toContainText("0 pages");
+    page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
+  ).toContainText("dari 0");
   await page.goto("/invitations?search=absent");
   await expect(
-    page.getByRole("heading", { name: "No matching invitations" }),
+    page.getByRole("heading", { name: "Tidak ada undangan yang cocok" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Clear search and filters" }).click();
+  await page.getByRole("link", { name: "Hapus pencarian dan filter" }).click();
   await expect(
-    page.getByRole("heading", { name: "No invitations yet" }),
+    page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
   await page.goto("/invitations?status=invalid");
   await expect(
-    page.getByRole("heading", { name: "Invalid search or filters" }),
+    page.getByRole("heading", { name: "Pencarian atau filter tidak valid" }),
   ).toBeVisible();
 });
 test("valid beyond-final page preserves truthful totals and recovery", async ({
@@ -410,19 +410,19 @@ test("valid beyond-final page preserves truthful totals and recovery", async ({
   await login(page);
   await page.goto("/invitations?page=99");
   await expect(
-    page.getByRole("heading", { name: "No invitations on this page" }),
+    page.getByRole("heading", { name: "Tidak ada undangan di halaman ini" }),
   ).toBeVisible();
-  await expect(page.getByText("27 invitations in total")).toBeVisible();
+  await expect(page.getByText("27 undangan seluruhnya")).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Invitation pagination" }),
-  ).toContainText("Page 99 · 2 pages");
-  await page.getByRole("link", { name: "First page", exact: true }).click();
+    page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
+  ).toContainText("Halaman 99 dari 2");
+  await page.getByRole("link", { name: "Halaman pertama", exact: true }).click();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
 });
 for (const [email, title] of [
-  ["list-error@example.com", "Unable to load invitations"],
-  ["list-forbidden@example.com", "Invitation access unavailable"],
-  ["list-malformed@example.com", "Unable to load invitations"],
+  ["list-error@example.com", "Undangan belum dapat dimuat"],
+  ["list-forbidden@example.com", "Akses undangan tidak tersedia"],
+  ["list-malformed@example.com", "Undangan belum dapat dimuat"],
 ])
   test(`bounded list/event failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -441,17 +441,17 @@ test("401 reads use generic session-ended route", async ({ page }) => {
   await page.goto("/invitations");
   await expect(page).toHaveURL(/\/login\?session=ended$/);
   await expect(
-    page.getByText("Your admin session has ended. Please sign in again."),
+    page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
   ).toBeVisible();
 });
 test("no active events blocks creation", async ({ page }) => {
   await login(page, "no-events@example.com");
   await page.goto("/invitations/new");
   await expect(
-    page.getByRole("heading", { name: "Wedding event unavailable" }),
+    page.getByRole("heading", { name: "Acara pernikahan tidak tersedia" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -459,13 +459,13 @@ test("an inactive wedding session blocks creation", async ({ page }) => {
   await login(page, "single-inactive@example.com");
   await page.goto("/invitations/new");
   await expect(
-    page.getByRole("heading", { name: "Wedding event unavailable" }),
+    page.getByRole("heading", { name: "Acara pernikahan tidak tersedia" }),
   ).toBeVisible();
   await expect(page.getByRole("main")).toContainText(
-    "No wedding session is active.",
+    "Belum ada sesi pernikahan aktif.",
   );
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -474,17 +474,17 @@ test("multiple active sessions require explicit selection before create", async 
 }) => {
   await login(page, "session-selection-owner@example.com");
   await page.goto("/invitations/new");
-  const sessions = page.getByRole("group", { name: "Wedding sessions" });
+  const sessions = page.getByRole("group", { name: "Sesi pernikahan" });
   const reception = sessions.getByRole("checkbox", { name: "Reception" });
   const ceremony = sessions.getByRole("checkbox", { name: "Ceremony" });
   await expect(reception).not.toBeChecked();
   await expect(ceremony).not.toBeChecked();
   await expect(sessions.getByRole("checkbox")).toHaveCount(2);
   await page
-    .getByLabel("Full name (required)", { exact: true })
+    .getByLabel("Nama lengkap (wajib)", { exact: true })
     .fill("Synthetic guest");
   const create = page.getByRole("button", {
-    name: "Create invitation",
+    name: "Buat undangan",
     exact: true,
   });
   let posts = 0;
@@ -496,7 +496,7 @@ test("multiple active sessions require explicit selection before create", async 
       posts++;
   });
   await create.click();
-  await expect(sessions).toContainText("Select at least one active event.");
+  await expect(sessions).toContainText("Pilih minimal satu acara aktif.");
   expect(posts).toBe(0);
 
   await reception.check();
@@ -513,7 +513,7 @@ test("multiple active sessions require explicit selection before create", async 
     eventIds: [events[0]!.id, events[1]!.id],
   });
   await expect(
-    page.getByRole("heading", { name: "Invitation created" }),
+    page.getByRole("heading", { name: "Undangan berhasil dibuat" }),
   ).toBeVisible();
   expect(posts).toBe(1);
 });
@@ -542,13 +542,13 @@ test("unavailable session storage blocks create before any POST", async ({
       posts++;
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(
-    page.getByRole("form", { name: "Create invitation" }).getByRole("alert"),
-  ).toContainText("Browser submission protection is unavailable");
+    page.getByRole("form", { name: "Buat undangan" }).getByRole("alert"),
+  ).toContainText("Perlindungan terhadap pengiriman ganda tidak tersedia");
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toBeDisabled();
   expect(posts).toBe(0);
 });
@@ -558,10 +558,10 @@ test("invalid optional settings reopen and focus their accessible error without 
 }) => {
   await form(page);
   await page
-    .getByLabel("Maximum additional children", { exact: true })
+    .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("-1");
   await page
-    .getByText("Greeting, additional guests, children and RSVP deadline", {
+    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
       exact: true,
     })
     .click();
@@ -574,10 +574,10 @@ test("invalid optional settings reopen and focus their accessible error without 
       posts++;
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(
-    page.getByLabel("Maximum additional children", { exact: true }),
+    page.getByLabel("Jumlah maksimal anak tambahan", { exact: true }),
   ).toBeFocused();
   await expect(page.locator("#children-error")).toBeVisible();
   await expect(page.locator("#children")).toHaveAttribute(
@@ -593,19 +593,19 @@ test("loading announces list and event reads without fake rows or an incomplete 
   await login(page, "list-slow@example.com");
   await page.goto("/invitations", { waitUntil: "commit" });
   await expect(
-    page.getByText("Loading invitations…", { exact: true }),
+    page.getByText("Memuat undangan…", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
   await page.goto("/invitations/new", { waitUntil: "commit" });
   await expect(
-    page.getByText("Loading wedding event…", { exact: true }),
+    page.getByText("Memuat acara pernikahan…", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toBeVisible();
 });
 test("create exact body, event order, duplicate names, double-submit and fresh success list", async ({
@@ -614,22 +614,22 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await form(page, "create-success@example.com");
   await expect(page.getByLabel("Reception", { exact: true })).toHaveCount(0);
   await page
-    .getByLabel("Greeting name", { exact: true })
+    .getByLabel("Nama sapaan", { exact: true })
     .fill("  Dear guests ");
   await page
-    .getByLabel("Maximum additional children", { exact: true })
+    .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("2");
   await page
-    .getByLabel("Deadline date (WIB)", { exact: true })
+    .getByLabel("Tanggal batas RSVP (WIB)", { exact: true })
     .fill("2026-12-25");
-  await page.getByLabel("Deadline time (WIB)", { exact: true }).fill("23:59");
-  await page.getByLabel("Internal notes").fill(" private note ");
-  await page.getByLabel("Allow one plus-one guest").check();
-  await page.getByRole("button", { name: "Add guest", exact: true }).click();
+  await page.getByLabel("Jam batas RSVP (WIB)", { exact: true }).fill("23:59");
+  await page.getByLabel("Catatan internal").fill(" private note ");
+  await page.getByLabel("Izinkan satu pendamping").check();
+  await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
   await expect(page.locator("#invitee-1")).toBeFocused();
   await page.locator("#invitee-1").fill("Sample guest");
   await page
-    .getByText("Guest options (adult by default)", { exact: true })
+    .getByText("Pilihan tamu (bawaan: dewasa)", { exact: true })
     .nth(1)
     .click();
   await page.locator("#category-1").selectOption("CHILD");
@@ -652,26 +652,26 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     await route.fulfill({ response: await route.fetch() });
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
     });
   await expect(
-    page.getByRole("button", { name: "Creating…", exact: true }),
+    page.getByRole("button", { name: "Membuat…", exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByText("Creating invitation… Please wait."),
+    page.getByText("Membuat undangan. Mohon tunggu…"),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Invitation created", exact: true }),
+    page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
   ).toBeVisible();
   const publicUrl = await page
-    .getByLabel("Public invitation link")
+    .getByLabel("Tautan undangan publik")
     .inputValue();
   expect(new URL(publicUrl).pathname).toMatch(/^\/i\/[\w-]{43}$/);
   const share = await page
-    .getByRole("link", { name: "Share on WhatsApp" })
+    .getByRole("link", { name: "Bagikan melalui WhatsApp" })
     .getAttribute("href");
   expect(new URL(share!).searchParams.get("text")!.endsWith(publicUrl)).toBe(
     true,
@@ -696,7 +696,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   ).toBe(0);
   await expect(page.locator("body")).not.toContainText("synthetic-create-only");
   await page
-    .getByRole("link", { name: "Back to invitations", exact: true })
+    .getByRole("link", { name: "Kembali ke undangan", exact: true })
     .last()
     .click();
   await expect(
@@ -710,15 +710,15 @@ test("detail maps safe projections and loads public link only on demand", async 
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Invitation detail", exact: true }),
+    page.getByRole("heading", { name: "Detail undangan", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Sample guest", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Reception/ })).toBeVisible();
-  await expect(page.getByText("2 total, 1 hidden")).toBeVisible();
+  await expect(page.getByText("2 seluruhnya, 1 disembunyikan")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("publicTokenHash");
   await expect(page.locator("body")).not.toContainText("qrPayload");
   await expect(page.locator("#publicUrl")).toHaveCount(0);
-  await page.getByRole("button", { name: "View public link" }).click();
+  await page.getByRole("button", { name: "Lihat tautan publik" }).click();
   await expect(page.locator("#publicUrl")).toContainText(
     "http://localhost:3000/i/mock-",
   );
@@ -734,7 +734,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Invitation detail", exact: true }),
+    page.getByRole("heading", { name: "Detail undangan", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: /Old event/ }),
@@ -753,12 +753,12 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       !headers["idempotency-key"];
     await route.fulfill({ response: await route.fetch() });
   });
-  await page.getByRole("button", { name: "Add invitee", exact: true }).click();
-  await page.getByLabel("Full name (required)").fill("Sample guest");
-  await page.getByLabel("Category").selectOption("ADULT");
+  await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
+  await page.getByLabel("Nama lengkap (wajib)").fill("Sample guest");
+  await page.getByLabel("Kategori").selectOption("ADULT");
   await page.getByLabel("Label").fill("  duplicate  ");
   await page
-    .getByRole("button", { name: "Add invitee", exact: true })
+    .getByRole("button", { name: "Tambah tamu", exact: true })
     .last()
     .evaluate((button: HTMLButtonElement) => {
       button.click();
@@ -773,12 +773,12 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     label: "duplicate",
   });
   // Keep request interception active while the replacement document hydrates.
-  await expect(page.getByText("Invitee added.")).toBeVisible();
+  await expect(page.getByText("Tamu ditambahkan.")).toBeVisible();
   await expect(page.getByText("Sample guest")).toHaveCount(2);
 
   const editInvitee = page
-    .getByRole("row", { name: /Sample guest Adult None/ })
-    .getByRole("button", { name: "Edit" });
+    .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })
+    .getByRole("button", { name: "Ubah" });
   await expect(editInvitee).toBeEnabled();
 
   let patchPayload: unknown;
@@ -799,14 +799,14 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     });
   });
   await editInvitee.click();
-  await page.getByLabel("Full name (required)").fill("Edited guest");
-  await page.getByLabel("Category").selectOption("CHILD");
+  await page.getByLabel("Nama lengkap (wajib)").fill("Edited guest");
+  await page.getByLabel("Kategori").selectOption("CHILD");
   await page.getByLabel("Label").fill("Child");
-  await page.getByRole("button", { name: "Save invitee" }).click();
+  await page.getByRole("button", { name: "Simpan tamu" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "changed elsewhere" }),
+    page.getByRole("alert").filter({ hasText: "Data tamu ini telah berubah" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Full name (required)")).toHaveValue(
+  await expect(page.getByLabel("Nama lengkap (wajib)")).toHaveValue(
     "Edited guest",
   );
   expect(patchPayload).toEqual({
@@ -816,39 +816,39 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     label: "Child",
   });
   await page.unroute("**/api/admin/invitees/*");
-  await page.getByRole("button", { name: "Save invitee" }).click();
+  await page.getByRole("button", { name: "Simpan tamu" }).click();
   await expect(page).toHaveURL(/inviteeUpdated=1/);
-  await expect(page.getByText("Invitee updated.")).toBeVisible();
+  await expect(page.getByText("Data tamu diperbarui.")).toBeVisible();
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
   const deleteGuest = page
-    .getByRole("row", { name: /Edited guest Child Child/ })
-    .getByRole("button", { name: "Delete" });
-  await checkConfirmationKeyboard(page, deleteGuest, "Delete invitee");
+    .getByRole("row", { name: /Edited guest Anak Child/ })
+    .getByRole("button", { name: "Hapus" });
+  await checkConfirmationKeyboard(page, deleteGuest, "Hapus tamu");
   await deleteGuest.click();
   await page
-    .getByRole("dialog", { name: "Delete invitee" })
-    .getByRole("button", { name: "Delete invitee" })
+    .getByRole("dialog", { name: "Hapus tamu" })
+    .getByRole("button", { name: "Hapus tamu" })
     .click();
   await expect(
     page
       .getByRole("alert")
-      .filter({ hasText: "referenced by RSVP attendance" }),
+      .filter({ hasText: "tercantum dalam RSVP" }),
   ).toBeVisible();
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
   await page
-    .getByRole("row", { name: /Sample child Child Child/ })
-    .getByRole("button", { name: "Delete" })
+    .getByRole("row", { name: /Sample child Anak Child/ })
+    .getByRole("button", { name: "Hapus" })
     .click();
   await page
-    .getByRole("dialog", { name: "Delete invitee" })
-    .getByRole("button", { name: "Delete invitee" })
+    .getByRole("dialog", { name: "Hapus tamu" })
+    .getByRole("button", { name: "Hapus tamu" })
     .click();
   await expect(page).toHaveURL(/inviteeDeleted=1/);
-  await expect(page.getByText("Invitee deleted.")).toBeVisible();
+  await expect(page.getByText("Tamu dihapus.")).toBeVisible();
   await expect(
-    page.getByRole("row", { name: /Sample child Child Child/ }),
+    page.getByRole("row", { name: /Sample child Anak Child/ }),
   ).toHaveCount(0);
 
   let eventPayload: unknown;
@@ -857,9 +857,9 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     await route.fulfill({ response: await route.fetch() });
   });
   await page.getByRole("checkbox", { name: /Reception/ }).uncheck();
-  await page.getByRole("button", { name: "Save event eligibility" }).click();
+  await page.getByRole("button", { name: "Simpan akses sesi" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "conflict" }),
+    page.getByRole("alert").filter({ hasText: "Pilihan sesi bertentangan dengan RSVP tersimpan." }),
   ).toBeVisible();
   expect(eventPayload).toEqual({ eventIds: [events[1]!.id] });
   await expect(
@@ -867,10 +867,10 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   ).not.toBeChecked();
   await page.getByRole("checkbox", { name: /Reception/ }).check();
   await page.getByRole("checkbox", { name: /Ceremony/ }).uncheck();
-  await page.getByRole("button", { name: "Save event eligibility" }).click();
+  await page.getByRole("button", { name: "Simpan akses sesi" }).click();
   await expect(page).toHaveURL(/eventsUpdated=1/);
   expect(eventPayload).toEqual({ eventIds: [events[0]!.id] });
-  await expect(page.getByText("Event eligibility updated.")).toBeVisible();
+  await expect(page.getByText("Akses sesi diperbarui.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(
     "SYNTHETIC_BACKEND_DIAGNOSTIC_NOT_FOR_DISPLAY",
   );
@@ -884,7 +884,7 @@ test("detail anchors preserve pending eligibility recovery and the unsaved selec
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   const sectionNav = page.getByRole("navigation", {
-    name: "Invitation detail sections",
+    name: "Bagian detail undangan",
   });
   const ceremony = page.getByRole("checkbox", { name: /Ceremony/ });
   await expect(ceremony).toBeEnabled();
@@ -904,20 +904,20 @@ test("detail anchors preserve pending eligibility recovery and the unsaved selec
     });
   });
   try {
-    await page.getByRole("button", { name: "Save event eligibility" }).click();
+    await page.getByRole("button", { name: "Simpan akses sesi" }).click();
     await expect(
-      page.getByRole("button", { name: "Saving..." }),
+      page.getByRole("button", { name: "Menyimpan…" }),
     ).toBeDisabled();
-    await sectionNav.getByRole("link", { name: "Activity and RSVP" }).click();
+    await sectionNav.getByRole("link", { name: "Aktivitas dan RSVP" }).click();
     await expect(page.locator("#invitation-activity")).toBeFocused();
     release();
-    await sectionNav.getByRole("link", { name: "Guests and sessions" }).click();
+    await sectionNav.getByRole("link", { name: "Tamu dan sesi" }).click();
     await expect(ceremony).not.toBeChecked();
     await expect(
-      page.getByRole("button", { name: "Save event eligibility" }),
+      page.getByRole("button", { name: "Simpan akses sesi" }),
     ).toBeDisabled();
     await expect(
-      page.getByRole("link", { name: "Reload latest detail" }).first(),
+      page.getByRole("link", { name: "Muat ulang detail terbaru" }).first(),
     ).toBeVisible();
     expect(writes).toEqual([{ eventIds: [events[0]!.id] }]);
     expect(new URL(page.url()).searchParams.has("eventsUpdated")).toBe(false);
@@ -932,13 +932,13 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await login(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("link", { name: "Edit invitation" }).click();
+  await page.getByRole("link", { name: "Ubah undangan" }).click();
   await expect(
-    page.getByRole("heading", { name: "Edit invitation", exact: true }),
+    page.getByRole("heading", { name: "Ubah undangan", exact: true }),
   ).toBeVisible();
-  await page.getByLabel("Display name (required)").fill("Edited household");
-  await page.getByLabel("Maximum additional children (required)").fill("2");
-  await page.getByLabel("Allow one plus-one guest").check();
+  await page.getByLabel("Nama tampilan (wajib)").fill("Edited household");
+  await page.getByLabel("Jumlah maksimal anak tambahan (wajib)").fill("2");
+  await page.getByLabel("Izinkan satu pendamping").check();
   let patchBody: unknown;
   await page.route("**/api/admin/invitations/*", async (route) => {
     if (route.request().method() !== "PATCH") {
@@ -951,11 +951,11 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
       json: { error: { code: "CONFLICT", message: "private" } },
     });
   });
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(
-    page.getByRole("form", { name: "Edit invitation" }).getByRole("alert"),
-  ).toContainText("changed elsewhere");
-  await expect(page.getByLabel("Display name (required)")).toHaveValue(
+    page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
+  ).toContainText("Undangan ini telah diubah oleh pengguna lain.");
+  await expect(page.getByLabel("Nama tampilan (wajib)")).toHaveValue(
     "Edited household",
   );
   expect(patchBody).toMatchObject({
@@ -965,7 +965,7 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
     maxAdditionalChildren: 2,
   });
   await page.unroute("**/api/admin/invitations/*");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(page).toHaveURL(/updated=1/);
   await expect(
     page.getByText("Edited household", { exact: true }),
@@ -978,9 +978,9 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
   await login(page, "lifecycle-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("button", { name: "Regenerate public link" }).click();
+  await page.getByRole("button", { name: "Ganti tautan publik" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Regenerate public link" }),
+    page.getByRole("dialog", { name: "Ganti tautan publik" }),
   ).toBeVisible();
   let regeneratePosts = 0;
   await page.route("**/api/admin/invitations/*/regenerate-token", (route) => {
@@ -988,38 +988,38 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
     return route.abort("connectionreset");
   });
   await page
-    .getByRole("button", { name: "Regenerate public link", exact: true })
+    .getByRole("button", { name: "Ganti tautan publik", exact: true })
     .last()
     .click();
   await expect(
-    page.getByRole("button", { name: "Refresh current link" }),
+    page.getByRole("button", { name: "Muat ulang tautan" }),
   ).toBeVisible();
   expect(regeneratePosts).toBe(1);
   await page.unroute("**/api/admin/invitations/*/regenerate-token");
-  await page.getByRole("button", { name: "Refresh current link" }).click();
+  await page.getByRole("button", { name: "Muat ulang tautan" }).click();
   await expect(page.locator("#publicUrl")).toContainText(
     "http://localhost:3000/i/mock-",
   );
   expect(regeneratePosts).toBe(1);
   const archive = page.getByRole("button", {
-    name: "Archive invitation",
+    name: "Arsipkan undangan",
     exact: true,
   });
-  await checkConfirmationKeyboard(page, archive, "Archive invitation");
+  await checkConfirmationKeyboard(page, archive, "Arsipkan undangan");
   await archive.click();
   await expect(
-    page.getByRole("dialog", { name: "Archive invitation" }),
+    page.getByRole("dialog", { name: "Arsipkan undangan" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Archive invitation", exact: true })
+    .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .last()
     .click();
   await expect(page).toHaveURL(/archived=1/);
-  await expect(page.getByText("Invitation archived.")).toBeVisible();
+  await expect(page.getByText("Undangan diarsipkan.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "View public link" }),
+    page.getByRole("button", { name: "Lihat tautan publik" }),
   ).toBeDisabled();
-  await expect(page.getByRole("link", { name: "Edit invitation" })).toHaveCount(
+  await expect(page.getByRole("link", { name: "Ubah undangan" })).toHaveCount(
     0,
   );
 });
@@ -1034,24 +1034,24 @@ test("client validation focuses errors without POST, dynamic remove retains rows
       posts++;
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(page.locator("#invitee-0")).toBeFocused();
-  await expect(page.getByText("Select at least one active event.")).toHaveCount(
+  await expect(page.getByText("Pilih minimal satu acara aktif.")).toHaveCount(
     0,
   );
   expect(posts).toBe(0);
-  await page.getByRole("button", { name: "Add guest", exact: true }).click();
+  await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
   await page.locator("#invitee-1").fill("Keep guest");
   await page
-    .getByRole("button", { name: "Remove guest 1", exact: true })
+    .getByRole("button", { name: "Hapus tamu 1", exact: true })
     .click();
   await expect(page.locator("#invitee-0")).toHaveValue("Keep guest");
 });
 for (const [status, code, copy] of [
-  [400, "VALIDATION_ERROR", "The invitation was not accepted."],
-  [403, "FORBIDDEN", "You are not authorized"],
-  [409, "CONFLICT", "current data conflicts"],
+  [400, "VALIDATION_ERROR", "Undangan ditolak."],
+  [403, "FORBIDDEN", "Anda tidak memiliki akses"],
+  [409, "CONFLICT", "ada data yang bertentangan"],
 ] as const)
   test(`known rejection ${status} preserves form and permits explicit submit`, async ({
     page,
@@ -1066,16 +1066,16 @@ for (const [status, code, copy] of [
       });
     });
     await page
-      .getByRole("button", { name: "Create invitation", exact: true })
+      .getByRole("button", { name: "Buat undangan", exact: true })
       .click();
     await expect(
-      page.getByRole("form", { name: "Create invitation" }).getByRole("alert"),
+      page.getByRole("form", { name: "Buat undangan" }).getByRole("alert"),
     ).toContainText(copy);
     await expect(
-      page.getByLabel("Invitation / household name (optional)"),
+      page.getByLabel("Nama undangan / keluarga (opsional)"),
     ).toHaveValue("  New sample household  ");
     await expect(
-      page.getByRole("button", { name: "Create invitation", exact: true }),
+      page.getByRole("button", { name: "Buat undangan", exact: true }),
     ).toBeEnabled();
     expect(posts).toBe(1);
     await expect(page.locator("body")).not.toContainText("private diagnostic");
@@ -1093,16 +1093,16 @@ for (const mode of ["network", "500", "malformed"] as const)
         : route.fulfill({ status: mode === "500" ? 500 : 201, json: {} });
     });
     await page
-      .getByRole("button", { name: "Create invitation", exact: true })
+      .getByRole("button", { name: "Buat undangan", exact: true })
       .click();
     await expect(
-      page.getByRole("form", { name: "Create invitation" }).getByRole("alert"),
-    ).toContainText("could not be confirmed");
+      page.getByRole("form", { name: "Buat undangan" }).getByRole("alert"),
+    ).toContainText("belum terkonfirmasi");
     await expect(
-      page.getByRole("button", { name: "Create invitation", exact: true }),
+      page.getByRole("button", { name: "Buat undangan", exact: true }),
     ).toBeDisabled();
     await page
-      .getByRole("form", { name: "Create invitation" })
+      .getByRole("form", { name: "Buat undangan" })
       .evaluate((form) =>
         form.dispatchEvent(
           new Event("submit", { bubbles: true, cancelable: true }),
@@ -1111,7 +1111,7 @@ for (const mode of ["network", "500", "malformed"] as const)
     expect(posts).toBe(1);
     await page.reload();
     await expect(
-      page.getByRole("button", { name: "Create invitation", exact: true }),
+      page.getByRole("button", { name: "Buat undangan", exact: true }),
     ).toBeDisabled();
     expect(
       await page.evaluate(() =>
@@ -1120,7 +1120,7 @@ for (const mode of ["network", "500", "malformed"] as const)
     ).toBe("pending");
     expect(posts).toBe(1);
     await expect(
-      page.getByRole("link", { name: "Check invitations list" }),
+      page.getByRole("link", { name: "Periksa daftar undangan" }),
     ).toHaveAttribute("href", "/invitations");
     await page.goto("/invitations");
     await expect(page.getByRole("table")).toBeVisible();
@@ -1143,11 +1143,11 @@ test("create 401 redirects; CSRF recovery never replays POST", async ({
     });
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(
-    page.getByRole("form", { name: "Create invitation" }).getByRole("alert"),
-  ).toContainText("Your session was refreshed");
+    page.getByRole("form", { name: "Buat undangan" }).getByRole("alert"),
+  ).toContainText("Sesi Anda sudah diperbarui");
   expect(posts).toBe(1);
   expect(reads).toBe(1);
   await page.unroute("**/api/admin/invitations");
@@ -1159,7 +1159,7 @@ test("create 401 redirects; CSRF recovery never replays POST", async ({
     });
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(page).toHaveURL(/\/login\?session=ended$/);
 });
@@ -1173,19 +1173,19 @@ test("list and dynamic create fit all required widths; keyboard controls work", 
       await page.goto(path);
       await expect(
         page.getByRole("heading", {
-          name: path.endsWith("new") ? "Create invitation" : "Invitations",
+          name: path.endsWith("new") ? "Buat undangan" : "Undangan",
           exact: true,
           level: 1,
         }),
       ).toBeVisible();
       if (path.endsWith("new")) {
         await page
-          .getByRole("button", { name: "Add guest", exact: true })
+          .getByRole("button", { name: "Tambah tamu", exact: true })
           .click();
         await expect(page.locator("#invitee-1")).toBeFocused();
       } else {
         await expect(
-          page.getByRole("region", { name: "Invitations table" }),
+          page.getByRole("region", { name: "Tabel undangan" }),
         ).toBeVisible();
       }
       expect(

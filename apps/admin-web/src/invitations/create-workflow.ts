@@ -11,12 +11,12 @@ export function weddingEventIssue(
   events: AdminEventsResponse["events"],
 ): string | null {
   if (!events.length)
-    return "The wedding event is missing. Ask the operator to check the existing wedding configuration. No invitation has been created.";
+    return "Acara pernikahan belum tersedia. Minta pengelola memeriksa pengaturan acara. Belum ada undangan yang dibuat.";
   const active = activeWeddingSessions(events);
   if (!active.length)
-    return "No wedding session is active. Open Events to review the wedding sessions before creating invitations.";
+    return "Belum ada sesi pernikahan aktif. Buka Acara untuk memeriksa sesi sebelum membuat undangan.";
   if (active.some((event) => !event.name.trim() || !event.slug.trim()))
-    return "An active wedding session has an invalid name or identifier. Open Events to review its configuration.";
+    return "Nama atau pengenal sesi aktif tidak valid. Buka Acara untuk memeriksa pengaturannya.";
   return null;
 }
 

@@ -41,14 +41,14 @@ describe("login validation", () => {
       validateLogin("owner@example.com", "").fields.password,
     ).toBeDefined());
   it.each([
-    [401, "INVALID_CREDENTIALS", "Email or password is incorrect."],
+    [401, "INVALID_CREDENTIALS", "Email atau kata sandi salah."],
     [
       429,
       "TOO_MANY_LOGIN_ATTEMPTS",
-      "Too many sign-in attempts. Please try again later.",
+      "Terlalu banyak percobaan masuk. Coba lagi nanti.",
     ],
-    [400, "VALIDATION_ERROR", "Check your email and password, then try again."],
-    [503, "INTERNAL_ERROR", "Unable to sign in. Please try again."],
+    [400, "VALIDATION_ERROR", "Periksa email dan kata sandi, lalu coba lagi."],
+    [503, "INTERNAL_ERROR", "Gagal masuk. Coba lagi."],
   ])("maps status %i safely", (status, code, message) =>
     expect(loginFailure(Number(status), String(code))).toBe(message),
   );

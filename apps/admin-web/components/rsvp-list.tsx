@@ -14,20 +14,20 @@ export function RsvpReadError({
 }) {
   return (
     <section className="dashboard-error" role="alert">
-      <h2>{forbidden ? "RSVP access unavailable" : "Unable to load RSVPs"}</h2>
+      <h2>{forbidden ? "Akses RSVP tidak tersedia" : "RSVP belum dapat dimuat"}</h2>
       <p>
         {forbidden
-          ? "Your account cannot access this information."
-          : "Please try again. No changes have been made."}
+          ? "Akun Anda tidak memiliki akses ke informasi ini."
+          : "Coba lagi. Belum ada perubahan yang disimpan."}
       </p>
       <a className="dashboard-retry" href={href}>
-        Try again
+        Coba lagi
       </a>
     </section>
   );
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "2-digit",
   month: "short",
@@ -43,10 +43,10 @@ function DateValue({ value }: { value: string }) {
 
 function statusLabel(status: "PENDING" | "ACCEPTED" | "DECLINED") {
   return status === "PENDING"
-    ? "Pending"
+    ? "Belum menjawab"
     : status === "ACCEPTED"
-      ? "Accepted"
-      : "Declined";
+      ? "Hadir"
+      : "Tidak hadir";
 }
 
 export function RsvpList({
@@ -59,29 +59,29 @@ export function RsvpList({
   const { items, page } = data;
   const filtered = Boolean(query.search || query.status || query.eventId);
   return (
-    <section aria-label="RSVP results" className="invitation-results">
+    <section aria-label="Hasil pencarian RSVP" className="invitation-results">
       <div className="results-heading">
-        <h2>Saved responses</h2>
+        <h2>Tanggapan tersimpan</h2>
         <p>
-          {page.totalItems} {page.totalItems === 1 ? "RSVP" : "RSVPs"}
-          {filtered ? " matching your search and filters" : " in total"}
+          {page.totalItems} RSVP
+          {filtered ? " sesuai pencarian dan filter" : " seluruhnya"}
         </p>
       </div>
       {!items.length ? (
         <div className="invitation-empty">
           <h3>
             {page.totalItems > 0
-              ? "No RSVPs on this page"
+              ? "Tidak ada RSVP di halaman ini"
               : filtered
-                ? "No matching RSVPs"
-                : "No responses yet"}
+                ? "Tidak ada RSVP yang cocok"
+                : "Belum ada tanggapan"}
           </h3>
           <p>
             {page.totalItems > 0
-              ? "This page is beyond the current results. Return to the first page to see RSVPs."
+              ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat RSVP."
               : filtered
-                ? "Try another search or clear the filters."
-                : "Guest replies will appear here. You can follow up with households that haven’t replied from Invitations."}
+                ? "Coba pencarian lain atau hapus filter."
+                : "Tanggapan tamu akan muncul di sini. Buka Undangan untuk menindaklanjuti keluarga yang belum menjawab."}
           </p>
           <Link
             href={
@@ -90,36 +90,35 @@ export function RsvpList({
             prefetch={false}
           >
             {page.totalItems > 0 || filtered
-              ? "First page"
-              : "Back to dashboard"}
+              ? "Halaman pertama"
+              : "Kembali ke dasbor"}
           </Link>
         </div>
       ) : (
         <>
           <p className="hint" id="rsvp-table-help">
-            Dates are shown in Asia/Jakarta (UTC+07:00). On smaller screens,
-            scroll the table horizontally.
+            Waktu ditampilkan dalam WIB (UTC+07:00). Pada layar kecil, geser tabel ke samping.
           </p>
           <div
             className="invitation-table-scroll"
             role="region"
-            aria-label="RSVPs table"
+            aria-label="Tabel RSVP"
             aria-describedby="rsvp-table-help"
             tabIndex={0}
           >
             <table className="invitation-table">
               <caption className="sr-only">
-                Guest responses and attendance by invitation
+                Tanggapan dan kehadiran tamu per undangan
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Invitation</th>
+                  <th scope="col">Undangan</th>
                   <th scope="col">RSVP</th>
-                  <th scope="col">Attendees</th>
-                  <th scope="col">Attending events</th>
-                  <th scope="col">Submitted by</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Updated</th>
+                  <th scope="col">Jumlah tamu</th>
+                  <th scope="col">Acara yang dihadiri</th>
+                  <th scope="col">Dikirim oleh</th>
+                  <th scope="col">Dibuat</th>
+                  <th scope="col">Diperbarui</th>
                 </tr>
               </thead>
               <tbody>
@@ -131,8 +130,8 @@ export function RsvpList({
                       </Link>
                       <span className="greeting-name">
                         {item.invitation.status === "ACTIVE"
-                          ? "Active invitation"
-                          : "Archived invitation"}
+                          ? "Undangan aktif"
+                          : "Undangan diarsipkan"}
                       </span>
                     </th>
                     <td>
@@ -142,7 +141,7 @@ export function RsvpList({
                     </td>
                     <td>{item.attendeeCount}</td>
                     <td>{item.attendingEventCount}</td>
-                    <td>{item.submittedByAdmin ? "OWNER" : "Guest"}</td>
+                    <td>{item.submittedByAdmin ? "OWNER" : "Tamu"}</td>
                     <td>
                       <DateValue value={item.createdAt} />
                     </td>
@@ -156,25 +155,24 @@ export function RsvpList({
           </div>
         </>
       )}
-      <nav className="invitation-pagination" aria-label="RSVP pagination">
+      <nav className="invitation-pagination" aria-label="Navigasi halaman RSVP">
         <p>
-          Page {page.number} - {page.totalPages}{" "}
-          {page.totalPages === 1 ? "page" : "pages"} of results
+          Halaman {page.number} dari {page.totalPages}
         </p>
         <div>
           {page.number > 1 ? (
             <Link prefetch={false} href={rsvpListHref(query, page.number - 1)}>
-              Previous
+              Sebelumnya
             </Link>
           ) : (
-            <span aria-disabled="true">Previous</span>
+            <span aria-disabled="true">Sebelumnya</span>
           )}
           {page.number < page.totalPages ? (
             <Link prefetch={false} href={rsvpListHref(query, page.number + 1)}>
-              Next
+              Berikutnya
             </Link>
           ) : (
-            <span aria-disabled="true">Next</span>
+            <span aria-disabled="true">Berikutnya</span>
           )}
         </div>
       </nav>

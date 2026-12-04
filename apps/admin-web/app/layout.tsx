@@ -5,8 +5,8 @@ import "./editorial.css";
 import { editorial, interfaceFont } from "./fonts";
 
 export const metadata: Metadata = {
-  title: { default: "HeyJo — Wedding Workspace", template: "%s · HeyJo" },
-  description: "Jo and Venta’s wedding invitation workspace.",
+  title: { default: "HeyJo — Admin Pernikahan", template: "%s · HeyJo" },
+  description: "Pengelolaan undangan pernikahan Jo dan Venta.",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="id">
       <body className={`${editorial.variable} ${interfaceFont.variable}`}>
         {children}
       </body>

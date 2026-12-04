@@ -23,7 +23,7 @@ import {
 import type { MessageContext } from "./personal-message";
 
 export const UNCERTAIN_REGENERATION =
-  "The link may already have been regenerated. Refresh the current public link before attempting another regeneration.";
+  "Tautan mungkin sudah diganti. Muat ulang tautan publik sebelum menggantinya lagi.";
 
 type RetrySession =
   | { kind: "csrf"; csrfToken: string; message: string }
@@ -109,14 +109,14 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Your session was refreshed. The previous action was not replayed. Review the state and submit again explicitly.",
+        "Sesi Anda sudah diperbarui. Tindakan sebelumnya tidak diulang. Periksa data lalu kirim kembali.",
     };
   return {
     kind: "rejected",
     message:
       session.kind === "forbidden"
         ? FORBIDDEN
-        : "Unable to refresh your session. Reload this page before trying again.",
+        : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
     reload: true,
   };
 }

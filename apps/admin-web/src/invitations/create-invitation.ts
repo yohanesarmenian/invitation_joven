@@ -8,7 +8,7 @@ import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import { safeInvitationUrl } from "./create-workflow";
 
 export const UNCERTAIN_CREATE =
-  "The creation result could not be confirmed. Check the invitations list before attempting another create; the invitation may already exist.";
+  "Hasil pembuatan undangan belum terkonfirmasi. Periksa daftar undangan sebelum membuat lagi karena undangan mungkin sudah tersimpan.";
 export type CreateResult =
   | { kind: "created"; invitationId: string; publicUrl: string }
   | { kind: "session-ended" }
@@ -57,7 +57,7 @@ export async function createInvitation(
         message:
           session.kind === "forbidden"
             ? FORBIDDEN
-            : "Unable to refresh your session. Reload this page before trying again.",
+            : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
       };
     }
     if (response.status === 403)
@@ -66,13 +66,13 @@ export async function createInvitation(
       return {
         kind: "rejected",
         message:
-          "The invitation was not accepted. Review the fields and selected events, then submit again.",
+          "Undangan ditolak. Periksa isian dan acara yang dipilih, lalu kirim kembali.",
       };
     if (response.status === 409 && code === "CONFLICT")
       return {
         kind: "rejected",
         message:
-          "The invitation could not be created because the current data conflicts. Review your entries and reload the event options before submitting again.",
+          "Undangan belum dapat dibuat karena ada data yang bertentangan. Periksa isian dan muat ulang pilihan acara sebelum mengirim kembali.",
       };
     // The backend can commit before response serialization fails. Any unknown
     // outcome, including 5xx, must block another POST from this form.

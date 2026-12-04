@@ -35,8 +35,8 @@ beforeEach(() => session.mockReset());
 it("renders event-material controls only for an OWNER session", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   const html = renderToStaticMarkup(await EventContentPage(eventPageParams));
-  expect(html).toContain("Event materials");
-  expect(html).toContain("Event materials editor");
+  expect(html).toContain("Materi acara");
+  expect(html).toContain('aria-label="Penyunting materi acara"');
 });
 it("denies staff and unauthenticated access before event-material content renders", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
@@ -58,7 +58,7 @@ it("renders semantic login controls and accessible session notice", () => {
   expect(html).toContain('role="status"');
   expect(html).toContain('method="post"');
   expect(html).toContain('action="/api/admin/auth/login"');
-  expect(html).toContain("Your admin session has ended. Please sign in again.");
+  expect(html).toContain("Sesi admin Anda telah berakhir. Silakan masuk kembali.");
 });
 it("server renders OWNER shell and content", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
@@ -66,10 +66,10 @@ it("server renders OWNER shell and content", async () => {
     await ProtectedLayout({ children: <p>Protected child</p> }),
   );
   expect(html).toContain("owner@example.com");
-  expect(html).toContain("OWNER");
+  expect(html).toContain("Akun pemilik");
   expect(html).toContain("Protected child");
   expect(html).not.toContain("synthetic-owner");
-  expect(html).toContain("Sign out");
+  expect(html).toContain("Keluar");
 });
 it("redirects before rendering unauthenticated content", async () => {
   session.mockResolvedValue({ kind: "unauthenticated" });
@@ -100,8 +100,8 @@ it.each(["unavailable", "forbidden"])(
       await ProtectedLayout({ children: <p>Protected child</p> }),
     );
     expect(html).not.toContain("Protected child");
-    expect(html).not.toContain("Sign out");
-    expect(html).toContain("Admin access unavailable");
+    expect(html).not.toContain("Keluar");
+    expect(html).toContain("Akses admin tidak tersedia");
   },
 );
 it("authenticated login page redirects server-side", async () => {
@@ -116,19 +116,19 @@ it("public login renders without a session", async () => {
     renderToStaticMarkup(
       await LoginPage({ searchParams: Promise.resolve({ session: "ended" }) }),
     ),
-  ).toContain("Your admin session has ended. Please sign in again.");
+  ).toContain("Sesi admin Anda telah berakhir. Silakan masuk kembali.");
 });
 it("check-in route renders the restricted staff workspace without OWNER navigation", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
   const html = renderToStaticMarkup(await CheckinPage());
-  expect(html).toContain("Digital attendance is closed");
+  expect(html).toContain("Pencatatan kehadiran digital ditutup");
   expect(html).not.toContain("Select an event");
   expect(html).not.toContain("Validate QR");
   expect(html).toContain("staff@example.com");
-  expect(html).toContain("Sign out");
+  expect(html).toContain("Keluar");
   expect(html).not.toContain("Wedding Invitation");
-  expect(html).not.toContain("Dashboard");
-  expect(html).not.toContain("Invitations");
+  expect(html).not.toContain("Dasbor");
+  expect(html).not.toContain("Undangan");
 });
 it("retired check-in route sends OWNER to the dashboard", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
@@ -147,11 +147,11 @@ it("password-change route renders for forced staff sessions without OWNER shell"
     auth: changeRequiredAuth,
   });
   const html = renderToStaticMarkup(await PasswordPage());
-  expect(html).toContain("Change password");
-  expect(html).toContain("Current password");
-  expect(html).toContain("New password");
-  expect(html).not.toContain("Dashboard");
-  expect(html).not.toContain("Invitations");
+  expect(html).toContain("Ubah kata sandi");
+  expect(html).toContain("Kata sandi saat ini");
+  expect(html).toContain("Kata sandi baru");
+  expect(html).not.toContain("Dasbor");
+  expect(html).not.toContain("Undangan");
 });
 
 it.each(["unauthenticated", "unavailable", "forbidden"])(
@@ -163,5 +163,5 @@ it.each(["unauthenticated", "unavailable", "forbidden"])(
 );
 it("page renders only after its own session check", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
-  expect(renderToStaticMarkup(await DashboardPage())).toContain("Dashboard");
+  expect(renderToStaticMarkup(await DashboardPage())).toContain("Dasbor");
 });

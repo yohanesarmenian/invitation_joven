@@ -65,8 +65,8 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
   try {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     const catalogResponse = await page.request
       .get("/api/admin/events")
@@ -120,21 +120,21 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
               : "OTHER_ROUTE",
           routeStatus: routeResponse?.status() ?? null,
           createHeading: await page
-            .getByRole("heading", { name: "Create invitation", exact: true })
+            .getByRole("heading", { name: "Buat undangan", exact: true })
             .isVisible(),
           eventUnavailable: await page
             .getByRole("heading", {
-              name: "Wedding event unavailable",
+              name: "Acara pernikahan tidak tersedia",
               exact: true,
             })
             .isVisible(),
           readUnavailable: await page
             .getByRole("heading", {
-              name: /^(Unable to load invitations|Invitation access unavailable)$/,
+              name: /^(Undangan belum dapat dimuat|Akses undangan tidak tersedia)$/,
             })
             .isVisible(),
           loading: await page
-            .getByText("Loading wedding event…", { exact: true })
+            .getByText("Memuat acara pernikahan…", { exact: true })
             .isVisible(),
           formPresent: await page.locator("#invitee-0").isVisible(),
           ...eventState,
@@ -142,35 +142,35 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
       );
     }
     await page.locator("#invitee-0").fill("Synthetic Guest");
-    await page.getByText("Household name (optional)", { exact: true }).click();
-    await page.getByLabel("Invitation / household name (optional)").fill(name);
+    await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
+    await page.getByLabel("Nama undangan / keluarga (opsional)").fill(name);
     await page
-      .getByText("Greeting, additional guests, children and RSVP deadline", {
+      .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
         exact: true,
       })
       .click();
-    await page.getByLabel("Allow one plus-one guest").check();
+    await page.getByLabel("Izinkan satu pendamping").check();
     await page
-      .getByLabel("Maximum additional children", { exact: true })
+      .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
       .fill("1");
     await page
-      .getByLabel("Deadline date (WIB)", { exact: true })
+      .getByLabel("Tanggal batas RSVP (WIB)", { exact: true })
       .fill("2027-12-01");
-    await page.getByLabel("Deadline time (WIB)", { exact: true }).fill("00:30");
+    await page.getByLabel("Jam batas RSVP (WIB)", { exact: true }).fill("00:30");
     const response = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
         new URL(response.url()).pathname === "/api/admin/invitations",
     );
     await page
-      .getByRole("button", { name: "Create invitation", exact: true })
+      .getByRole("button", { name: "Buat undangan", exact: true })
       .evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
       });
     expect((await response).status()).toBe(201);
     await expect(
-      page.getByRole("heading", { name: "Invitation created", exact: true }),
+      page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
     ).toBeVisible();
     const invitations = await fixture.prisma.invitation.findMany({
       where: { displayName: name },
@@ -185,7 +185,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
         where: { invitationId: invitation.id },
       }),
     ).toBe(0);
-    const url = await page.getByLabel("Public invitation link").inputValue();
+    const url = await page.getByLabel("Tautan undangan publik").inputValue();
     expect(new URL(url).origin === publicOrigin).toBe(true);
     const guest = await guestContext.newPage();
     await open(guest, new URL(url).pathname.split("/").at(-1)!);
@@ -224,20 +224,20 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     ).toBe(true);
     await page.goto(`/rsvps/${saved.id}`);
     const history = page.getByRole("region", {
-      name: "RSVP Change History",
+      name: "Riwayat perubahan RSVP",
       exact: true,
     });
     await expect(
       history.getByRole("heading", {
-        name: "Initial RSVP submission",
+        name: "Pengiriman RSVP pertama",
         exact: true,
       }),
     ).toBeVisible();
-    await expect(history).toContainText("Guest-link holder");
+    await expect(history).toContainText("Pemegang tautan undangan");
     await expect(history).toContainText("WIB");
     await expect(history).toContainText("Synthetic no seafood");
     await expect(guest.locator("body")).not.toContainText(
-      "RSVP Change History",
+      "Riwayat perubahan RSVP",
     );
   } finally {
     await guestContext.close();

@@ -5,7 +5,7 @@ function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="metric">
       <dt>{label}</dt>
-      <dd>{value.toLocaleString("en-US")}</dd>
+      <dd>{value.toLocaleString("id-ID")}</dd>
     </div>
   );
 }
@@ -17,11 +17,11 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         aria-labelledby="wedding-context-heading"
       >
         <div>
-          <h2 id="wedding-context-heading">Your wedding workspace</h2>
-          <p>Personal invitations and guest responses for your day.</p>
+          <h2 id="wedding-context-heading">Pengelolaan pernikahan</h2>
+          <p>Kelola undangan pribadi dan tanggapan tamu.</p>
         </div>
         <Link className="dashboard-text-link" href="/events" prefetch={false}>
-          Review wedding details
+          Lihat detail pernikahan
         </Link>
       </section>
       <div className="dashboard-columns">
@@ -30,23 +30,23 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           aria-labelledby="rsvp-heading"
         >
           <div className="section-heading">
-            <h2 id="rsvp-heading">RSVP responses</h2>
-            <p>Each count represents one active invitation or household.</p>
+            <h2 id="rsvp-heading">Tanggapan RSVP</h2>
+            <p>Setiap angka mewakili satu undangan atau keluarga aktif.</p>
           </div>
           <dl className="metric-grid rsvp-metrics">
-            <Metric label="Pending" value={data.rsvp.pending} />
-            <Metric label="Accepted" value={data.rsvp.accepted} />
-            <Metric label="Declined" value={data.rsvp.declined} />
+            <Metric label="Belum menjawab" value={data.rsvp.pending} />
+            <Metric label="Hadir" value={data.rsvp.accepted} />
+            <Metric label="Tidak hadir" value={data.rsvp.declined} />
           </dl>
         </section>
         <aside
           className="dashboard-tasks"
           aria-labelledby="dashboard-tasks-heading"
         >
-          <p className="eyebrow">Your next step</p>
-          <h2 id="dashboard-tasks-heading">Manage your guest responses</h2>
+          <p className="eyebrow">Langkah berikutnya</p>
+          <h2 id="dashboard-tasks-heading">Kelola tanggapan tamu</h2>
           <p>
-            Review unanswered invitations and prepare for each wedding session.
+            Tinjau undangan yang belum dijawab dan siapkan setiap sesi acara.
           </p>
           <ul className="dashboard-task-links">
             <li>
@@ -54,27 +54,27 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
                 href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
                 prefetch={false}
               >
-                Review pending RSVPs
+                Lihat undangan yang belum dijawab
               </Link>
             </li>
             <li>
               <Link href="/invitations" prefetch={false}>
-                Manage invitations
+                Kelola undangan
               </Link>
             </li>
             <li>
               <Link href="#attendance-heading" prefetch={false}>
-                Review expected attendance
+                Lihat perkiraan kehadiran
               </Link>
             </li>
             <li>
               <Link href="/rsvps" prefetch={false}>
-                RSVP overview
+                Ringkasan RSVP
               </Link>
             </li>
             <li>
               <Link href="/messages" prefetch={false}>
-                Guest messages
+                Pesan tamu
               </Link>
             </li>
           </ul>
@@ -85,21 +85,21 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         aria-labelledby="invitations-heading"
       >
         <div className="section-heading">
-          <h2 id="invitations-heading">Invitations</h2>
-          <p>Invitation status and first visits to the invitation link.</p>
+          <h2 id="invitations-heading">Undangan</h2>
+          <p>Status undangan dan kunjungan pertama ke tautan undangan.</p>
         </div>
         <dl className="metric-grid">
-          <Metric label="Active Invitations" value={data.invitations.active} />
+          <Metric label="Undangan aktif" value={data.invitations.active} />
           <Metric
-            label="Archived Invitations"
+            label="Undangan diarsipkan"
             value={data.invitations.archived}
           />
           <Metric
-            label="Opened Active Invitations"
+            label="Undangan aktif sudah dibuka"
             value={data.invitations.openedActive}
           />
           <Metric
-            label="Unopened Active Invitations"
+            label="Undangan aktif belum dibuka"
             value={data.invitations.active - data.invitations.openedActive}
           />
         </dl>
@@ -109,33 +109,32 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         aria-labelledby="attendance-heading"
       >
         <div className="section-heading">
-          <h2 id="attendance-heading">Expected attendance by Event</h2>
-          <p>Attending guests from accepted RSVPs for active invitations.</p>
+          <h2 id="attendance-heading">Perkiraan kehadiran per acara</h2>
+          <p>Jumlah tamu yang mengonfirmasi hadir melalui undangan aktif.</p>
         </div>
         {data.expectedByEvent.length ? (
           <table className="attendance-table">
-            <caption className="sr-only">Expected attendance by Event</caption>
+            <caption className="sr-only">Perkiraan kehadiran per acara</caption>
             <thead>
               <tr>
-                <th scope="col">Event</th>
-                <th scope="col">Expected attendees</th>
+                <th scope="col">Acara</th>
+                <th scope="col">Perkiraan jumlah tamu</th>
               </tr>
             </thead>
             <tbody>
               {data.expectedByEvent.map((row) => (
                 <tr key={row.event.id}>
                   <th scope="row">{row.event.name}</th>
-                  <td>{row.expectedAttendeeCount.toLocaleString("en-US")}</td>
+                  <td>{row.expectedAttendeeCount.toLocaleString("id-ID")}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
           <div className="dashboard-empty">
-            <p>No accepted attending RSVPs yet.</p>
+            <p>Belum ada tamu yang mengonfirmasi hadir.</p>
             <p>
-              Expected attendance will appear here when guests accept and select
-              an event.
+              Perkiraan kehadiran muncul setelah tamu mengonfirmasi hadir dan memilih acara.
             </p>
           </div>
         )}
@@ -145,23 +144,23 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         aria-labelledby="dashboard-operations-heading"
       >
         <div className="section-heading">
-          <h2 id="dashboard-operations-heading">Planning &amp; access</h2>
-          <p>RSVP reports, event materials and the tools for your team.</p>
+          <h2 id="dashboard-operations-heading">Perencanaan dan akses</h2>
+          <p>Laporan RSVP, materi acara, dan akses tim.</p>
         </div>
         <ul className="dashboard-task-links">
           <li>
             <Link href="/reports" prefetch={false}>
-              View RSVP and catering reports
+              Lihat laporan RSVP dan katering
             </Link>
           </li>
           <li>
             <Link href="/event-content" prefetch={false}>
-              Event materials
+              Materi acara
             </Link>
           </li>
           <li>
             <Link href="/settings/staff" prefetch={false}>
-              Team access
+              Akses tim
             </Link>
           </li>
         </ul>
@@ -173,7 +172,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
 export function DashboardLoading() {
   return (
     <div className="dashboard-loading" role="status">
-      <p>Loading dashboard…</p>
+      <p>Memuat dasbor…</p>
       <div className="loading-grid" aria-hidden="true">
         {[0, 1, 2].map((index) => (
           <div key={index} />
@@ -191,18 +190,18 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
     >
       <h2 id="dashboard-error-title">
         {forbidden
-          ? "Dashboard access unavailable"
-          : "Unable to load dashboard"}
+          ? "Akses dasbor tidak tersedia"
+          : "Dasbor belum dapat dimuat"}
       </h2>
       <p role="alert">
         {forbidden
-          ? "You are not authorized to view this dashboard."
-          : "We couldn’t retrieve the latest counts. Please try again."}
+          ? "Anda tidak memiliki akses ke dasbor ini."
+          : "Jumlah terbaru belum dapat dimuat. Coba lagi."}
       </p>
       {/* A full reload must re-run both auth and the failed read, bypassing the router cache. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a className="dashboard-retry" href="/">
-        Try again
+        Coba lagi
       </a>
     </section>
   );

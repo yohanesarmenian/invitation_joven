@@ -1,6 +1,6 @@
 import type { ImportState, ImportAction } from "../src/imports/state";
 
-const previewTime = new Intl.DateTimeFormat("en-GB", {
+const previewTime = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   dateStyle: "medium",
   timeStyle: "short",
@@ -38,47 +38,46 @@ export function ImportPreview({
     }
   }
   const blankDeadline = workbook
-    ? "Uses the RSVP policy deadline"
-    : "No deadline";
+    ? "Mengikuti batas waktu RSVP bawaan"
+    : "Tanpa batas waktu";
   const editable = state.stage === "PREVIEW_READY";
   return (
     <section aria-labelledby="preview-title" className="import-preview">
-      <h2 id="preview-title">Household preview</h2>
+      <h2 id="preview-title">Pratinjau keluarga</h2>
       <p>
-        This is a preview. Invitations are created only after you confirm the
-        import.
+        Periksa data di bawah. Undangan dibuat setelah Anda mengonfirmasi impor.
       </p>
       <dl className="import-summary">
         <div>
-          <dt>{workbook ? "Total invitations" : "Total rows"}</dt>
+          <dt>{workbook ? "Jumlah undangan" : "Jumlah baris"}</dt>
           <dd>{preview.summary.totalRows}</dd>
         </div>
         <div>
-          <dt>Valid (including warnings)</dt>
+          <dt>Valid (termasuk peringatan)</dt>
           <dd>{preview.summary.validRows}</dd>
         </div>
         <div>
-          <dt>Warning rows</dt>
+          <dt>Baris dengan peringatan</dt>
           <dd>{preview.summary.warningRows}</dd>
         </div>
         <div>
-          <dt>Error rows</dt>
+          <dt>Baris bermasalah</dt>
           <dd>{preview.summary.errorRows}</dd>
         </div>
         {workbook && (
           <div>
-            <dt>Named guests on valid rows</dt>
+            <dt>Tamu terdaftar pada baris valid</dt>
             <dd>{namedGuests}</dd>
           </div>
         )}
         <div>
-          <dt>Selected households</dt>
+          <dt>Keluarga terpilih</dt>
           <dd>{state.selected.length}</dd>
         </div>
       </dl>
       {workbook && sessionCounts.size > 0 && (
         <>
-          <h3>Sessions on valid rows</h3>
+          <h3>Sesi pada baris valid</h3>
           <ul>
             {[...sessionCounts].map(([slug, session]) => (
               <li key={slug}>
@@ -87,19 +86,18 @@ export function ImportPreview({
             ))}
           </ul>
           <p>
-            {bothSessions} invitations include two sessions. Each is counted
-            under both sessions.
+            {bothSessions} undangan mencakup dua sesi. Setiap undangan dihitung di kedua sesi.
           </p>
         </>
       )}
       <p>
-        Preview expires:{" "}
+        Pratinjau berlaku hingga:{" "}
         <time dateTime={preview.expiresAt}>
           {previewTime.format(new Date(preview.expiresAt))} WIB
         </time>
         .
       </p>
-      <ol className="import-rows" aria-label="Preview households">
+      <ol className="import-rows" aria-label="Daftar keluarga dalam pratinjau">
         {preview.rows.map((row) => (
           <li
             key={row.rowNumber}
@@ -108,7 +106,7 @@ export function ImportPreview({
           >
             <header>
               <h3 id={`row-title-${row.rowNumber}`}>
-                {workbook ? "Invitations row" : "Row"} {row.rowNumber}
+                {workbook ? "Baris di lembar Invitations" : "Baris"} {row.rowNumber}
                 {row.parsed ? ` — ${row.parsed.displayName}` : ""}
               </h3>
               <strong className={`import-status import-status-${row.status}`}>
@@ -119,19 +117,19 @@ export function ImportPreview({
               <>
                 <dl className="import-settings">
                   <div>
-                    <dt>Greeting name</dt>
-                    <dd>{row.parsed.greetingName ?? "Not set"}</dd>
+                    <dt>Nama sapaan</dt>
+                    <dd>{row.parsed.greetingName ?? "Belum diisi"}</dd>
                   </div>
                   <div>
-                    <dt>Allow plus one</dt>
-                    <dd>{row.parsed.allowPlusOne ? "Yes" : "No"}</dd>
+                    <dt>Izinkan pendamping</dt>
+                    <dd>{row.parsed.allowPlusOne ? "Ya" : "Tidak"}</dd>
                   </div>
                   <div>
-                    <dt>Maximum additional children</dt>
+                    <dt>Jumlah maksimal anak tambahan</dt>
                     <dd>{row.parsed.maxAdditionalChildren}</dd>
                   </div>
                   <div>
-                    <dt>RSVP deadline (Asia/Jakarta)</dt>
+                    <dt>Batas waktu RSVP (WIB)</dt>
                     <dd>
                       {row.parsed.rsvpDeadlineAt ? (
                         <time dateTime={row.parsed.rsvpDeadlineAt}>
@@ -145,20 +143,20 @@ export function ImportPreview({
                   <div>
                     <dt>
                       {workbook
-                        ? "Eligible wedding sessions"
-                        : "Eligible event slugs"}
+                        ? "Sesi pernikahan yang dapat dihadiri"
+                        : "Slug acara yang diizinkan"}
                     </dt>
                     <dd>
                       {(
                         row.parsed.eligibleEventNames ??
                         row.parsed.eligibleEventSlugs
-                      ).join(", ") || "None"}
+                      ).join(", ") || "Tidak ada"}
                     </dd>
                   </div>
                 </dl>
                 <details>
                   <summary>
-                    Invitees ({row.parsed.invitees.length}) — row{" "}
+                    Tamu ({row.parsed.invitees.length}) — baris{" "}
                     {row.rowNumber}
                   </summary>
                   <ol>
@@ -175,18 +173,18 @@ export function ImportPreview({
             <div id={`issues-${row.rowNumber}`}>
               {row.errors.length > 0 && (
                 <>
-                  <h4>Errors</h4>
+                  <h4>Kesalahan</h4>
                   <ul>
                     {row.errors.map((issue, index) => (
                       <li key={index}>
                         <strong>{issue.code}</strong>
                         {issue.column
-                          ? ` · Column: ${issue.column}`
-                          : " · Whole row"}
+                          ? ` · Kolom: ${issue.column}`
+                          : " · Seluruh baris"}
                         {issue.field === "eventIds"
-                          ? " · Wedding sessions"
+                          ? " · Sesi pernikahan"
                           : issue.field
-                            ? ` · Field: ${issue.field}`
+                            ? ` · Kolom: ${issue.field}`
                             : ""}
                         : {issue.message}
                       </li>
@@ -196,15 +194,15 @@ export function ImportPreview({
               )}
               {row.warnings.length > 0 && (
                 <>
-                  <h4>Warnings</h4>
+                  <h4>Peringatan</h4>
                   <ul>
                     {row.warnings.map((issue, index) => (
                       <li key={index}>
                         <strong>{issue.code}</strong>
                         {issue.column
-                          ? ` · Column: ${issue.column}`
-                          : " · Whole row"}
-                        {issue.field ? ` · Field: ${issue.field}` : ""}:{" "}
+                          ? ` · Kolom: ${issue.column}`
+                          : " · Seluruh baris"}
+                        {issue.field ? ` · Kolom: ${issue.field}` : ""}:{" "}
                         {issue.message}
                       </li>
                     ))}
@@ -216,8 +214,7 @@ export function ImportPreview({
               <div className="import-warning">
                 {row.warnings.some((i) => i.code === "POSSIBLE_DUPLICATE") && (
                   <p>
-                    This household may already exist. Importing it creates a NEW
-                    Invitation. No automatic merge or update occurs.
+                    Keluarga ini mungkin sudah terdaftar. Impor membuat undangan baru tanpa menggabungkan atau memperbarui data sebelumnya.
                   </p>
                 )}
                 <label className="checkbox-label">
@@ -234,7 +231,7 @@ export function ImportPreview({
                       })
                     }
                   />
-                  I acknowledge warnings for row {row.rowNumber}
+                  Saya sudah memeriksa peringatan pada baris {row.rowNumber}
                 </label>
               </div>
             )}
@@ -257,7 +254,7 @@ export function ImportPreview({
                   })
                 }
               />
-              Select row {row.rowNumber}
+              Pilih baris {row.rowNumber}
             </label>
           </li>
         ))}

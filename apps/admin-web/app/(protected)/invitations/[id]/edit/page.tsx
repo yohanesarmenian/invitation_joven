@@ -19,10 +19,10 @@ async function EditContent({
   if (result.kind === "not-found")
     return (
       <section className="dashboard-error" role="alert">
-        <h2>Invitation not found</h2>
-        <p>This invitation could not be found.</p>
+        <h2>Undangan tidak ditemukan</h2>
+        <p>Undangan ini tidak ditemukan.</p>
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </section>
     );
@@ -36,10 +36,10 @@ async function EditContent({
   if (result.data.invitation.status === "ARCHIVED")
     return (
       <section className="dashboard-error" role="alert">
-        <h2>Archived invitation</h2>
-        <p>Archived invitations cannot be edited.</p>
+        <h2>Undangan diarsipkan</h2>
+        <p>Undangan yang diarsipkan tidak dapat diubah.</p>
         <Link href={`/invitations/${id}`} prefetch={false}>
-          Back to detail
+          Kembali ke detail
         </Link>
       </section>
     );
@@ -52,7 +52,7 @@ async function EditContent({
   );
 }
 
-export const metadata = { title: "Edit invitation" };
+export const metadata = { title: "Ubah undangan" };
 
 export default async function EditInvitationPage({
   params,
@@ -65,14 +65,14 @@ export default async function EditInvitationPage({
   return (
     <>
       <header className="dashboard-heading">
-        <p className="eyebrow">Guest management</p>
-        <h1>Edit invitation</h1>
-        <p>Update the household name, guest allowances, or RSVP deadline.</p>
+        <p className="eyebrow">Pengelolaan tamu</p>
+        <h1>Ubah undangan</h1>
+        <p>Ubah nama keluarga, kuota tamu, atau batas waktu RSVP.</p>
         <Link href={`/invitations/${id}`} prefetch={false}>
-          Back to detail
+          Kembali ke detail
         </Link>
       </header>
-      <Suspense fallback={<p role="status">Loading invitation edit form...</p>}>
+      <Suspense fallback={<p role="status">Memuat formulir undangan…</p>}>
         <EditContent csrfToken={session.auth.csrfToken} id={id} />
       </Suspense>
     </>

@@ -12,29 +12,29 @@ export function AdminShell({
   return (
     <div className="admin-shell">
       <a className="skip-link" href="#main-content">
-        Skip to content
+        Langsung ke konten
       </a>
-      <aside className="admin-sidebar" aria-label="Admin workspace">
+      <aside className="admin-sidebar" aria-label="Ruang kerja admin">
         <div className="brand">
           <p className="brand-wordmark">
             heyjo<span>.</span>
           </p>
-          <p className="brand-caption">Wedding workspace</p>
+          <p className="brand-caption">Pengelolaan pernikahan</p>
           <p className="brand-couple">Jo &amp; Venta</p>
         </div>
         <AdminNavigation />
         <div className="admin-account">
           <p className="identity">
-            <span>OWNER workspace</span> {email}
+            <span>Akun pemilik</span> {email}
           </p>
           <LogoutButton csrfToken={csrfToken} />
         </div>
       </aside>
       <main id="main-content" className="admin-main" tabIndex={-1}>
         <div className="workspace-context">
-          <span>Jo &amp; Venta / Wedding workspace</span>
+          <span>Jo &amp; Venta / Pengelolaan pernikahan</span>
           <span className="workspace-owner">
-            Personal invitations, thoughtfully managed
+            Pengelolaan undangan pribadi
           </span>
         </div>
         {children}

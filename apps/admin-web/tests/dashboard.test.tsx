@@ -47,22 +47,22 @@ it("maps household and per-event metrics and preserves event order", () => {
   expect(
     [...html.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]),
   ).toEqual([
-    "Pending",
-    "Accepted",
-    "Declined",
-    "Active Invitations",
-    "Archived Invitations",
-    "Opened Active Invitations",
-    "Unopened Active Invitations",
+    "Belum menjawab",
+    "Hadir",
+    "Tidak hadir",
+    "Undangan aktif",
+    "Undangan diarsipkan",
+    "Undangan aktif sudah dibuka",
+    "Undangan aktif belum dibuka",
   ]);
   for (const [label, value] of [
-    ["Active Invitations", 7],
-    ["Archived Invitations", 2],
-    ["Opened Active Invitations", 5],
-    ["Unopened Active Invitations", 2],
-    ["Pending", 3],
-    ["Accepted", 9],
-    ["Declined", 4],
+    ["Undangan aktif", 7],
+    ["Undangan diarsipkan", 2],
+    ["Undangan aktif sudah dibuka", 5],
+    ["Undangan aktif belum dibuka", 2],
+    ["Belum menjawab", 3],
+    ["Hadir", 9],
+    ["Tidak hadir", 4],
   ])
     expect(html).toContain(`<dt>${label}</dt><dd>${value}</dd>`);
   expect(html).toContain('scope="row">Z ceremony</th><td>11</td>');
@@ -74,22 +74,22 @@ it("maps household and per-event metrics and preserves event order", () => {
 it("links dashboard tasks and operational access to existing routes", () => {
   const html = renderToStaticMarkup(<Dashboard data={data} />);
   for (const [label, href] of [
-    ["Review wedding details", "/events"],
-    ["Manage invitations", "/invitations"],
+    ["Lihat detail pernikahan", "/events"],
+    ["Kelola undangan", "/invitations"],
     [
-      "Review pending RSVPs",
+      "Lihat undangan yang belum dijawab",
       "/invitations?status=ACTIVE&amp;rsvpStatus=PENDING",
     ],
-    ["RSVP overview", "/rsvps"],
-    ["Guest messages", "/messages"],
-    ["View RSVP and catering reports", "/reports"],
-    ["Event materials", "/event-content"],
-    ["Team access", "/settings/staff"],
+    ["Ringkasan RSVP", "/rsvps"],
+    ["Pesan tamu", "/messages"],
+    ["Lihat laporan RSVP dan katering", "/reports"],
+    ["Materi acara", "/event-content"],
+    ["Akses tim", "/settings/staff"],
   ]) {
     expect(html).toContain(`href="${href}">${label}</a>`);
   }
   expect(html).toContain('aria-labelledby="dashboard-tasks-heading"');
-  expect(html).toContain("Your wedding workspace");
+  expect(html).toContain("Pengelolaan pernikahan");
 });
 it("presents one wedding without inferring readiness from attendance", () => {
   const html = renderToStaticMarkup(
@@ -97,7 +97,7 @@ it("presents one wedding without inferring readiness from attendance", () => {
       data={{ ...data, expectedByEvent: [data.expectedByEvent[0]!] }}
     />,
   );
-  expect(html).toContain("Your wedding workspace");
+  expect(html).toContain("Pengelolaan pernikahan");
   expect(html).toContain('scope="row">Z ceremony</th><td>11</td>');
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
@@ -106,8 +106,8 @@ it("keeps the Dashboard heading and promotes the create invitation route", async
   const page = await DashboardPage();
   // Inspect the header without rendering the asynchronous Suspense payload.
   const html = renderToStaticMarkup(page!.props.children[0]);
-  expect(html).toContain("<h1>Dashboard</h1>");
-  expect(html).toContain('href="/invitations/new">Create invitation</a>');
+  expect(html).toContain("<h1>Dasbor</h1>");
+  expect(html).toContain('href="/invitations/new">Buat undangan</a>');
 });
 it.each(["unauthenticated", "unavailable"])(
   "gates the dashboard page for a %s session",
@@ -128,7 +128,7 @@ it("renders seven numeric zeros and an empty attendance aggregate", () => {
     />,
   );
   expect(html.match(/<dd>0<\/dd>/g)).toHaveLength(7);
-  expect(html).toContain("No accepted attending RSVPs yet.");
+  expect(html).toContain("Belum ada tamu yang mengonfirmasi hadir.");
   expect(html).not.toContain("No Events");
 });
 it("escapes event text", () => {
@@ -151,7 +151,7 @@ it("escapes event text", () => {
 it("loading communicates progress without invented counts", () => {
   const html = renderToStaticMarkup(<DashboardLoading />);
   expect(html).toContain('role="status"');
-  expect(html).toContain("Loading dashboard");
+  expect(html).toContain("Memuat dasbor…");
   expect(html).not.toContain("<dd>");
 });
 it.each(["unavailable", "forbidden"])(
@@ -160,7 +160,7 @@ it.each(["unavailable", "forbidden"])(
     dashboard.mockResolvedValue({ kind });
     const html = renderToStaticMarkup(await DashboardContent());
     expect(html).toContain(
-      kind === "forbidden" ? "not authorized" : "Unable to load dashboard",
+      kind === "forbidden" ? "Anda tidak memiliki akses ke dasbor ini." : "Dasbor belum dapat dimuat",
     );
     expect(html).toContain('href="/"');
     expect(html).not.toContain("<dd>");
@@ -185,18 +185,18 @@ it("shell has four exact destinations, current semantics, safe account and exist
     </AdminShell>,
   );
   for (const [label, path] of [
-    ["Dashboard", "/"],
-    ["Invitations", "/invitations"],
-    ["RSVPs", "/rsvps"],
-    ["Messages", "/messages"],
+    ["Dasbor", "/"],
+    ["Undangan", "/invitations"],
+    ["RSVP", "/rsvps"],
+    ["Pesan", "/messages"],
   ]) {
     expect(html).toContain(`href="${path}"`);
     expect(html).toContain(label);
   }
   expect(html).toContain('aria-current="page"');
-  expect(html).toContain('aria-label="Primary navigation"');
+  expect(html).toContain('aria-label="Navigasi utama"');
   expect(html).toContain("owner@example.test");
-  expect(html).toContain("Sign out");
+  expect(html).toContain("Keluar");
   expect(html).not.toContain("test-csrf");
   expect(html).toContain('aria-expanded="false"');
 });

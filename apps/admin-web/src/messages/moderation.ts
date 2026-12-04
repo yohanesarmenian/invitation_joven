@@ -9,7 +9,7 @@ import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import { isGuestMessageItem } from "./contract";
 
 export const UNCERTAIN_MESSAGE_MODERATION =
-  "The message visibility change could not be confirmed. Reload the message list before deciding whether another explicit action is needed.";
+  "Perubahan visibilitas belum terkonfirmasi. Muat ulang daftar pesan sebelum memutuskan untuk mengubahnya lagi.";
 
 export type ModerateMessageResult =
   | { kind: "updated"; data: UpdateAdminGuestMessageResponse }
@@ -41,14 +41,14 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Your session was refreshed. The message visibility change was not replayed. Review the row and submit again explicitly.",
+        "Sesi Anda sudah diperbarui. Perubahan visibilitas tidak diulang. Periksa pesan lalu kirim kembali.",
     };
   return {
     kind: "rejected",
     message:
       session.kind === "forbidden"
         ? FORBIDDEN
-        : "Unable to refresh your session. Reload this page before trying again.",
+        : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
     reload: true,
   };
 }

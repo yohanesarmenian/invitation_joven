@@ -53,7 +53,7 @@ it("invalid URL does not request backend data or echo its contents", async () =>
       searchParams: Promise.resolve({ search: "private".repeat(100) }),
     }),
   );
-  expect(html).toContain("Invalid search or filters");
+  expect(html).toContain("Pencarian atau filter tidak valid");
   expect(html).not.toContain("private");
   expect(read).not.toHaveBeenCalled();
 });
@@ -64,12 +64,12 @@ it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () =
   for (const value of [
     "Sample household",
     "Dear sample guests",
-    "Active",
-    "Accepted",
+    "Aktif",
+    "Hadir",
     ">3<",
-    ">7 opens<",
-    "02 Oct 2026, 00:30",
-    "25 Dec 2026, 23:59",
+    ">7 kali dibuka<",
+    "02 Okt 2026, 00.30",
+    "25 Des 2026, 23.59",
   ])
     expect(html).toContain(value);
   expect(html).not.toContain(`>${list.items[0]!.id}<`);
@@ -86,7 +86,7 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   expect(html).toContain(
     'class="invitation-table invitation-table--responsive" role="table"',
   );
-  expect(html).toContain('aria-label="Invitations table"');
+  expect(html).toContain('aria-label="Tabel undangan"');
   expect(html).toContain('aria-describedby="table-help" tabindex="0"');
   expect(html).toContain(
     '<th scope="row" role="rowheader" class="invitation-identity">',
@@ -100,25 +100,25 @@ it("keeps one semantic table and one detail link per invitation for responsive r
     '<span class="invitation-name">Sample household</span>',
   );
   expect(html).toContain(
-    '<span class="invitation-manage" aria-hidden="true">Manage invitation',
+    '<span class="invitation-manage" aria-hidden="true">Kelola undangan',
   );
   expect(html.match(/Sample household/g)).toHaveLength(1);
   expect(html.match(/Dear sample guests/g)).toHaveLength(1);
   for (const label of [
     "Status",
     "RSVP",
-    "Named guests",
-    "Eligible sessions",
-    "Opening activity",
-    "Sharing",
+    "Tamu terdaftar",
+    "Sesi yang dapat dihadiri",
+    "Riwayat pembukaan",
+    "Bagikan",
   ])
     expect(html).toContain(`data-label="${label}"`);
   expect(html).not.toContain("scroll the table horizontally");
 });
 it.each([
-  ["ACTIVE", "PENDING", "Active", "Pending"],
-  ["ARCHIVED", "ACCEPTED", "Archived", "Accepted"],
-  ["ACTIVE", "DECLINED", "Active", "Declined"],
+  ["ACTIVE", "PENDING", "Aktif", "Belum menjawab"],
+  ["ARCHIVED", "ACCEPTED", "Diarsipkan", "Hadir"],
+  ["ACTIVE", "DECLINED", "Aktif", "Tidak hadir"],
 ] as const)(
   "retains %s/%s status, zero counts and missing activity",
   (status, rsvpStatus, statusLabel, rsvpLabel) => {
@@ -146,12 +146,12 @@ it.each([
     expect(html).toContain(
       `data-rsvp-status="${rsvpStatus}">${rsvpLabel}</span>`,
     );
-    expect(html).toContain('data-label="Named guests">0</td>');
+    expect(html).toContain('data-label="Tamu terdaftar">0</td>');
     expect(html).toContain(
-      'data-label="Opening activity"><span>Not opened</span>',
+      'data-label="Riwayat pembukaan"><span>Belum dibuka</span>',
     );
-    expect(html).toContain("Not opened");
-    expect(html).toContain("Wedding default");
+    expect(html).toContain("Belum dibuka");
+    expect(html).toContain("Bawaan pernikahan");
     expect(html).not.toContain('class="greeting-name"');
     expect(html).not.toContain("<time");
   },
@@ -172,30 +172,30 @@ it("retains filtered totals and query parameters in both pagination links", () =
       }}
     />,
   );
-  expect(html).toContain("51 invitations matching your search and filters");
-  expect(html).toContain("Page 2 · 3 pages of results");
+  expect(html).toContain("51 undangan sesuai pencarian dan filter");
+  expect(html).toContain("Halaman 2 dari 3");
   expect(html).toContain(
-    'href="/invitations?page=1&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;status=ARCHIVED&amp;rsvpStatus=PENDING&amp;search=Sample+%26+family">Previous',
+    'href="/invitations?page=1&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;status=ARCHIVED&amp;rsvpStatus=PENDING&amp;search=Sample+%26+family">Sebelumnya',
   );
   expect(html).toContain(
-    'href="/invitations?page=3&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;status=ARCHIVED&amp;rsvpStatus=PENDING&amp;search=Sample+%26+family">Next',
+    'href="/invitations?page=3&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;status=ARCHIVED&amp;rsvpStatus=PENDING&amp;search=Sample+%26+family">Berikutnya',
   );
 });
 it.each([
-  [false, 0, "No invitations yet", "/invitations/new", "Create an invitation"],
+  [false, 0, "Belum ada undangan", "/invitations/new", "Buat undangan"],
   [
     true,
     0,
-    "No matching invitations",
+    "Tidak ada undangan yang cocok",
     "/invitations",
-    "Clear search and filters",
+    "Hapus pencarian dan filter",
   ],
   [
     true,
     1,
-    "No invitations on this page",
+    "Tidak ada undangan di halaman ini",
     "/invitations?page=1&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;search=Sample",
-    "First page",
+    "Halaman pertama",
   ],
 ] as const)(
   "retains the empty result recovery for filtered=%s total=%s",
@@ -223,7 +223,7 @@ it("late backend 401 redirects; 403 remains bounded", async () => {
   );
   read.mockResolvedValue({ kind: "forbidden" });
   expect(renderToStaticMarkup(await InvitationResults({ query }))).toContain(
-    "Invitation access unavailable",
+    "Akses undangan tidak tersedia",
   );
 });
 it("gates detail and edit pages before data access", async () => {
@@ -256,12 +256,12 @@ it("maps detail fields and excludes sensitive values", () => {
     "Sample child",
     "Reception",
     "Old event",
-    "Inactive",
-    "Add invitee",
-    "Save event eligibility",
-    "accepted",
-    "2 total, 1 hidden",
-    "Public token version",
+    "Tidak aktif",
+    "Tambah tamu",
+    "Simpan akses sesi",
+    "Hadir",
+    "2 seluruhnya, 1 disembunyikan",
+    "Versi token publik",
   ])
     expect(html).toContain(value);
   for (const value of [
@@ -275,9 +275,9 @@ it("maps detail fields and excludes sensitive values", () => {
     expect(html).not.toContain(value);
 });
 it.each([
-  ["not-found", "Invitation not found"],
-  ["forbidden", "Invitation access unavailable"],
-  ["unavailable", "Unable to load invitations"],
+  ["not-found", "Undangan tidak ditemukan"],
+  ["forbidden", "Akses undangan tidak tersedia"],
+  ["unavailable", "Undangan belum dapat dimuat"],
 ] as const)("renders bounded detail read state %s", async (kind, copy) => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   read.mockResolvedValue({ kind });
