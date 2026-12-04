@@ -1,339 +1,407 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
-import type { SubmitPublicGuestMessageRequest } from "../../../../packages/api-client/src/index";
-import {
-  guestMessageFailureText,
-  messageCharacterCount,
-  prepareGuestMessage,
-  type GuestMessageReceipt,
-  type GuestMessageResult,
+  buildWishRequest,
+  editableWish,
+  matchesSavedWish,
+  validateWish,
+  type WishRead,
+  type WishWrite,
+  type WishRequest,
+  type WishDraft,
 } from "../../src/messages/state";
-import Image from "next/image";
-import { figmaAssets } from "../../src/presentation/figma-assets";
+import { WishNameFields } from "./wish-name-fields";
+import { WishGallery } from "./wish-gallery";
+import "./wish-gallery.css";
+
+type Props = {
+  initial: WishRead;
+  invitationName: string;
+  submitAction: (request: WishRequest) => Promise<WishWrite>;
+  reloadAction: () => Promise<WishRead>;
+};
+type Recovery = "none" | "unchecked" | "retry" | "conflict";
 
 export function GuestMessageForm({
+  initial,
+  invitationName,
   submitAction,
-  receiptAction,
-  receiptKey,
-}: {
-  submitAction: (
-    request: SubmitPublicGuestMessageRequest,
-  ) => Promise<GuestMessageResult>;
-  receiptAction?: (submissionId: string) => Promise<GuestMessageReceipt>;
-  receiptKey?: string;
-}) {
-  const id = useId();
-  const [authorName, setAuthorName] = useState("");
-  const [message, setMessage] = useState("");
-  const [state, setState] = useState<
-    "checking" | "unverified" | "idle" | "pending" | "success"
-  >(receiptKey ? "checking" : "idle");
-  const [failure, setFailure] = useState<Extract<
-    GuestMessageResult,
-    { status: "error" }
-  > | null>(null);
-  const [validation, setValidation] = useState<Extract<
-    ReturnType<typeof prepareGuestMessage>,
-    { status: "invalid" }
-  > | null>(null);
-  const inFlight = useRef(false);
-  const focusReceipt = useRef(false);
-  const focusNewDraft = useRef(false);
-  const pendingId = useRef<string | null>(null);
-  const savedId = useRef<string | null>(null);
-  const uncertainRequest = useRef<SubmitPublicGuestMessageRequest | null>(null);
-  const authorRef = useRef<HTMLInputElement>(null);
-  const messageRef = useRef<HTMLTextAreaElement>(null);
-  const errorRef = useRef<HTMLParagraphElement>(null);
-  const successRef = useRef<HTMLHeadingElement>(null);
-  const pending = state === "pending";
-
-  const checkReceipt = useCallback(async () => {
-    setState("checking");
-    let submissionId = pendingId.current;
-    try {
-      if (!submissionId && receiptKey)
-        submissionId = localStorage.getItem(receiptKey);
-    } catch {
-      // Storage can be unavailable. The current visit still supports safe retry.
-    }
-    if (
-      !submissionId ||
-      !receiptAction ||
-      !/^[0-9a-f-]{36}$/.test(submissionId)
-    ) {
-      setState("idle");
-      return;
-    }
-    pendingId.current = submissionId;
-    const receipt = await receiptAction(submissionId).catch(() => "unverified");
-    if (receipt === "saved") {
-      savedId.current = submissionId;
-      pendingId.current = null;
-      uncertainRequest.current = null;
-      setAuthorName("");
-      setMessage("");
-      setFailure(null);
-      setState("success");
-    } else {
-      setState(
-        receipt === "missing" || uncertainRequest.current
-          ? "idle"
-          : "unverified",
-      );
-    }
-  }, [receiptAction, receiptKey]);
-
-  useEffect(() => {
-    if (receiptKey) void Promise.resolve().then(checkReceipt);
-  }, [checkReceipt, receiptKey]);
-
-  function rememberReceipt(submissionId: string | null) {
-    if (!receiptKey) return;
-    try {
-      if (submissionId) localStorage.setItem(receiptKey, submissionId);
-      else localStorage.removeItem(receiptKey);
-    } catch {
-      // No guest text or invitation credential is written to browser storage.
-    }
-  }
-
-  useEffect(() => {
-    if (state === "success" && focusReceipt.current) {
-      focusReceipt.current = false;
-      successRef.current?.focus();
-    }
-  }, [state]);
+  reloadAction,
+}: Props) {
+  const [result, setResult] = useState(initial);
+  const data = result.status === "success" ? result.data : null;
+  const own = data?.own ?? null;
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<WishDraft>(editableWish(null));
+  const [revision, setRevision] = useState(0);
+  const [consent, setConsent] = useState(false);
+  const [legacy, setLegacy] = useState(false);
+  const [pending, setPending] = useState(false);
+  const lock = useRef(false);
+  const [recovery, setRecovery] = useState<Recovery>("none");
+  const [notice, setNotice] = useState("");
+  const attempt = useRef<{ body: WishRequest; conflict: boolean } | null>(null);
+  const focusRecoveredDraft = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [invalid, setInvalid] = useState<"message" | "author" | null>(null);
+  const author = useRef<HTMLInputElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
-    if (state === "idle" && focusNewDraft.current) {
-      focusNewDraft.current = false;
-      authorRef.current?.focus();
+    if (open && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      title.current?.focus();
     }
-  }, [state]);
-
-  useEffect(() => {
-    if (validation?.authorName) authorRef.current?.focus();
-    else if (validation?.message) messageRef.current?.focus();
-  }, [validation]);
-
-  useEffect(() => {
-    if (failure) errorRef.current?.focus();
-  }, [failure]);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (inFlight.current || state !== "idle") return;
-    const prepared = prepareGuestMessage(authorName, message);
-    if (prepared.status === "invalid") {
-      setValidation(prepared);
-      return;
+  }, [open]);
+  useLayoutEffect(() => {
+    if (recovery === "none" && focusRecoveredDraft.current) {
+      focusRecoveredDraft.current = false;
+      textarea.current?.focus();
     }
-    inFlight.current = true;
-    const wasUncertain = pendingId.current !== null;
-    const submissionId = pendingId.current ?? crypto.randomUUID();
-    const request = uncertainRequest.current ?? {
-      ...prepared.request,
-      submissionId,
-    };
-    pendingId.current = submissionId;
-    rememberReceipt(submissionId);
-    setValidation(null);
-    setFailure(null);
-    setState("pending");
+  }, [recovery]);
+  function edit() {
+    if (!data || data.multipleLegacy) return;
+    setInvalid(null);
+    setDraft(editableWish(own));
+    setRevision(own?.revision ?? 0);
+    setConsent(false);
+    setLegacy(own !== null && own.nameMode === null);
+    setNotice("");
+    setRecovery("none");
+    attempt.current = null;
+    setOpen(true);
+  }
+  function close() {
+    dialog.current?.close();
+    setOpen(false);
+    trigger.current?.focus();
+  }
+  function cancel() {
+    if (lock.current) return;
+    if (recovery === "unchecked") setResult({ status: "unavailable" });
+    setNotice("");
+    setDraft(editableWish(null));
+    attempt.current = null;
+    setRecovery("none");
+    close();
+  }
+  function saved(next: Extract<WishRead, { status: "success" }>) {
+    setResult(next);
+    attempt.current = null;
+    setRecovery("none");
+    setDraft(editableWish(null));
+    setNotice("Ucapanmu tersimpan.");
+    close();
+  }
+  async function read(): Promise<WishRead> {
     try {
-      const result = await submitAction(request);
-      if (result.status === "success") {
-        focusReceipt.current = true;
-        savedId.current = submissionId;
-        pendingId.current = null;
-        uncertainRequest.current = null;
-        setAuthorName("");
-        setMessage("");
-        setState("success");
-      } else {
-        if (wasUncertain || result.kind === "uncertain") {
-          uncertainRequest.current = request;
-          setFailure({ status: "error", kind: "uncertain" });
-        } else {
-          pendingId.current = null;
-          rememberReceipt(savedId.current);
-          setFailure(result);
-        }
-        setState("idle");
-      }
+      return await reloadAction();
     } catch {
-      uncertainRequest.current = request;
-      setFailure({ status: "error", kind: "uncertain" });
-      setState("idle");
-    } finally {
-      inFlight.current = false;
+      return { status: "unavailable" };
     }
   }
-
+  function showConflict(next: Extract<WishRead, { status: "success" }>) {
+    setResult(next);
+    setRecovery("conflict");
+    setNotice(
+      "Ucapan telah berubah. Bandingkan versi tersimpan dengan drafmu sebelum menyimpan lagi.",
+    );
+  }
+  async function recover(body: WishRequest, conflict: boolean) {
+    const next = await read();
+    if (next.status !== "success") {
+      setRecovery("unchecked");
+      setNotice("Status ucapan belum dapat diperiksa. Drafmu masih tersedia.");
+      return;
+    }
+    if (!conflict && matchesSavedWish(body, next.data.own)) {
+      saved(next);
+      return;
+    }
+    if (
+      next.data.multipleLegacy ||
+      conflict ||
+      (next.data.own?.revision ?? 0) !== body.expectedRevision
+    ) {
+      showConflict(next);
+    } else {
+      setResult(next);
+      setRecovery("retry");
+      setNotice(
+        "Perubahanmu belum terlihat. Kamu bisa mengirim ulang ucapan yang sama.",
+      );
+    }
+  }
+  async function withLock(action: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setPending(true);
+    try {
+      await action();
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (lock.current || recovery === "unchecked" || recovery === "conflict")
+      return;
+    const error = validateWish(draft);
+    if (error) {
+      const messageInvalid =
+        !draft.message.trim() || [...draft.message.trim()].length > 1000;
+      setInvalid(messageInvalid ? "message" : "author");
+      setNotice(error);
+      (messageInvalid ? textarea : author).current?.focus();
+      return;
+    }
+    setInvalid(null);
+    if (legacy && !consent) {
+      setNotice("Pilih persetujuan untuk menampilkan ucapan lamamu.");
+      return;
+    }
+    await withLock(async () => {
+      const body =
+        attempt.current?.body ??
+        buildWishRequest(draft, revision, crypto.randomUUID());
+      attempt.current = { body, conflict: false };
+      setNotice("");
+      let next: WishWrite;
+      try {
+        next = await submitAction(body);
+      } catch {
+        next = { status: "uncertain" };
+      }
+      if (next.status === "success") {
+        if (matchesSavedWish(body, next.data.own)) saved(next);
+        else showConflict(next);
+        return;
+      }
+      if (next.status === "conflict" && next.data) {
+        showConflict({ status: "success", data: next.data });
+        return;
+      }
+      if (next.status === "conflict" || next.status === "uncertain") {
+        attempt.current.conflict = next.status === "conflict";
+        await recover(body, attempt.current.conflict);
+        return;
+      }
+      attempt.current = null;
+      setRecovery("none");
+      setNotice(
+        next.status === "invalid"
+          ? "Periksa isi ucapan dan nama, lalu coba lagi."
+          : "Ucapan belum tersimpan. Coba lagi nanti.",
+      );
+    });
+  }
+  async function checkAgain() {
+    await withLock(async () => {
+      if (attempt.current) {
+        await recover(attempt.current.body, attempt.current.conflict);
+        return;
+      }
+      const next = await read();
+      setResult(next);
+      setNotice(
+        next.status === "unavailable"
+          ? "Ucapan belum dapat dimuat. Coba lagi nanti."
+          : "",
+      );
+    });
+  }
+  function useLatestRevision() {
+    // Rebase the private draft only after the guest reviews the canonical copy.
+    setRevision(own?.revision ?? 0);
+    setLegacy(own !== null && own.nameMode === null);
+    setConsent(false);
+    attempt.current = null;
+    setRecovery("none");
+    setNotice("Drafmu tetap tersedia. Periksa lalu simpan kembali.");
+    focusRecoveredDraft.current = true;
+  }
+  const editTitle = own ? "Edit ucapan" : "Tulis ucapan";
+  const immutable = pending || recovery !== "none";
   return (
-    <div className="guest-message-form">
-      <h2 id="message-title" ref={successRef} tabIndex={-1}>
-        {state === "success"
-          ? "Terima kasih atas ucapan Anda"
-          : "Ucapan untuk Jo & Venta"}
-      </h2>
-      <div role="status" aria-atomic="true">
-        {state === "success" ? (
-          <div className="guest-message-confirmation">
-            <Image
-              className="figma-message-icon"
-              src={figmaAssets["82_113_LoveLetterIcon"]}
-              alt=""
-              width={67}
-              height={44}
-            />
-            <p>Ucapan Anda telah tersimpan untuk kedua mempelai.</p>
-            <button
-              type="button"
-              onClick={() => {
-                const hero = document.getElementById("invitation-hero-title");
-                hero?.focus({ preventScroll: true });
-                hero?.scrollIntoView({ block: "center" });
-              }}
-            >
-              Kembali ke Undangan
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                focusNewDraft.current = true;
-                setState("idle");
-              }}
-            >
-              Tulis Ucapan Lain
-            </button>
-          </div>
-        ) : pending ? (
-          "Mengirim ucapan Anda…"
-        ) : state === "checking" ? (
-          "Memeriksa ucapan Anda…"
-        ) : state === "unverified" ? (
-          <div>
-            <p>
-              Kami belum dapat memeriksa apakah ucapan Anda tersimpan. Silakan
-              periksa kembali sebelum menulis ucapan lain.
+    <div className="wish-panel">
+      <h2 id="message-title">Ucapan untuk Jo &amp; Venta</h2>
+      {data ? (
+        <>
+          <WishGallery cards={data.cards} />
+          {own && !own.published && (
+            <p className="wish-private">
+              {own.nameMode === null
+                ? "Ucapan lamamu masih pribadi."
+                : "Ucapanmu tersimpan dan tidak tampil di galeri."}
             </p>
-            <button type="button" onClick={() => void checkReceipt()}>
-              Periksa Lagi
+          )}
+          {data.multipleLegacy && (
+            <p className="wish-private">
+              Kamu memiliki beberapa ucapan lama yang tetap pribadi. Hubungi
+              pengelola undangan untuk memilih ucapan yang ingin ditampilkan.
+            </p>
+          )}
+          {!data.multipleLegacy && (
+            <button
+              ref={trigger}
+              type="button"
+              className="wish-primary"
+              aria-haspopup="dialog"
+              onClick={edit}
+            >
+              {editTitle}
             </button>
-          </div>
-        ) : null}
-      </div>
-      {(state === "idle" || pending) && (
-        <form
-          aria-label="Ucapan untuk mempelai"
-          aria-busy={pending}
-          aria-describedby={failure ? `${id}-error` : undefined}
-          onSubmit={submit}
-          noValidate
+          )}
+        </>
+      ) : (
+        <>
+          <p>Galeri ucapan belum dapat dimuat.</p>
+          <button
+            type="button"
+            className="wish-primary"
+            disabled={pending}
+            onClick={checkAgain}
+          >
+            Muat ulang ucapan
+          </button>
+        </>
+      )}
+      {!open && (
+        <p className="wish-status" role="status">
+          {notice}
+        </p>
+      )}
+      {open && (
+        <dialog
+          ref={dialog}
+          className="wish-dialog"
+          aria-labelledby="wish-editor-title"
+          aria-describedby="wish-notice"
+          onCancel={(e) => {
+            e.preventDefault();
+            cancel();
+          }}
         >
-          {failure ? (
-            <p
-              id={`${id}-error`}
-              className="guest-message-error"
-              role="alert"
-              ref={errorRef}
-              tabIndex={-1}
+          <form onSubmit={submit} noValidate>
+            <button
+              type="button"
+              className="wish-close"
+              aria-label="Tutup"
+              onClick={cancel}
+              disabled={pending}
             >
-              {guestMessageFailureText(failure.kind)}
-            </p>
-          ) : null}
-          <fieldset disabled={pending}>
-            <legend className="visually-hidden">Tulis ucapan</legend>
-            <label htmlFor={`${id}-author`}>
-              Nama Anda <span>(opsional)</span>
-            </label>
-            <input
-              id={`${id}-author`}
-              ref={authorRef}
-              type="text"
-              value={authorName}
-              readOnly={failure?.kind === "uncertain"}
-              autoComplete="off"
-              aria-invalid={Boolean(validation?.authorName)}
-              aria-describedby={`${id}-author-limit${validation?.authorName ? ` ${id}-author-error` : ""}`}
-              onChange={(event) => {
-                if (!inFlight.current) {
-                  setAuthorName(event.target.value);
-                  setValidation(null);
-                }
-              }}
-            />
-            <p id={`${id}-author-limit`} className="guest-message-limit">
-              Maksimal 100 karakter, di luar spasi pada awal dan akhir.
-            </p>
-            {validation?.authorName ? (
-              <p
-                id={`${id}-author-error`}
-                className="guest-message-error"
-                role="alert"
-              >
-                {validation.authorName}
-              </p>
-            ) : null}
-            <label htmlFor={`${id}-message`}>
-              Ucapan Anda <span>(wajib)</span>
-            </label>
-            <textarea
-              id={`${id}-message`}
-              ref={messageRef}
-              rows={6}
-              required
-              value={message}
-              readOnly={failure?.kind === "uncertain"}
-              aria-invalid={Boolean(validation?.message)}
-              aria-describedby={`${id}-message-limit${validation?.message ? ` ${id}-message-error` : ""}`}
-              onChange={(event) => {
-                if (!inFlight.current) {
-                  setMessage(event.target.value);
-                  setValidation(null);
-                }
-              }}
-            />
-            <p id={`${id}-message-limit`} className="guest-message-limit">
-              {messageCharacterCount(message).toLocaleString("id-ID")} / 1.000
-              karakter, di luar spasi pada awal dan akhir.
-            </p>
-            {validation?.message ? (
-              <p
-                id={`${id}-message-error`}
-                className="guest-message-error"
-                role="alert"
-              >
-                {validation.message}
-              </p>
-            ) : null}
-            <button type="submit" disabled={pending}>
-              {pending
-                ? "Mengirim…"
-                : failure?.kind === "uncertain"
-                  ? "Kirim Ulang Ucapan yang Sama"
-                  : failure
-                    ? "Coba Kirim Ucapan Lagi"
-                    : "Kirim Ucapan"}
+              ×
             </button>
-            {failure?.kind === "uncertain" && receiptAction && (
-              <button type="button" onClick={() => void checkReceipt()}>
-                Periksa Ucapan
-              </button>
+            <h3 ref={title} tabIndex={-1} id="wish-editor-title">
+              {revision ? "Edit ucapan" : "Tulis ucapan"}
+            </h3>
+            <p id="wish-notice">
+              Ucapan dan nama yang kamu pilih dapat dilihat oleh tamu lain di
+              galeri undangan.
+            </p>
+            <fieldset disabled={immutable} className="wish-fields">
+              <label htmlFor="wish-message">Ucapanmu</label>
+              <textarea
+                ref={textarea}
+                id="wish-message"
+                rows={4}
+                value={draft.message}
+                required
+                onChange={(e) => {
+                  setInvalid(null);
+                  setDraft({ ...draft, message: e.target.value });
+                }}
+                aria-invalid={invalid === "message"}
+                aria-describedby={
+                  invalid === "message"
+                    ? "wish-limit wish-feedback"
+                    : "wish-limit"
+                }
+              />
+              <small id="wish-limit">
+                {Array.from(draft.message.trim()).length} / 1.000 karakter
+              </small>
+              <WishNameFields
+                draft={draft}
+                invitationName={invitationName}
+                author={author}
+                invalid={invalid === "author"}
+                onChange={(next) => {
+                  setInvalid(null);
+                  setDraft(next);
+                }}
+              />
+              {legacy && (
+                <label className="wish-consent">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    required
+                  />
+                  Saya setuju ucapan lama ini ditampilkan di galeri.
+                </label>
+              )}
+            </fieldset>
+            <p className="wish-status" id="wish-feedback" role="status">
+              {pending ? "Memeriksa ucapan…" : notice}
+            </p>
+            {recovery === "conflict" && (
+              <div className="wish-conflict">
+                <strong>Versi tersimpan</strong>
+                <p>{own?.message ?? "Belum ada ucapan tersimpan."}</p>
+                {own && <p>{own.authorName ?? "Tanpa nama"}</p>}
+                {data?.multipleLegacy ? (
+                  <p>
+                    Beberapa ucapan lama masih pribadi. Hubungi pengelola
+                    undangan.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={useLatestRevision}
+                    disabled={pending}
+                  >
+                    Gunakan draf saya
+                  </button>
+                )}
+              </div>
             )}
-          </fieldset>
-        </form>
+            <div className="wish-actions">
+              <button type="button" onClick={cancel} disabled={pending}>
+                Batal
+              </button>
+              {recovery === "unchecked" ? (
+                <button
+                  type="button"
+                  className="wish-primary"
+                  disabled={pending}
+                  onClick={checkAgain}
+                >
+                  Periksa ucapan
+                </button>
+              ) : (
+                recovery !== "conflict" && (
+                  <button
+                    type="submit"
+                    className="wish-primary"
+                    disabled={pending || (legacy && !consent)}
+                  >
+                    {recovery === "retry"
+                      ? "Kirim ulang ucapan"
+                      : revision
+                        ? "Simpan perubahan"
+                        : "Kirim ucapan"}
+                  </button>
+                )
+              )}
+            </div>
+          </form>
+        </dialog>
       )}
     </div>
   );

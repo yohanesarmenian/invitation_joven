@@ -1,57 +1,67 @@
-import type {
-  SubmitPublicGuestMessageRequest,
-  SubmitPublicGuestMessageResponse,
-} from "../../../../packages/api-client/src/index";
+import type { ApiComponents } from "../../../../packages/api-client/src/index";
+type Schemas = ApiComponents["schemas"];
+export type Wishes = Schemas["PublicWishesDto"];
+export type WishCard = Schemas["WishCardDto"];
+export type OwnWish = Schemas["OwnWishDto"];
+export type WishRequest = Schemas["SavePublicWishDto"];
+export type WishNameMode = WishRequest["nameMode"];
+export type WishRead =
+  { status: "success"; data: Wishes } | { status: "unavailable" };
+export type WishWrite =
+  | WishRead
+  | { status: "conflict"; data?: Wishes }
+  | { status: "invalid" | "uncertain" };
+export type WishDraft = {
+  message: string;
+  nameMode: WishNameMode;
+  authorName: string;
+};
 
-export type GuestMessageResult =
-  | { status: "success"; data: SubmitPublicGuestMessageResponse }
-  | {
-      status: "error";
-      kind: "validation" | "unavailable" | "uncertain";
-    };
-
-export type GuestMessageReceipt = "saved" | "missing" | "unverified";
-
-export function messageCharacterCount(value: string): number {
-  return [...value.trim()].length;
-}
-
-export function prepareGuestMessage(
-  authorName: string,
-  message: string,
-):
-  | { status: "valid"; request: SubmitPublicGuestMessageRequest }
-  | { status: "invalid"; authorName?: string; message?: string } {
-  const authorError =
-    messageCharacterCount(authorName) > 100
-      ? "Nama tidak boleh lebih dari 100 karakter."
-      : undefined;
-  const messageError = !message.trim()
-    ? "Silakan tulis ucapan untuk kedua mempelai."
-    : messageCharacterCount(message) > 1000
-      ? "Ucapan tidak boleh lebih dari 1.000 karakter."
-      : undefined;
-  if (authorError || messageError)
-    return {
-      status: "invalid",
-      authorName: authorError,
-      message: messageError,
-    };
+export function editableWish(own: OwnWish | null): WishDraft {
   return {
-    status: "valid",
-    request: { authorName: authorName.trim() || null, message: message.trim() },
+    message: own?.message ?? "",
+    nameMode: own
+      ? (own.nameMode ?? (own.authorName ? "CUSTOM" : "ANONYMOUS"))
+      : "INVITATION",
+    authorName:
+      own && (own.nameMode === "CUSTOM" || own.nameMode === null)
+        ? (own.authorName ?? "")
+        : "",
   };
 }
-
-export function guestMessageFailureText(
-  kind: Extract<GuestMessageResult, { status: "error" }>["kind"],
-): string {
-  switch (kind) {
-    case "validation":
-      return "Ucapan belum terkirim. Periksa nama dan isi ucapan Anda, lalu coba lagi.";
-    case "unavailable":
-      return "Undangan sedang tidak tersedia sehingga ucapan belum terkirim. Silakan coba lagi nanti.";
-    case "uncertain":
-      return "Kami belum dapat memastikan apakah ucapan Anda tersimpan. Draf masih tersedia. Periksa ucapan atau kirim ulang ucapan yang sama.";
+export function validateWish(draft: WishDraft) {
+  const message = draft.message.trim();
+  if (!message) return "Tulis ucapanmu terlebih dahulu.";
+  if ([...message].length > 1000) return "Ucapan maksimal 1.000 karakter.";
+  if (draft.nameMode === "CUSTOM") {
+    if (!draft.authorName.trim()) return "Isi nama yang akan ditampilkan.";
+    if ([...draft.authorName.trim()].length > 100)
+      return "Nama maksimal 100 karakter.";
   }
+  return null;
+}
+export function buildWishRequest(
+  draft: WishDraft,
+  expectedRevision: number,
+  submissionId: string,
+): WishRequest {
+  return {
+    message: draft.message.trim(),
+    nameMode: draft.nameMode,
+    ...(draft.nameMode === "CUSTOM"
+      ? { authorName: draft.authorName.trim() }
+      : {}),
+    expectedRevision,
+    submissionId,
+  };
+}
+// Recover only when the canonical publication matches this exact edit and revision.
+export function matchesSavedWish(request: WishRequest, own: OwnWish | null) {
+  return (
+    own !== null &&
+    own.revision === request.expectedRevision + 1 &&
+    own.message === request.message &&
+    own.nameMode === request.nameMode &&
+    (request.nameMode !== "CUSTOM" || own.authorName === request.authorName)
+  );
 }

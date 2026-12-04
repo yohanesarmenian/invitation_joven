@@ -10,7 +10,6 @@ import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture"
 import { runnerOrigins } from "./origins";
 
 const origins = runnerOrigins();
-const savedMessage = "Terima kasih atas ucapan Anda";
 
 const test = base.extend<{
   wedding: {
@@ -59,29 +58,52 @@ async function openInvitation(page: Page, credential: string) {
   );
 }
 
-test("guest message receipt survives a lost response, returning to the hero and reopening", async ({
+test("legacy wishes stay private until their author publishes, and edits update the shared gallery", async ({
   page,
   request,
 }, testInfo) => {
   const fixture = await createWorkflowFixture();
   try {
-    const guest = await fixture.household("Synthetic receipt household", {
+    const guest = await fixture.household("Synthetic invitation author", {
       pending: true,
     });
-    const other = await fixture.household("Synthetic unrelated household", {
+    const viewer = await fixture.household("Synthetic gallery reader", {
       pending: true,
     });
+    const blocked = await fixture.household("Synthetic legacy collection", {
+      pending: true,
+    });
+    const legacy = "Synthetic private legacy text";
+    const oldName = "Private legacy signature";
+    const blockedTexts = ["Private earlier message", "Private later message"];
+    await fixture.prisma.guestMessage.createMany({
+      data: [
+        { invitationId: guest.id, message: legacy, authorName: oldName },
+        ...blockedTexts.map((message) => ({
+          invitationId: blocked.id,
+          message,
+        })),
+      ],
+    });
+    const gallery = page.getByRole("region", {
+      name: "Galeri ucapan",
+      exact: true,
+    });
+    const edit = page.getByRole("button", { name: "Edit ucapan", exact: true });
+    const compose = page.getByRole("button", {
+      name: "Tulis ucapan",
+      exact: true,
+    });
+    await openInvitation(page, viewer.publicCredential);
+    await expect(compose).toBeVisible();
+    await expect(gallery.getByRole("listitem")).toHaveCount(0);
+    await openInvitation(page, blocked.publicCredential);
+    await expect(page.getByText(/beberapa ucapan lama/i)).toBeVisible();
+    await expect(edit).toHaveCount(0);
+    await expect(compose).toHaveCount(0);
+    await expect(gallery.getByRole("listitem")).toHaveCount(0);
+
     await openInvitation(page, guest.publicCredential);
-    const heading = page.getByRole("heading", {
-      name: savedMessage,
-      exact: true,
-    });
-    const message = page.getByRole("textbox", { name: /Ucapan Anda/ });
-    const send = page.getByRole("button", {
-      name: "Kirim Ucapan",
-      exact: true,
-    });
-    const section = page.locator(".guest-message-section");
     for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const title = page.locator("#invitation-hero-title");
@@ -128,166 +150,126 @@ test("guest message receipt survives a lost response, returning to the hero and 
         path: testInfo.outputPath(`hero-${width}.png`),
       });
     }
+
+    const dialog = page.getByRole("dialog");
+    const text = dialog.getByRole("textbox", { name: "Ucapanmu", exact: true });
+    const save = dialog.getByRole("button", {
+      name: "Simpan perubahan",
+      exact: true,
+    });
+    await edit.click();
+    await expect(text).toHaveValue(legacy);
+    await expect(save).toBeDisabled();
+    // Cancelling a private legacy edit cannot opt its author into the gallery.
+    await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+    await expect(gallery.getByRole("listitem")).toHaveCount(0);
+    await edit.click();
+    const longWish =
+      "Synthetic wedding wish. ".repeat(9) + "Visible final sentence.";
+    await text.fill(longWish);
+    await dialog
+      .getByRole("radio", { name: "Nama undangan", exact: true })
+      .check();
+    await dialog.getByRole("checkbox", { name: /setuju/i }).check();
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+
     await page.setViewportSize({ width: 320, height: 900 });
-    await expect(
-      section.getByRole("heading", { name: /Ucapan untuk Jo & Venta/ }),
-    ).toBeVisible();
-    const content = "Synthetic first message\nExact second line";
-    await message.fill(content);
-    let lost = 0;
-    const pattern = `${origins.invitation}/i/**`;
-    await page.route(pattern, async (route) => {
-      if (route.request().method() !== "POST") return route.continue();
-      lost++;
-      await route.fetch({ maxRetries: 0 });
-      await route.abort();
-    });
-    await send.evaluate((button: HTMLButtonElement) => {
-      button.click();
-      button.click();
-    });
-    await expect(section.getByRole("alert")).toContainText(
-      "Kami belum dapat memastikan apakah ucapan Anda tersimpan",
-    );
-    await expect(message).toHaveValue(content);
-    expect(lost).toBe(1);
-    const row = await fixture.prisma.guestMessage.findFirstOrThrow({
-      where: { invitationId: guest.id },
-    });
-    expect(row).toMatchObject({
-      invitationId: guest.id,
-      authorName: null,
-      message: content,
-    });
-    const receiptUrl = (credential: string) =>
-      `${origins.api}/api/public/invitations/${credential}/messages/receipt`;
-    const headers = { "x-message-submission-id": row.id };
-    const receipt = await request.get(receiptUrl(guest.publicCredential), {
-      headers,
-    });
-    expect(receipt.status()).toBe(200);
-    expect(await receipt.json()).toEqual({
-      message: { createdAt: row.createdAt.toISOString() },
-    });
+    await openInvitation(page, viewer.publicCredential);
+    await expect(gallery.getByRole("listitem")).toHaveCount(1);
+    await expect(gallery.getByText(guest.name, { exact: true })).toBeVisible();
+    await expect(page.getByText(oldName, { exact: true })).toHaveCount(0);
+    await expect(gallery.getByText(longWish, { exact: true })).toHaveCount(0);
+    await gallery.getByRole("button", { name: "Baca selengkapnya" }).click();
+    await expect(gallery.getByText(longWish, { exact: true })).toBeVisible();
+    await gallery
+      .getByRole("button", { name: "Tampilkan lebih sedikit" })
+      .click();
+    const endpoint = (credential: string) =>
+      `${origins.api}/api/public/invitations/${credential}/wishes`;
+    const secondCard = "A second synthetic gallery card";
     expect(
       (
-        await request.get(receiptUrl(guest.publicCredential), {
-          headers: { "x-message-submission-id": randomUUID() },
+        await request.put(endpoint(viewer.publicCredential), {
+          data: {
+            message: secondCard,
+            nameMode: "ANONYMOUS",
+            expectedRevision: 0,
+            submissionId: randomUUID(),
+          },
         })
       ).status(),
-    ).toBe(404);
+    ).toBe(200);
+    await openInvitation(page, guest.publicCredential);
+    await expect(gallery.getByRole("listitem")).toHaveCount(2);
+    const track = gallery.getByRole("list");
+    await gallery.getByRole("button", { name: "Ucapan berikutnya" }).click();
+    await expect
+      .poll(() => track.evaluate((node) => node.scrollLeft))
+      .toBeGreaterThan(0);
+    await gallery.getByRole("button", { name: "Ucapan sebelumnya" }).click();
+    await expect
+      .poll(() => track.evaluate((node) => node.scrollLeft))
+      .toBeLessThanOrEqual(1);
+
+    await edit.click();
+    const privateDraft = "Synthetic revised wish";
+    await text.fill(privateDraft);
+    await dialog
+      .getByRole("radio", { name: "Tanpa nama", exact: true })
+      .check();
+    // A second client saves first. The original editor must not silently overwrite it.
+    const canonical = (
+      await (await request.get(endpoint(guest.publicCredential))).json()
+    ).own;
+    const concurrent = "Concurrent synthetic edit";
     expect(
       (
-        await request.get(receiptUrl(other.publicCredential), { headers })
+        await request.put(endpoint(guest.publicCredential), {
+          data: {
+            message: concurrent,
+            nameMode: "CUSTOM",
+            authorName: "Secondary author",
+            expectedRevision: canonical.revision,
+            submissionId: randomUUID(),
+          },
+        })
       ).status(),
-    ).toBe(404);
-    await page.unroute(pattern);
-    await page
-      .getByRole("button", { name: "Kirim Ulang Ucapan yang Sama" })
+    ).toBe(200);
+    await save.click();
+    await expect(dialog.getByText(concurrent, { exact: true })).toBeVisible();
+    await expect(text).toHaveValue(privateDraft);
+    await dialog
+      .getByRole("button", { name: "Gunakan draf saya", exact: true })
       .click();
-    await expect(heading).toBeVisible();
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+
+    await openInvitation(page, viewer.publicCredential);
+    const edited = gallery
+      .getByRole("listitem")
+      .filter({ hasText: privateDraft });
+    await expect(edited.getByText("Tanpa nama", { exact: true })).toBeVisible();
+    await expect(gallery.getByText(guest.name, { exact: true })).toHaveCount(0);
+    const state = await (
+      await request.get(endpoint(viewer.publicCredential))
+    ).json();
+    expect(state.own.message).toBe(secondCard);
+    expect(state.cards).toHaveLength(2);
+    expect(state.cards).toContainEqual({
+      message: privateDraft,
+      authorName: null,
+    });
     expect(
       await fixture.prisma.guestMessage.count({
         where: { invitationId: guest.id },
       }),
     ).toBe(1);
-    await page.getByRole("button", { name: "Kembali ke Undangan" }).click();
-    await expect(page.locator("#invitation-hero-title")).toBeFocused();
-    await section.scrollIntoViewIfNeeded();
-    await expect(section).toContainText(
-      "Ucapan Anda telah tersimpan untuk kedua mempelai.",
-    );
-    await expect(message).toHaveCount(0);
-    await openInvitation(page, guest.publicCredential);
-    await expect(heading).toBeVisible();
-    await expect(message).toHaveCount(0);
-    for (const width of [320, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(
-        await section.evaluate((node) => {
-          const limits = node.getBoundingClientRect();
-          return Array.from(node.querySelectorAll("h2, p, button")).every(
-            (element) => {
-              const bounds = element.getBoundingClientRect();
-              return (
-                bounds.left >= limits.left - 1 &&
-                bounds.right <= limits.right + 1 &&
-                element.scrollWidth <= element.clientWidth + 1
-              );
-            },
-          );
-        }),
-      ).toBe(true);
-      await section.screenshot({
-        path: testInfo.outputPath(`saved-message-${width}.png`),
-      });
-    }
-    const author = section.getByRole("textbox", { name: /Nama Anda/ });
-    const secondDraft = "Synthetic deliberate second message";
-    const focusedAtMount = await page
-      .getByRole("button", { name: "Tulis Ucapan Lain" })
-      .evaluate((button: HTMLButtonElement) => {
-        const editor = button.closest(".guest-message-form");
-        if (!editor) throw new Error("Missing guest message editor");
-        // Check the first committed form, before a later animation frame can focus it.
-        return new Promise<boolean>((resolve) => {
-          const observer = new MutationObserver(() => {
-            const field = editor.querySelector("form input");
-            if (!field) return;
-            observer.disconnect();
-            resolve(document.activeElement === field);
-          });
-          observer.observe(editor, { childList: true, subtree: true });
-          button.click();
-        });
-      });
-    expect(focusedAtMount).toBe(true);
-    await expect(message).toHaveValue("");
-    await message.fill(secondDraft);
-    await expect(author).toHaveValue("");
-    await expect(message).toBeFocused();
-    await expect(message).toHaveValue(secondDraft);
-    await expect(
-      section.getByText(`${secondDraft.length} / 1.000 karakter`, {
-        exact: false,
-      }),
-    ).toBeVisible();
-    await fixture.prisma.invitation.update({
-      where: { id: guest.id },
-      data: { status: "ARCHIVED" },
-    });
-    try {
-      await send.click();
-      await expect(section.getByRole("alert")).toContainText(
-        "Undangan sedang tidak tersedia",
-      );
-      await expect(message).toHaveValue(secondDraft);
-      expect(
-        await fixture.prisma.guestMessage.count({
-          where: { invitationId: guest.id },
-        }),
-      ).toBe(1);
-    } finally {
-      await fixture.prisma.invitation.update({
-        where: { id: guest.id },
-        data: { status: "ACTIVE" },
-      });
-    }
-    await page.getByRole("button", { name: "Coba Kirim Ucapan Lagi" }).click();
-    await expect(heading).toBeVisible();
-    const messages = await fixture.prisma.guestMessage.findMany({
-      where: { invitationId: guest.id },
-    });
-    expect(messages.map((item) => item.message)).toEqual(
-      expect.arrayContaining([content, secondDraft]),
-    );
-    expect(messages.every((item) => item.invitationId === guest.id)).toBe(true);
-    expect(messages).toHaveLength(2);
     expect(
       await fixture.prisma.guestMessage.count({
-        where: { invitationId: other.id },
+        where: { invitationId: blocked.id },
       }),
-    ).toBe(0);
+    ).toBe(2);
   } finally {
     await fixture.cleanup();
   }
@@ -468,7 +450,10 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       .getByRole("button", { name: "Buat undangan", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
+      page.getByRole("heading", {
+        name: "Undangan berhasil dibuat",
+        exact: true,
+      }),
     ).toBeVisible();
     const invitation = await fixture.prisma.invitation.findFirstOrThrow({
       where: { displayName: householdName },
@@ -798,7 +783,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       data: { invitationId: receptionOnly.id, eventId: unrelated.id },
     });
     await page.reload();
-    const eligibility = page.getByRole("region", { name: "Acara yang dapat dihadiri" });
+    const eligibility = page.getByRole("region", {
+      name: "Acara yang dapat dihadiri",
+    });
     const proposedSessions = eligibility.getByRole("group", {
       name: "Pilihan sesi baru",
     });

@@ -31,6 +31,26 @@ import { EventContentModule } from "./event-content/event-content.module.js";
 class OpenApiTestModule {}
 
 describe("OpenAPI contract", () => {
+  it("documents invitation-scoped wish reads and revision-checked writes", () => {
+    const path =
+      createOpenApiDocument(app).paths[
+        "/api/public/invitations/{publicCredential}/wishes"
+      ];
+    expect(path?.get?.responses).toHaveProperty("200");
+    expect(path?.put?.responses).toHaveProperty("200");
+    expect(path?.put?.responses).toHaveProperty("409");
+    expect(path?.put?.parameters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          in: "path",
+          name: "publicCredential",
+          required: true,
+        }),
+      ]),
+    );
+    expect(path?.delete).toBeUndefined();
+  });
+
   it("documents OWNER event creation, versioned edits and usage without a delete operation", () => {
     const document = createOpenApiDocument(app);
     const list = document.paths["/api/admin/event-management"];

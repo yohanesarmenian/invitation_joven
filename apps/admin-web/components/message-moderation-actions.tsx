@@ -25,18 +25,22 @@ function messageForResult(result: ModerateMessageResult) {
     case "updated":
       return result.data.isHidden
         ? "Pesan disembunyikan. Memperbarui daftar."
-        : "Pesan ditampilkan kembali. Memperbarui daftar.";
+        : result.data.nameMode === null
+          ? "Tanda sembunyi dihapus. Pesan lama ini tetap privat."
+          : "Tanda sembunyi dihapus.";
   }
 }
 
 export function MessageModerationActions({
   csrfToken,
   isHidden,
+  legacy,
   messageId,
   refreshHref,
 }: {
   csrfToken: string;
   isHidden: boolean;
+  legacy: boolean;
   messageId: string;
   refreshHref: string;
 }) {
@@ -49,7 +53,7 @@ export function MessageModerationActions({
   const noticeRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
   const targetHidden = !isHidden;
-  const action = targetHidden ? "Sembunyikan pesan" : "Tampilkan kembali pesan";
+  const action = targetHidden ? "Sembunyikan pesan" : "Hapus tanda sembunyi";
 
   async function confirm() {
     if (pendingRef.current || message === UNCERTAIN_MESSAGE_MODERATION) return;
@@ -67,7 +71,7 @@ export function MessageModerationActions({
     setTimeout(() => noticeRef.current?.focus(), 0);
     if (result.kind === "csrf") setToken(result.csrfToken);
     if (result.kind === "session-ended") router.push("/login?session=ended");
-    if (result.kind === "updated") router.replace(refreshHref);
+    if (result.kind === "updated") router.refresh();
   }
 
   return (
@@ -76,7 +80,9 @@ export function MessageModerationActions({
         type="button"
         className="message-action"
         onClick={() => dialogRef.current?.showModal()}
-        disabled={!hydrated || pending || message === UNCERTAIN_MESSAGE_MODERATION}
+        disabled={
+          !hydrated || pending || message === UNCERTAIN_MESSAGE_MODERATION
+        }
       >
         {action}
       </button>
@@ -97,7 +103,11 @@ export function MessageModerationActions({
         <form method="dialog" className="confirm-dialog">
           <h3>{action}</h3>
           <p>
-            Visibilitas pesan di Admin akan berubah. Isi asli pesan tamu tetap tersimpan.
+            {legacy
+              ? "Pesan lama ini tetap privat, apa pun status moderasinya."
+              : targetHidden
+                ? "Pesan akan disembunyikan dari galeri dan tetap tersembunyi meski tamu mengeditnya."
+                : "Setelah tanda sembunyi dihapus, pesan dapat muncul di galeri jika undangan asalnya aktif."}
           </p>
           <div className="invitation-actions">
             <button

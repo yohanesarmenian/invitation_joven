@@ -24,7 +24,6 @@ import {
   type AdminDashboardResponseDto,
   type AdminEventsResponseDto,
   type AdminGuestMessageHiddenFilter,
-  type AdminGuestMessageItemDto,
   type AdminGuestMessageListResponseDto,
   type AdminGuestMessageSortField,
   type AdminInvitationDetailResponseDto,
@@ -38,6 +37,10 @@ import {
   type AdminRsvpStatus,
 } from "./dto/admin-read.dto.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
+import {
+  adminGuestMessageSelect,
+  mapAdminGuestMessageItem,
+} from "./admin-guest-message-item.js";
 
 function parseRsvpHistoryChanges(
   value: Prisma.JsonValue,
@@ -324,27 +327,6 @@ function credentialLookupHashesMatch(
   );
 }
 
-function mapGuestMessageItem(input: {
-  authorName: string | null;
-  createdAt: Date;
-  id: string;
-  invitation: {
-    displayName: string;
-    id: string;
-  };
-  isHidden: boolean;
-  message: string;
-}): AdminGuestMessageItemDto {
-  return {
-    authorName: input.authorName,
-    createdAt: toIsoDateRequired(input.createdAt),
-    id: input.id,
-    invitation: input.invitation,
-    isHidden: input.isHidden,
-    message: input.message,
-  };
-}
-
 @Injectable()
 export class AdminReadService {
   constructor(
@@ -588,19 +570,7 @@ export class AdminReadService {
           skip: page.skip,
           take: page.pageSize,
           where,
-          select: {
-            authorName: true,
-            createdAt: true,
-            id: true,
-            invitation: {
-              select: {
-                displayName: true,
-                id: true,
-              },
-            },
-            isHidden: true,
-            message: true,
-          },
+          select: adminGuestMessageSelect,
         });
 
         return { messages, totalItems };
@@ -608,7 +578,7 @@ export class AdminReadService {
     );
 
     return {
-      items: messages.map(mapGuestMessageItem),
+      items: messages.map(mapAdminGuestMessageItem),
       page: buildAdminPageMetadata(page, totalItems),
     };
   }

@@ -109,6 +109,7 @@ async function createInvitation(
 
 async function createMessage(input: {
   authorName?: string | null;
+  nameMode?: "INVITATION" | "CUSTOM" | "ANONYMOUS" | null;
   createdAt?: Date;
   id?: string;
   invitationId: string;
@@ -118,6 +119,7 @@ async function createMessage(input: {
   return prisma.guestMessage.create({
     data: {
       authorName: input.authorName ?? null,
+      nameMode: input.nameMode ?? null,
       createdAt: input.createdAt ?? new Date("2026-10-01T02:00:00.000Z"),
       id: input.id ?? randomUUID(),
       invitationId: input.invitationId,
@@ -340,6 +342,7 @@ describe("admin guest message HTTP integration", () => {
     });
     const visibleB = await createMessage({
       authorName: null,
+      nameMode: "ANONYMOUS",
       createdAt: new Date("2026-10-01T03:00:00.000Z"),
       id: "00000000-0000-4000-8000-000000000003",
       invitationId: activeB.invitation.id,
@@ -405,6 +408,7 @@ describe("admin guest message HTTP integration", () => {
     ]);
     expect(all.json().items[0]).toEqual({
       authorName: null,
+      nameMode: "ANONYMOUS",
       createdAt: visibleB.createdAt.toISOString(),
       id: visibleB.id,
       invitation: {
@@ -495,6 +499,7 @@ describe("admin guest message HTTP integration", () => {
     });
     const second = await createMessage({
       authorName: "Second",
+      nameMode: "CUSTOM",
       createdAt: new Date("2026-10-01T03:00:00.000Z"),
       invitationId: activeA.invitation.id,
       isHidden: true,
@@ -577,6 +582,7 @@ describe("admin guest message HTTP integration", () => {
     expect(scopedHidden.json().items).toHaveLength(1);
     expect(scopedHidden.json().items[0]).toMatchObject({
       id: second.id,
+      nameMode: "CUSTOM",
       invitation: {
         displayName: activeA.invitation.displayName,
         id: activeA.invitation.id,
@@ -589,14 +595,96 @@ describe("admin guest message HTTP integration", () => {
     expect(after.openCount).toBe(5);
   });
 
+  it("keeps an edited hidden wish and an unhidden archived wish out of the gallery", async () => {
+    const session = await createOwnerAndSession();
+    const sender = await createInvitation(credentialService, {
+      displayName: "Sender household",
+    });
+    const viewer = await createInvitation(credentialService, {
+      displayName: "Viewer household",
+    });
+    const wish = await createMessage({
+      invitationId: sender.invitation.id,
+      nameMode: "INVITATION",
+      authorName: "Sender greeting",
+    });
+    const http = app.getHttpAdapter().getInstance();
+    const moderate = (isHidden: boolean) =>
+      http.inject({
+        method: "PATCH",
+        headers: ownerHeaders(session),
+        url: `/api/admin/messages/${wish.id}`,
+        payload: { isHidden },
+      });
+    const cards = async () => {
+      const response = await http.inject({
+        url: `/api/public/invitations/${viewer.publicCredential}/wishes`,
+      });
+      expect(response.statusCode).toBe(200);
+      return response.json().cards;
+    };
+
+    expect(await cards()).toEqual([
+      { authorName: "Sender greeting", message: wish.message },
+    ]);
+    const hidden = await moderate(true);
+    expect(hidden.statusCode).toBe(200);
+    expect(hidden.json()).toMatchObject({
+      nameMode: "INVITATION",
+      isHidden: true,
+    });
+    const edit = await http.inject({
+      method: "PUT",
+      url: `/api/public/invitations/${sender.publicCredential}/wishes`,
+      payload: {
+        message: "Edited wish",
+        nameMode: "ANONYMOUS",
+        expectedRevision: 1,
+        submissionId: randomUUID(),
+      },
+    });
+    expect(edit.statusCode).toBe(200);
+    expect(edit.json().own).toMatchObject({
+      message: "Edited wish",
+      published: false,
+    });
+    expect(await cards()).toEqual([]);
+    const list = await http.inject({
+      headers: { cookie: session.cookie },
+      url: "/api/admin/messages?hidden=hidden",
+    });
+    expect(list.json().items).toMatchObject([
+      {
+        id: wish.id,
+        invitation: {
+          id: sender.invitation.id,
+          displayName: "Sender household",
+        },
+        isHidden: true,
+        nameMode: "ANONYMOUS",
+        authorName: null,
+        message: "Edited wish",
+      },
+    ]);
+    await prisma.invitation.update({
+      where: { id: sender.invitation.id },
+      data: { status: "ARCHIVED", archivedAt: new Date() },
+    });
+    const restored = await moderate(false);
+    expect(restored.statusCode).toBe(200);
+    expect(restored.json()).toMatchObject({
+      id: wish.id,
+      nameMode: "ANONYMOUS",
+      isHidden: false,
+    });
+    expect(await cards()).toEqual([]);
+  });
+
   it("moderates visibility idempotently while preserving content and public submission behavior", async () => {
     const session = await createOwnerAndSession();
-    const { invitation, publicCredential } = await createInvitation(
-      credentialService,
-      {
-        displayName: "Moderation Household",
-      },
-    );
+    const { invitation } = await createInvitation(credentialService, {
+      displayName: "Moderation Household",
+    });
     const message = await createMessage({
       authorName: "Guest Author",
       invitationId: invitation.id,
@@ -669,6 +757,7 @@ describe("admin guest message HTTP integration", () => {
       expect(response.statusCode).toBe(200);
       expect(response.json()).toMatchObject({
         authorName: "Guest Author",
+        nameMode: null,
         id: message.id,
         invitation: {
           displayName: invitation.displayName,
@@ -691,6 +780,7 @@ describe("admin guest message HTTP integration", () => {
     expect(showAgain.json().isHidden).toBe(false);
     expect(afterMessage).toMatchObject({
       authorName: "Guest Author",
+      nameMode: null,
       invitationId: invitation.id,
       isHidden: false,
       message: "Original message",
@@ -728,6 +818,19 @@ describe("admin guest message HTTP integration", () => {
       expect(response.statusCode, url).toBe(expectedStatus);
     }
 
+    const fresh = await createInvitation(credentialService, {
+      displayName: "Fresh household",
+    });
+    const gallery = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${fresh.publicCredential}/wishes`,
+      });
+    expect(gallery.statusCode).toBe(200);
+    expect(gallery.json().cards).toEqual([]);
+
     const publicPost = await app
       .getHttpAdapter()
       .getInstance()
@@ -737,11 +840,11 @@ describe("admin guest message HTTP integration", () => {
           authorName: "Fresh Guest",
           message: "Public message still works",
         },
-        url: `/api/public/invitations/${publicCredential}/messages`,
+        url: `/api/public/invitations/${fresh.publicCredential}/messages`,
       });
     const messages = await prisma.guestMessage.findMany({
       orderBy: { createdAt: "asc" },
-      where: { invitationId: invitation.id },
+      where: { invitationId: fresh.invitation.id },
     });
 
     expect(publicPost.statusCode).toBe(201);
@@ -750,8 +853,8 @@ describe("admin guest message HTTP integration", () => {
         createdAt: expect.any(String),
       },
     });
-    expect(messages).toHaveLength(2);
-    expect(messages[1]).toMatchObject({
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({
       authorName: "Fresh Guest",
       isHidden: false,
       message: "Public message still works",

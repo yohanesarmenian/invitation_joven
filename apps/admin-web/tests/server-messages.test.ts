@@ -70,8 +70,19 @@ it.each([
   expect(await getGuestMessages(query)).toEqual({ kind });
 });
 
+it.each(["INVITATION", "CUSTOM", "ANONYMOUS", null] as const)(
+  "accepts the stored signature mode %s",
+  async (nameMode) => {
+    const data = { ...messageList, items: [{ ...messageItem, nameMode }] };
+    fetchMock.mockResolvedValue(json(data));
+    expect(await getGuestMessages(query)).toEqual({ kind: "ready", data });
+  },
+);
+
 it.each([
   {},
+  { ...messageList, items: [{ ...messageItem, nameMode: undefined }] },
+  { ...messageList, items: [{ ...messageItem, nameMode: "unknown" }] },
   { ...messageList, page: { ...messageList.page, totalPages: 0 } },
   { ...messageList, page: { ...messageList.page, number: 2 } },
   { ...messageList, items: [{ ...messageList.items[0], invitation: {} }] },

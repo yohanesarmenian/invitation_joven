@@ -541,33 +541,9 @@ Phase 5 contract lock:
 
 ## Guest Messages
 
-Guest message persistence is the existing `GuestMessage` model: `invitation_id`, nullable `author_name`, `message`, `created_at`, and the internal `is_hidden` moderation flag. No RSVP relation, no Invitee relation, no unique constraint, and no version column exist or are added. One `Invitation` owns many `GuestMessage` rows.
+The personalized invitation link grants access to its own editable wish and the shared gallery. The server resolves the invitation from its active credential, derives the invitation signature when selected, and projects only plain-text messages and their chosen signatures into the gallery. The Admin retains the separate invitation association even for unsigned wishes.
 
-Phase 7 contract lock (Slice 7B0):
-
-- The public guest-message API is **create-only**: `POST /api/public/invitations/{publicCredential}/messages`. There is no public read, update, or delete operation, and no public message wall.
-- Public response is `201 Created` with `{ "message": { "createdAt": "<ISO-8601>" } }` only. `GuestMessage.id` and all internal ownership and moderation fields stay private.
-- The request carries `message` (required) and `authorName` (optional) and nothing else. It never accepts `invitationId`, `inviteeId`, `rsvpId`, `isHidden`, `createdAt`, or `id`.
-- `message` is plain text, trimmed, non-empty after trimming, and at most 1000 Unicode characters after trimming. `authorName` is plain text, trimmed, `null` when empty after trimming, and at most 100 Unicode characters after trimming. HTML and Markdown are never interpreted, and message bodies are never rendered with `dangerouslySetInnerHTML`.
-- Submission depends only on `Invitation.status === ACTIVE`. It is independent of RSVP existence, RSVP status, and `Invitation.rsvp_deadline_at`.
-- Messages are append-only. Each explicit successful submission creates a new row. There is no idempotency key, no unique message-per-invitation rule, no optimistic version, and no update-on-duplicate behavior; an explicit resubmission after an uncertain network outcome may duplicate, and that is accepted for the MVP.
-- No new error codes are introduced. Invalid content uses the shared `400 VALIDATION_ERROR` envelope; unavailable or archived invitations use the existing generic `404 INVITATION_NOT_AVAILABLE` without revealing which case occurred.
-- `GuestMessage` is **not** `RSVP.guestNote`. Phase 7 never writes, clears, mirrors, or synchronizes `RSVP.guestNote`; the two remain separate concepts.
-
-Guest message resolution doctrine (semantic requirement, not an implementation mandate):
-
-1. Validate the public credential shape.
-2. Derive and hash the credential through the existing public-invitation mechanism.
-3. Enter an appropriate database transaction.
-4. Resolve the owning Invitation through the public credential.
-5. Require `status === ACTIVE`.
-6. Create one `GuestMessage` using the resolved `Invitation.id`.
-7. Commit.
-8. Return only `{ message: { createdAt } }`.
-
-The owning Invitation id comes **exclusively** from credential resolution and is never taken from the request body. The ACTIVE-invitation check must hold atomically with the write so a message is never intentionally inserted into an archived invitation. The implementation may extract or reuse the existing active-invitation resolution logic rather than coupling the messages module to RSVP-specific service code, but no broad refactor is required. Guest message semantics need no RSVP row lock and no `expectedVersion`.
-
-Admin message visibility and moderation are deferred to Phase 8+. `is_hidden` remains an internal moderation property: Phase 7 submission does not accept it, does not return it, and creates rows in the normal default internal state. Because there is no public message wall, "visible" does not mean publicly listed.
+Both current and legacy writes lock the invitation first. The current contract uses an expected revision and a submission receipt to prevent duplicate creation and stale edits. Historical messages and hidden messages remain outside the gallery unless the relevant consent and moderation conditions are met. See [the API contract](API-CONTRACT.md#read-and-edit-wedding-wishes) for the public response and [the database schema](DATABASE-SCHEMA.md#guestmessage) for rollout and storage rules.
 
 ## Shared Transaction Lock Order
 
@@ -815,7 +791,7 @@ The override may bypass `rsvpDeadlineAt` — that is its purpose — and it must
 
 ### Guest message moderation
 
-Moderation is `isHidden` set-to-value, and the operation is idempotent. `GuestMessage` carries no actor, no timestamp, and no reason, so moderation is unattributed; that is a declared MVP limitation rather than something to be worked around with an improvised table. `isHidden` has no public effect because no public message wall exists, and the contract must not imply one.
+Moderation sets `isHidden` idempotently. Hidden messages are excluded from the guest gallery. Clearing a moderation hold does not grant consent to display a legacy message. Moderation has no actor, timestamp or reason field.
 
 ### Auditability
 
@@ -905,7 +881,7 @@ Admin auth logging doctrine (Phase 8 Slice 8B0):
 Admin management logging doctrine (Phase 8 Slice 8D0):
 
 - Never deliberately log the `publicUrl` value or the raw public credential returned by `GET /api/admin/invitations/{id}/public-url` and `POST /api/admin/invitations/{id}/regenerate-token`. Those two responses carry bearer material and must be excluded from response-body logging the same way the public credential path already is.
-- Never log the admin guest-message `message` body or `authorName`. They are personal content shown only for moderation.
+- Never log the guest-message body or signature, including wishes that guests have chosen to share.
 - Do not log `publicTokenHash`, `CheckinPass.tokenHash`, or `qrPayload`.
 - Admin email may appear in authenticated audit metadata, consistent with the auth doctrine. Do not blanket-redact it.
 - Logging an admin mutation should record the actor id, route, target id, and outcome — never the payload contents that carry credentials or personal content.

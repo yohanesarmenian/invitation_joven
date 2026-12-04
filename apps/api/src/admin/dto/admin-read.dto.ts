@@ -376,13 +376,26 @@ export class AdminGuestMessageItemDto {
   @ApiProperty({ nullable: true, type: String })
   authorName: string | null;
 
+  @ApiProperty({
+    description:
+      "Guest signature choice. Null identifies a private legacy message.",
+    enum: ["INVITATION", "CUSTOM", "ANONYMOUS", null],
+    nullable: true,
+    type: String,
+  })
+  nameMode: "INVITATION" | "CUSTOM" | "ANONYMOUS" | null;
+
   @ApiProperty({ type: String })
   message: string;
 
   @ApiProperty({ format: "date-time", type: String })
   createdAt: string;
 
-  @ApiProperty({ type: Boolean })
+  @ApiProperty({
+    description:
+      "Admin moderation flag. Clearing it never publishes a private legacy message.",
+    type: Boolean,
+  })
   isHidden: boolean;
 }
 

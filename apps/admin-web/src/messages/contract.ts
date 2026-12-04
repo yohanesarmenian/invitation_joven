@@ -75,12 +75,17 @@ export function isGuestMessageItem(
       "id",
       "invitation",
       "authorName",
+      "nameMode",
       "message",
       "createdAt",
       "isHidden",
     ]) &&
     isUuid(value.id) &&
     isInvitationSummary(value.invitation) &&
+    (value.nameMode === null ||
+      value.nameMode === "INVITATION" ||
+      value.nameMode === "CUSTOM" ||
+      value.nameMode === "ANONYMOUS") &&
     (value.authorName === null || typeof value.authorName === "string") &&
     typeof value.message === "string" &&
     date(value.createdAt) &&

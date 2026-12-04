@@ -1,20 +1,25 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type {
-  AdminGuestMessageListResponse,
-  UpdateAdminGuestMessageResponse,
-} from "@wedding-invitation/api-client/src/index";
+import type { UpdateAdminGuestMessageResponse as GuestMessageItem } from "@wedding-invitation/api-client/src/index";
 import { hiddenMessageItem, messageItem } from "../tests/message-fixtures";
 
 const csrfRejected = new Set<string>();
-const state = new Map<string, AdminGuestMessageListResponse["items"]>();
+const state = new Map<string, GuestMessageItem[]>();
 
 function rowsFor(email: string) {
   if (email.startsWith("message-empty")) return [];
   if (!state.has(email))
     state.set(
       email,
-      Array.from({ length: 12 }, (_, index) => {
+      Array.from({ length: 12 }, (_, index): GuestMessageItem => {
         const scoped = index < 3;
+        const modes = [
+          "CUSTOM",
+          "ANONYMOUS",
+          null,
+          "INVITATION",
+          "CUSTOM",
+        ] as const;
+        const nameMode = scoped ? null : (modes[index % modes.length] ?? null);
         return {
           ...(index % 3 === 0 ? hiddenMessageItem : messageItem),
           id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index + 1).padStart(12, "0")}`,
@@ -27,17 +32,20 @@ function rowsFor(email: string) {
                 )}`,
             displayName: scoped
               ? "Sample household"
-              : `Message Household ${String(index + 1).padStart(2, "0")}`,
+              : index === 3
+                ? "Archived household"
+                : `Message Household ${String(index + 1).padStart(2, "0")}`,
           },
+          nameMode,
           authorName:
-            index % 4 === 1 ? null : `Message Guest ${String(index + 1)}`,
+            index === 0 || nameMode === "ANONYMOUS"
+              ? null
+              : `Message Guest ${index + 1}`,
           message:
             index === 0
               ? "Congratulations from <script>window.__xss = true</script>"
               : `Message body ${index + 1}`,
-          createdAt: new Date(
-            Date.UTC(2026, 9, 1, 1, index, 0),
-          ).toISOString(),
+          createdAt: new Date(Date.UTC(2026, 9, 1, 1, index, 0)).toISOString(),
           isHidden: index % 3 === 0,
         };
       }),
@@ -56,7 +64,7 @@ function body(request: IncomingMessage) {
   });
 }
 
-function pageRows(rows: AdminGuestMessageListResponse["items"], url: URL) {
+function pageRows(rows: GuestMessageItem[], url: URL) {
   const page = Number(url.searchParams.get("page") ?? 1);
   const pageSize = Number(url.searchParams.get("pageSize") ?? 25);
   const totalItems = rows.length;
@@ -81,13 +89,7 @@ export async function mockMessages(
     /^\/api\/admin\/invitations\/([^/]+)\/messages$/,
   );
   const mutationMatch = url.pathname.match(/^\/api\/admin\/messages\/([^/]+)$/);
-  if (
-    !(
-      url.pathname === "/api/admin/messages" ||
-      scopedMatch ||
-      mutationMatch
-    )
-  )
+  if (!(url.pathname === "/api/admin/messages" || scopedMatch || mutationMatch))
     return false;
 
   const fail = (status: number, code: string) => {
@@ -123,17 +125,22 @@ export async function mockMessages(
     }
     const raw = await body(request);
     const parsed = JSON.parse(raw) as { isHidden?: unknown };
-    if (typeof parsed.isHidden !== "boolean" || Object.keys(parsed).length !== 1) {
+    if (
+      typeof parsed.isHidden !== "boolean" ||
+      Object.keys(parsed).length !== 1
+    ) {
       fail(400, "VALIDATION_ERROR");
       return true;
     }
     const rows = rowsFor(session.email);
-    const message = rows.find((row) => row.id === decodeURIComponent(mutationMatch[1]!));
+    const message = rows.find(
+      (row) => row.id === decodeURIComponent(mutationMatch[1]!),
+    );
     if (!message) {
       fail(404, "NOT_FOUND");
       return true;
     }
-    const next: UpdateAdminGuestMessageResponse = {
+    const next: GuestMessageItem = {
       ...message,
       isHidden: parsed.isHidden,
     };

@@ -37,7 +37,7 @@ export class PublicGuestMessageResponseDto {
   message: PublicGuestMessageDto;
 }
 
-function validationError(): never {
+export function validationError(): never {
   throw new BadRequestException({
     code: "VALIDATION_ERROR",
     details: null,
@@ -55,7 +55,7 @@ export function parseSubmissionId(value: unknown): string {
   return value;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -71,7 +71,7 @@ function assertNoUnsupportedTopLevelFields(
   }
 }
 
-function parseMessage(value: unknown): string {
+export function parseMessage(value: unknown): string {
   if (typeof value !== "string") {
     validationError();
   }
@@ -88,7 +88,7 @@ function parseMessage(value: unknown): string {
   return normalized;
 }
 
-function parseAuthorName(value: unknown): string | null {
+export function parseAuthorName(value: unknown): string | null {
   if (value === undefined || value === null) {
     return null;
   }

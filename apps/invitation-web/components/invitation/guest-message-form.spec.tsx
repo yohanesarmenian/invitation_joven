@@ -1,95 +1,117 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { WishNameFields } from "./wish-name-fields";
+import { editableWish, type WishDraft } from "../../src/messages/state";
 import { GuestMessageForm } from "./guest-message-form";
-import {
-  guestMessageFailureText,
-  messageCharacterCount,
-  prepareGuestMessage,
-} from "../../src/messages/state";
+import type { WishRead, Wishes } from "../../src/messages/state";
 
-describe("GuestMessageForm and its validation", () => {
-  it("renders labelled optional author and required multiline message controls", () => {
-    const action = vi.fn();
-    const html = renderToStaticMarkup(
-      createElement(GuestMessageForm, { submitAction: action }),
-    );
-    expect(html).toContain('aria-label="Ucapan untuk mempelai"');
-    expect(html).toContain("Nama Anda");
-    expect(html).toContain("(opsional)");
-    expect(html).toContain("Ucapan Anda");
-    expect(html).toContain("(wajib)");
-    expect(html).toContain('rows="6" required=""');
-    expect(html).toContain("Kirim Ucapan");
-    expect(html).toContain("0 / 1.000 karakter");
-    expect(html).not.toMatch(/maxLength|later phase|<ul|<ol|type="hidden"/);
-    expect(action).not.toHaveBeenCalled();
+const empty: Wishes = { own: null, multipleLegacy: false, cards: [] };
+function render(initial: WishRead) {
+  return renderToStaticMarkup(
+    createElement(GuestMessageForm, {
+      initial,
+      invitationName: "Keluarga Contoh",
+      submitAction: vi.fn(),
+      reloadAction: vi.fn(),
+    }),
+  );
+}
+describe("guest wishes gallery", () => {
+  it("offers composition on a verified empty gallery", () => {
+    const html = render({ status: "success", data: empty });
+    expect(html).toContain("Tulis ucapan");
+    expect(html).toContain("Belum ada ucapan");
+    expect(html).not.toContain("Edit ucapan");
   });
-  it.each(["", "   ", "\n\n"])(
-    "rejects an empty normalized message",
-    (message) => {
-      expect(prepareGuestMessage("", message).status).toBe("invalid");
-    },
-  );
-  it.each(["x", "💐"])(
-    "accepts the message boundary and rejects one extra code point",
-    (character) => {
-      expect(
-        prepareGuestMessage("", `  ${character.repeat(1000)}  `).status,
-      ).toBe("valid");
-      expect(prepareGuestMessage("", character.repeat(1001))).toMatchObject({
-        status: "invalid",
-        message: expect.any(String),
-      });
-      expect(messageCharacterCount(`  ${character.repeat(1000)}  `)).toBe(1000);
-    },
-  );
-  it.each(["x", "💐"])(
-    "accepts the author boundary and rejects one extra code point",
-    (character) => {
-      expect(
-        prepareGuestMessage(` ${character.repeat(100)} `, "Wishes").status,
-      ).toBe("valid");
-      expect(
-        prepareGuestMessage(character.repeat(101), "Wishes"),
-      ).toMatchObject({ status: "invalid", authorName: expect.any(String) });
-    },
-  );
-  it("normalizes only outer whitespace, preserving internal spaces and newlines", () => {
-    expect(
-      prepareGuestMessage(
-        "  Jo  ",
-        "  Congratulations!\n\nGod bless you both!  ",
-      ),
-    ).toEqual({
-      status: "valid",
-      request: {
-        authorName: "Jo",
-        message: "Congratulations!\n\nGod bless you both!",
+  it("isolates a failed read and offers recovery without allowing a blind create", () => {
+    const html = render({ status: "unavailable" });
+    expect(html).toContain("Muat ulang ucapan");
+    expect(html).not.toContain("Tulis ucapan");
+    expect(html).not.toContain("Belum ada ucapan");
+  });
+  it("keeps the read-only gallery when several private legacy messages exist", () => {
+    const html = render({
+      status: "success",
+      data: {
+        ...empty,
+        multipleLegacy: true,
+        cards: [{ message: "Visible card", authorName: "Contoh" }],
       },
     });
-    expect(prepareGuestMessage(" \n ", "  Love  and joy! ")).toEqual({
-      status: "valid",
-      request: { authorName: null, message: "Love  and joy!" },
+    expect(html).toContain("Visible card");
+    expect(html).toContain("tetap pribadi");
+    expect(html).not.toMatch(/Tulis ucapan|Edit ucapan/);
+  });
+  it("provides named navigation and an expansion control for long cards", () => {
+    const html = render({
+      status: "success",
+      data: {
+        ...empty,
+        cards: [
+          { message: "a".repeat(400), authorName: null },
+          { message: "B", authorName: null },
+        ],
+      },
     });
+    expect(html).toContain("Ucapan sebelumnya");
+    expect(html).toContain("Ucapan berikutnya");
+    const counter = html.indexOf("1 / 2");
+    expect(counter).toBeGreaterThan(html.indexOf("Ucapan sebelumnya"));
+    expect(counter).toBeLessThan(html.indexOf("Ucapan berikutnya"));
+    expect(html).toContain("Baca selengkapnya");
+    expect(html).not.toContain("a".repeat(171));
+    expect(html).toContain('aria-expanded="false"');
   });
-  it("keeps HTML-like text and Markdown as untransformed plain text", () => {
-    const message = '<script>alert("x")</script>\n**Love**';
-    expect(prepareGuestMessage("<b>Jo</b>", message)).toEqual({
-      status: "valid",
-      request: { authorName: "<b>Jo</b>", message },
+  it("renders the inline name entry and disclosure only for the selected mode", () => {
+    const fields = (draft: WishDraft) =>
+      renderToStaticMarkup(
+        createElement(WishNameFields, {
+          draft,
+          author: { current: null },
+          invitationName: "Keluarga Contoh",
+          invalid: false,
+          onChange: vi.fn(),
+        }),
+      );
+    const initial = fields(editableWish(null));
+    expect(initial).toContain("Tampilkan nama sebagai");
+    expect(initial).toContain("Keluarga Contoh");
+    expect(initial).not.toContain('id="wish-author"');
+    const custom = fields({
+      ...editableWish(null),
+      nameMode: "CUSTOM",
+      authorName: "Contoh",
     });
+    expect(custom).toContain('class="wish-selected"');
+    expect(custom).toContain("Nama yang akan ditampilkan");
+    expect(custom).toContain("Nama ini akan terlihat oleh tamu lain.");
+    const anonymous = fields({
+      ...editableWish(null),
+      nameMode: "ANONYMOUS",
+      authorName: "Private draft",
+    });
+    expect(anonymous).toContain("tetap dapat mengetahui asal ucapan");
+    expect(anonymous).not.toContain("Private draft");
   });
-  it("counts code points, rather than graphemes or UTF-16 units", () => {
-    expect(messageCharacterCount("💐")).toBe(1);
-    expect(messageCharacterCount("e\u0301")).toBe(2);
-  });
-  it("explains uncertainty and directs guests to retry the same submission", () => {
-    expect(guestMessageFailureText("uncertain")).toContain(
-      "kirim ulang ucapan yang sama",
-    );
-    expect(guestMessageFailureText("unavailable")).not.toMatch(
-      /archived|credential|unknown/,
-    );
+  it("renders only public cards and offers editing of a private legacy wish", () => {
+    const html = render({
+      status: "success",
+      data: {
+        own: {
+          message: "Private original",
+          authorName: null,
+          published: false,
+          revision: 1,
+          nameMode: null,
+        },
+        multipleLegacy: false,
+        cards: [{ message: "Public <3", authorName: null }],
+      },
+    });
+    expect(html).toContain("Edit ucapan");
+    expect(html).toContain("Public &lt;3");
+    expect(html).toContain("Tanpa nama");
+    expect(html).not.toContain("Private original");
   });
 });

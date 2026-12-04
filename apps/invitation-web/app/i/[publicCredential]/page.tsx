@@ -16,13 +16,12 @@ import {
 import { PublicRsvpForm } from "@/components/invitation/public-rsvp-form";
 import { GuestMessageForm } from "@/components/invitation/guest-message-form";
 import {
-  readPublicGuestMessageReceipt,
-  submitPublicGuestMessage,
+  retrievePublicWishes,
+  savePublicWish,
 } from "@/src/server/public-guest-message";
-import type {
-  SubmitPublicRsvpRequest,
-  SubmitPublicGuestMessageRequest,
-} from "../../../../../packages/api-client/src/index";
+import type { SubmitPublicRsvpRequest } from "../../../../../packages/api-client/src/index";
+
+import type { WishRequest } from "@/src/messages/state";
 
 export const dynamic = "force-dynamic";
 
@@ -42,18 +41,20 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  const [initialRsvp, venueContent, soundtrack] = await Promise.all([
-    retrievePublicRsvp(publicCredential),
-    retrievePublishedVenue(publicCredential, result.data.invitation.events),
-    retrieveInvitationMusic(publicCredential),
-  ]);
-  async function sendGuestMessage(request: SubmitPublicGuestMessageRequest) {
+  const [initialRsvp, venueContent, soundtrack, initialWishes] =
+    await Promise.all([
+      retrievePublicRsvp(publicCredential),
+      retrievePublishedVenue(publicCredential, result.data.invitation.events),
+      retrieveInvitationMusic(publicCredential),
+      retrievePublicWishes(publicCredential),
+    ]);
+  async function sendGuestMessage(request: WishRequest) {
     "use server";
-    return submitPublicGuestMessage(publicCredential, request);
+    return savePublicWish(publicCredential, request);
   }
-  async function verifyGuestMessage(submissionId: string) {
+  async function reloadWishes() {
     "use server";
-    return readPublicGuestMessageReceipt(publicCredential, submissionId);
+    return retrievePublicWishes(publicCredential);
   }
   async function reloadRsvp() {
     "use server";
@@ -92,8 +93,10 @@ export default async function PublicInvitationPage({
         guestMessageForm={
           <GuestMessageForm
             submitAction={sendGuestMessage}
-            receiptAction={verifyGuestMessage}
-            receiptKey={`guest-message:${createHash("sha256").update(publicCredential).digest("hex")}`}
+            reloadAction={reloadWishes}
+            initial={initialWishes}
+            invitationName={invitation.greetingName ?? invitation.displayName}
+            key={createHash("sha256").update(publicCredential).digest("hex")}
           />
         }
         rsvpForm={

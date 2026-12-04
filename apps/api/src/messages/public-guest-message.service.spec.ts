@@ -5,6 +5,7 @@ import { getDatabaseUrl } from "../database/database-url.js";
 import type { PrismaService } from "../database/prisma.service.js";
 import {
   InvitationStatus,
+  type Prisma,
   PrismaClient,
   RSVPStatus,
 } from "../generated/prisma/client.js";
@@ -136,6 +137,62 @@ afterAll(async () => {
 });
 
 describe("PublicGuestMessageService", () => {
+  it.each(["create", "replay"] as const)(
+    "returns the locked PUT snapshot when access changes at %s commit",
+    async (operation) => {
+      const fixture = await createFixture();
+      const input = {
+        message: "At commit",
+        nameMode: "ANONYMOUS" as const,
+        expectedRevision: 0,
+        submissionId: randomUUID(),
+      };
+      if (operation === "replay")
+        await service.saveWish(fixture.credential, input);
+
+      // Use the real transaction, then deterministically schedule the competing
+      // write at the first point at which PostgreSQL releases the invitation lock.
+      const competingWriter = {
+        async $transaction<T>(
+          fn: (tx: Prisma.TransactionClient) => Promise<T>,
+        ) {
+          const result = await prisma.$transaction(fn);
+          await prisma.invitation.update({
+            where: { id: fixture.invitationId },
+            data:
+              operation === "create"
+                ? { status: "ARCHIVED" }
+                : {
+                    publicTokenHash: createLookupHash(
+                      createCredential(randomUUID()),
+                    ),
+                  },
+          });
+          return result;
+        },
+      };
+      const writer = new PublicGuestMessageService(
+        competingWriter as unknown as PrismaService,
+        credentialService,
+      );
+      const response = await writer.saveWish(fixture.credential, input);
+      expect(response.own).toEqual({
+        message: input.message,
+        authorName: null,
+        nameMode: input.nameMode,
+        published: true,
+        revision: 1,
+      });
+      expect(response.cards).toContainEqual({
+        message: input.message,
+        authorName: null,
+      });
+      await expect(
+        service.readWishes(fixture.credential),
+      ).rejects.toBeInstanceOf(InvitationNotAvailableError);
+      expect(await getMessages(fixture.invitationId)).toHaveLength(1);
+    },
+  );
   it("creates a named guest message with minimal public response and internal defaults", async () => {
     const fixture = await createFixture();
 
@@ -220,26 +277,6 @@ describe("PublicGuestMessageService", () => {
     }
 
     await expect(getMessages(archived.invitationId)).resolves.toHaveLength(0);
-  });
-
-  it("treats duplicate explicit submissions as append-only rows", async () => {
-    const fixture = await createFixture();
-    const command = {
-      authorName: "Jo",
-      message: "Duplicate by explicit submit",
-      publicCredential: fixture.credential,
-    };
-
-    await service.submitPublicGuestMessage(command);
-    await service.submitPublicGuestMessage(command);
-
-    const messages = await getMessages(fixture.invitationId);
-    expect(messages).toHaveLength(2);
-    expect(messages.map((message) => message.message)).toEqual([
-      "Duplicate by explicit submit",
-      "Duplicate by explicit submit",
-    ]);
-    expect(messages[0]?.id).not.toBe(messages[1]?.id);
   });
 
   it("scopes writes to the invitation resolved from the credential and preserves RSVP.guestNote", async () => {
