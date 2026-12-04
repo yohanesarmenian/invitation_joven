@@ -112,77 +112,83 @@ export async function runGapRehearsal({
       .getByLabel("Acara", { exact: true })
       .selectOption(fixture.event.id);
     const status = owner
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status");
-    await expect(status).toHaveText("Saved state loaded.");
-    await owner.getByLabel("Include parking guide", { exact: true }).check();
+    await expect(status).toHaveText("Data tersimpan telah dimuat.");
+    await owner.getByLabel("Sertakan panduan parkir", { exact: true }).check();
     await owner
-      .getByLabel("Parking title", { exact: true })
+      .getByLabel("Judul panduan parkir", { exact: true })
       .fill("Synthetic published parking");
     await owner
-      .getByLabel("Parking instructions (one per line)", { exact: true })
+      .getByLabel("Petunjuk parkir (satu per baris)", { exact: true })
       .fill("Synthetic guest entrance");
-    await owner.getByLabel("Include event rundown", { exact: true }).check();
+    await owner.getByLabel("Sertakan susunan acara", { exact: true }).check();
     await owner
-      .getByLabel("Rundown title", { exact: true })
+      .getByLabel("Judul susunan acara", { exact: true })
       .fill("Synthetic published rundown");
     await owner
-      .getByRole("button", { name: "Add activity", exact: true })
+      .getByRole("button", { name: "Tambah kegiatan", exact: true })
       .click();
     await owner
-      .getByLabel("Start (WIB) 1", { exact: true })
+      .getByLabel("Mulai (WIB) 1", { exact: true })
       .fill("2027-01-02T17:00");
     await owner
-      .getByLabel("Activity title 1", { exact: true })
+      .getByLabel("Judul kegiatan 1", { exact: true })
       .fill("Synthetic guest arrival");
     await owner
-      .getByRole("button", { name: "Save draft", exact: true })
+      .getByRole("button", { name: "Simpan draf", exact: true })
       .click();
     await expect(status).toHaveText(
-      "Draft saved. Published content is unchanged.",
+      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
     );
     const bytes = await readFile(
       resolve(root, "apps/admin-web/e2e-real/fixtures/parking-map.png"),
     );
-    await owner.getByLabel("Upload file", { exact: true }).setInputFiles({
+    await owner.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
       name: "synthetic-gap-parking.png",
       mimeType: "image/png",
       buffer: bytes,
     });
     await owner
-      .getByRole("button", { name: "Upload supporting file", exact: true })
+      .getByRole("button", { name: "Unggah berkas pendukung", exact: true })
       .click();
     await expect(status).toHaveText(
-      "File uploaded. Select it below, then save the draft.",
+      "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf.",
     );
     await owner
-      .getByLabel("Parking map", { exact: true })
+      .getByLabel("Peta parkir", { exact: true })
       .selectOption({ index: 1 });
     await owner
-      .getByLabel("Map description", { exact: true })
+      .getByLabel("Deskripsi peta", { exact: true })
       .fill("Synthetic preserved map");
     await owner
-      .getByRole("button", { name: "Save draft", exact: true })
+      .getByRole("button", { name: "Simpan draf", exact: true })
       .click();
     await expect(status).toHaveText(
-      "Draft saved. Published content is unchanged.",
+      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
     );
     await owner
-      .getByRole("button", { name: "Publish saved draft", exact: true })
+      .getByRole("button", { name: "Terbitkan draf tersimpan", exact: true })
       .click();
     await owner
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Confirm action", exact: true })
+      .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
       .click();
-    await expect(owner.getByText(/Published snapshot available/)).toBeVisible();
+    await expect(owner.getByText(/Versi terbit tersimpan/)).toBeVisible();
+    await expect(
+      owner.getByText(
+        "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan.",
+        { exact: true },
+      ),
+    ).toBeVisible();
     await owner
-      .getByLabel("Parking title", { exact: true })
+      .getByLabel("Judul panduan parkir", { exact: true })
       .fill("Synthetic unpublished parking edit");
     await owner
-      .getByRole("button", { name: "Save draft", exact: true })
+      .getByRole("button", { name: "Simpan draf", exact: true })
       .click();
     await expect(status).toHaveText(
-      "Draft saved. Published content is unchanged.",
+      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
     );
     const snapshot = async () => {
       const content = await fixture.prisma.eventContent.findUniqueOrThrow({

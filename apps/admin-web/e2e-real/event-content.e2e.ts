@@ -23,12 +23,12 @@ async function editor(page: Page) {
     .selectOption(fixture.event.id);
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toHaveText("Saved state loaded.");
+  ).toHaveText("Data tersimpan telah dimuat.");
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
   ).toHaveClass(/action-feedback--info/);
 }
@@ -38,33 +38,37 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
 }) => {
   const guest = await fixture.household("Venue content browser household");
   await editor(page);
-  await page.getByLabel("Include parking guide", { exact: true }).check();
+  await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   await page
-    .getByLabel("Parking title", { exact: true })
+    .getByLabel("Judul panduan parkir", { exact: true })
     .fill("Reception parking for guests");
   await page
-    .getByLabel("Parking instructions (one per line)", { exact: true })
+    .getByLabel("Petunjuk parkir (satu per baris)", { exact: true })
     .fill("Use the guest entrance.\nFollow the venue signs.");
-  await page.getByLabel("Include event rundown", { exact: true }).check();
+  await page.getByLabel("Sertakan susunan acara", { exact: true }).check();
   await page
-    .getByLabel("Rundown title", { exact: true })
+    .getByLabel("Judul susunan acara", { exact: true })
     .fill("Guest schedule");
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
   await page
-    .getByLabel("Start (WIB) 1", { exact: true })
+    .getByRole("button", { name: "Tambah kegiatan", exact: true })
+    .click();
+  await page
+    .getByLabel("Mulai (WIB) 1", { exact: true })
     .fill("2027-01-09T11:30");
   await page
-    .getByLabel("Activity title 1", { exact: true })
+    .getByLabel("Judul kegiatan 1", { exact: true })
     .fill("Guest arrival");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toHaveText("Draft saved. Published content is unchanged.");
+  ).toHaveText(
+    "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
+  );
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
   ).toHaveClass(/action-feedback--success/);
   const publicContext = await browser.newContext({
@@ -80,39 +84,45 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     await page
       .getByLabel("Acara", { exact: true })
       .selectOption(fixture.event.id);
-    await expect(page.getByLabel("Parking title", { exact: true })).toHaveValue(
-      "Reception parking for guests",
-    );
-    await page.getByLabel("Upload file", { exact: true }).setInputFiles({
+    await expect(
+      page.getByLabel("Judul panduan parkir", { exact: true }),
+    ).toHaveValue("Reception parking for guests");
+    await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
       name: "parking.png",
       mimeType: "image/png",
       buffer: readFileSync(resolve(__dirname, "fixtures/parking-map.png")),
     });
     await page
-      .getByRole("button", { name: "Upload supporting file", exact: true })
+      .getByRole("button", { name: "Unggah berkas pendukung", exact: true })
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Event materials editor", exact: true })
+        .getByRole("region", { name: "Penyunting materi acara", exact: true })
         .getByRole("status"),
-    ).toHaveText("File uploaded. Select it below, then save the draft.");
+    ).toHaveText(
+      "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf.",
+    );
     await page
-      .getByLabel("Parking map", { exact: true })
+      .getByLabel("Peta parkir", { exact: true })
       .selectOption({ index: 1 });
     await page
-      .getByLabel("Map description", { exact: true })
+      .getByLabel("Deskripsi peta", { exact: true })
       .fill("Guest entrance and parking area");
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await expect(
-      page
-        .getByRole("region", { name: "Event materials editor", exact: true })
-        .getByRole("status"),
-    ).toHaveText("Draft saved. Published content is unchanged.");
     await page
-      .getByRole("button", { name: "Preview draft", exact: true })
+      .getByRole("button", { name: "Simpan draf", exact: true })
       .click();
     await expect(
-      page.getByRole("region", { name: "Material preview" }),
+      page
+        .getByRole("region", { name: "Penyunting materi acara", exact: true })
+        .getByRole("status"),
+    ).toHaveText(
+      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
+    );
+    await page
+      .getByRole("button", { name: "Pratinjau draf", exact: true })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Pratinjau materi" }),
     ).toContainText("11.30 WIB");
     await expect(
       page.getByAltText("Guest entrance and parking area"),
@@ -129,13 +139,13 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       fullPage: true,
     });
     await page
-      .getByRole("button", { name: "Publish saved draft", exact: true })
+      .getByRole("button", { name: "Terbitkan draf tersimpan", exact: true })
       .click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Confirm action", exact: true })
+      .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
       .click();
-    await expect(page.getByText(/Published snapshot stored/)).toBeVisible();
+    await expect(page.getByText(/Versi terbit tersimpan/)).toBeVisible();
     const state = await fixture.prisma.eventContent.findUniqueOrThrow({
       where: { eventId: fixture.event.id },
     });
@@ -160,25 +170,29 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       publicPage.getByAltText("Guest entrance and parking area"),
     ).toBeVisible();
     await page
-      .getByLabel("Parking title", { exact: true })
+      .getByLabel("Judul panduan parkir", { exact: true })
       .fill("Unpublished edit");
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Simpan draf", exact: true })
+      .click();
     await expect(
       page
-        .getByRole("region", { name: "Event materials editor", exact: true })
+        .getByRole("region", { name: "Penyunting materi acara", exact: true })
         .getByRole("status"),
-    ).toHaveText("Draft saved. Published content is unchanged.");
+    ).toHaveText(
+      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
+    );
     expect(
       (await (await publicRead()).json()).items[0].content.parking.title,
     ).toBe("Reception parking for guests");
     await page
-      .getByRole("button", { name: "Hide published content", exact: true })
+      .getByRole("button", { name: "Sembunyikan materi terbit", exact: true })
       .click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Confirm action", exact: true })
+      .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
       .click();
-    await expect(page.getByText(/Not published/)).toBeVisible();
+    await expect(page.getByText(/Belum diterbitkan/)).toBeVisible();
     expect((await (await publicRead()).json()).items).toEqual([]);
     expect((await publicContext.request.get(mediaUrl)).status()).toBe(404);
     expect(
@@ -199,9 +213,9 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
   const before = await fixture.prisma.eventContent.findUnique({
     where: { eventId: fixture.event.id },
   });
-  await page.getByLabel("Include parking guide", { exact: true }).check();
+  await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   await page
-    .getByLabel("Parking title", { exact: true })
+    .getByLabel("Judul panduan parkir", { exact: true })
     .fill("Lost response draft");
   let saves = 0;
   await page.route(
@@ -214,22 +228,22 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
       } else await route.continue();
     },
   );
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toContainText("confirm whether your changes were saved");
+  ).toContainText("Perubahan Anda belum dapat dipastikan tersimpan");
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
   ).toHaveClass(/action-feedback--warning/);
   await expect(
-    page.getByRole("button", { name: "Save draft", exact: true }),
+    page.getByRole("button", { name: "Simpan draf", exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("button", { name: "Publish saved draft", exact: true }),
+    page.getByRole("button", { name: "Terbitkan draf tersimpan", exact: true }),
   ).toBeDisabled();
   // Simulate the bare workspace URL while keeping the same recovering editor.
   await page.evaluate(() =>
@@ -247,29 +261,29 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     .press("Enter");
   await expect(
     page.getByText(
-      /Finish the current action or reload saved state before leaving/,
+      /Selesaikan tindakan ini atau muat ulang materi sebelum meninggalkan halaman/,
     ),
   ).toBeVisible();
   expect(unloadPrompt).toBe(false);
   page.off("dialog", dismiss);
-  await expect(page.getByLabel("Parking title", { exact: true })).toHaveValue(
-    "Lost response draft",
-  );
+  await expect(
+    page.getByLabel("Judul panduan parkir", { exact: true }),
+  ).toHaveValue("Lost response draft");
   await page
-    .getByRole("button", { name: "Reload saved state", exact: true })
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Confirm action", exact: true })
+    .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
     .click();
   await expect(
     page
-      .getByRole("region", { name: "Event materials editor", exact: true })
+      .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toHaveText("Saved state loaded.");
-  await expect(page.getByLabel("Parking title", { exact: true })).toHaveValue(
-    "Lost response draft",
-  );
+  ).toHaveText("Data tersimpan telah dimuat.");
+  await expect(
+    page.getByLabel("Judul panduan parkir", { exact: true }),
+  ).toHaveValue("Lost response draft");
   expect(saves).toBe(1);
   expect(
     (
@@ -287,10 +301,10 @@ test("failed sign-out preserves material drafts and selected files until the ses
   const before = await fixture.prisma.eventContent.findUnique({
     where: { eventId: fixture.event.id },
   });
-  await page.getByLabel("Include parking guide", { exact: true }).check();
-  const title = page.getByLabel("Parking title", { exact: true });
+  await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
+  const title = page.getByLabel("Judul panduan parkir", { exact: true });
   await title.fill("Synthetic unsaved parking");
-  await page.getByLabel("Upload file", { exact: true }).setInputFiles({
+  await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
     name: "synthetic.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
@@ -329,7 +343,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
     );
     expect(
       await page
-        .getByLabel("Upload file", { exact: true })
+        .getByLabel("Pilih berkas", { exact: true })
         .evaluate((input: HTMLInputElement) => input.files?.[0]?.name),
     ).toBe("synthetic.pdf");
   }
@@ -347,11 +361,11 @@ test("failed sign-out preserves material drafts and selected files until the ses
     },
   );
   await page
-    .getByRole("button", { name: "Reload saved state", exact: true })
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Confirm action" })
+    .getByRole("button", { name: "Konfirmasi tindakan" })
     .click();
   try {
     await readStarted.promise;
@@ -376,12 +390,12 @@ test("event material feedback stays informational while pending and reports reje
 }) => {
   await editor(page);
   const workspace = page.getByRole("region", {
-    name: "Event materials editor",
+    name: "Penyunting materi acara",
     exact: true,
   });
-  await page.getByLabel("Include parking guide", { exact: true }).check();
+  await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   await page
-    .getByLabel("Parking title", { exact: true })
+    .getByLabel("Judul panduan parkir", { exact: true })
     .fill("Pending feedback review");
   let release!: () => void, requested!: () => void;
   const held = new Promise<void>((done) => (release = done)),
@@ -395,13 +409,15 @@ test("event material feedback stays informational while pending and reports reje
     await route.continue();
   });
   try {
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Simpan draf", exact: true })
+      .click();
     await received;
     await expect(workspace.getByRole("status")).toHaveClass(
       /action-feedback--info/,
     );
     await expect(workspace.getByRole("status")).toHaveText(
-      "Updating event materials…",
+      "Memperbarui materi acara…",
     );
   } finally {
     release();
@@ -410,19 +426,19 @@ test("event material feedback stays informational while pending and reports reje
     /action-feedback--success/,
   );
   await page.unroute(path);
-  await page.getByLabel("Upload file", { exact: true }).setInputFiles({
+  await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
     name: "invalid.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Synthetic invalid file"),
   });
   await page
-    .getByRole("button", { name: "Upload supporting file", exact: true })
+    .getByRole("button", { name: "Unggah berkas pendukung", exact: true })
     .click();
   await expect(workspace.getByRole("alert")).toHaveClass(
     /action-feedback--error/,
   );
   await expect(workspace.getByRole("alert")).toContainText(
-    "Choose a supported file",
+    "Pilih berkas PNG, JPEG, WebP, atau PDF",
   );
   await page.route(path, async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
@@ -434,15 +450,15 @@ test("event material feedback stays informational while pending and reports reje
     });
   });
   await page
-    .getByLabel("Parking title", { exact: true })
+    .getByLabel("Judul panduan parkir", { exact: true })
     .fill("Preserve rejected material draft");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
   await expect(workspace.getByRole("alert")).toHaveClass(
     /action-feedback--error/,
   );
-  await expect(page.getByLabel("Parking title", { exact: true })).toHaveValue(
-    "Preserve rejected material draft",
-  );
+  await expect(
+    page.getByLabel("Judul panduan parkir", { exact: true }),
+  ).toHaveValue("Preserve rejected material draft");
 });
 
 test("Rundown date edits keep invalid input separate from empty draft times", async ({
@@ -469,9 +485,9 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   const persisted = async () =>
     fixture.prisma.eventContent.findUniqueOrThrow({ where: { eventId } });
   await editor(page);
-  const first = page.getByLabel("Start (WIB) 1", { exact: true });
-  const second = page.getByLabel("Start (WIB) 2", { exact: true });
-  const clear = page.getByRole("button", { name: "Clear activity 1 time" });
+  const first = page.getByLabel("Mulai (WIB) 1", { exact: true });
+  const second = page.getByLabel("Mulai (WIB) 2", { exact: true });
+  const clear = page.getByRole("button", { name: "Hapus waktu kegiatan 1" });
   for (const width of [320, 375, 412, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const control of [first, clear]) {
@@ -481,9 +497,9 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
   }
-  const save = page.getByRole("button", { name: "Save draft", exact: true });
+  const save = page.getByRole("button", { name: "Simpan draf", exact: true });
   const success = page.getByText(
-    "Draft saved. Published content is unchanged.",
+    "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
     { exact: true },
   );
   let writes = 0;
@@ -505,7 +521,7 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   const beforeInvalid = await persisted();
   await clear.click();
   await first.press("1");
-  await page.getByLabel("Activity title 2", { exact: true }).focus();
+  await page.getByLabel("Judul kegiatan 2", { exact: true }).focus();
   expect(
     await first.evaluate(
       (input: HTMLInputElement) =>
@@ -540,11 +556,11 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   expect(writes).toBe(0);
   expect(await persisted()).toEqual(beforeInvalid);
 
-  await page.getByRole("button", { name: "Reload saved state" }).click();
-  await page.getByRole("button", { name: "Confirm action" }).click();
+  await page.getByRole("button", { name: "Muat ulang materi" }).click();
+  await page.getByRole("button", { name: "Konfirmasi tindakan" }).click();
   await expect(first).toHaveValue("2027-01-02T17:00");
   await page
-    .getByLabel("Activity title 2", { exact: true })
+    .getByLabel("Judul kegiatan 2", { exact: true })
     .fill("Renamed second activity");
   await save.click();
   await expect(success).toBeVisible();
@@ -561,9 +577,9 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   await save.click();
   await expect(second).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(1);
-  await page.getByRole("button", { name: "Clear activity 2 time" }).click();
+  await page.getByRole("button", { name: "Hapus waktu kegiatan 2" }).click();
   await second.press("1");
-  await page.getByRole("button", { name: "Remove activity 1" }).click();
+  await page.getByRole("button", { name: "Hapus kegiatan 1" }).click();
   expect(
     await first.evaluate(
       (input: HTMLInputElement) =>
@@ -571,15 +587,15 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     ),
   ).toBe(true);
   await expect(
-    page.getByLabel("Activity title 1", { exact: true }),
+    page.getByLabel("Judul kegiatan 1", { exact: true }),
   ).toHaveValue("Renamed second activity");
   const beforeRemovalSave = await persisted();
-  await page.getByLabel("Upload file", { exact: true }).setInputFiles({
+  await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
     name: "synthetic.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   });
-  await page.getByRole("button", { name: "Upload supporting file" }).click();
+  await page.getByRole("button", { name: "Unggah berkas pendukung" }).click();
   await expect(first).toHaveAttribute("aria-invalid", "true");
   await expect(first).toBeFocused();
   expect(uploads).toBe(0);
@@ -589,19 +605,22 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   expect(writes).toBe(1);
   expect(await persisted()).toEqual(beforeRemovalSave);
 
-  await page.getByRole("button", { name: "Clear activity 1 time" }).click();
+  await page.getByRole("button", { name: "Hapus waktu kegiatan 1" }).click();
   await first.fill("2027-01-02T19:15");
-  const add = page.getByRole("button", { name: "Add activity", exact: true });
+  const add = page.getByRole("button", {
+    name: "Tambah kegiatan",
+    exact: true,
+  });
   await add.click();
   await page
-    .getByLabel("Activity title 2", { exact: true })
+    .getByLabel("Judul kegiatan 2", { exact: true })
     .fill("New optional time");
   await add.click();
   await page
-    .getByLabel("Activity title 3", { exact: true })
+    .getByLabel("Judul kegiatan 3", { exact: true })
     .fill("New scheduled activity");
   await page
-    .getByLabel("Start (WIB) 3", { exact: true })
+    .getByLabel("Mulai (WIB) 3", { exact: true })
     .fill("2027-01-02T20:30");
   await save.click();
   await expect(success).toBeVisible();
@@ -614,7 +633,7 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
       ],
     },
   });
-  await page.getByRole("button", { name: "Clear activity 1 time" }).click();
+  await page.getByRole("button", { name: "Hapus waktu kegiatan 1" }).click();
   await save.click();
   await expect(success).toBeVisible();
   expect((await persisted()).draft).toMatchObject({
@@ -627,20 +646,20 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     },
   });
   expect((await persisted()).published).toEqual(beforeInvalid.published);
-  await page.getByRole("button", { name: "Publish saved draft" }).click();
-  await page.getByRole("button", { name: "Confirm action" }).click();
-  await expect(page.getByText(/Validation rejected/)).toBeVisible();
-  await page.getByRole("button", { name: "Reload saved state" }).click();
+  await page.getByRole("button", { name: "Terbitkan draf tersimpan" }).click();
+  await page.getByRole("button", { name: "Konfirmasi tindakan" }).click();
+  await expect(page.getByText(/Materi belum dapat disimpan/)).toBeVisible();
+  await page.getByRole("button", { name: "Muat ulang materi" }).click();
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Confirm action" })
+    .getByRole("button", { name: "Konfirmasi tindakan" })
     .click();
   await expect(
-    page.getByText("Saved state loaded.", { exact: true }),
+    page.getByText("Data tersimpan telah dimuat.", { exact: true }),
   ).toBeVisible();
   await expect(first).toHaveValue("");
   await expect(second).toHaveValue("");
-  await expect(page.getByLabel("Start (WIB) 3", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Mulai (WIB) 3", { exact: true })).toHaveValue(
     "2027-01-02T20:30",
   );
   expect(writes).toBe(3);

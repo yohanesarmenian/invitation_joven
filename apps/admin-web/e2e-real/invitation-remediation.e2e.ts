@@ -341,20 +341,22 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(`${origins.admin}/`);
     await page.goto("/events");
-    const eventPicker = page.getByLabel("Event to edit");
+    const eventPicker = page.getByLabel("Acara yang akan diubah");
     await eventPicker.selectOption(fixture.event.id);
-    await page.getByLabel("Event name").fill(receptionName);
-    await page.getByRole("button", { name: "Save event" }).click();
-    await expect(page.getByText("Event saved successfully.")).toBeVisible();
-    await page.getByRole("button", { name: "New event", exact: true }).click();
-    await page.getByLabel("Event name").fill(ceremonyName);
-    await page.getByLabel("Slug", { exact: true }).fill(ceremonySlug);
-    await page.getByLabel("Venue name").fill("Synthetic ceremony venue");
+    await page.getByLabel("Nama acara").fill(receptionName);
+    await page.getByRole("button", { name: "Simpan acara" }).click();
+    await expect(page.getByText("Acara berhasil disimpan.")).toBeVisible();
+    await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+    await page.getByLabel("Nama acara").fill(ceremonyName);
     await page
-      .getByLabel("Address", { exact: true })
+      .getByLabel("Kode acara (slug)", { exact: true })
+      .fill(ceremonySlug);
+    await page.getByLabel("Nama tempat").fill("Synthetic ceremony venue");
+    await page
+      .getByLabel("Alamat", { exact: true })
       .fill("Synthetic ceremony address");
-    await page.getByRole("button", { name: "Save event" }).click();
-    await expect(page.getByText("Event saved successfully.")).toBeVisible();
+    await page.getByRole("button", { name: "Simpan acara" }).click();
+    await expect(page.getByText("Acara berhasil disimpan.")).toBeVisible();
     const ceremony = await fixture.prisma.event.findUniqueOrThrow({
       where: { slug: ceremonySlug },
     });
@@ -380,12 +382,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     });
     await page.reload();
     await eventPicker.selectOption(ceremony.id);
-    await expect(page.getByLabel("Venue name")).toHaveValue(
+    await expect(page.getByLabel("Nama tempat")).toHaveValue(
       "Synthetic ceremony venue",
     );
     await eventPicker.selectOption(fixture.event.id);
-    await expect(page.getByLabel("Event name")).toHaveValue(receptionName);
-    await expect(page.getByLabel("Venue name")).toHaveValue("Synthetic venue");
+    await expect(page.getByLabel("Nama acara")).toHaveValue(receptionName);
+    await expect(page.getByLabel("Nama tempat")).toHaveValue("Synthetic venue");
     const unrelated = await fixture.prisma.event.create({
       data: {
         name: "Synthetic ineligible session",

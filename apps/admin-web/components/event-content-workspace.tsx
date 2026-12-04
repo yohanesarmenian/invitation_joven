@@ -65,7 +65,7 @@ export function EventContentWorkspace({
   const [csrf, setCsrf] = useState(csrfToken);
   const [busy, setBusy] = useState(false),
     [blocked, setBlocked] = useState(false);
-  const [message, setMessage] = useState("Loading events…"),
+  const [message, setMessage] = useState("Memuat acara…"),
     [confirm, setConfirm] = useState<Confirm>(null);
   const [tone, setTone] = useState<FeedbackTone>("info");
   const [preview, setPreview] = useState<"draft" | "published" | null>(null);
@@ -119,7 +119,7 @@ export function EventContentWorkspace({
       setTone("warning");
       setBlocked(true);
       setMessage(
-        "We couldn’t confirm whether your changes were saved. Reload the saved version before trying again.",
+        "Perubahan Anda belum dapat dipastikan tersimpan. Muat ulang versi tersimpan sebelum mencoba lagi.",
       );
       return;
     }
@@ -141,14 +141,14 @@ export function EventContentWorkspace({
     }
     setMessage(
       result.code === "409"
-        ? "The version changed, an asset is still referenced, or the file limit was reached. Reload saved state to review."
+        ? "Versi materi telah berubah, berkas masih digunakan, atau batas jumlah berkas sudah tercapai. Muat ulang materi untuk memeriksanya."
         : result.code === "CSRF_INVALID"
-          ? "Session refreshed. No action was replayed; review and try explicitly."
+          ? "Sesi telah diperbarui. Tindakan tadi belum diulangi. Periksa materi sebelum mencoba lagi."
           : result.code === "403"
-            ? "Access denied."
+            ? "Anda tidak memiliki akses untuk melakukan tindakan ini."
             : result.code === "400" || result.code === "413"
-              ? "Validation rejected. Check copy, time order, required fields, and file type/size."
-              : "Unable to load or save event materials. Try an explicit reload.",
+              ? "Materi belum dapat disimpan. Periksa teks, urutan waktu, kolom wajib, serta jenis dan ukuran berkas."
+              : "Materi acara gagal dimuat atau disimpan. Muat ulang materi lalu periksa kembali.",
     );
   }
   useEffect(() => {
@@ -169,16 +169,16 @@ export function EventContentWorkspace({
           setTone(initialSelection ? "error" : "info");
           setMessage(
             initialSelection
-              ? "Requested event is invalid or no longer available. Choose an event to continue."
+              ? "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara untuk melanjutkan."
               : result.data.events.length
-                ? "Choose an event to begin."
-                : "No events yet. Configure a session in Events first.",
+                ? "Pilih acara untuk mulai mengatur materi."
+                : "Belum ada acara. Buat sesi terlebih dahulu di halaman Acara.",
           );
         }
       } else {
         notice(result);
         if (result.kind !== "error" || result.code !== "UNAUTHENTICATED")
-          setMessage("Unable to load events. Reload this page.");
+          setMessage("Daftar acara gagal dimuat. Muat ulang halaman ini.");
       }
       setCatalogLoading(false);
     });
@@ -214,7 +214,7 @@ export function EventContentWorkspace({
     () => {
       setTone("warning");
       setMessage(
-        "Finish the current action or reload saved state before leaving this editor.",
+        "Selesaikan tindakan ini atau muat ulang materi sebelum meninggalkan halaman.",
       );
     },
   );
@@ -230,7 +230,7 @@ export function EventContentWorkspace({
     lock.current = true;
     setBusy(true);
     setTone("info");
-    setMessage("Loading saved state…");
+    setMessage("Memuat materi tersimpan…");
     setActivationVerified(false);
     setPreview(null);
     setConfirm(null);
@@ -245,7 +245,7 @@ export function EventContentWorkspace({
         loadDraft(result.data.draft);
         setBlocked(false);
         setTone("info");
-        setMessage("Saved state loaded.");
+        setMessage("Data tersimpan telah dimuat.");
         setFile(null);
         if (uploadInput.current) uploadInput.current.value = "";
       } else {
@@ -297,7 +297,7 @@ export function EventContentWorkspace({
     );
     if (invalid) {
       setTone("error");
-      setMessage("Review the highlighted activity times before saving.");
+      setMessage("Periksa waktu kegiatan yang ditandai sebelum menyimpan.");
       setConfirm(null);
       activityTimeInput(invalid.editorKey)?.focus();
       return;
@@ -305,7 +305,7 @@ export function EventContentWorkspace({
     lock.current = true;
     setBusy(true);
     setTone("info");
-    setMessage("Updating event materials…");
+    setMessage("Memperbarui materi acara…");
     setConfirm(null);
     setPreview(null);
     const current = generation.current;
@@ -325,10 +325,10 @@ export function EventContentWorkspace({
         setTone("success");
         setMessage(
           mode === "save"
-            ? "Draft saved. Published content is unchanged."
+            ? "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya."
             : mode === "upload"
-              ? "File uploaded. Select it below, then save the draft."
-              : "Saved state updated.",
+              ? "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf."
+              : "Data tersimpan telah diperbarui.",
         );
       } else notice(result.kind === "ok" ? { kind: "uncertain" } : result);
     }
@@ -339,7 +339,7 @@ export function EventContentWorkspace({
     if (lock.current || blocked || stopped.current) return;
     setBody(next);
     setTone("info");
-    setMessage("Unsaved material changes.");
+    setMessage("Perubahan materi belum disimpan.");
     setPreview(null);
     setConfirm(null);
   }
@@ -356,11 +356,11 @@ export function EventContentWorkspace({
   return (
     <section
       className="event-content-workspace"
-      aria-label="Event materials editor"
+      aria-label="Penyunting materi acara"
     >
       <p>
-        Save drafts separately from published content. All times below use WIB
-        (Asia/Jakarta).
+        Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu.
+        Semua waktu menggunakan WIB (Asia/Jakarta).
       </p>
       <label htmlFor="materials-event">Acara</label>
       <select
@@ -377,12 +377,12 @@ export function EventContentWorkspace({
             void load(e.target.value);
         }}
       >
-        <option value="">Choose event</option>
+        <option value="">Pilih acara</option>
         {catalog.map((event) => (
           <option key={event.id} value={event.id}>
             {event.name}
             {(event.id === eventId ? eventIsActive : event.isActive) === false
-              ? " (inactive)"
+              ? " (tidak aktif)"
               : ""}
           </option>
         ))}
@@ -396,42 +396,44 @@ export function EventContentWorkspace({
             else setConfirm({ deleteId: "reload" });
           }}
         >
-          Reload saved state
+          Muat ulang materi
         </button>
       ) : null}
       {eventId && !disabled ? (
         <p>
-          {eventIsActive === false ? "Inactive event. " : null}
+          {eventIsActive === false ? "Acara tidak aktif. " : null}
           <a href={eventHref("/events", eventId)}>
-            Back to event configuration
+            Kembali ke pengaturan acara
           </a>
         </p>
       ) : null}
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {dirty ? (
         <p>
-          Unsaved changes. Save or explicitly reload before switching events or
-          publishing.
+          Ada perubahan yang belum disimpan. Simpan draf atau muat ulang materi
+          sebelum beralih acara atau menerbitkan draf.
         </p>
       ) : null}
       {snapshot ? (
         <>
           <p>
-            Version {snapshot.version} ·{" "}
-            {snapshot.published ? "Published snapshot stored" : "Not published"}
+            Versi {snapshot.version} ·{" "}
+            {snapshot.published
+              ? "Versi terbit tersimpan"
+              : "Belum diterbitkan"}
           </p>
           {eventIsActive === undefined ? (
             !busy && (
               <p>
-                Guest visibility could not be verified. Reload saved state to
-                check.
+                Akses tamu ke materi belum dapat dipastikan. Muat ulang materi
+                untuk memeriksanya.
               </p>
             )
           ) : snapshot.published ? (
             <p>{publishedMaterialVisibility(eventIsActive)}</p>
           ) : null}
           <fieldset disabled={disabled}>
-            <legend>Parking</legend>
+            <legend>Parkir</legend>
             <label>
               <input
                 type="checkbox"
@@ -452,12 +454,12 @@ export function EventContentWorkspace({
                   })
                 }
               />
-              Include parking guide
+              Sertakan panduan parkir
             </label>
             {body.parking ? (
               <>
                 <label>
-                  Parking title
+                  Judul panduan parkir
                   <input
                     value={body.parking.title}
                     maxLength={120}
@@ -470,7 +472,7 @@ export function EventContentWorkspace({
                   />
                 </label>
                 <label>
-                  Parking instructions (one per line)
+                  Petunjuk parkir (satu per baris)
                   <textarea
                     value={body.parking.instructions.join("\n")}
                     onChange={(e) =>
@@ -484,7 +486,7 @@ export function EventContentWorkspace({
                     }
                   />
                 </label>
-                <label htmlFor="parking-map">Parking map</label>
+                <label htmlFor="parking-map">Peta parkir</label>
                 <select
                   id="parking-map"
                   value={body.parking.mapAssetId ?? ""}
@@ -498,17 +500,17 @@ export function EventContentWorkspace({
                     })
                   }
                 >
-                  <option value="">No map</option>
+                  <option value="">Tanpa peta</option>
                   {snapshot.assets
                     .filter((a) => a.kind === "IMAGE")
                     .map((a, i) => (
                       <option key={a.id} value={a.id}>
-                        Image {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
+                        Gambar {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
                       </option>
                     ))}
                 </select>
                 <label>
-                  Map description
+                  Deskripsi peta
                   <input
                     value={body.parking.mapAlt}
                     maxLength={300}
@@ -520,7 +522,7 @@ export function EventContentWorkspace({
                     }
                   />
                 </label>
-                <label htmlFor="parking-pdf">Parking PDF</label>
+                <label htmlFor="parking-pdf">PDF panduan parkir</label>
                 <select
                   id="parking-pdf"
                   value={body.parking.pdfAssetId ?? ""}
@@ -534,7 +536,7 @@ export function EventContentWorkspace({
                     })
                   }
                 >
-                  <option value="">No PDF</option>
+                  <option value="">Tanpa PDF</option>
                   {snapshot.assets
                     .filter((a) => a.kind === "PDF")
                     .map((a, i) => (
@@ -544,7 +546,7 @@ export function EventContentWorkspace({
                     ))}
                 </select>
                 <label>
-                  Parking Google Maps URL
+                  Tautan Google Maps untuk parkir
                   <input
                     type="url"
                     value={body.parking.googleMapsUrl ?? ""}
@@ -564,7 +566,7 @@ export function EventContentWorkspace({
             ) : null}
           </fieldset>
           <fieldset disabled={disabled} ref={rundownFields}>
-            <legend>Guest rundown</legend>
+            <legend>Susunan acara untuk tamu</legend>
             <label>
               <input
                 type="checkbox"
@@ -576,12 +578,12 @@ export function EventContentWorkspace({
                   })
                 }
               />
-              Include event rundown
+              Sertakan susunan acara
             </label>
             {body.rundown ? (
               <>
                 <label>
-                  Rundown title
+                  Judul susunan acara
                   <input
                     value={body.rundown.title}
                     maxLength={120}
@@ -595,11 +597,11 @@ export function EventContentWorkspace({
                 </label>
                 {body.rundown.items.map((item, index) => (
                   <fieldset key={item.editorKey}>
-                    <legend>Activity {index + 1}</legend>
+                    <legend>Kegiatan {index + 1}</legend>
                     <WibDateTimeField
                       id={`rundown-start-${item.editorKey}`}
-                      label={`Start (WIB) ${index + 1}`}
-                      clearLabel={`Clear activity ${index + 1} time`}
+                      label={`Mulai (WIB) ${index + 1}`}
+                      clearLabel={`Hapus waktu kegiatan ${index + 1}`}
                       original={item.startsAt}
                       edit={item.timeEdit}
                       onEdit={(timeEdit) => {
@@ -612,7 +614,7 @@ export function EventContentWorkspace({
                       }}
                     />
                     <label>
-                      Activity title {index + 1}
+                      Judul kegiatan {index + 1}
                       <input
                         value={item.title}
                         maxLength={120}
@@ -627,7 +629,7 @@ export function EventContentWorkspace({
                       />
                     </label>
                     <label>
-                      Activity description {index + 1}
+                      Deskripsi kegiatan {index + 1}
                       <textarea
                         value={item.description}
                         maxLength={500}
@@ -658,7 +660,7 @@ export function EventContentWorkspace({
                         })
                       }
                     >
-                      Remove activity {index + 1}
+                      Hapus kegiatan {index + 1}
                     </button>
                   </fieldset>
                 ))}
@@ -683,7 +685,7 @@ export function EventContentWorkspace({
                     })
                   }
                 >
-                  Add activity
+                  Tambah kegiatan
                 </button>
               </>
             ) : null}
@@ -705,45 +707,45 @@ export function EventContentWorkspace({
                 )
               }
             >
-              Save draft
+              Simpan draf
             </button>
             <button
               type="button"
               disabled={disabled || Boolean(invalidTime)}
               onClick={() => setPreview("draft")}
             >
-              Preview draft
+              Pratinjau draf
             </button>
             <button
               type="button"
               disabled={disabled || !snapshot.published}
               onClick={() => setPreview("published")}
             >
-              Preview published
+              Pratinjau versi terbit
             </button>
             <button
               type="button"
               disabled={disabled || dirty}
               onClick={() => setConfirm("publish")}
             >
-              Publish saved draft
+              Terbitkan draf tersimpan
             </button>
             <button
               type="button"
               disabled={disabled || dirty || !snapshot.published}
               onClick={() => setConfirm("hide")}
             >
-              Hide published content
+              Sembunyikan materi terbit
             </button>
           </div>
           <fieldset disabled={disabled}>
-            <legend>Supporting files</legend>
+            <legend>Berkas pendukung</legend>
             <p>
-              PNG, JPEG, WebP or PDF; up to 5 MiB each, 8 files per event.
-              Images are normalized; PDFs download separately.
+              Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MiB per berkas dan 8
+              berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
             </p>
             <label>
-              Upload file
+              Pilih berkas
               <input
                 ref={uploadInput}
                 type="file"
@@ -764,7 +766,9 @@ export function EventContentWorkspace({
                   !/\.(png|jpe?g|webp|pdf)$/i.test(file.name)
                 ) {
                   setTone("error");
-                  setMessage("Choose a supported file up to 5 MiB.");
+                  setMessage(
+                    "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MiB.",
+                  );
                   return;
                 }
                 void mutate(
@@ -774,7 +778,7 @@ export function EventContentWorkspace({
                 );
               }}
             >
-              Upload supporting file
+              Unggah berkas pendukung
             </button>
             <ul>
               {snapshot.assets.map((asset, index) => (
@@ -784,13 +788,15 @@ export function EventContentWorkspace({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Open {asset.kind === "PDF" ? "PDF" : "image"} {index + 1}
+                    Buka {asset.kind === "PDF" ? "PDF" : "gambar"} {index + 1}
                   </a>{" "}
                   · {Math.ceil(asset.byteSize / 1024)} KB ·{" "}
                   {asset.usedByDraft
-                    ? "Used by saved draft"
-                    : "Not used by saved draft"}
-                  {asset.usedByPublished ? " · Used by published snapshot" : ""}
+                    ? "Digunakan dalam draf tersimpan"
+                    : "Tidak digunakan dalam draf tersimpan"}
+                  {asset.usedByPublished
+                    ? " · Digunakan dalam versi terbit"
+                    : ""}
                   <button
                     type="button"
                     disabled={
@@ -798,22 +804,22 @@ export function EventContentWorkspace({
                     }
                     onClick={() => setConfirm({ deleteId: asset.id })}
                   >
-                    Delete file {index + 1}
+                    Hapus berkas {index + 1}
                   </button>
                 </li>
               ))}
             </ul>
           </fieldset>
           {selectedPreview ? (
-            <section aria-label="Material preview">
+            <section aria-label="Pratinjau materi">
               <h2>
                 {preview === "draft"
-                  ? "Draft preview — not published"
-                  : "Current published preview"}
+                  ? "Pratinjau draf (belum diterbitkan)"
+                  : "Pratinjau versi terbit saat ini"}
               </h2>
               <p>
-                Unfinished activities without a valid time are omitted from this
-                preview. Publication still validates all fields.
+                Kegiatan dengan waktu yang belum valid tidak muncul dalam
+                pratinjau. Semua kolom akan diperiksa saat materi diterbitkan.
               </p>
               <div className="venue-admin-preview public-invitation-surface">
                 <VenueInformation
@@ -839,17 +845,17 @@ export function EventContentWorkspace({
           ref={dialog}
           onCancel={() => setConfirm(null)}
           role="alertdialog"
-          aria-label="Confirm material action"
+          aria-label="Konfirmasi tindakan pada materi"
           aria-describedby="material-confirm-description"
         >
           <p id="material-confirm-description">
             {typeof confirm === "object" && confirm.deleteId === "reload"
-              ? "Discard local edits and reload authoritative saved state? A previous uncertain request may still finish."
+              ? "Buang perubahan yang belum disimpan dan muat ulang materi tersimpan? Permintaan sebelumnya mungkin masih diproses."
               : confirm === "publish"
-                ? "Publish the saved draft for eligible guests?"
+                ? "Terbitkan draf tersimpan untuk tamu yang diundang ke acara ini?"
                 : confirm === "hide"
-                  ? "Hide current published content? Draft and files will remain."
-                  : "Permanently delete this unused file?"}
+                  ? "Sembunyikan materi yang sudah diterbitkan? Draf dan berkas akan tetap tersimpan."
+                  : "Hapus berkas yang tidak digunakan ini secara permanen?"}
           </p>
           <button
             type="button"
@@ -877,7 +883,7 @@ export function EventContentWorkspace({
               );
             }}
           >
-            Confirm action
+            Konfirmasi tindakan
           </button>
           <button
             type="button"

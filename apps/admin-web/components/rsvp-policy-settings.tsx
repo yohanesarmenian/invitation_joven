@@ -43,7 +43,9 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         setInitialEdit(undefined);
         setFinalEdit(undefined);
       } else {
-        setFeedback("Could not load RSVP settings. Reload to try again.");
+        setFeedback(
+          "Pengaturan RSVP gagal dimuat. Muat ulang pengaturan untuk mencoba lagi.",
+        );
       }
     });
     return () => {
@@ -68,7 +70,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       : undefined;
     if (initial?.kind === "invalid" || final?.kind === "invalid") {
       setFeedback(
-        "Enter complete WIB dates and times or use the Clear buttons.",
+        "Lengkapi tanggal dan waktu dalam WIB atau gunakan tombol Hapus untuk mengosongkan batas waktu.",
       );
       return;
     }
@@ -85,7 +87,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       (!initialDeadlineAt || finalEditDeadlineAt < initialDeadlineAt)
     ) {
       setFeedback(
-        "Set a wedding default deadline at or before the final edit deadline.",
+        "Atur batas waktu RSVP bawaan agar sama dengan atau lebih awal dari batas akhir perubahan.",
       );
       return;
     }
@@ -107,28 +109,29 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       setLate(result.data.allowLateEdits);
       setInitialEdit(undefined);
       setFinalEdit(undefined);
-      setFeedback("RSVP settings saved.");
+      setFeedback("Pengaturan RSVP tersimpan.");
     } else {
       setFeedback(
-        "Settings could not be confirmed. Reload and review the saved settings before trying again.",
+        "Penyimpanan belum dapat dipastikan. Muat ulang dan periksa pengaturan yang tersimpan sebelum mencoba lagi.",
       );
     }
   }
 
   return (
     <section className="import-panel" aria-labelledby="rsvp-policy-title">
-      <h2 id="rsvp-policy-title">RSVP settings</h2>
+      <h2 id="rsvp-policy-title">Pengaturan RSVP</h2>
       <p>
-        Times are in WIB. An explicit invitation deadline takes precedence.
-        Invitations without one follow the wedding default.
+        Semua waktu menggunakan WIB. Undangan yang memiliki batas waktu khusus
+        mengikuti batas tersebut. Undangan lainnya mengikuti batas waktu bawaan
+        pernikahan.
       </p>
       {policy ? (
         <>
           <form onSubmit={(event) => void submit(event)} noValidate>
             <fieldset disabled={pending}>
-              <legend>Online RSVP deadlines</legend>
+              <legend>Batas waktu RSVP daring</legend>
               <label>
-                Initial RSVP deadline (WIB)
+                Batas waktu RSVP awal (WIB)
                 <input
                   type="datetime-local"
                   step={60}
@@ -145,7 +148,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                 type="button"
                 onClick={() => setInitialEdit({ kind: "clear", input: "" })}
               >
-                Clear initial deadline
+                Hapus batas waktu awal
               </button>
               <label className="checkbox-label">
                 <input
@@ -153,12 +156,13 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                   checked={late}
                   onChange={(event) => setLate(event.currentTarget.checked)}
                 />
-                Allow previous respondents to edit after their initial deadline
+                Izinkan tamu yang sudah menjawab untuk mengubah RSVP setelah
+                batas waktu awal
               </label>
               {late && (
                 <>
                   <label>
-                    Final late-edit deadline (WIB)
+                    Batas akhir perubahan RSVP (WIB)
                     <input
                       type="datetime-local"
                       step={60}
@@ -176,27 +180,28 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                     type="button"
                     onClick={() => setFinalEdit({ kind: "clear", input: "" })}
                   >
-                    Clear final deadline
+                    Hapus batas akhir perubahan
                   </button>
                   <p>
-                    Leave this blank to allow previous respondents to edit
-                    without a final time limit. An invitation with a later
-                    initial deadline keeps its original RSVP window.
+                    Kosongkan agar tamu yang sudah menjawab dapat mengubah RSVP
+                    tanpa batas waktu. Jika batas awal suatu undangan lebih
+                    lambat dari batas akhir perubahan ini, tamu tetap dapat
+                    menjawab hingga batas awal undangannya.
                   </p>
                 </>
               )}
               <p>
-                On the wedding day, guests sign the physical guestbook.
-                Households with a historical check-in keep their existing RSVP
-                lock.
+                Pada hari pernikahan, tamu mengisi buku tamu fisik. RSVP tetap
+                terkunci untuk undangan yang sudah memiliki catatan kehadiran
+                digital.
               </p>
               <button type="submit">
-                {pending ? "Saving…" : "Save RSVP settings"}
+                {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
               </button>
             </fieldset>
           </form>
           <h3>
-            Active invitations with explicit deadlines (
+            Undangan aktif dengan batas waktu khusus (
             {policy.activeExceptionCount})
           </h3>
           {policy.activeExceptions.length ? (
@@ -212,17 +217,17 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
               ))}
             </ul>
           ) : (
-            <p>All active invitations follow the wedding default.</p>
+            <p>Semua undangan aktif mengikuti batas waktu bawaan pernikahan.</p>
           )}
           {policy.activeExceptionCount > policy.activeExceptions.length && (
             <p>
-              Showing the first {policy.activeExceptions.length}.{" "}
+              Menampilkan {policy.activeExceptions.length} undangan pertama.{" "}
               <Link href="/invitations">Lihat undangan</Link>
             </p>
           )}
         </>
       ) : feedback ? null : (
-        <p role="status">Loading RSVP settings…</p>
+        <p role="status">Memuat pengaturan RSVP…</p>
       )}
       {feedback && <p role="status">{feedback}</p>}
       <button
@@ -234,7 +239,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
           setReload((value) => value + 1);
         }}
       >
-        Reload settings
+        Muat ulang pengaturan
       </button>
     </section>
   );

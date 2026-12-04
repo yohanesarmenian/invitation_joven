@@ -36,7 +36,7 @@ it("renders event-material controls only for an OWNER session", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   const html = renderToStaticMarkup(await EventContentPage(eventPageParams));
   expect(html).toContain("Materi acara");
-  expect(html).toContain("Event materials editor");
+  expect(html).toContain('aria-label="Penyunting materi acara"');
 });
 it("denies staff and unauthenticated access before event-material content renders", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
