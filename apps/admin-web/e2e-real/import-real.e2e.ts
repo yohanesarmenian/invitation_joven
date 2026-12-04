@@ -150,7 +150,7 @@ async function login(page: Page) {
   await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 

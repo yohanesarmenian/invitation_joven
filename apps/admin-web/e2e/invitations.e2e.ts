@@ -9,7 +9,7 @@ async function login(page: Page, email = "list-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 async function form(page: Page, email = "create-owner@example.com") {
@@ -65,15 +65,17 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   await page
     .getByLabel("Cari undangan", { exact: true })
     .fill("  Household  ");
+  await page.getByText("Filter lainnya", { exact: true }).click();
   await page
     .getByLabel("Status undangan", { exact: true })
     .selectOption("ACTIVE");
   await page.getByLabel("Status RSVP", { exact: true }).selectOption("PENDING");
-  await page.getByLabel("Urutkan berdasarkan", { exact: true }).selectOption("displayName");
-  await page.getByLabel("Urutan").selectOption("asc");
-  await page.getByLabel("Per halaman").fill("2");
-  await page.getByRole("button", { name: "Terapkan pencarian dan filter" }).click();
+  await page.getByLabel("Urutkan", { exact: true }).selectOption("displayName:asc");
+  await page.getByRole("button", { name: "Terapkan filter" }).click();
   await expect(page).toHaveURL(/search=Household/);
+  await page.getByLabel("Per halaman").fill("2");
+  await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+  await expect(page).toHaveURL(/pageSize=2/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
   await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
@@ -355,8 +357,9 @@ test("eligibility form rejects duplicate event selections and restores URL state
 }) => {
   await login(page, "filter-owner@example.com");
   await page.goto("/invitations");
-  const apply = page.getByRole("button", { name: "Terapkan pencarian dan filter" });
+  const apply = page.getByRole("button", { name: "Terapkan filter" });
   await expect(apply).toBeEnabled();
+  await page.getByText("Filter lainnya", { exact: true }).click();
   await page.getByLabel("Kriteria sesi", { exact: true }).selectOption("exact");
   await page.getByRole("combobox", { name: "Sesi", exact: true }).selectOption(events[0]!.id);
   const second = page.getByLabel("Sesi kedua (opsional)");
@@ -1196,3 +1199,48 @@ test("list and dynamic create fit all required widths; keyboard controls work", 
     }
   }
 });
+
+for (const width of [360, 1440]) {
+  test(`filter toolbar stays usable at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 850 });
+    await login(page);
+    await page.goto("/invitations");
+    const additional = page.getByText("Filter lainnya", { exact: true });
+    await expect(
+      page.getByLabel("Status undangan", { exact: true }),
+    ).toBeHidden();
+    await additional.focus();
+    await additional.press("Enter");
+    const status = page.getByLabel("Status undangan", { exact: true });
+    await status.selectOption("ARCHIVED");
+    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    await expect(page).toHaveURL(/status=ARCHIVED/);
+    await expect(status).toBeVisible();
+    await expect(status).toHaveValue("ARCHIVED");
+    for (const path of ["/invitations", "/rsvps"]) {
+      await page.goto(path);
+      const toolbar = page.locator(".list-toolbar");
+      await expect(toolbar).toBeVisible();
+      await expect(toolbar.getByRole("textbox")).toBeEnabled();
+      if (process.env.ADMIN_FILTER_SCREENSHOTS === "1") {
+        await toolbar.screenshot({
+          caret: "initial",
+          path: testInfo.outputPath(path.slice(1) + "-" + width + ".png"),
+        });
+      }
+      expect(
+        await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await toolbar.getByRole("textbox").fill("Household");
+      await toolbar.getByRole("button", { name: "Terapkan filter" }).click();
+      await expect(page).toHaveURL(/search=Household/);
+    }
+  });
+}

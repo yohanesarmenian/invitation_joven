@@ -163,6 +163,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     ).toBeVisible();
     await history.press("Enter");
 
+    await page.getByText("Filter lainnya", { exact: true }).click();
     await page.getByLabel("Kriteria sesi", { exact: true }).selectOption("exact");
     await page
       .getByRole("combobox", { name: "Sesi", exact: true })
@@ -172,7 +173,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       .selectOption(otherEvent.id);
     await page.getByLabel("Riwayat pembukaan").selectOption("opened");
     await page
-      .getByRole("button", { name: "Terapkan pencarian dan filter" })
+      .getByRole("button", { name: "Terapkan filter" })
       .click();
     await expect(results).toContainText("1 undangan sesuai pencarian");
     await expect(results.getByRole("link", { name: pair.name })).toBeVisible();
@@ -343,7 +344,7 @@ test("applied eligibility controls follow the real query through delayed navigat
     const first = page.getByRole("combobox", { name: "Sesi", exact: true });
     const second = page.getByLabel("Sesi kedua (opsional)");
     const apply = page.getByRole("button", {
-      name: "Terapkan pencarian dan filter",
+      name: "Terapkan filter",
     });
     const form = page.getByRole("form", {
       name: "Cari dan filter undangan",
@@ -421,6 +422,7 @@ test("applied eligibility controls follow the real query through delayed navigat
       { times: 1 },
     );
     await expect(apply).toBeEnabled();
+    await page.getByText("Filter lainnya", { exact: true }).click();
     await match.selectOption("exact");
     await expect(match).toHaveValue("exact");
     await first.selectOption(eventA);
@@ -433,7 +435,7 @@ test("applied eligibility controls follow the real query through delayed navigat
     for (const control of await form.locator("input, select").all()) {
       await expect(control).toBeDisabled();
     }
-    await expect(form.locator("input, select")).toHaveCount(10);
+    await expect(form.locator("input, select")).toHaveCount(8);
     await expect(form.getByRole("status")).toContainText("Filter sedang diterapkan");
     const reset = form.getByRole("link", { name: "Atur ulang semua" });
     await expect(reset).toBeDisabled();
@@ -549,9 +551,12 @@ test("applied eligibility controls follow the real query through delayed navigat
     await page.getByLabel("Status undangan").selectOption("ACTIVE");
     await page.getByLabel("Status RSVP").selectOption("PENDING");
     await page.getByLabel("Riwayat pembukaan").selectOption("unopened");
-    await page.getByLabel("Urutan").selectOption("desc");
-    await page.getByLabel("Per halaman").fill("1");
+    await page.getByLabel("Urutkan", { exact: true }).selectOption("displayName:desc");
     await apply.click();
+    await expect(page).toHaveURL(/eligibility=includes/);
+    await page.getByLabel("Per halaman").fill("1");
+    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    await expect(page).toHaveURL(/pageSize=1(?:&|$)/);
     await expectApplied({
       mode: "includes",
       selected: [eventA],
@@ -569,13 +574,14 @@ test("applied eligibility controls follow the real query through delayed navigat
     await expect(page.getByLabel("Status undangan")).toHaveValue("ACTIVE");
     await expect(page.getByLabel("Status RSVP")).toHaveValue("PENDING");
     await expect(page.getByLabel("Riwayat pembukaan")).toHaveValue("unopened");
-    await expect(page.getByLabel("Urutan")).toHaveValue("desc");
+    await expect(page.getByLabel("Urutkan", { exact: true })).toHaveValue("displayName:desc");
     await expect(page.getByLabel("Per halaman")).toHaveValue("1");
     await page.getByRole("link", { name: "Atur ulang semua" }).click();
     await expect(page).toHaveURL(`${origins.admin}/invitations`);
     await expect(match).toHaveValue("");
     await expect(first).toHaveCount(0);
     await expect(page.getByLabel("Cari undangan")).toHaveValue("");
+    await page.getByText("Filter lainnya", { exact: true }).click();
     await match.selectOption("legacy");
     await page.getByLabel("Cari undangan").fill("Reset this draft");
     await page.getByRole("link", { name: "Atur ulang semua" }).click();

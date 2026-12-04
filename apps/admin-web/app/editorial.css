@@ -1466,3 +1466,88 @@ dialog.confirm-dialog::backdrop {
   margin-block-start: 0.5rem;
   text-decoration: underline;
 }
+
+/* Common list controls stay in reading order as the workspace narrows. */
+.list-toolbar {
+  grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(8rem, 1fr));
+  align-items: end;
+  gap: 12px 16px;
+}
+.list-toolbar .filter-search {
+  grid-column: auto;
+}
+.list-toolbar .list-more,
+.list-toolbar > [role="status"] {
+  grid-column: 1 / -1;
+}
+.list-toolbar > [role="status"]:empty {
+  position: absolute;
+  margin: 0;
+}
+.list-more summary {
+  width: fit-content;
+  padding-block: 12px;
+  color: var(--admin-navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+.list-more-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px 16px;
+  padding-block: 8px 16px;
+  border-bottom: 1px solid var(--editorial-line);
+}
+.list-more-fields fieldset {
+  padding: 0;
+  border: 0;
+}
+.list-more-fields legend {
+  padding: 0;
+}
+.list-page-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.list-page-size input[type="number"] {
+  width: 5rem;
+}
+.list-page-size label {
+  margin: 0;
+}
+.list-page-size button {
+  background: var(--editorial-paper);
+  border: 1px solid var(--editorial-line);
+  color: var(--admin-navy);
+}
+.rsvp-queues {
+  gap: 4px 8px;
+  margin-bottom: 12px;
+}
+.rsvp-queues a {
+  padding-inline: 12px;
+  border-radius: 4px;
+}
+.rsvp-queues a[aria-current="page"] {
+  background: var(--admin-navy);
+  color: white;
+  text-decoration: none;
+}
+@media (max-width: 850px) {
+  .list-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .list-toolbar .filter-search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 390px) {
+  .list-toolbar {
+    gap: 8px;
+  }
+  .list-toolbar select {
+    padding-inline: 6px;
+  }
+}

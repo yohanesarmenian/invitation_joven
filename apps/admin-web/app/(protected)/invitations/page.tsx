@@ -28,11 +28,7 @@ export default async function InvitationsPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Pengelolaan tamu</p>
           <h1>Undangan</h1>
-          <p>
-            Cari keluarga, periksa sesi yang dapat dihadiri, dan bagikan undangan.
-          </p>
         </div>
         <div className="invitation-actions">
           <Link

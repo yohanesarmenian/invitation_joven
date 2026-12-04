@@ -33,23 +33,12 @@ export default async function RsvpsPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Pengelolaan tamu</p>
           <h1>RSVP</h1>
-          <p>Lihat siapa yang sudah menjawab dan sesi yang akan mereka hadiri.</p>
         </div>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
+        <Link href="/invitations?status=ACTIVE&rsvpStatus=PENDING" prefetch={false}>
+          Lihat undangan yang belum dijawab
         </Link>
       </header>
-      <p>
-        Filter status menampilkan tanggapan yang telah disimpan.{" "}
-        <Link
-          href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-          prefetch={false}
-        >
-          Cari undangan yang belum dijawab
-        </Link>
-      </p>
       {!query ? (
         <section className="dashboard-error" role="alert">
           <h2>Pencarian atau filter tidak valid</h2>

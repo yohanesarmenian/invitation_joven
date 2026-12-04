@@ -1,4 +1,5 @@
 "use client";
+import { ListSort } from "./list-sort";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
@@ -17,7 +18,10 @@ import {
   type InvitationQuery,
 } from "../src/invitations/query";
 type EventOption = { id: string; name: string; isActive: boolean };
-type FilterDraft = Record<Exclude<keyof InvitationQuery, "page">, string>;
+type FilterDraft = Record<
+  Exclude<keyof InvitationQuery, "page" | "pageSize">,
+  string
+>;
 
 const defaultQuery = parseInvitationQuery({})!;
 
@@ -32,7 +36,6 @@ function filterDraft(query: InvitationQuery): FilterDraft {
     secondEventId: query.secondEventId ?? "",
     sortBy: query.sortBy,
     sortOrder: query.sortOrder,
-    pageSize: String(query.pageSize),
   };
 }
 
@@ -100,23 +103,17 @@ export function InvitationFilters({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hydrated || pending || submitting.current) return;
-    const form = new FormData(event.currentTarget);
-    const next = parseInvitationQuery(
-      Object.fromEntries(
-        [...form.entries()]
-          .filter(
-            ([key, value]) =>
-              value !== "" ||
-              !["eligibility", "eventId", "secondEventId", "opening"].includes(
-                key,
-              ),
-          )
-          .map(([key, value]) => [key, String(value)]),
+    const next = parseInvitationQuery({
+      ...Object.fromEntries(
+        Object.entries(draft).filter(([, value]) => value !== ""),
       ),
-    );
+      pageSize: String(query.pageSize),
+    });
     if (!next) {
       setError(
-        "Pilih sesi yang berbeda, gunakan maksimal 100 karakter untuk pencarian, dan tampilkan 1–100 hasil per halaman.",
+        [...draft.search.trim()].length > 100
+          ? "Gunakan maksimal 100 karakter untuk pencarian."
+          : "Pilih sesi yang berbeda untuk sesi kedua.",
       );
       return;
     }
@@ -129,7 +126,7 @@ export function InvitationFilters({
   }
   return (
     <form
-      className="invitation-filters"
+      className="invitation-filters list-toolbar"
       onSubmit={submit}
       aria-label="Cari dan filter undangan"
     >
@@ -137,19 +134,9 @@ export function InvitationFilters({
         <label htmlFor="search">Cari undangan</label>
         <input
           {...field("search")}
-          aria-describedby="search-help search-error"
+          placeholder="Nama keluarga, sapaan, atau tamu"
+          aria-describedby={error ? "search-error" : undefined}
         />
-        <p id="search-help" className="hint">
-          Nama tampilan, sapaan, atau nama tamu. Maksimal 100 karakter.
-        </p>
-      </div>
-      <div>
-        <label htmlFor="status">Status undangan</label>
-        <select {...field("status")}>
-          <option value="">Semua status</option>
-          <option value="ACTIVE">Aktif</option>
-          <option value="ARCHIVED">Diarsipkan</option>
-        </select>
       </div>
       <div>
         <label htmlFor="rsvpStatus">Status RSVP</label>
@@ -160,73 +147,71 @@ export function InvitationFilters({
           <option value="DECLINED">Tidak hadir</option>
         </select>
       </div>
-      <div>
-        <label htmlFor="opening">Riwayat pembukaan</label>
-        <select {...field("opening")}>
-          <option value="">Semua riwayat pembukaan</option>
-          <option value="opened">Sudah dibuka</option>
-          <option value="unopened">Belum dibuka</option>
-        </select>
-      </div>
-      <fieldset className="invitation-eligibility-filters">
-        <legend>Sesi yang dapat dihadiri</legend>
-        <div>
-          <label htmlFor="eligibility">Kriteria sesi</label>
-          <select {...field("eligibility")}>
-            <option value="">Semua pilihan sesi</option>
-            <option value="includes">Mencakup sesi terpilih</option>
-            <option value="exact">Hanya sesi terpilih</option>
-            <option value="none">Tidak ada sesi yang dapat dihadiri</option>
-            <option value="legacy">Lebih dari dua sesi</option>
-          </select>
+      <ListSort
+        invitations
+        value={draft.sortBy + ":" + draft.sortOrder}
+        disabled={!hydrated || pending}
+        onChange={(value) => {
+          if (submitting.current) return;
+          const [sortBy, sortOrder] = value.split(":") as [string, string];
+          setDraft((current) => ({ ...current, sortBy, sortOrder }));
+        }}
+      />
+      <details
+        className="list-more"
+        open={Boolean(query.status || query.opening || query.eligibility)}
+      >
+        <summary>Filter lainnya</summary>
+        <div className="list-more-fields">
+          <div>
+            <label htmlFor="status">Status undangan</label>
+            <select {...field("status")}>
+              <option value="">Semua status</option>
+              <option value="ACTIVE">Aktif</option>
+              <option value="ARCHIVED">Diarsipkan</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="opening">Riwayat pembukaan</label>
+            <select {...field("opening")}>
+              <option value="">Semua riwayat pembukaan</option>
+              <option value="opened">Sudah dibuka</option>
+              <option value="unopened">Belum dibuka</option>
+            </select>
+          </div>
+          <fieldset className="invitation-eligibility-filters">
+            <legend>Sesi yang dapat dihadiri</legend>
+            <div>
+              <label htmlFor="eligibility">Kriteria sesi</label>
+              <select {...field("eligibility")}>
+                <option value="">Semua pilihan sesi</option>
+                <option value="includes">Mencakup sesi terpilih</option>
+                <option value="exact">Hanya sesi terpilih</option>
+                <option value="none">Tidak ada sesi yang dapat dihadiri</option>
+                <option value="legacy">Lebih dari dua sesi</option>
+              </select>
+            </div>
+            {needsEvents && (
+              <>
+                <div>
+                  <label htmlFor="eventId">Sesi</label>
+                  <select {...field("eventId")} required>
+                    <option value="">Pilih sesi</option>
+                    {eventOptions(query.eventId)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="secondEventId">Sesi kedua (opsional)</label>
+                  <select {...field("secondEventId")}>
+                    <option value="">Satu sesi saja</option>
+                    {eventOptions(query.secondEventId)}
+                  </select>
+                </div>
+              </>
+            )}
+          </fieldset>
         </div>
-        {needsEvents && (
-          <>
-            <div>
-              <label htmlFor="eventId">Sesi</label>
-              <select {...field("eventId")} required>
-                <option value="">Pilih sesi</option>
-                {eventOptions(query.eventId)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="secondEventId">Sesi kedua (opsional)</label>
-              <select {...field("secondEventId")}>
-                <option value="">Satu sesi saja</option>
-                {eventOptions(query.secondEventId)}
-              </select>
-            </div>
-          </>
-        )}
-      </fieldset>
-      <div>
-        <label htmlFor="sortBy">Urutkan berdasarkan</label>
-        <select {...field("sortBy")}>
-          <option value="createdAt">Tanggal dibuat</option>
-          <option value="updatedAt">Tanggal diperbarui</option>
-          <option value="displayName">Nama tampilan</option>
-          <option value="status">Status undangan</option>
-          <option value="lastOpenedAt">Terakhir dibuka</option>
-        </select>
-      </div>
-      <div>
-        <label htmlFor="sortOrder">Urutan</label>
-        <select {...field("sortOrder")}>
-          <option value="desc">Menurun</option>
-          <option value="asc">Menaik</option>
-        </select>
-      </div>
-      <div>
-        <label htmlFor="pageSize">Per halaman</label>
-        <input
-          {...field("pageSize")}
-          type="number"
-          min={1}
-          max={100}
-          step={1}
-          required
-        />
-      </div>
+      </details>
       <p
         id="search-error"
         ref={errorRef}
@@ -238,10 +223,10 @@ export function InvitationFilters({
       </p>
       <div className="invitation-actions">
         {hasUnappliedChanges && !pending && (
-          <p className="hint">Terapkan perubahan untuk memperbarui hasil.</p>
+          <p className="hint">Filter belum diterapkan.</p>
         )}
         <button type="submit" disabled={!hydrated || pending}>
-          {pending ? "Menerapkan filter…" : "Terapkan pencarian dan filter"}
+          {pending ? "Menerapkan filter…" : "Terapkan filter"}
         </button>
         {pending ? (
           <span role="link" aria-disabled="true">
@@ -267,9 +252,7 @@ export function InvitationFilters({
         )}
       </div>
       <p className="hint" role="status">
-        {pending
-          ? "Filter sedang diterapkan. Tunggu sebelum mengubahnya lagi."
-          : ""}
+        {pending ? "Filter sedang diterapkan…" : ""}
       </p>
     </form>
   );

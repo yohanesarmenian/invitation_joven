@@ -4,7 +4,7 @@ import { DashboardContent } from "../../components/dashboard-content";
 import { DashboardLoading } from "../../components/dashboard";
 import Link from "next/link";
 
-export const metadata = { title: "Dasbor" };
+export const metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   // Next may evaluate pages alongside layouts. Gate this payload too, before
@@ -15,7 +15,7 @@ export default async function DashboardPage() {
       <header className="dashboard-heading">
         <div className="dashboard-heading-copy">
           <p className="eyebrow">Ringkasan pernikahan</p>
-          <h1>Dasbor</h1>
+          <h1>Dashboard</h1>
           <p>Pantau undangan, tanggapan tamu, dan persiapan acara.</p>
         </div>
         <Link

@@ -380,7 +380,7 @@ async function main() {
           .getByRole("button", { name: "Masuk", exact: true })
           .click();
         await ownerPage
-          .getByRole("heading", { name: "Dasbor", exact: true })
+          .getByRole("heading", { name: "Dashboard", exact: true })
           .waitFor();
         const noScript = await browser.newContext({
           javaScriptEnabled: false,
@@ -573,7 +573,7 @@ async function main() {
           args: ["--disable-gpu", "--renderer-process-limit=2"],
         });
         for (const [user, destination] of [
-          [fixture.owner, "Dasbor"],
+          [fixture.owner, "Dashboard"],
           [fixture.staff, "Pencatatan kehadiran digital ditutup"],
         ]) {
           const page = await browser.newPage();
@@ -585,7 +585,7 @@ async function main() {
           await page
             .getByRole("button", { name: "Masuk", exact: true })
             .click();
-          if (destination === "Dasbor")
+          if (destination === "Dashboard")
             await page
               .getByRole("heading", { name: destination, exact: true })
               .waitFor();

@@ -10,7 +10,7 @@ async function edit(page: Page) {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();

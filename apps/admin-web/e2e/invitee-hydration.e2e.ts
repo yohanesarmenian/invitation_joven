@@ -12,7 +12,7 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   const href = await page

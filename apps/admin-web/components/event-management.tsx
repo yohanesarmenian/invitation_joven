@@ -321,8 +321,7 @@ export function EventManagement({
       aria-label="Pengaturan acara"
     >
       <p>
-        Atur sesi pernikahan dan periksa materi yang sudah siap untuk tamu.
-        Semua waktu menggunakan WIB (Asia/Jakarta).
+        Jadwal acara menggunakan WIB.
       </p>
       <div className="event-workspace-actions">
         <button
@@ -343,8 +342,7 @@ export function EventManagement({
         ) : null}
         {items.length ? (
           <p>
-            Jumlah untuk perencanaan tidak mencakup tamu yang mendaftar di
-            lokasi. Satu keluarga undangan dapat tercatat di beberapa sesi.
+            Jumlah tamu per sesi mengikuti jawaban RSVP.
           </p>
         ) : null}
         <ul className="event-catalog">
