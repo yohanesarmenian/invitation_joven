@@ -57,25 +57,23 @@ describe("PublicRsvpForm rendering", () => {
       },
     });
     for (const text of [
-      "Alex Guest",
-      "Pendamping tambahan",
-      "Anak tambahan",
       "Holy Matrimony",
       "Reception",
       "08.00–10.00 WIB",
       "11.00–14.00 WIB",
       "No seafood",
-      "4 tamu terkonfirmasi",
     ])
       expect(html).toContain(text);
     expect(html).toContain(
-      "<strong>Holy Matrimony</strong><span>08.00–10.00 WIB</span><span>4 orang</span>",
+      "<strong>Holy Matrimony</strong><span>08.00–10.00 WIB</span>",
     );
     expect(html).toContain(
-      "<strong>Reception</strong><span>11.00–14.00 WIB</span><span>2 orang</span>",
+      "<strong>Reception</strong><span>11.00–14.00 WIB</span>",
     );
     expect(html).not.toContain("<form");
-    expect(html).not.toContain("Robin Guest");
+    expect(html).not.toMatch(
+      /Alex Guest|Robin Guest|tamu terkonfirmasi|\d+ orang|Pendamping tambahan|Anak tambahan/,
+    );
     expect(html).not.toContain("<textarea");
     expect(html).toContain("Ubah Konfirmasi");
     expect(html).toContain("Terima Kasih!");

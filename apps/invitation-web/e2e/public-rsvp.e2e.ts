@@ -159,6 +159,63 @@ async function noticeScreenshot(page: Page, info: TestInfo, name: string) {
   });
 }
 
+test.describe("mobile family choices", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("tap leaves the label clear and keyboard focus stays visible on its checkbox", async ({
+    page,
+    request,
+  }) => {
+    await configure(request, {
+      rules: { allowPlusOne: true, maxAdditionalChildren: 2 },
+    });
+    await open(page);
+    await accept(page);
+    const family = page.getByRole("radio", {
+      name: "Saya hadir bersama keluarga",
+    });
+    await expect(
+      page.getByText(
+        "Jika hadir bersama keluarga, Anda boleh mengajak hingga 2 anak.",
+      ),
+    ).toBeVisible();
+    await family.tap();
+    const count = page.getByRole("spinbutton", {
+      name: "Berapa anak yang ikut?",
+    });
+    const summary = page.getByRole("region", {
+      name: "Acara pilihan Anda",
+    });
+    await expect(count).toHaveValue("0");
+    await expect(summary).not.toContainText("2 anak");
+    await count.fill("1");
+    await expect(summary.getByRole("listitem")).toHaveText([
+      "Holy Matrimony Test",
+    ]);
+    await count.fill("2");
+    const companion = page.getByRole("checkbox", {
+      name: "Sertakan satu pendamping tambahan",
+    });
+    const label = page.locator("label").filter({ has: companion });
+    await label.tap();
+    await expect(companion).toBeChecked();
+    await expect(summary).not.toContainText(
+      /Test Guest|pendamping|anak|orang/i,
+    );
+    await summary.screenshot({
+      path: test.info().outputPath("rencana-kehadiran-390.png"),
+    });
+    await count.fill("0");
+    await expect(summary).not.toContainText("2 anak");
+    await expect(label).toHaveCSS("outline-style", "none");
+    await family.focus();
+    // Radio group keyboard navigation exits directly to the optional companion checkbox.
+    await page.keyboard.press("Tab");
+    await expect(companion).toBeFocused();
+    await expect(companion).toHaveCSS("outline-style", "solid");
+    await expect(label).toHaveCSS("outline-style", "none");
+  });
+});
+
 for (const width of [320, 375, 412, 768, 1280]) {
   test(`RSVP create, edit and decline at ${width}px`, async ({
     page,
@@ -201,13 +258,21 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page
       .getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" })
       .check();
-    await page.getByRole("checkbox", { name: "Sertakan anak" }).check();
-    await page.getByRole("spinbutton", { name: /anak tambahan/i }).fill("2");
+    await expect(
+      page.getByRole("checkbox", { name: "Saya datang bersama anak" }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
+      .fill("2");
     const dietary = page.getByRole("textbox", {
       name: "Kebutuhan dan preferensi makanan (opsional)",
     });
     await dietary.fill("No seafood");
-    await expect(page.getByText("4 orang per sesi")).toBeVisible();
+    await expect(
+      form
+        .getByRole("region", { name: "Acara pilihan Anda" })
+        .getByRole("listitem"),
+    ).toHaveText(["Holy Matrimony Test", "Reception Test"]);
     await expect(dietary).toHaveAttribute("maxlength", "500");
     await dietary.fill("x".repeat(501));
     await expect(dietary).toHaveValue("x".repeat(500));
@@ -357,7 +422,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("radio", { name: "Holy Matrimony Test", exact: true }),
     ).not.toBeChecked();
     await expect(
-      page.getByRole("spinbutton", { name: /anak tambahan/i }),
+      page.getByRole("spinbutton", { name: "Berapa anak yang ikut?" }),
     ).toHaveCount(0);
     await page
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
@@ -436,20 +501,27 @@ test("validates progressive choice and incomplete family before a request", asyn
   await page
     .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
     .check();
+  await expect(
+    page.getByText("Jika tidak membawa anak, isi 0.", { exact: false }),
+  ).toBeVisible();
   await page
-    .getByRole("checkbox", { name: "Sertakan anak", exact: true })
-    .check();
+    .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
+    .fill("");
   await send.click();
-  await expect(alert).toContainText(
-    "Silakan pilih nama anak yang diundang atau isi jumlah",
-  );
-  const count = page.getByRole("spinbutton", { name: /anak tambahan/i });
+  await expect(alert).toContainText("Silakan periksa jumlah anak tambahan");
+  const count = page.getByRole("spinbutton", {
+    name: "Berapa anak yang ikut?",
+  });
   await count.fill("3");
   await send.click();
   await expect(alert).toContainText("Silakan periksa jumlah anak tambahan");
   expect(await submissions(request)).toHaveLength(0);
   await count.fill("2");
-  await expect(page.getByText("3 orang per sesi")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Acara pilihan Anda" })
+      .getByRole("listitem"),
+  ).toHaveText(["Holy Matrimony Test"]);
 });
 
 for (const width of [320, 375, 412, 1280]) {
