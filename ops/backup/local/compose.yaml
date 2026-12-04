@@ -1,0 +1,23 @@
+# Install as a separate Coolify Docker Compose Empty Service on the destination VPS.
+services:
+  backup-trigger:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    entrypoint: ["sleep", "infinity"]
+    restart: unless-stopped
+    network_mode: none
+    user: "65534:49521"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    volumes:
+      - type: bind
+        source: /run/invitation-backup
+        target: /run/invitation-backup
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: /opt/invitation-local-backup/client
+        target: /opt/backup-client
+        read_only: true
+        bind: { create_host_path: false }
