@@ -29,7 +29,6 @@ import {
   type RsvpHeroAction,
 } from "./invitation-opening-context";
 import {
-  attendeeTotal,
   attendeeOptions,
   changePartyMode,
   createRsvpDraft,
@@ -110,7 +109,6 @@ export function PublicRsvpForm({
   const attendanceRef = useRef<HTMLFieldSetElement>(null);
   const attendeesRef = useRef<HTMLFieldSetElement>(null);
   const eventsRef = useRef<HTMLFieldSetElement>(null);
-  const total = attendeeTotal(draft);
   const sessions = sessionOptions(invitation.events);
   const session = selectedSession(draft, invitation);
   const accepted = draft.status === "ACCEPTED";
@@ -414,19 +412,6 @@ export function PublicRsvpForm({
   if (hasAdult) partyChoices.push(["FAMILY", "Saya hadir bersama keluarga"]);
   if (hasAdult && invitation.rules.allowPlusOne)
     partyChoices.push(["PLUS_ONE", "Saya hadir bersama pendamping"]);
-
-  const list = new Intl.ListFormat("id", { type: "conjunction" });
-  const guests = list.format(
-    invitation.invitees
-      .filter(({ id }) => draft.namedInviteeIds.includes(id))
-      .map(({ fullName }) => fullName),
-  );
-  const company = list.format([
-    ...(draft.plusOne ? ["seorang pendamping"] : []),
-    ...(draft.additionalChildren > 0
-      ? [draft.additionalChildren + " anak"]
-      : []),
-  ]);
 
   const dietaryField = (
     <div className="rsvp-dietary">
@@ -786,42 +771,20 @@ export function PublicRsvpForm({
                 aria-labelledby={`${id}-attendance-summary`}
               >
                 <header className="rsvp-summary-heading">
-                  <h3 id={`${id}-attendance-summary`}>
-                    Rencana kehadiran Anda
-                  </h3>
-                  <p>
-                    {total} orang{" "}
-                    {session.ids.length === 2
-                      ? "di kedua acara"
-                      : "di acara ini"}
-                  </p>
+                  <h3 id={`${id}-attendance-summary`}>Acara pilihan Anda</h3>
                 </header>
                 <div className="rsvp-summary-details">
-                  <div>
-                    <h4 id={`${id}-summary-sessions`}>
-                      Acara yang akan dihadiri
-                    </h4>
-                    <ul role="list" aria-labelledby={`${id}-summary-sessions`}>
-                      {sessions
-                        .filter(
-                          ({ ids }) =>
-                            ids.length === 1 &&
-                            ids.some((eventId) =>
-                              session.ids.includes(eventId),
-                            ),
-                        )
-                        .map(({ ids, label }) => (
-                          <li key={ids[0]}>{label}</li>
-                        ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h4>Yang akan hadir</h4>
-                    <p>
-                      {guests}
-                      {company && ` bersama ${company}`}
-                    </p>
-                  </div>
+                  <ul role="list" aria-labelledby={`${id}-attendance-summary`}>
+                    {sessions
+                      .filter(
+                        ({ ids }) =>
+                          ids.length === 1 &&
+                          ids.some((eventId) => session.ids.includes(eventId)),
+                      )
+                      .map(({ ids, label }) => (
+                        <li key={ids[0]}>{label}</li>
+                      ))}
+                  </ul>
                 </div>
               </section>
             </>
@@ -863,39 +826,15 @@ function SavedAttendance({
 }) {
   return (
     <>
-      <div className="rsvp-saved-party">
-        <p className="rsvp-saved-total">
-          {rsvp.attendeeQuantityTotal} tamu terkonfirmasi
-        </p>
-        <ul className="rsvp-saved-names" role="list">
-          {rsvp.attendees.map((attendee, index) => (
-            <li key={index}>
-              {attendee.type === "NAMED_INVITEE"
-                ? (invitation.invitees.find(
-                    ({ id }) => id === attendee.inviteeId,
-                  )?.fullName ?? "Tamu terdaftar")
-                : attendee.type === "PLUS_ONE"
-                  ? "Pendamping"
-                  : attendee.type === "UNNAMED_COMPANION"
-                    ? "Tamu pendamping"
-                    : `${attendee.quantity} anak`}
-              {attendee.type !== "ADDITIONAL_CHILD" && attendee.quantity > 1
-                ? ` × ${attendee.quantity}`
-                : null}
-            </li>
-          ))}
-        </ul>
-      </div>
       <ul className="rsvp-saved-sessions" role="list">
         {rsvp.eventSelections
           .filter(({ attending }) => attending)
-          .map(({ eventId, expectedAttendeeCount }) => {
+          .map(({ eventId }) => {
             const event = invitation.events.find(({ id }) => id === eventId);
             return (
               <li key={eventId}>
                 <strong>{event?.name ?? "Sesi pernikahan"}</strong>
                 {event?.schedule ? <span>{event.schedule}</span> : null}
-                <span>{expectedAttendeeCount} orang</span>
               </li>
             );
           })}

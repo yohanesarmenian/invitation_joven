@@ -198,8 +198,8 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await radio(guest, secondName).check();
     await expect(notes(guest)).toBeVisible();
     await expect(
-      guest.getByRole("region", { name: "Rencana kehadiran Anda" }),
-    ).toContainText(secondName);
+      guest.getByRole("region", { name: "Acara pilihan Anda" }),
+    ).toContainText(ceremony);
     expect(
       await guest.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -267,8 +267,8 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await guest.getByRole("spinbutton", { name: "Berapa anak lain yang ikut?" }).fill("2");
     await notes(guest).fill("Synthetic first dietary preference");
     await expect(
-      guest.getByRole("region", { name: "Rencana kehadiran Anda" }),
-    ).toContainText("4 orang di kedua acara");
+      guest.getByRole("region", { name: "Acara pilihan Anda" }),
+    ).not.toContainText(/orang|pendamping|anak/i);
     await save(guest).click();
     await waitSaved(guest);
     const four = await read();
@@ -340,7 +340,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await expect(radio(guest, renamed)).toBeVisible();
     await expect(radio(guest, ceremony)).toHaveCount(0);
     await expect(
-      guest.getByRole("region", { name: "Rencana kehadiran Anda" }),
+      guest.getByRole("region", { name: "Acara pilihan Anda" }),
     ).toContainText(renamed);
     expect((await read()).rsvp.eventSelections).toEqual(
       expect.arrayContaining(four.rsvp.eventSelections),
@@ -585,20 +585,10 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     const confirmation = page.getByRole("region", {
       name: "Konfirmasi RSVP Anda",
     });
-    await expect(
-      confirmation.getByText("Pendamping tanpa nama", { exact: true }),
-    ).toBeVisible();
+    await expect(confirmation).not.toContainText(/pendamping|\d+ orang/i);
     const sessions = confirmation.getByRole("listitem");
-    await expect(
-      sessions
-        .filter({ hasText: ceremony })
-        .getByText("2 orang", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      sessions
-        .filter({ hasText: reception })
-        .getByText("1 orang", { exact: true }),
-    ).toBeVisible();
+    await expect(sessions.filter({ hasText: ceremony })).toBeVisible();
+    await expect(sessions.filter({ hasText: reception })).toBeVisible();
     await edit(page);
     await expect(radio(page, family)).toHaveCount(0);
     await notes(page).fill("Synthetic legacy dietary change");

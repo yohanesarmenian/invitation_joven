@@ -230,8 +230,8 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       "content",
     );
     const confirmation = guest.getByRole("region", { name: "Konfirmasi RSVP Anda" });
-    await expect(confirmation.getByText("1 tamu terkonfirmasi", { exact: true })).toBeVisible();
-    await expect(confirmation.getByText(names[0]!, { exact: true })).toBeVisible();
+    await expect(confirmation.getByText("1 tamu terkonfirmasi", { exact: true })).toHaveCount(0);
+    await expect(confirmation.getByText(names[0]!, { exact: true })).toHaveCount(0);
     await expect(confirmation.getByText(fixture.event.name, { exact: true })).toBeVisible();
     expect(
       (

@@ -183,12 +183,14 @@ test.describe("mobile family choices", () => {
       name: "Berapa anak yang ikut?",
     });
     const summary = page.getByRole("region", {
-      name: "Rencana kehadiran Anda",
+      name: "Acara pilihan Anda",
     });
     await expect(count).toHaveValue("0");
     await expect(summary).not.toContainText("2 anak");
     await count.fill("1");
-    await expect(summary).toContainText("Test Guest bersama 1 anak");
+    await expect(summary.getByRole("listitem")).toHaveText([
+      "Holy Matrimony Test",
+    ]);
     await count.fill("2");
     const companion = page.getByRole("checkbox", {
       name: "Sertakan satu pendamping tambahan",
@@ -196,8 +198,8 @@ test.describe("mobile family choices", () => {
     const label = page.locator("label").filter({ has: companion });
     await label.tap();
     await expect(companion).toBeChecked();
-    await expect(summary).toContainText(
-      "Test Guest bersama seorang pendamping dan 2 anak",
+    await expect(summary).not.toContainText(
+      /Test Guest|pendamping|anak|orang/i,
     );
     await summary.screenshot({
       path: test.info().outputPath("rencana-kehadiran-390.png"),
@@ -266,7 +268,11 @@ for (const width of [320, 375, 412, 768, 1280]) {
       name: "Kebutuhan dan preferensi makanan (opsional)",
     });
     await dietary.fill("No seafood");
-    await expect(page.getByText("4 orang di kedua acara")).toBeVisible();
+    await expect(
+      form
+        .getByRole("region", { name: "Acara pilihan Anda" })
+        .getByRole("listitem"),
+    ).toHaveText(["Holy Matrimony Test", "Reception Test"]);
     await expect(dietary).toHaveAttribute("maxlength", "500");
     await dietary.fill("x".repeat(501));
     await expect(dietary).toHaveValue("x".repeat(500));
@@ -511,7 +517,11 @@ test("validates progressive choice and incomplete family before a request", asyn
   await expect(alert).toContainText("Silakan periksa jumlah anak tambahan");
   expect(await submissions(request)).toHaveLength(0);
   await count.fill("2");
-  await expect(page.getByText("3 orang di acara ini")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Acara pilihan Anda" })
+      .getByRole("listitem"),
+  ).toHaveText(["Holy Matrimony Test"]);
 });
 
 for (const width of [320, 375, 412, 1280]) {

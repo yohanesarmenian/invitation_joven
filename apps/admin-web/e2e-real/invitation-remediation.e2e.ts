@@ -550,9 +550,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     const savedCard = guest.getByRole("region", {
       name: "Konfirmasi RSVP Anda",
     });
-    await expect(
-      savedCard.getByText("Synthetic Named B", { exact: true }),
-    ).toBeVisible();
+    await expect(savedCard).toBeVisible();
+    await expect(savedCard.getByText("Synthetic Named B", { exact: true })).toHaveCount(0);
     const first = await readRsvp();
     const namedId = invitation.invitees.find(
       ({ fullName }) => fullName === "Synthetic Named B",
@@ -584,7 +583,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await withPlusOne.check();
     await save();
     await expect(
-      guest.getByText("2 tamu terkonfirmasi", { exact: true }),
+      savedCard.getByText(ceremony.name, { exact: true }),
     ).toBeVisible();
     const withCompanion = await readRsvp();
     expect(
@@ -606,7 +605,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(bothSessions).toBeChecked();
     await save();
     await expect(
-      guest.getByText("1 tamu terkonfirmasi", { exact: true }),
+      savedCard.getByText(ceremony.name, { exact: true }),
     ).toBeVisible();
     await edit();
     await dietary.fill("Synthetic no peanuts");
@@ -666,9 +665,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     expect(stale.status()).toBe(409);
     expect(await readRsvp()).toEqual(latest);
     await openInvitation(guest, credential);
-    await expect(
-      savedCard.getByText("Synthetic Named B", { exact: true }),
-    ).toBeVisible();
+    await expect(savedCard.getByText(ceremony.name, { exact: true })).toBeVisible();
+    await expect(savedCard.getByText("Synthetic Named B", { exact: true })).toHaveCount(0);
     await expect(
       guest.getByText("Catatan makanan: Synthetic no peanuts", {
         exact: true,
