@@ -14,4 +14,15 @@ The 4 December 2026 lockfile scan after the Fastify URI parser update found 19 d
 | Vite and Vitest mocker                                  | 587h-7wmj-h5pm, 698v-4r3x-3vcv, 9jrq-w75r-8gcw, r825-w8mm-5pxw, rq7h-c2jc-7f22, vfpm-58rq-9qcg, qxg6-89mg-rqv8, xp26-3454-mjgp | Development server, editor integration and test tooling. Production starts Next or the compiled API. Keep development services private. Update Vite and Vitest compatibly in the tooling cycle and run browser and unit suites.                  |
 | Zod via eslint-plugin-react-hooks                       | mrhx-c7xc-m3w5                                                                                                                 | Found in lint dependencies; no app import on guest request paths identified. Update with ESLint tooling; verify frozen installation and lint.                                                                                                    |
 
-The follow-up scan after the cross-spawn and source-map-js fixes reports 16 remaining distinct advisories. Revisit the decisions when input trust boundaries, dependency versions or production commands change. No vulnerability reproduction on production is needed for this process.
+### Remaining advisories resolved on 4 December 2026
+
+OSV-Scanner reproduced 16 distinct advisories on 874 packages at `a9c2ed9`. The updated pnpm lockfile scan covered 875 packages and returned zero findings.
+
+| Dependency path                           | Resolution                                                                                                                                                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prisma CLI, client and PostgreSQL adapter | Aligned all three at 7.10.1. The CLI brings mysql2 3.24.4, and its config package brings deepmerge-ts 8.0.2. The config package still requests Effect 3.20.0, so only this parent gets Effect 3.22.6.       |
+| ExcelJS → uuid                            | ExcelJS 4.4.0 still requests uuid 8. Its conditional-formatting writer calls CommonJS `require("uuid").v4()`. The ExcelJS-only override uses 11.1.1, which provides that API and contains the upstream fix. |
+| Vitest → mocker and Vite                  | Vitest and its mocker resolve together at 5.1.2. Vite resolves within the supported peer range at 8.4.1.                                                                                                    |
+| ESLint tooling                            | typescript-eslint 8.74.0 brings minimatch 11.0.10 through typescript-estree. The React Hooks plugin resolves Zod 4.6.7 within its declared range.                                                           |
+
+The comparison used the same lockfile scan options on both revisions. A future Prisma or ExcelJS release that updates the corresponding dependency can retire its scoped override.
