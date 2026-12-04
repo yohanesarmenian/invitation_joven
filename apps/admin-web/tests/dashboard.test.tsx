@@ -106,7 +106,7 @@ it("keeps the Dashboard heading and promotes the create invitation route", async
   const page = await DashboardPage();
   // Inspect the header without rendering the asynchronous Suspense payload.
   const html = renderToStaticMarkup(page!.props.children[0]);
-  expect(html).toContain("<h1>Dasbor</h1>");
+  expect(html).toContain("<h1>Dashboard</h1>");
   expect(html).toContain('href="/invitations/new">Buat undangan</a>');
 });
 it.each(["unauthenticated", "unavailable"])(
@@ -151,7 +151,7 @@ it("escapes event text", () => {
 it("loading communicates progress without invented counts", () => {
   const html = renderToStaticMarkup(<DashboardLoading />);
   expect(html).toContain('role="status"');
-  expect(html).toContain("Memuat dasbor…");
+  expect(html).toContain("Memuat Dashboard…");
   expect(html).not.toContain("<dd>");
 });
 it.each(["unavailable", "forbidden"])(
@@ -160,7 +160,7 @@ it.each(["unavailable", "forbidden"])(
     dashboard.mockResolvedValue({ kind });
     const html = renderToStaticMarkup(await DashboardContent());
     expect(html).toContain(
-      kind === "forbidden" ? "Anda tidak memiliki akses ke dasbor ini." : "Dasbor belum dapat dimuat",
+      kind === "forbidden" ? "Anda tidak memiliki akses ke Dashboard ini." : "Dashboard belum dapat dimuat",
     );
     expect(html).toContain('href="/"');
     expect(html).not.toContain("<dd>");
@@ -185,7 +185,7 @@ it("shell has four exact destinations, current semantics, safe account and exist
     </AdminShell>,
   );
   for (const [label, path] of [
-    ["Dasbor", "/"],
+    ["Dashboard", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
     ["Pesan", "/messages"],

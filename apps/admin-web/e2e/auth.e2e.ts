@@ -33,7 +33,7 @@ async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
   await fill(page, email);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
 async function noOverflow(page: Page) {
   expect(
@@ -78,7 +78,7 @@ test("sign-in uses the values present in the form when the browser fills them wi
     input.value = value;
   }, password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Dasbor", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
 });
 
 test("same-origin login, HttpOnly session, refresh, login redirect, logout and denied revisit", async ({
@@ -122,7 +122,7 @@ test("same-origin login, HttpOnly session, refresh, login redirect, logout and d
     await page.evaluate(() => [localStorage.length, sessionStorage.length]),
   ).toEqual([0, 0]);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.goto("/login");
   await expect(page).toHaveURL("http://localhost:3001/");
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
@@ -162,11 +162,11 @@ test("direct unauthenticated response contains no protected shell or content", a
   expect([307, 308]).toContain(response.status());
   // Dev RSC debug metadata can name DashboardPage; no rendered/payload content.
   expect(html.includes("Invitation management and reporting")).toBe(false);
-  expect(html.includes("<h1>Dasbor</h1>")).toBe(false);
+  expect(html.includes("<h1>Dashboard</h1>")).toBe(false);
   expect(html.includes("Keluar")).toBe(false);
   await page.goto("/");
   await expect(page.getByText(ended)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
 });
 
 test("local validation makes no API request, focuses errors, handles code points and spaces", async ({
@@ -207,7 +207,7 @@ test("local validation makes no API request, focuses errors, handles code points
   );
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   expect((await posted).postDataJSON().password === " ".repeat(15)).toBe(true);
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
 for (const value of [
@@ -223,7 +223,7 @@ for (const value of [
     await fill(page, "owner@example.com", value);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Dasbor" }),
+      page.getByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();
   });
 }
@@ -285,7 +285,7 @@ test("pending login synchronously blocks duplicate form submits", async ({
   await expect(page.getByLabel("Kata sandi", { exact: true })).toBeDisabled();
   expect(count).toBe(1);
   release();
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
 test("logout pending guard sends one request with CSRF", async ({ page }) => {
@@ -301,16 +301,16 @@ test("logout pending guard sends one request with CSRF", async ({ page }) => {
     await held;
     await route.continue();
   });
-  await page
-    .getByRole("button", { name: "Keluar", exact: true })
-    .evaluate((button) => {
-      (button as HTMLButtonElement).click();
-      (button as HTMLButtonElement).click();
-    });
+  const logout = page.getByRole("button", { name: "Keluar", exact: true });
+  await expect(logout).toBeEnabled();
+  await logout.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
   await expect(
     page.getByRole("button", { name: "Sedang keluar…" }),
   ).toBeDisabled();
-  expect(count).toBe(1);
+  await expect.poll(() => count).toBe(1);
   release();
   await expect(page).toHaveURL("http://localhost:3001/login");
 });
@@ -355,7 +355,7 @@ test("forbidden logout stays in shell with authorization error", async ({
       .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
   ).toHaveText("Anda tidak memiliki akses untuk melakukan tindakan ini.");
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 test("malformed me never renders protected shell", async ({ page }) => {
   await page.goto("/login");
@@ -367,7 +367,7 @@ test("malformed me never renders protected shell", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Keluar", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
 });
 test("lost cookie on protected refresh ends session", async ({
   page,
@@ -430,7 +430,7 @@ test("network logout failure keeps shell and requires an explicit retry", async 
   ).toHaveText(
     "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
   );
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   expect(count).toBe(1);
 });
 
@@ -447,7 +447,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await fill(page);
     await page.getByLabel("Kata sandi", { exact: true }).press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Dasbor" }),
+      page.getByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();
     await noOverflow(page);
     await page.keyboard.press("Tab");

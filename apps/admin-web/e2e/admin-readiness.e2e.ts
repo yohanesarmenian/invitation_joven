@@ -147,7 +147,7 @@ for (const zoom of [1.25, 2]) {
           .scrollIntoViewIfNeeded();
       } else
         await expect(
-          page.getByRole("heading", { name: "Dasbor", exact: true }),
+          page.getByRole("heading", { name: "Dashboard", exact: true }),
         ).toBeVisible();
       await noOverflow(page);
     }

@@ -1,3 +1,4 @@
+import { ListPageSize } from "./list-page-size";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
@@ -96,7 +97,7 @@ function InvitationOverview({
       </dl>
       <h3>Keluarga yang diundang per sesi</h3>
       <p className="hint">
-        Satu keluarga dapat diundang ke beberapa sesi. Riwayat pembukaan mencatat kunjungan ke tautan. Status pengiriman tidak tersedia.
+        Satu keluarga bisa diundang ke beberapa sesi.
       </p>
       {overview.events.length > 0 ? (
         <ul className="invitation-overview-sessions">
@@ -318,6 +319,7 @@ export function InvitationList({
                       </span>
                       <details className="invitation-row-history">
                         <summary>Riwayat dan batas waktu</summary>
+                          <p className="hint">Pembukaan dihitung saat tautan dikunjungi.</p>
                         <dl>
                           <dt>Terakhir dibuka</dt>
                           <dd>
@@ -360,6 +362,7 @@ export function InvitationList({
         </>
       )}
       <nav className="invitation-pagination" aria-label="Navigasi halaman undangan">
+        <ListPageSize action="/invitations" query={query} />
         <p>
           Halaman {page.number} dari {page.totalPages}
         </p>

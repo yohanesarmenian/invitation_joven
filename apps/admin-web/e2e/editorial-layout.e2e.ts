@@ -10,7 +10,7 @@ async function login(page: Page) {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 
@@ -48,7 +48,7 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const dashboard = navigation.getByRole("link", {
-    name: "Dasbor",
+    name: "Dashboard",
     exact: true,
   });
   await expect(dashboard).toBeVisible();
@@ -73,7 +73,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       const toggle = page.getByRole("button", { name: "Buka navigasi" });
       await toggle.click();
       for (const label of [
-        "Dasbor",
+        "Dashboard",
         "Undangan",
         "RSVP",
         "Pesan",

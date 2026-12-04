@@ -1,3 +1,4 @@
+import { ListPageSize } from "./list-page-size";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminRsvpListResponse } from "@wedding-invitation/api-client/src/index";
@@ -85,13 +86,13 @@ export function RsvpList({
           </p>
           <Link
             href={
-              page.totalItems > 0 || filtered ? rsvpListHref(query, 1) : "/"
+              page.totalItems > 0 ? rsvpListHref(query, 1) : filtered ? "/rsvps" : "/"
             }
             prefetch={false}
           >
-            {page.totalItems > 0 || filtered
+            {page.totalItems > 0
               ? "Halaman pertama"
-              : "Kembali ke dasbor"}
+              : filtered ? "Hapus filter" : "Kembali ke Dashboard"}
           </Link>
         </div>
       ) : (
@@ -156,6 +157,7 @@ export function RsvpList({
         </>
       )}
       <nav className="invitation-pagination" aria-label="Navigasi halaman RSVP">
+        <ListPageSize action="/rsvps" query={query} />
         <p>
           Halaman {page.number} dari {page.totalPages}
         </p>

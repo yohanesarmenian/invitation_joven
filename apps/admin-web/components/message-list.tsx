@@ -129,7 +129,7 @@ export function MessageList({
           >
             {page.totalItems > 0 || filtered
               ? "Halaman pertama"
-              : "Kembali ke dasbor"}
+              : "Kembali ke Dashboard"}
           </Link>
         </div>
       ) : (

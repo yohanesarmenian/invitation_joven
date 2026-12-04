@@ -132,7 +132,7 @@ test("OWNER login routes to dashboard and existing OWNER navigation remains func
   await signIn(page, "owner@example.com");
   await expect(page).toHaveURL("http://localhost:3001/");
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
   await nav.getByRole("link", { name: "Undangan", exact: true }).click();
@@ -145,10 +145,10 @@ test("OWNER login routes to dashboard and existing OWNER navigation remains func
     }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Household 01");
-  await nav.getByRole("link", { name: "Dasbor", exact: true }).click();
+  await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/");
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 });
 
@@ -236,7 +236,7 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await gotoAllowingRedirectAbort(page, "/checkin");
   await expect(page).toHaveURL("http://localhost:3001/");
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true, level: 1 }),
+    page.getByRole("heading", { name: "Dashboard", exact: true, level: 1 }),
   ).toBeVisible();
   expect(navigations).toBeLessThanOrEqual(3);
 
@@ -270,7 +270,7 @@ test("voluntary password changes retain a route back and private page titles fol
   page,
 }) => {
   await signIn(page, "owner@example.com");
-  await expect(page).toHaveTitle("Dasbor · HeyJo");
+  await expect(page).toHaveTitle("Dashboard · HeyJo");
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/account/password");
@@ -281,7 +281,7 @@ test("voluntary password changes retain a route back and private page titles fol
     const back = page.getByRole("link", { name: "Kembali ke ruang kerja" });
     await back.focus();
     await back.press("Enter");
-    await expect(page).toHaveTitle("Dasbor · HeyJo");
+    await expect(page).toHaveTitle("Dashboard · HeyJo");
     await page.goBack();
     await page.reload();
     await expect(page).toHaveTitle("Ubah kata sandi · HeyJo");

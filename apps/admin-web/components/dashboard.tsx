@@ -172,7 +172,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
 export function DashboardLoading() {
   return (
     <div className="dashboard-loading" role="status">
-      <p>Memuat dasbor…</p>
+      <p>Memuat Dashboard…</p>
       <div className="loading-grid" aria-hidden="true">
         {[0, 1, 2].map((index) => (
           <div key={index} />
@@ -190,12 +190,12 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
     >
       <h2 id="dashboard-error-title">
         {forbidden
-          ? "Akses dasbor tidak tersedia"
-          : "Dasbor belum dapat dimuat"}
+          ? "Akses Dashboard tidak tersedia"
+          : "Dashboard belum dapat dimuat"}
       </h2>
       <p role="alert">
         {forbidden
-          ? "Anda tidak memiliki akses ke dasbor ini."
+          ? "Anda tidak memiliki akses ke Dashboard ini."
           : "Jumlah terbaru belum dapat dimuat. Coba lagi."}
       </p>
       {/* A full reload must re-run both auth and the failed read, bypassing the router cache. */}

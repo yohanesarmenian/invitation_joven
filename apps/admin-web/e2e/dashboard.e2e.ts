@@ -17,7 +17,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
 }) => {
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "Dasbor", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   for (const [label, value] of [
     ["Undangan aktif", "7"],
@@ -40,7 +40,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
   ]);
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
-    ["Dasbor", "/"],
+    ["Dashboard", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
     ["Pesan", "/messages"],
@@ -49,7 +49,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
       "href",
       path!,
     );
-  await expect(nav.getByRole("link", { name: "Dasbor" })).toHaveAttribute(
+  await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -73,9 +73,9 @@ test("zero and empty attendance remain valid data", async ({ page }) => {
   ).toBeVisible();
 });
 for (const [email, title] of [
-  ["dashboard-error@example.com", "Dasbor belum dapat dimuat"],
-  ["dashboard-malformed@example.com", "Dasbor belum dapat dimuat"],
-  ["dashboard-forbidden@example.com", "Akses dasbor tidak tersedia"],
+  ["dashboard-error@example.com", "Dashboard belum dapat dimuat"],
+  ["dashboard-malformed@example.com", "Dashboard belum dapat dimuat"],
+  ["dashboard-forbidden@example.com", "Akses Dashboard tidak tersedia"],
 ])
   test(`safe dashboard failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -98,7 +98,7 @@ test("dashboard 401 ends the session", async ({ page }) => {
 });
 test("loading announces progress without fake metrics", async ({ page }) => {
   await login(page, "dashboard-slow@example.com");
-  await expect(page.getByText("Memuat dasbor…")).toBeVisible();
+  await expect(page.getByText("Memuat Dashboard…")).toBeVisible();
   await expect(page.locator("dd")).toHaveCount(0);
   await expect(page.locator("dd")).toHaveCount(7);
 });
@@ -120,13 +120,13 @@ for (const width of [320, 375, 412, 768, 1280])
       await expect(navigation).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(
-        page.getByRole("link", { name: "Dasbor", exact: true }),
+        page.getByRole("link", { name: "Dashboard", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await toggle.click();
-      await page.getByRole("link", { name: "Dasbor", exact: true }).click();
+      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
     expect(
