@@ -5,8 +5,7 @@ import { AppLogger } from "./logging/app-logger.js";
 import { registerRequestLogging } from "./logging/request-logging.js";
 
 const MAX_IMPORT_UPLOAD_BYTES = 5 * 1024 * 1024;
-const PRIVATE_RESPONSE_PATH =
-  /^\/api\/(?:admin\/auth|public\/invitations)(?:[/?]|$)/;
+const PRIVATE_RESPONSE_PATH = /^\/api\/(?:admin|public\/invitations)(?:[/?]|$)/;
 
 export function configureApp(app: NestFastifyApplication) {
   if (typeof app.register === "function") {
