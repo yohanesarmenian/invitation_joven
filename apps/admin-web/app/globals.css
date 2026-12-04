@@ -205,6 +205,32 @@
 .import-panel > button {
   margin-bottom: 1rem;
 }
+.guest-list-example {
+  width: 100%;
+  max-width: 42rem;
+  margin-block: 1rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.guest-list-example caption {
+  text-align: left;
+  margin-bottom: 0.5rem;
+}
+.guest-list-example th,
+.guest-list-example td {
+  padding: 0.5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--admin-slate);
+}
+.guest-list-family {
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.import-summary-line {
+  padding: 0.75rem 1rem;
+  background: var(--admin-cream);
+}
 .import-example {
   display: block;
   white-space: pre-wrap;

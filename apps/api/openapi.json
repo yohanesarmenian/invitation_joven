@@ -2727,7 +2727,19 @@
     "/api/admin/imports/guest/template": {
       "get": {
         "operationId": "GuestImportController_downloadGuestTemplate",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "layout",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "simple"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8457,7 +8469,8 @@
           "templateVersion": {
             "type": "number",
             "enum": [
-              2
+              2,
+              3
             ]
           },
           "previewId": {

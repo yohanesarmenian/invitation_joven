@@ -35,7 +35,7 @@ async function open(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Impor CSV/XLSX", exact: true }),
+    page.getByRole("heading", { name: "Impor daftar tamu", exact: true }),
   ).toBeVisible();
 }
 async function validate(page: Page) {
@@ -79,7 +79,7 @@ test("complete workflow, actual download and multipart wire request, exact selec
 }) => {
   await login(page);
   await page.goto("/invitations");
-  await page.getByRole("link", { name: "Impor CSV/XLSX" }).click();
+  await page.getByRole("link", { name: "Impor daftar tamu" }).click();
   // Next's development tooling may own an IndexedDB database already.
   const databasesBefore = await page.evaluate(async () =>
     (await indexedDB.databases()).map((db) => db.name),
@@ -420,7 +420,7 @@ test("500 households retain independent selection and last-row keyboard details"
   await expect(page.locator(".import-row")).toHaveCount(500);
   await page.getByLabel("Pilih baris 501", { exact: true }).uncheck();
   await expect(
-    page.getByText("499 keluarga dipilih.", { exact: true }),
+    page.getByText("499 undangan · 998 tamu dipilih.", { exact: true }),
   ).toBeVisible();
   await page.getByText("Tamu (2) — baris 501", { exact: true }).focus();
   await page.keyboard.press("Enter");

@@ -54,7 +54,7 @@ export type WorkbookEvent = {
   venueName: string | null;
 };
 
-type WorkbookRow = {
+export type WorkbookRow = {
   cells: unknown[];
   rowNumber: number;
   errors?: GuestImportIssueDto[];
@@ -79,7 +79,7 @@ export function eventReviewSnapshot(event: WorkbookEvent): string {
   ]);
 }
 
-function eventBinding(event: WorkbookEvent): string {
+export function eventBinding(event: WorkbookEvent): string {
   return createHash("sha256").update(eventReviewSnapshot(event)).digest("hex");
 }
 
@@ -104,7 +104,7 @@ function selectionHeaders(options: ReturnType<typeof eventOptions>) {
     : ["SessionSelection"];
 }
 
-function worksheet(
+export function worksheet(
   workbook: ExcelJS.Workbook,
   name: string,
   headers: string[],
@@ -134,7 +134,7 @@ function worksheet(
   return sheet;
 }
 
-function dropdown(
+export function dropdown(
   sheet: ExcelJS.Worksheet,
   column: string,
   lastRow: number,
@@ -278,7 +278,7 @@ export function isGuestWorkbookV2(workbook: ExcelJS.Workbook): boolean {
   );
 }
 
-function readRows(
+export function readRows(
   workbook: ExcelJS.Workbook,
   name: string,
   headers: readonly string[],
@@ -360,7 +360,7 @@ function yesNo(value: unknown): unknown {
   return value === "Yes" ? true : value;
 }
 
-function rowError(
+export function rowError(
   rowNumber: number,
   column: string,
   message: string,

@@ -443,6 +443,45 @@ describe("POST /api/admin/imports/guest/validate", () => {
     await prisma.$disconnect();
   });
 
+  it("keeps namesake invitations separate and rejects stale session identity for simple CSV", async () => {
+    const session = await createOwnerAndSession();
+    const csv =
+      '"Nama di undangan";"Nama tamu";"Sesi"\r\nKeluarga Bima;Bima;Import ceremony\r\n;Sari;\r\nKeluarga Bima;Dita;Import ceremony';
+    const preview = await upload(app, session, Buffer.from(csv), "tamu.csv");
+    expect(preview.statusCode).toBe(201);
+    const { rows, previewId } = preview.json();
+    expect(rows.map((r: { status: string }) => r.status)).toEqual([
+      "VALID_WITH_WARNINGS",
+      "VALID_WITH_WARNINGS",
+    ]);
+    expect(rows[0].parsed.invitees).toHaveLength(2);
+    expect(rows[1].parsed.invitees).toHaveLength(1);
+    await prisma.event.update({
+      where: { slug: "ceremony" },
+      data: { name: "Nama sesi baru" },
+    });
+    const before = await counts();
+    const commit = await commitImport(app, session, {
+      previewId,
+      includeRowNumbers: [2, 4],
+      acknowledgedWarningRowNumbers: [2, 4],
+    });
+    expect(commit.statusCode).toBe(409);
+    expect(commit.json().error.code).toBe("IMPORT_PREVIEW_STALE");
+    expect(await counts()).toEqual(before);
+  });
+
+  it("distinguishes a single event named Kedua sesi from the shortcut in the preview", async () => {
+    const session = await createOwnerAndSession();
+    await createEvent({ displayOrder: 2, slug: "reception" });
+    await prisma.event.update({ where: { slug: "ceremony" }, data: { name: "Kedua sesi" } });
+    const file = Buffer.from("Nama di undangan,Nama tamu,Sesi\r\nRina,Rina,Kedua sesi (ceremony)\r\nDita,Dita,Kedua sesi");
+    const preview = await upload(app, session, file, "sesi.csv");
+    expect(preview.statusCode).toBe(201);
+    expect(preview.json().rows[0].parsed.eligibleEventNames).toEqual(["Kedua sesi (ceremony)"]);
+    expect(preview.json().rows[1].parsed.eligibleEventNames).toEqual(["Kedua sesi (ceremony)", "Import reception"]);
+  });
+
   it("downloads an OWNER-only Excel template and commits individual, couple and household rows once", async () => {
     const reception = await createEvent({ displayOrder: 2, slug: "reception" });
     await createEvent({ displayOrder: 3, slug: "inactive", isActive: false });
@@ -921,6 +960,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
       ];
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet("Invitations");
+      workbook.addWorksheet("Daftar tamu").addRow(["Personal notes"]);
       sheet.addRow(headers.split(","));
       for (const [index, events] of matrix.entries()) {
         sheet.addRow([

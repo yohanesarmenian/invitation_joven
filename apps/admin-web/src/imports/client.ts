@@ -78,13 +78,17 @@ async function rejection(
   }
   return null;
 }
-export async function downloadGuestWorkbook(): Promise<
-  { kind: "workbook"; blob: Blob } | ImportRejection
-> {
+export async function downloadGuestWorkbook(
+  simple = false,
+): Promise<{ kind: "workbook"; blob: Blob } | ImportRejection> {
   try {
     const { response, data, error } = await client().GET(
       "/api/admin/imports/guest/template",
-      { parseAs: "blob", signal: AbortSignal.timeout(30_000) },
+      {
+        params: { query: simple ? { layout: "simple" } : {} },
+        parseAs: "blob",
+        signal: AbortSignal.timeout(30_000),
+      },
     );
     if (
       response.status === 200 &&

@@ -18,13 +18,31 @@ import {
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ImportPreview } from "./import-preview";
 
+const sessionKey = (name: string) =>
+  name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
+
 export function GuestImport({
   csrfToken,
   eventSlugs,
+  sessionNames,
+  deadlineHint,
 }: {
   csrfToken: string;
   eventSlugs: string[] | null;
+  sessionNames: { name: string; slug: string }[];
+  deadlineHint: string;
 }) {
+  const sessionOptions = sessionNames.map((event) => {
+    const key = sessionKey(event.name);
+    const ambiguous =
+      key === "kedua sesi" ||
+      sessionNames.some(
+        (other) => other.slug !== event.slug && sessionKey(other.name) === key,
+      );
+    return ambiguous
+      ? event.name.trim() + " (" + event.slug + ")"
+      : event.name.trim();
+  });
   const router = useRouter();
   const [state, dispatch] = useReducer(importReducer, initialImportState);
   const token = useRef(csrfToken);
@@ -125,13 +143,16 @@ export function GuestImport({
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  async function downloadExcel() {
+  async function downloadExcel(simple: boolean) {
     setDownloading(true);
     setDownloadError(null);
     try {
-      const result = await downloadGuestWorkbook();
+      const result = await downloadGuestWorkbook(simple);
       if (result.kind === "workbook") {
-        download(result.blob, "guest-import-template.xlsx");
+        download(
+          result.blob,
+          simple ? "daftar-tamu.xlsx" : "guest-import-template.xlsx",
+        );
       } else if (result.kind === "session-ended") {
         router.replace(SESSION_ENDED_PATH);
         router.refresh();
@@ -145,7 +166,13 @@ export function GuestImport({
 
   return (
     <div className="guest-import" data-state={state.stage}>
-      <section className="import-panel" aria-labelledby="template-title">
+      <section
+        className="import-panel"
+        aria-labelledby="template-title"
+        hidden={
+          state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
+        }
+      >
         <h2 id="template-title">1. Siapkan berkas</h2>
         {eventSlugs?.length === 0 ? (
           <p>
@@ -156,23 +183,98 @@ export function GuestImport({
           <button
             type="button"
             className="invitation-primary"
-            onClick={downloadExcel}
+            onClick={() => downloadExcel(true)}
             disabled={downloading}
           >
             {downloading
               ? "Menyiapkan templat Excel…"
-              : "Unduh templat Excel"}
+              : "Unduh Excel sederhana"}
           </button>
         )}
+        <button
+          type="button"
+          className="invitation-secondary"
+          disabled={!sessionNames.length}
+          onClick={() =>
+            download(
+              new Blob(
+                [
+                  "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak\r\n",
+                ],
+                { type: "text/csv;charset=utf-8" },
+              ),
+              "daftar-tamu.csv",
+            )
+          }
+        >
+          Unduh CSV sederhana
+        </button>
         <div aria-live="polite">{downloadError}</div>
         <p>
-          Isi satu baris per undangan di lembar Invitations dan satu baris per orang di Guests. Gunakan HouseholdRef yang sama, lalu pilih satu atau dua sesi dari daftar di Excel.
+          Isi satu baris per orang. Tulis nama di undangan untuk memulai
+          keluarga baru. Untuk menambahkan orang ke keluarga di atasnya,
+          kosongkan nama di undangan dan sesi.
         </p>
-        <p>
-          Maksimal 500 undangan dan 5 MiB. Mulai dari lembar Instructions.
+        <details>
+          <summary>Lihat contoh dan pilihan sesi</summary>
+          <table className="guest-list-example">
+            <caption>Contoh undangan untuk keluarga dan perorangan</caption>
+            <thead>
+              <tr>
+                <th>Nama di undangan</th>
+                <th>Nama tamu</th>
+                <th>Sesi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Keluarga Bima</td>
+                <td>Bima</td>
+                <td>
+                  {sessionNames.length === 2
+                    ? "Kedua sesi"
+                    : (sessionOptions[0] ?? "Nama sesi")}
+                </td>
+              </tr>
+              <tr>
+                <td aria-label="Kosong"></td>
+                <td>Sari</td>
+                <td aria-label="Mengikuti keluarga"></td>
+              </tr>
+              <tr>
+                <td>Rina</td>
+                <td>Rina</td>
+                <td>{sessionOptions[0] ?? "Nama sesi"}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Pilihan sesi: {sessionOptions.join(", ") || "Belum tersedia"}
+            {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika hanya
+            ada satu sesi, kolom Sesi boleh kosong. Untuk memilih dua sesi
+            tertentu, gunakan Sesi dan Sesi kedua.
+          </p>
+          <p>
+            Kategori kosong berarti dewasa. Tulis Anak untuk anak yang namanya
+            tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak tambahan
+            cukup diisi di baris pertama keluarga.
+          </p>
+        </details>
+        <p className="hint">
+          <strong>RSVP mengikuti pengaturan pernikahan.</strong> Tanggal yang
+          diminta dalam undangan Jo &amp; Venta adalah 25 Desember 2026.{" "}
+          {deadlineHint}
         </p>
         <details>
           <summary>Format CSV dan XLSX lama</summary>
+          <button
+            type="button"
+            className="invitation-secondary"
+            disabled={downloading}
+            onClick={() => downloadExcel(false)}
+          >
+            Unduh templat Excel lama
+          </button>
           <button
             type="button"
             className="invitation-secondary"
@@ -189,20 +291,28 @@ export function GuestImport({
           </button>
 
           <p>
-            Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau false, dan maxAdditionalChildren dengan bilangan bulat nol atau lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD HH:mm dalam WIB.
+            Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau
+            false, dan maxAdditionalChildren dengan bilangan bulat nol atau
+            lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD HH:mm dalam
+            WIB.
           </p>
           <p>
-            Kolom invitees berisi array JSON. Gunakan kategori ADULT atau CHILD dan label opsional. Contoh format:
+            Kolom invitees berisi array JSON. Gunakan kategori ADULT atau CHILD
+            dan label opsional. Contoh format:
           </p>
           <code className="import-example">
             {'[{"fullName":"Example Adult","category":"ADULT","label":null}]'}
           </code>
           <p>
-            Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu atau dua kolom acara aktif dengan true untuk setiap keluarga. Isi sisanya dengan false atau kosongkan.
+            Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu atau
+            dua kolom acara aktif dengan true untuk setiap keluarga. Isi sisanya
+            dengan false atau kosongkan.
           </p>
           {eventSlugs === null ? (
             <p>
-              Daftar acara tidak tersedia. Templat hanya berisi kolom dasar. Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug acara yang berlaku.
+              Daftar acara tidak tersedia. Templat hanya berisi kolom dasar.
+              Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug acara
+              yang berlaku.
             </p>
           ) : (
             <p>
@@ -214,7 +324,8 @@ export function GuestImport({
             </p>
           )}
           <p>
-            Templat hanya berisi nama kolom. Server akan membaca dan memvalidasi berkas.
+            Templat hanya berisi nama kolom. Server akan membaca dan memvalidasi
+            berkas.
           </p>
         </details>
       </section>
@@ -244,7 +355,8 @@ export function GuestImport({
           }}
         />
         <p id="file-help" className="hint">
-          CSV atau XLSX, maksimal 5 MiB. Berkas baru diunggah saat Anda memulai pemeriksaan.
+          CSV atau XLSX, maksimal 5 MiB. Berkas baru diunggah saat Anda memulai
+          pemeriksaan.
         </p>
         {state.file && (
           <p>
@@ -307,16 +419,23 @@ export function GuestImport({
           </ActionFeedback>
         )}
         {expired && state.stage === "PREVIEW_READY" && (
-          <p role="alert">Pratinjau sudah kedaluwarsa. Periksa kembali berkas.</p>
+          <p role="alert">
+            Pratinjau sudah kedaluwarsa. Periksa kembali berkas.
+          </p>
         )}
         {state.stage === "COMMIT_UNCERTAIN" && (
           <section className="import-panel" aria-labelledby="uncertain-title">
             <h2 id="uncertain-title">Hasil impor belum terkonfirmasi</h2>
             <p role="alert">
-              Impor mungkin sudah selesai. Pilihan awal Anda tersimpan di halaman ini dan tidak dapat diubah. Periksa hasil sebelum memulai impor lain.
+              Impor mungkin sudah selesai. Pilihan awal Anda tersimpan di
+              halaman ini dan tidak dapat diubah. Periksa hasil sebelum memulai
+              impor lain.
             </p>
             <p>
-              Pemeriksaan mengirim ulang permintaan yang sama. Jika sudah selesai, server akan mengembalikan bukti impor. Jika belum, tindakan ini dapat menjalankan impor pertama. Permintaan tersimpan hilang jika Anda meninggalkan atau memuat ulang halaman.
+              Pemeriksaan mengirim ulang permintaan yang sama. Jika sudah
+              selesai, server akan mengembalikan bukti impor. Jika belum,
+              tindakan ini dapat menjalankan impor pertama. Permintaan tersimpan
+              hilang jika Anda meninggalkan atau memuat ulang halaman.
             </p>
             <button type="button" onClick={() => commit(true)}>
               Periksa hasil impor
@@ -360,7 +479,16 @@ export function GuestImport({
       <ImportPreview state={state} dispatch={dispatch} />
       {state.preview && (
         <div className="import-commit">
-          <p>{state.selected.length} keluarga dipilih.</p>
+          <p>
+            {state.selected.length} undangan ·{" "}
+            {state.preview.rows
+              .filter((row) => state.selected.includes(row.rowNumber))
+              .reduce(
+                (n, row) => n + (row.parsed?.invitees.length ?? 0),
+                0,
+              )}{" "}
+            tamu dipilih.
+          </p>
           <button
             ref={review}
             type="button"
@@ -371,7 +499,9 @@ export function GuestImport({
               dialog.current?.showModal();
             }}
           >
-            Periksa impor
+            {state.preview.templateVersion === 3
+              ? "Lanjut ke konfirmasi"
+              : "Periksa impor"}
           </button>
         </div>
       )}
@@ -392,7 +522,9 @@ export function GuestImport({
           baris dengan peringatan telah diperiksa.
         </p>
         <p id="confirm-import-description">
-          Impor membuat undangan baru untuk seluruh keluarga terpilih. Data keluarga yang sudah ada tidak digabung atau diperbarui. Jika satu baris gagal, seluruh impor dibatalkan.
+          Impor membuat undangan baru untuk seluruh keluarga terpilih. Data
+          keluarga yang sudah ada tidak digabung atau diperbarui. Jika satu
+          baris gagal, seluruh impor dibatalkan.
         </p>
         {state.stage === "COMMITTING" && (
           <p role="status">Mengonfirmasi impor. Mohon tunggu.</p>
@@ -411,7 +543,9 @@ export function GuestImport({
             disabled={!canCommit}
             onClick={() => commit(false)}
           >
-            Konfirmasi impor
+            {state.preview?.templateVersion === 3
+              ? `Buat ${state.selected.length} undangan`
+              : "Konfirmasi impor"}
           </button>
         </div>
       </dialog>

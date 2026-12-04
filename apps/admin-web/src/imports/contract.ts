@@ -58,7 +58,9 @@ export function isPreview(v: unknown): v is GuestImportValidateResponse {
     !object(v) ||
     !uuid(v.previewId) ||
     !instant(v.expiresAt) ||
-    (v.templateVersion !== undefined && v.templateVersion !== 2) ||
+    (v.templateVersion !== undefined &&
+      v.templateVersion !== 2 &&
+      v.templateVersion !== 3) ||
     !object(v.summary) ||
     !Array.isArray(v.rows) ||
     v.rows.length > 500

@@ -109,8 +109,8 @@ export class GuestImportPreviewSummaryDto {
 }
 
 export class GuestImportValidateResponseDto {
-  @ApiPropertyOptional({ enum: [2], type: Number })
-  templateVersion?: 2;
+  @ApiPropertyOptional({ enum: [2, 3], type: Number })
+  templateVersion?: 2 | 3;
 
   @ApiProperty({ format: "uuid", type: String })
   previewId: string;

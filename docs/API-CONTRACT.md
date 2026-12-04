@@ -1413,9 +1413,15 @@ Guest message content remains plain text in admin surfaces: no `dangerouslySetIn
 
 **Phase ownership: Phase 9.** The template, parsing, preview, and commit contract is locked by Phase 9 Slice 9A. Import is **create-only**: it creates new `Invitation`, `Invitee`, and `InvitationEvent` rows and never updates, upserts, or merges an existing record. See `TECHNICAL-ARCHITECTURE.md` ("Import Architecture") for parser and validation responsibilities, and `DATABASE-SCHEMA.md` (`GuestImportPreview`, `GuestImportBatch`) for persistence consequences.
 
-### Excel guest-list template (UX02-B)
+### Simple guest list (ADM-01–03)
 
-An authenticated OWNER downloads the workbook from **Invitations → Import CSV/XLSX → Download Excel template**. The read-only `GET /api/admin/imports/guest/template` returns a no-store Excel attachment built from currently active wedding sessions. Activate a session in **Events** if no template is available.
+In Admin, open **Undangan → Impor daftar tamu**. The OWNER can download a one-entry-sheet Excel workbook (`GET /api/admin/imports/guest/template?layout=simple`) or a UTF-8 CSV. Each person occupies a row. A nonempty **Nama di undangan** starts a separate invitation, even when two invitations have the same name. An immediately following row with this cell empty adds a member to that invitation. Members inherit the family's sessions. Conflicting choices invalidate the family. Individual eligibility requires a separate invitation.
+
+The three leading columns are **Nama di undangan**, **Nama tamu**, and **Sesi**. Optional trailing columns are **Sesi kedua**, **Kategori**, **Pendamping**, and **Tambahan anak**. Choose one active session by name, two named sessions in the two columns, or **Kedua sesi** when exactly two are active. With one active session a blank selection uses it. Excel retains the catalog binding in a hidden reference sheet. CSV resolves names against the current active catalog at validation. Both formats snapshot selected session identities for the existing commit-time check. Simple imports always store a null invitation deadline and inherit wedding policy. A version 3 preview contains one row per invitation, identified by its starting file row; member errors retain the family row key and identify the specific member row in their message. Existing warning acknowledgment, atomic commit and recovery rules apply.
+
+### Advanced Excel guest-list template (UX02-B)
+
+An authenticated OWNER downloads the workbook from **Format CSV dan XLSX lama → Unduh templat Excel lama**. The read-only `GET /api/admin/imports/guest/template` returns a no-store Excel attachment built from currently active wedding sessions. Activate a session in **Events** if no template is available.
 
 1. Read **Instructions**. Add one row in **Invitations** for each individual, couple, or household. Assign each a unique workbook reference such as `F001`.
 2. Add one row per named guest in **Guests**, using the same `HouseholdRef` for people sharing a link. Guest order follows worksheet order. Select Adult or Child. Keep the **Events** reference sheet and workbook headers intact.
