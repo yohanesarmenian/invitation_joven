@@ -26,6 +26,9 @@
   margin: 0 0 1.1rem;
   font: var(--type-title);
 }
+.guest-message-section .wish-panel h2 {
+  margin-inline: auto;
+}
 .wish-gallery {
   min-width: 0;
 }
