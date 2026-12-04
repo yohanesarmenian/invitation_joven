@@ -1,0 +1,264 @@
+import ExcelJS from "exceljs";
+import {
+  dropdown,
+  eventBinding,
+  MAX_IMPORT_ROWS,
+  readRows,
+  rowError,
+  workbookError,
+  worksheet,
+  type WorkbookEvent,
+  type WorkbookRow,
+} from "./guest-import-workbook.js";
+
+export const simpleSheet = "Daftar tamu";
+export const simpleHeaders = [
+  "Nama di undangan",
+  "Nama tamu",
+  "Sesi",
+  "Sesi kedua",
+  "Kategori",
+  "Pendamping",
+  "Tambahan anak",
+];
+const both = "Kedua sesi";
+const maxGuests = 20;
+const maxRows = MAX_IMPORT_ROWS * maxGuests;
+const referenceSheet = "Pilihan sesi";
+const key = (s: string) =>
+  s.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
+
+export function sessionLabels(events: readonly WorkbookEvent[]) {
+  if (!events.length || events.length > 100)
+    workbookError("Periksa daftar sesi aktif di menu Acara sebelum mengimpor.");
+  const counts = new Map<string, number>();
+  for (const event of events)
+    counts.set(key(event.name), (counts.get(key(event.name)) ?? 0) + 1);
+  const labels = events.map((event) =>
+    counts.get(key(event.name)) === 1 && key(event.name) !== key(both)
+      ? event.name.trim()
+      : event.name.trim() + " (" + event.slug + ")",
+  );
+  if (new Set(labels.map(key)).size !== labels.length)
+    workbookError(
+      "Nama sesi belum dapat dibedakan. Periksa nama sesi di menu Acara.",
+    );
+  return labels;
+}
+
+export async function createSimpleWorkbook(events: readonly WorkbookEvent[]) {
+  const labels = sessionLabels(events);
+  const book = new ExcelJS.Workbook();
+  const sheet = worksheet(
+    book,
+    simpleSheet,
+    simpleHeaders,
+    [32, 32, 34, 34, 16, 16, 18],
+  );
+  const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
+  labels.forEach((label, i) => {
+    choices.addRow([label, eventBinding(events[i]!)]);
+  });
+  if (events.length === 2) choices.addRow([both]);
+  book.definedNames.add(
+    "'Pilihan sesi'!$A$1:$A$" + choices.rowCount,
+    "PilihanSesi",
+  );
+  dropdown(sheet, "C", maxRows + 1, "PilihanSesi");
+  book.definedNames.add(
+    "'Pilihan sesi'!$A$1:$A$" + labels.length,
+    "SesiTunggal",
+  );
+  dropdown(sheet, "D", maxRows + 1, "SesiTunggal");
+  dropdown(sheet, "E", maxRows + 1, '"Dewasa,Anak"');
+  dropdown(sheet, "F", maxRows + 1, '"Ya,Tidak"');
+  sheet.getCell("A1").note =
+    "Isi untuk memulai undangan baru. Kosongkan untuk menambahkan tamu ke undangan tepat di atasnya.";
+  sheet.getCell("C1").note =
+    "Pilih sesi di baris pertama setiap undangan. Anggota pada baris berikutnya mengikuti pilihan itu.";
+  return Buffer.from(await book.xlsx.writeBuffer());
+}
+
+export function readSimpleSheet(
+  book: ExcelJS.Workbook,
+  events: readonly WorkbookEvent[],
+) {
+  const labels = sessionLabels(events);
+  const choices = book.getWorksheet(referenceSheet);
+  if (
+    book.worksheets.length !== 2 ||
+    !choices ||
+    choices.rowCount !== labels.length + Number(labels.length === 2) ||
+    labels.some(
+      (label, i) =>
+        choices.getCell(i + 1, 1).value !== label ||
+        choices.getCell(i + 1, 2).value !== eventBinding(events[i]!),
+    ) ||
+    (labels.length === 2 && choices.getCell(3, 1).value !== both)
+  ) {
+    workbookError(
+      "Daftar sesi telah berubah. Unduh Excel terbaru lalu salin kembali daftar tamu Anda.",
+    );
+  }
+  let size = 0;
+  const rows = readRows(
+    book,
+    simpleSheet,
+    simpleHeaders,
+    maxRows,
+    (value, location) => {
+      size += value.length;
+      if (value.length > 32767 || size > 8_000_000)
+        workbookError("Isi terlalu panjang di " + location + ".");
+      return value;
+    },
+  );
+  return [{ cells: simpleHeaders, rowNumber: 1 }, ...rows];
+}
+
+export function simpleGuestRows(
+  rows: WorkbookRow[],
+  events: readonly WorkbookEvent[],
+  baseHeaders: readonly string[],
+): WorkbookRow[] {
+  const headers = rows[0]?.cells ?? [];
+  if (
+    headers.length < 3 ||
+    headers.length > simpleHeaders.length ||
+    !headers.every((h, i) => h === simpleHeaders[i])
+  )
+    workbookError("Gunakan nama dan urutan kolom dari templat Daftar tamu.");
+  const labels = sessionLabels(events).map(key);
+  const result: WorkbookRow[] = [
+    {
+      rowNumber: 1,
+      cells: [...baseHeaders, ...events.map((e) => "event:" + e.slug)],
+    },
+  ];
+  let group: WorkbookRow | undefined;
+  let last = 0,
+    count = 0;
+  for (const { cells, rowNumber } of rows.slice(1)) {
+    const values = cells.map((v) => (v == null ? "" : String(v).trim()));
+    if (values.every((v) => !v)) continue;
+    if (++count > maxRows)
+      workbookError("Gunakan maksimal " + maxRows + " baris tamu per berkas.");
+    const [
+      household = "",
+      guest = "",
+      session = "",
+      second = "",
+      category = "",
+      companion = "",
+      children = "",
+    ] = values;
+    const starts = !!household || !group || last !== rowNumber - 1;
+    if (starts || !group) {
+      group = {
+        rowNumber,
+        cells: [
+          household,
+          "",
+          key(companion) === "ya",
+          children || 0,
+          null,
+          "",
+          null,
+          ...events.map(() => false),
+        ],
+        invitees: [],
+        errors: [],
+      };
+      result.push(group);
+      if (result.length > MAX_IMPORT_ROWS + 1)
+        workbookError("Gunakan maksimal 500 undangan per berkas.");
+    }
+    const family = group;
+    const error = (col: string, message: string) =>
+      family.errors!.push(
+        rowError(
+          family.rowNumber,
+          col,
+          rowNumber === family.rowNumber
+            ? message
+            : "Baris tamu " + rowNumber + ": " + message,
+        ),
+      );
+    for (const [index, value] of cells.entries()) {
+      if (
+        value != null &&
+        typeof value !== "string" &&
+        !(index === 6 && typeof value === "number")
+      )
+        error(
+          simpleHeaders[index] ?? "Daftar tamu",
+          "Gunakan teks biasa pada kolom ini.",
+        );
+    }
+    if (cells.length > headers.length)
+      error("Daftar tamu", "Ada data di luar kolom templat.");
+    if (starts && !household)
+      error(
+        simpleHeaders[0]!,
+        "Isi nama di undangan untuk memulai keluarga ini.",
+      );
+    if (starts && companion && !["ya", "tidak"].includes(key(companion)))
+      error("Pendamping", "Pilih Ya atau Tidak.");
+    if (
+      starts &&
+      children &&
+      (!/^\d+$/.test(children) || Number(children) > 2147483647)
+    )
+      error(
+        "Tambahan anak",
+        "Isi jumlah anak tambahan dengan bilangan bulat nol atau lebih.",
+      );
+    if (!starts && (companion || children))
+      error(
+        "Pendamping",
+        "Atur pendamping dan anak tambahan hanya di baris pertama undangan.",
+      );
+    if (starts || session || second) {
+      let picked = [session, second]
+        .filter(Boolean)
+        .map((s) => labels.indexOf(key(s)));
+      if (labels.length === 1 && !session && !second) picked = [0];
+      if (labels.length === 2 && key(session) === key(both) && !second)
+        picked = [0, 1];
+      const flags = labels.map((_, i) => picked.includes(i));
+      if (
+        !picked.length ||
+        picked.includes(-1) ||
+        new Set(picked).size !== picked.length ||
+        (!session && second)
+      )
+        error("Sesi", "Pilih satu atau dua sesi aktif dari daftar.");
+      else if (starts)
+        group.cells.splice(baseHeaders.length, labels.length, ...flags);
+      else if (
+        flags.some((value, i) => group!.cells[baseHeaders.length + i] !== value)
+      )
+        error(
+          "Sesi",
+          "Anggota satu undangan mengikuti sesi yang sama. Untuk sesi berbeda, mulai undangan baru.",
+        );
+    }
+    if (!guest || (category && !["anak", "dewasa"].includes(key(category))))
+      error(
+        "Nama tamu",
+        "Isi nama tamu. Untuk kategori pilih Dewasa atau Anak.",
+      );
+    else if (group.invitees!.length >= maxGuests)
+      error("Nama tamu", "Satu undangan dapat memuat maksimal 20 nama.");
+    else
+      group.invitees!.push({
+        fullName: guest,
+        category: key(category) === "anak" ? "CHILD" : "ADULT",
+        label: null,
+      });
+    last = rowNumber;
+  }
+  if (result.length === 1)
+    workbookError("Isi setidaknya satu nama tamu sebelum mengunggah daftar.");
+  return result;
+}

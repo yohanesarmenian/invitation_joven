@@ -411,6 +411,22 @@ async function xlsx(runId, outputPath) {
 async function fillTemplate(runId, outputPath) {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(outputPath);
+  const list = workbook.getWorksheet("Daftar tamu");
+  if (list) {
+    const prefix = displayPrefix(runId);
+    list.addRows([
+      [
+        prefix + " Bima xlsx",
+        "Bima",
+        prefix + " Ceremony",
+        prefix + " Reception",
+      ],
+      ["", "Sari", "", "", "Anak"],
+      [prefix + " Rina xlsx", "Rina", prefix + " Reception"],
+    ]);
+    await workbook.xlsx.writeFile(outputPath);
+    return { outputPath };
+  }
   const events = workbook.getWorksheet("Events");
   const invites = workbook.getWorksheet("Invitations");
   const guests = workbook.getWorksheet("Guests");

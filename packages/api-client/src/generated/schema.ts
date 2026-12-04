@@ -1996,7 +1996,7 @@ export interface components {
         };
         GuestImportValidateResponseDto: {
             /** @enum {number} */
-            templateVersion?: 2;
+            templateVersion?: 2 | 3;
             /** Format: uuid */
             previewId: string;
             /** Format: date-time */
@@ -4518,7 +4518,9 @@ export interface operations {
     };
     GuestImportController_downloadGuestTemplate: {
         parameters: {
-            query?: never;
+            query?: {
+                layout?: "simple";
+            };
             header?: never;
             path?: never;
             cookie?: never;

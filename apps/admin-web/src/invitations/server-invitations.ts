@@ -130,6 +130,46 @@ export async function getInvitations(
     return { kind: "unavailable" };
   }
 }
+export async function getImportDeadlineHint(): Promise<string> {
+  try {
+    const { data, response } = await (
+      await clientForRead()
+    ).GET("/api/admin/rsvp-policy");
+    if (
+      response.ok &&
+      data &&
+      nullableDate(data.initialDeadlineAt) &&
+      nullableDate(data.finalEditDeadlineAt)
+    ) {
+      const format = (value: string) =>
+        new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          dateStyle: "long",
+          timeStyle: "short",
+        }).format(new Date(value)) + " WIB";
+      if (data.initialDeadlineAt === null)
+        return "Belum ada batas teknis RSVP yang ditetapkan.";
+      const first = format(data.initialDeadlineAt);
+      if (
+        data.allowLateEdits &&
+        data.finalEditDeadlineAt !== data.initialDeadlineAt
+      )
+        return (
+          "Kirim pertama sampai " +
+          first +
+          ". Perubahan " +
+          (data.finalEditDeadlineAt
+            ? "sampai " + format(data.finalEditDeadlineAt)
+            : "tanpa batas akhir") +
+          "."
+        );
+      return "Kirim dan ubah RSVP sampai " + first + ".";
+    }
+  } catch {
+    /* The import still inherits server policy when this read is unavailable. */
+  }
+  return "Tanggal batas belum dapat ditampilkan. Periksa pengaturan RSVP.";
+}
 export async function getEvents(): Promise<ReadResult<AdminEventsResponse>> {
   try {
     const { data, response } = await (

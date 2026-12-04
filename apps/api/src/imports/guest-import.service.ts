@@ -49,6 +49,15 @@ import {
   type WorkbookEvent,
 } from "./guest-import-workbook.js";
 
+import {
+  createSimpleWorkbook,
+  readSimpleSheet,
+  sessionLabels,
+  simpleGuestRows,
+  simpleHeaders,
+  simpleSheet,
+} from "./simple-guest-list.js";
+
 const workbookEventSelect = {
   id: true,
   slug: true,
@@ -350,13 +359,30 @@ function decodeCsv(buffer: Buffer): string {
   }
 }
 
+function csvDelimiter(text: string): "," | ";" {
+  const header = text.split(/\r?\n/, 1)[0] ?? "";
+  if (header.includes(";")) {
+    try {
+      const [fields] = parseCsvSync(header, {
+        delimiter: ";",
+        bom: true,
+      }) as string[][];
+      if (simpleHeaders.slice(0, 3).every((field, i) => fields?.[i] === field))
+        return ";";
+    } catch {
+      // A quoted comma-delimited header may be invalid under the alternative delimiter.
+    }
+  }
+  return ",";
+}
+
 function parseCsv(buffer: Buffer): RawRow[] {
   const text = decodeCsv(buffer);
 
   try {
     const records = parseCsvSync(text, {
       bom: true,
-      delimiter: ",",
+      delimiter: csvDelimiter(text),
       quote: '"',
       escape: '"',
       relax_column_count: true,
@@ -867,8 +893,9 @@ export class GuestImportService {
     });
   }
 
-  async downloadTemplate(): Promise<Buffer> {
-    return createGuestWorkbook(await this.getWorkbookEvents());
+  async downloadTemplate(simple = false): Promise<Buffer> {
+    const events = await this.getWorkbookEvents();
+    return simple ? createSimpleWorkbook(events) : createGuestWorkbook(events);
   }
 
   async validatePreview(
@@ -885,15 +912,27 @@ export class GuestImportService {
       sourceFormat === GuestImportSourceFormat.XLSX
         ? await loadXlsx(input.source.buffer)
         : null;
+    const csv = workbook ? null : parseCsv(input.source.buffer);
+    const simple = workbook
+      ? !workbook.getWorksheet("Invitations") &&
+        !!workbook.getWorksheet(simpleSheet)
+      : csv?.[0]?.cells[0] === simpleHeaders[0];
     const workbookEvents =
-      workbook && isGuestWorkbookV2(workbook)
+      simple || (workbook && isGuestWorkbookV2(workbook))
         ? await this.getWorkbookEvents()
         : null;
-    const parsedRows = workbook
-      ? workbookEvents
-        ? readGuestWorkbook(workbook, workbookEvents, BASE_HEADERS)
-        : parseLegacyXlsx(workbook)
-      : parseCsv(input.source.buffer);
+    const parsedRows =
+      simple && workbookEvents
+        ? simpleGuestRows(
+            workbook ? readSimpleSheet(workbook, workbookEvents) : csv!,
+            workbookEvents,
+            BASE_HEADERS,
+          )
+        : workbook
+          ? workbookEvents
+            ? readGuestWorkbook(workbook, workbookEvents, BASE_HEADERS)
+            : parseLegacyXlsx(workbook)
+          : csv!;
 
     if (parsedRows.length === 0 || isBlankRecord(parsedRows[0]!.cells)) {
       fileIssue();
@@ -918,7 +957,9 @@ export class GuestImportService {
 
     if (workbookEvents && dataRows.length === 0) {
       workbookError(
-        "Add at least one household on the Invitations worksheet before previewing.",
+        simple
+          ? "Isi setidaknya satu undangan pada daftar tamu sebelum melihat pratinjau."
+          : "Add at least one household on the Invitations worksheet before previewing.",
       );
     }
     const workbookEventsBySlug = new Map(
@@ -929,16 +970,23 @@ export class GuestImportService {
       const key = duplicateKey(event.name);
       nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
     }
+    const simpleLabels =
+      simple && workbookEvents ? sessionLabels(workbookEvents) : [];
+    const simpleLabelsBySlug = new Map(
+      workbookEvents?.map((event, i) => [event.slug, simpleLabels[i]]),
+    );
     const rows = dataRows.map((rawRow) => {
       const row = this.parseRow(rawRow, headerPlan, eventsBySlug);
       if (workbookEvents && row.parsed) {
         const selected = row.parsed.eligibleEventSlugs.map((slug) =>
           workbookEventsBySlug.get(slug)!,
         );
-        row.parsed.eligibleEventNames = selected.map((event) =>
-          (nameCounts.get(duplicateKey(event.name)) ?? 0) > 1
-            ? event.name + " (" + event.slug + ")"
-            : event.name,
+        row.parsed.eligibleEventNames = selected.map(
+          (event) =>
+            simpleLabelsBySlug.get(event.slug) ??
+            ((nameCounts.get(duplicateKey(event.name)) ?? 0) > 1
+              ? event.name + " (" + event.slug + ")"
+              : event.name),
         );
         row.eventSnapshots = selected.map(eventReviewSnapshot);
       }
@@ -989,7 +1037,9 @@ export class GuestImportService {
     });
 
     return {
-      ...(workbookEvents ? { templateVersion: 2 } : {}),
+      ...(workbookEvents
+        ? { templateVersion: simple ? (3 as const) : (2 as const) }
+        : {}),
       expiresAt: preview.expiresAt.toISOString(),
       previewId: preview.id,
       rows: rows.map((row) => ({

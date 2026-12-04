@@ -158,7 +158,7 @@ async function openImport(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Impor CSV/XLSX", exact: true }),
+    page.getByRole("heading", { name: "Impor daftar tamu", exact: true }),
   ).toBeVisible();
 }
 
@@ -202,9 +202,7 @@ test.describe.serial("real guest import integration", () => {
     const databasesBefore = await page.evaluate(async () =>
       (await indexedDB.databases()).map((db) => db.name),
     );
-    await page
-      .getByText("Format CSV dan XLSX lama", { exact: true })
-      .click();
+    await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Unduh templat CSV" }).click();
     const template = await download;
@@ -256,7 +254,9 @@ test.describe.serial("real guest import integration", () => {
     await expect(
       page.getByLabel("Pilih baris 4", { exact: true }),
     ).toBeDisabled();
-    await page.getByLabel("Saya sudah memeriksa peringatan pada baris 3").check();
+    await page
+      .getByLabel("Saya sudah memeriksa peringatan pada baris 3")
+      .check();
     await page.getByLabel("Pilih baris 3", { exact: true }).check();
 
     const afterValidate = helper<Snapshot>("snapshot", fixture.runId);
@@ -445,12 +445,111 @@ test.describe.serial("real guest import integration", () => {
     ]);
   });
 
+  for (const format of ["xlsx", "csv"] as const) {
+    test(
+      "simple " +
+        format +
+        " preserves households, sessions and global deadlines",
+      async ({ page }, testInfo) => {
+        await page.setViewportSize({
+          width: format === "xlsx" ? 390 : 1280,
+          height: 844,
+        });
+        await openImport(page);
+        const download = page.waitForEvent("download");
+        await page
+          .getByRole("button", {
+            name:
+              format === "xlsx"
+                ? "Unduh Excel sederhana"
+                : "Unduh CSV sederhana",
+          })
+          .click();
+        const file = testInfo.outputPath("daftar-tamu." + format);
+        await (await download).saveAs(file);
+        const prefix = "Phase9E " + fixture.runId;
+        const family = prefix + " Bima " + format,
+          solo = prefix + " Rina " + format;
+        if (format === "xlsx") {
+          helper("fill-template", fixture.runId, file);
+          await page.locator("#import-file").setInputFiles(file);
+        } else {
+          const header = await readFile(file, "utf8");
+          const rows = [
+            [family, "Bima", prefix + " Ceremony", prefix + " Reception"],
+            ["", "Sari", "", "", "Anak"],
+            [solo, "Rina", prefix + " Reception"],
+          ];
+          await page.locator("#import-file").setInputFiles({
+            name: "tamu.csv",
+            mimeType: "text/csv",
+            buffer: Buffer.from(header + rows.map(csvRow).join("\r\n")),
+          });
+        }
+        const before = helper<Snapshot>("snapshot", fixture.runId);
+        await page
+          .getByRole("button", { name: "Periksa berkas", exact: true })
+          .click();
+        await expect(
+          page.getByText("2 undangan · 3 tamu dipilih."),
+        ).toBeVisible();
+        const card = page.getByRole("listitem").filter({
+          has: page.getByRole("heading", {
+            name: family,
+            exact: true,
+          }),
+        });
+        await expect(card.getByText(/Bima, Sari \(anak\)/)).toBeVisible();
+        await expect(card.getByText(/Ceremony dan .*Reception/)).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await page.screenshot({
+          path: testInfo.outputPath("simple-preview-" + format + ".png"),
+          fullPage: true,
+        });
+        await page
+          .getByRole("button", { name: "Lanjut ke konfirmasi" })
+          .click();
+        await page.getByRole("button", { name: "Buat 2 undangan" }).click();
+        await expect(
+          page.getByRole("heading", { name: "Impor selesai" }),
+        ).toBeVisible();
+        const after = helper<Snapshot>("snapshot", fixture.runId);
+        expect(delta(after, before, "invitations")).toBe(2);
+        expect(delta(after, before, "invitees")).toBe(3);
+        for (const [name, guests, sessions] of [
+          [
+            family,
+            ["Bima", "Sari"],
+            [fixture.ceremonySlug, fixture.receptionSlug],
+          ],
+          [solo, ["Rina"], [fixture.receptionSlug]],
+        ] as const) {
+          const saved = after.scopedInvitations.find(
+            (item) => item.displayName === name,
+          );
+          expect(saved?.rsvpDeadlineAt).toBeNull();
+          expect(saved?.invitees.map((g) => g.fullName)).toEqual(guests);
+          expect(saved?.events.map((v) => v.slug).sort()).toEqual(
+            [...sessions].sort(),
+          );
+        }
+      },
+    );
+  }
+
   test("Excel download, linked guests and named sessions round-trip through the real preview", async ({
     page,
   }, testInfo) => {
     await openImport(page);
     const pendingDownload = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Unduh templat Excel" }).click();
+    await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
+    await page
+      .getByRole("button", { name: "Unduh templat Excel lama" })
+      .click();
     const downloaded = await pendingDownload;
     expect(downloaded.suggestedFilename()).toBe("guest-import-template.xlsx");
     const path = testInfo.outputPath("guests.xlsx");

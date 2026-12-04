@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   Post,
+  Query,
   Req,
   StreamableFile,
 } from "@nestjs/common";
@@ -18,6 +19,7 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -59,6 +61,7 @@ export class GuestImportController {
   @Get("template")
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Download the Excel guest import template" })
+  @ApiQuery({ name: "layout", enum: ["simple"], required: false })
   @ApiOkResponse({
     content: {
       [GUEST_WORKBOOK_MIME]: { schema: { format: "binary", type: "string" } },
@@ -67,9 +70,11 @@ export class GuestImportController {
   @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
-  async downloadGuestTemplate(): Promise<StreamableFile> {
+  async downloadGuestTemplate(
+    @Query("layout") layout?: string,
+  ): Promise<StreamableFile> {
     return new StreamableFile(
-      await this.guestImportService.downloadTemplate(),
+      await this.guestImportService.downloadTemplate(layout === "simple"),
       {
         type: GUEST_WORKBOOK_MIME,
         disposition: 'attachment; filename="' + GUEST_WORKBOOK_PATH + '"',

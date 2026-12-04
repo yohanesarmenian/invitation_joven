@@ -40,7 +40,7 @@ export default async function InvitationsPage({
             href="/invitations/import"
             prefetch={false}
           >
-            Impor CSV/XLSX
+            Impor daftar tamu
           </Link>
           <Link
             className="invitation-primary"
