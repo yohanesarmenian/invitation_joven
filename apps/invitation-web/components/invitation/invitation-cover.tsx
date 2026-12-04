@@ -2,7 +2,21 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { figmaAssets } from "../../src/presentation/figma-assets";
 import { weddingMedia } from "../../src/presentation/wedding-media";
+
+function EnvelopeSprig() {
+  return (
+    <Image
+      className="envelope-pressed-sprig"
+      src={figmaAssets.long_WatercolorBloomingFlowersCopy1}
+      alt=""
+      width={800}
+      height={531}
+      sizes="(min-width: 800px) 320px, 36vw"
+    />
+  );
+}
 
 export function ClosedEnvelopeCover({
   onOpen,
@@ -50,8 +64,12 @@ export function ClosedEnvelopeCover({
               )
                 onOpeningComplete?.();
             }}
-          />
+          >
+            <EnvelopeSprig />
+          </span>
           <span className="invitation-envelope-layer invitation-envelope-layer-front">
+            <EnvelopeSprig />
+            <span className="envelope-fold-edge" />
             <span className="invitation-envelope-wax">
               <span>
                 Y<span className="invitation-envelope-ampersand">&amp;</span>A
@@ -68,7 +86,7 @@ export function ClosedEnvelopeCover({
           <span>Jo &amp; Venta</span>
         </span>
         <span className="invitation-envelope-hint" aria-hidden="true">
-          Buka Undangan <span>↗</span>
+          Buka Undangan <span className="envelope-arrow" />
         </span>
         <span className="invitation-envelope-foot" aria-hidden="true" lang="en">
           Together with our families

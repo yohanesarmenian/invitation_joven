@@ -25,6 +25,63 @@ async function expectContent(page: Page) {
   ).toBeVisible();
 }
 
+for (const width of [390, 1440]) {
+  test(`botanical stationery frames the portrait and date at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(fixturePath);
+    const open = page.getByRole("button", { name: "Buka Undangan" });
+    await expect(open).toBeEnabled();
+    await expect(page.locator(".invitation-envelope-hint")).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await page.evaluate(() => document.fonts.ready);
+    await page
+      .locator(".envelope-pressed-sprig")
+      .first()
+      .evaluate((img: HTMLImageElement) => img.decode());
+    await page.screenshot({ path: info.outputPath("amplop.png") });
+    await open.click();
+    await expectContent(page);
+    const profile = page.locator(".couple-profile-bride");
+    const date = page.locator(".wedding-date-section");
+    const band = page.locator(".rsvp-decoration-band");
+    for (const [section, name] of [
+      [profile, "profil"],
+      [date, "tanggal"],
+      [band, "penutup-rsvp"],
+    ] as const) {
+      await section.scrollIntoViewIfNeeded();
+      for (const image of await section.locator("img").all()) {
+        await image.evaluate((img: HTMLImageElement) => img.decode());
+      }
+      await section.screenshot({ path: info.outputPath(name + ".png") });
+    }
+    const bloom = (await profile.locator(".portrait-bloom").boundingBox())!;
+    const portrait = (await profile
+      .locator(".couple-media-slot")
+      .boundingBox())!;
+    const role = (await profile.locator(".couple-role").boundingBox())!;
+    expect(bloom.x).toBeGreaterThanOrEqual(0);
+    expect(bloom.x + bloom.width / 2).toBeLessThan(
+      portrait.x + portrait.width / 3,
+    );
+    expect(bloom.y + bloom.height).toBeLessThan(role.y);
+    const upper = (await date.locator(".date-sprig-top").boundingBox())!;
+    const lower = (await date.locator(".date-sprig-bottom").boundingBox())!;
+    const label = (await date
+      .locator(".countdown-label")
+      .first()
+      .boundingBox())!;
+    expect(upper.x).toBeGreaterThan(lower.x + lower.width);
+    expect(lower.y).toBeGreaterThan(label.y + label.height);
+    await expect(band).toHaveAttribute("aria-hidden", "true");
+  });
+}
+
 for (const width of [320, 375, 412, 768, 1280]) {
   test(`refined stationery headings and RSVP controls remain balanced at ${width}px`, async ({
     page,
