@@ -1207,15 +1207,19 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     await login(page);
     await page.goto("/invitations");
-    const additional = page.getByText("Filter lainnya", { exact: true });
+    const apply = page.getByRole("button", { name: "Terapkan filter", exact: true });
+    await expect(apply).toBeEnabled();
+    const additional = page.locator("summary").filter({ hasText: /^Filter lainnya$/ });
     await expect(
       page.getByLabel("Status undangan", { exact: true }),
     ).toBeHidden();
     await additional.focus();
+    await expect(additional).toBeFocused();
     await additional.press("Enter");
     const status = page.getByLabel("Status undangan", { exact: true });
+    await expect(status).toBeVisible();
     await status.selectOption("ARCHIVED");
-    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    await apply.click();
     await expect(page).toHaveURL(/status=ARCHIVED/);
     await expect(status).toBeVisible();
     await expect(status).toHaveValue("ARCHIVED");

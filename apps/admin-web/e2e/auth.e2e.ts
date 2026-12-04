@@ -301,16 +301,16 @@ test("logout pending guard sends one request with CSRF", async ({ page }) => {
     await held;
     await route.continue();
   });
-  await page
-    .getByRole("button", { name: "Keluar", exact: true })
-    .evaluate((button) => {
-      (button as HTMLButtonElement).click();
-      (button as HTMLButtonElement).click();
-    });
+  const logout = page.getByRole("button", { name: "Keluar", exact: true });
+  await expect(logout).toBeEnabled();
+  await logout.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
   await expect(
     page.getByRole("button", { name: "Sedang keluar…" }),
   ).toBeDisabled();
-  expect(count).toBe(1);
+  await expect.poll(() => count).toBe(1);
   release();
   await expect(page).toHaveURL("http://localhost:3001/login");
 });
