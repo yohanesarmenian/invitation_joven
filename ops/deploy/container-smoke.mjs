@@ -1,5 +1,5 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import net from "node:net";
 import { resolve } from "node:path";
 import { nativeCompose } from "./render-compose.mjs";
@@ -87,6 +87,23 @@ try {
   record("api-admin-invitation-production-images-built");
   await run(["up", "--detach", "--wait", "--wait-timeout", "180"], 240_000);
   record("migration-completes-before-API-and-all-image-healthchecks-pass");
+  for (const app of ["api", "admin-web", "invitation-web"]) {
+    await run([
+      "exec",
+      "--no-TTY",
+      app,
+      "sh",
+      "-ec",
+      [
+        'test "$(ls apps)" = "$APP"',
+        'test ! -e "apps/$APP/.next/cache/webpack"',
+        "test ! -e node_modules/.bin/vitest",
+        'broken=$(find . -xtype l -print -quit) && test -z "$broken"',
+        'if [ "$APP" = admin-web ]; then test -f apps/admin-web/node_modules/@wedding-invitation/api-client/src/index.ts; fi',
+      ].join(" && "),
+    ]);
+  }
+  record("images-contain-only-selected-app-with-resolvable-workspace-links");
   const health = await fetch("http://127.0.0.1:42700/health", {
     signal: AbortSignal.timeout(10_000),
   });
@@ -114,6 +131,32 @@ try {
   record(
     "production-HTTP-API-health-admin-page-same-origin-rewrite-and-public-page",
   );
+  // A real guest request exercises the dynamic Next route and its server-side
+  // API client. The row lives only in this smoke project's tmpfs database.
+  const credential = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(credential).digest("hex");
+  const displayName = "Image Smoke Household";
+  await run([
+    "exec",
+    "--no-TTY",
+    "postgres",
+    "psql",
+    "-U",
+    "postgres",
+    "-d",
+    "invitation_ci",
+    "-c",
+    `INSERT INTO invitations (id, display_name, public_token_hash, updated_at)
+     VALUES (gen_random_uuid(), '${displayName}', '${tokenHash}', now())`,
+  ]);
+  const guest = await fetch(`http://127.0.0.1:42702/i/${credential}`, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert(
+    guest.ok && (await guest.text()).includes(displayName),
+    "Dynamic guest page did not render the synthetic household.",
+  );
+  record("dynamic-invitation-SSR-renders-synthetic-database-row");
   await run([
     "exec",
     "--no-TTY",
