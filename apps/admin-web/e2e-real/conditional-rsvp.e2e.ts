@@ -198,7 +198,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await radio(guest, secondName).check();
     await expect(notes(guest)).toBeVisible();
     await expect(
-      guest.getByRole("region", { name: "Ringkasan kehadiran" }),
+      guest.getByRole("region", { name: "Rencana kehadiran Anda" }),
     ).toContainText(secondName);
     expect(
       await guest.evaluate(
@@ -262,13 +262,13 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       .getByRole("checkbox", { name: firstName, exact: true })
       .uncheck();
     await expect(guest.getByRole("spinbutton")).toHaveCount(0);
-    await check(guest, "Sertakan anak");
+    await check(guest, "Saya datang bersama anak");
     await check(guest, childName);
-    await guest.getByRole("spinbutton", { name: /anak tambahan/i }).fill("2");
+    await guest.getByRole("spinbutton", { name: "Berapa anak lain yang ikut?" }).fill("2");
     await notes(guest).fill("Synthetic first dietary preference");
     await expect(
-      guest.getByRole("region", { name: "Ringkasan kehadiran" }),
-    ).toContainText("4 orang per sesi");
+      guest.getByRole("region", { name: "Rencana kehadiran Anda" }),
+    ).toContainText("4 orang di kedua acara");
     await save(guest).click();
     await waitSaved(guest);
     const four = await read();
@@ -340,7 +340,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await expect(radio(guest, renamed)).toBeVisible();
     await expect(radio(guest, ceremony)).toHaveCount(0);
     await expect(
-      guest.getByRole("region", { name: "Ringkasan kehadiran" }),
+      guest.getByRole("region", { name: "Rencana kehadiran Anda" }),
     ).toContainText(renamed);
     expect((await read()).rsvp.eventSelections).toEqual(
       expect.arrayContaining(four.rsvp.eventSelections),
@@ -352,7 +352,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       guest.getByRole("checkbox", { name: childName, exact: true }),
     ).toBeChecked();
     await expect(
-      guest.getByRole("spinbutton", { name: /anak tambahan/i }),
+      guest.getByRole("spinbutton", { name: "Berapa anak lain yang ikut?" }),
     ).toHaveValue("2");
     await notes(guest).fill("Synthetic updated dietary preference");
     await save(guest).click();
@@ -375,7 +375,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await edit(guest);
     await radio(guest, plusOne).check();
     await expect(
-      guest.getByRole("checkbox", { name: "Sertakan anak" }),
+      guest.getByRole("checkbox", { name: "Saya datang bersama anak" }),
     ).toHaveCount(0);
     await expect(guest.getByRole("spinbutton")).toHaveCount(0);
     await save(guest).click();

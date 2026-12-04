@@ -415,6 +415,19 @@ export function PublicRsvpForm({
   if (hasAdult && invitation.rules.allowPlusOne)
     partyChoices.push(["PLUS_ONE", "Saya hadir bersama pendamping"]);
 
+  const list = new Intl.ListFormat("id", { type: "conjunction" });
+  const guests = list.format(
+    invitation.invitees
+      .filter(({ id }) => draft.namedInviteeIds.includes(id))
+      .map(({ fullName }) => fullName),
+  );
+  const company = list.format([
+    ...(draft.plusOne ? ["seorang pendamping"] : []),
+    ...(draft.additionalChildren > 0
+      ? [draft.additionalChildren + " anak"]
+      : []),
+  ]);
+
   const dietaryField = (
     <div className="rsvp-dietary">
       <h3>Kebutuhan &amp; Preferensi Makanan</h3>
@@ -590,6 +603,15 @@ export function PublicRsvpForm({
               }
             >
               <legend>Siapa yang akan hadir?</legend>
+              {hasAdult && invitation.rules.maxAdditionalChildren > 0 && (
+                <p>
+                  {namedChildren.length
+                    ? "Selain anak yang tertera di undangan, Anda boleh mengajak hingga"
+                    : "Jika hadir bersama keluarga, Anda boleh mengajak hingga"}{" "}
+                  {invitation.rules.maxAdditionalChildren} anak
+                  {namedChildren.length ? " lainnya" : ""}.
+                </p>
+              )}
               {partyChoices.map(([mode, label]) => (
                 <label className="rsvp-choice" key={mode}>
                   <input
@@ -656,33 +678,39 @@ export function PublicRsvpForm({
                   )}
                   {childrenAllowed && (
                     <div className="rsvp-companion">
-                      <label className="rsvp-choice">
-                        <input
-                          type="checkbox"
-                          checked={draft.includeChildren}
-                          onChange={(event) =>
-                            edit(
-                              event.target.checked
-                                ? { ...draft, includeChildren: true }
-                                : {
-                                    ...draft,
-                                    includeChildren: false,
-                                    additionalChildren: 0,
-                                    namedInviteeIds:
-                                      draft.namedInviteeIds.filter(
-                                        (selected) =>
-                                          !namedChildren.some(
-                                            ({ id }) => id === selected,
-                                          ),
-                                      ),
-                                  },
-                            )
-                          }
-                        />
-                        <span>Sertakan anak</span>
-                      </label>
-                      {draft.includeChildren && (
+                      {namedChildren.length > 0 && (
+                        <label className="rsvp-choice">
+                          <input
+                            type="checkbox"
+                            checked={draft.includeChildren}
+                            onChange={(event) =>
+                              edit(
+                                event.target.checked
+                                  ? { ...draft, includeChildren: true }
+                                  : {
+                                      ...draft,
+                                      includeChildren: false,
+                                      additionalChildren: 0,
+                                      namedInviteeIds:
+                                        draft.namedInviteeIds.filter(
+                                          (selected) =>
+                                            !namedChildren.some(
+                                              ({ id }) => id === selected,
+                                            ),
+                                        ),
+                                    },
+                              )
+                            }
+                          />
+                          <span>Saya datang bersama anak</span>
+                        </label>
+                      )}
+                      {(namedChildren.length === 0 ||
+                        draft.includeChildren) && (
                         <>
+                          {namedChildren.length > 0 && (
+                            <p>Pilih anak yang akan hadir.</p>
+                          )}
                           {namedChildren.map(({ id: inviteeId, fullName }) => (
                             <label key={inviteeId} className="rsvp-choice">
                               <input
@@ -705,29 +733,42 @@ export function PublicRsvpForm({
                             </label>
                           ))}
                           {invitation.rules.maxAdditionalChildren > 0 && (
-                            <label className="rsvp-count">
-                              <span>
-                                Jumlah anak tambahan (di luar nama anak di atas)
-                              </span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={invitation.rules.maxAdditionalChildren}
-                                step={1}
-                                value={
-                                  Number.isNaN(draft.additionalChildren)
-                                    ? ""
-                                    : draft.additionalChildren
-                                }
-                                onChange={(event) =>
-                                  edit({
-                                    ...draft,
-                                    additionalChildren:
-                                      event.target.valueAsNumber,
-                                  })
-                                }
-                              />
-                            </label>
+                            <>
+                              <label className="rsvp-count">
+                                <span>
+                                  {namedChildren.length
+                                    ? "Berapa anak lain yang ikut?"
+                                    : "Berapa anak yang ikut?"}
+                                </span>
+                                <input
+                                  type="number"
+                                  aria-describedby={`${id}-child-hint`}
+                                  min={0}
+                                  max={invitation.rules.maxAdditionalChildren}
+                                  step={1}
+                                  value={
+                                    Number.isNaN(draft.additionalChildren)
+                                      ? ""
+                                      : draft.additionalChildren
+                                  }
+                                  onChange={(event) =>
+                                    edit({
+                                      ...draft,
+                                      includeChildren: namedChildren.length
+                                        ? draft.includeChildren
+                                        : event.target.valueAsNumber > 0,
+                                      additionalChildren:
+                                        event.target.valueAsNumber,
+                                    })
+                                  }
+                                />
+                              </label>
+                              <p id={`${id}-child-hint`}>
+                                {namedChildren.length
+                                  ? "Anak yang namanya sudah dipilih tidak perlu dihitung lagi."
+                                  : "Jika tidak membawa anak, isi 0."}
+                              </p>
+                            </>
                           )}
                         </>
                       )}
@@ -745,12 +786,21 @@ export function PublicRsvpForm({
                 aria-labelledby={`${id}-attendance-summary`}
               >
                 <header className="rsvp-summary-heading">
-                  <h3 id={`${id}-attendance-summary`}>Ringkasan kehadiran</h3>
-                  <p>{total} orang per sesi</p>
+                  <h3 id={`${id}-attendance-summary`}>
+                    Rencana kehadiran Anda
+                  </h3>
+                  <p>
+                    {total} orang{" "}
+                    {session.ids.length === 2
+                      ? "di kedua acara"
+                      : "di acara ini"}
+                  </p>
                 </header>
                 <div className="rsvp-summary-details">
                   <div>
-                    <h4 id={`${id}-summary-sessions`}>Sesi yang dipilih</h4>
+                    <h4 id={`${id}-summary-sessions`}>
+                      Acara yang akan dihadiri
+                    </h4>
                     <ul role="list" aria-labelledby={`${id}-summary-sessions`}>
                       {sessions
                         .filter(
@@ -766,18 +816,11 @@ export function PublicRsvpForm({
                     </ul>
                   </div>
                   <div>
-                    <h4 id={`${id}-summary-guests`}>Tamu yang hadir</h4>
-                    <ul role="list" aria-labelledby={`${id}-summary-guests`}>
-                      {invitation.invitees
-                        .filter(({ id }) => draft.namedInviteeIds.includes(id))
-                        .map(({ id, fullName }) => (
-                          <li key={id}>{fullName}</li>
-                        ))}
-                      {draft.plusOne ? <li>Pendamping tambahan</li> : null}
-                      {draft.additionalChildren > 0 ? (
-                        <li>{draft.additionalChildren} anak tambahan</li>
-                      ) : null}
-                    </ul>
+                    <h4>Yang akan hadir</h4>
+                    <p>
+                      {guests}
+                      {company && ` bersama ${company}`}
+                    </p>
                   </div>
                 </div>
               </section>
@@ -832,11 +875,13 @@ function SavedAttendance({
                     ({ id }) => id === attendee.inviteeId,
                   )?.fullName ?? "Tamu terdaftar")
                 : attendee.type === "PLUS_ONE"
-                  ? "Pendamping tambahan"
+                  ? "Pendamping"
                   : attendee.type === "UNNAMED_COMPANION"
-                    ? "Pendamping tanpa nama"
-                    : "Anak tambahan"}
-              {attendee.quantity > 1 ? ` × ${attendee.quantity}` : null}
+                    ? "Tamu pendamping"
+                    : `${attendee.quantity} anak`}
+              {attendee.type !== "ADDITIONAL_CHILD" && attendee.quantity > 1
+                ? ` × ${attendee.quantity}`
+                : null}
             </li>
           ))}
         </ul>

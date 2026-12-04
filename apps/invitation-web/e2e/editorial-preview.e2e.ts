@@ -97,18 +97,18 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     await expect(
       page.getByRole("group", { name: "Pilih nama tamu yang diundang" }),
     ).toHaveCount(0);
-    const summary = page.getByRole("region", { name: "Ringkasan kehadiran" });
-    await expect(summary).toContainText("1 orang per sesi");
+    const summary = page.getByRole("region", {
+      name: "Rencana kehadiran Anda",
+    });
+    await expect(summary).toContainText("1 orang di kedua acara");
     await expect(
       summary
-        .getByRole("list", { name: "Sesi yang dipilih" })
+        .getByRole("list", { name: "Acara yang akan dihadiri" })
         .getByRole("listitem"),
     ).toHaveText(["Holy Matrimony Test", "Reception Test"]);
     await expect(
-      summary
-        .getByRole("list", { name: "Tamu yang hadir" })
-        .getByRole("listitem"),
-    ).toHaveText(["Test Guest"]);
+      summary.getByText("Test Guest", { exact: true }),
+    ).toBeVisible();
     await expect(summary.locator("+ button")).toHaveText("Kirim RSVP");
     await summary.scrollIntoViewIfNeeded();
     await capture("05-rsvp-summary.png");

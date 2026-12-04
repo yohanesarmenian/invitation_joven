@@ -147,7 +147,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
       .check();
     await expect(
-      form.getByRole("region", { name: "Ringkasan kehadiran" }),
+      form.getByRole("region", { name: "Rencana kehadiran Anda" }),
     ).toContainText("Test Guest");
     for (const choice of await form
       .locator(".rsvp-attendance-options .rsvp-choice")

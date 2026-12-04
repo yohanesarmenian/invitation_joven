@@ -31,10 +31,7 @@ async function accept(page: Page) {
   await page
     .getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" })
     .check();
-  await page
-    .getByRole("checkbox", { name: "Sertakan anak", exact: true })
-    .check();
-  await page.getByRole("spinbutton", { name: /anak tambahan/i }).fill("1");
+  await page.getByRole("spinbutton", { name: "Berapa anak yang ikut?" }).fill("1");
   await page
     .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
     .fill("Synthetic no seafood");

@@ -965,7 +965,7 @@
   box-shadow: inset 0 0 0 1px var(--romantic-accent);
 }
 
-.public-rsvp-form .rsvp-choice:focus-within {
+.public-rsvp-form .rsvp-choice input:focus-visible {
   outline: 2px solid var(--romantic-accent);
   outline-offset: 3px;
 }
@@ -1116,6 +1116,7 @@
   font: var(--type-support);
 }
 
+.rsvp-summary-details p,
 .rsvp-summary-details ul {
   margin: 4px 0 0;
   padding: 0;
