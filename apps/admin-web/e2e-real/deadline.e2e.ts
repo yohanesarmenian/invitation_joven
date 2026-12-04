@@ -110,9 +110,12 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await expect(input).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
+  await expect(input).toBeFocused();
   await input.fill("2027-06-01T18:30");
-  await input.press("ArrowLeft");
-  await input.press("Backspace");
+  // Tab from the preceding field so Backspace clears the first date segment.
+  await children.press("Tab");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Backspace");
   expect(
     await input.evaluate(
       (element: HTMLInputElement) =>
