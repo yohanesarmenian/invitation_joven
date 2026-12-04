@@ -53,7 +53,7 @@ export function InvitationActions({
     if (result.kind === "loaded") {
       setPublicUrl(result.data.publicUrl);
       setVersion(result.data.publicTokenVersion);
-      notify("Current public link loaded.", "success");
+      notify("Tautan publik terbaru sudah dimuat.", "success");
       return;
     }
     if (result.kind === "session-ended") {
@@ -61,13 +61,13 @@ export function InvitationActions({
       return;
     }
     if (result.kind === "archived")
-      notify("Archived invitations do not have an active public link.");
-    else if (result.kind === "not-found") notify("Invitation was not found.");
+      notify("Undangan yang diarsipkan tidak memiliki tautan publik aktif.");
+    else if (result.kind === "not-found") notify("Undangan tidak ditemukan.");
     else
       notify(
         result.kind === "rejected"
           ? result.message
-          : "Unable to load the current public link.",
+          : "Tautan publik terbaru belum dapat dimuat.",
       );
   }
 
@@ -75,9 +75,9 @@ export function InvitationActions({
     if (!publicUrl) return;
     try {
       await navigator.clipboard.writeText(publicUrl);
-      notify("Copied public link.", "success");
+      notify("Tautan publik disalin.", "success");
     } catch {
-      notify("Copy was not available. Select and copy the link manually.");
+      notify("Pilih dan salin tautan secara manual.");
     }
   }
 
@@ -102,12 +102,12 @@ export function InvitationActions({
     }
     notify(
       result.kind === "not-found"
-        ? "Invitation was not found."
+        ? "Undangan tidak ditemukan."
         : result.kind === "conflict"
-          ? "The invitation could not be archived in its current state. Reload the latest detail before trying again."
+          ? "Undangan belum dapat diarsipkan. Muat ulang detail terbaru sebelum mencoba lagi."
           : result.kind === "rejected"
             ? result.message
-            : "The archive result could not be confirmed. Reload the detail before trying again.",
+            : "Hasil pengarsipan belum terkonfirmasi. Muat ulang detail sebelum mencoba lagi.",
     );
   }
 
@@ -120,7 +120,7 @@ export function InvitationActions({
     if (result.kind === "regenerated") {
       setPublicUrl(result.data.publicUrl);
       setVersion(result.data.publicTokenVersion);
-      notify("New public link created.", "success");
+      notify("Tautan publik baru berhasil dibuat.", "success");
       return;
     }
     if (result.kind === "session-ended") {
@@ -134,13 +134,13 @@ export function InvitationActions({
     }
     if (result.kind === "conflict") {
       notify(
-        "The public link changed elsewhere. Refresh the current public link before regenerating again.",
+        "Tautan publik telah berubah. Muat ulang tautan terbaru sebelum menggantinya lagi.",
       );
       return;
     }
     notify(
       result.kind === "not-found"
-        ? "Invitation was not found."
+        ? "Undangan tidak ditemukan."
         : result.kind === "rejected"
           ? result.message
           : UNCERTAIN_REGENERATION,
@@ -150,12 +150,12 @@ export function InvitationActions({
   return (
     <section className="detail-section lifecycle-section">
       <div className="section-heading">
-        <h2>Lifecycle actions</h2>
-        <p>Public links are sensitive. Load or rotate them only when needed.</p>
+        <h2>Kelola tautan dan arsip</h2>
+        <p>Tautan publik bersifat pribadi. Tampilkan atau ganti hanya jika diperlukan.</p>
       </div>
       {archivedAt && (
         <p className="notice" role="status">
-          This invitation was archived. Public guest access is unavailable.
+          Undangan ini telah diarsipkan. Tamu tidak dapat membukanya.
         </p>
       )}
       <div ref={notice} tabIndex={-1}>
@@ -168,7 +168,7 @@ export function InvitationActions({
           onClick={() => viewPublicUrl()}
           type="button"
         >
-          {pending === "public-url" ? "Loading..." : "View public link"}
+          {pending === "public-url" ? "Memuat…" : "Lihat tautan publik"}
         </button>
         <button
           className="danger-secondary"
@@ -176,7 +176,7 @@ export function InvitationActions({
           onClick={() => setDialog("regenerate")}
           type="button"
         >
-          Regenerate public link
+          Ganti tautan publik
         </button>
         <button
           className="danger-secondary"
@@ -184,21 +184,21 @@ export function InvitationActions({
           onClick={() => setDialog("archive")}
           type="button"
         >
-          Archive invitation
+          Arsipkan undangan
         </button>
       </div>
       {publicUrl && (
         <div className="public-url-control">
-          <label htmlFor="publicUrl">Current public link</label>
+          <label htmlFor="publicUrl">Tautan publik saat ini</label>
           <textarea id="publicUrl" readOnly rows={3} value={publicUrl} />
-          <p className="hint">Current token version: {version}</p>
+          <p className="hint">Versi token saat ini: {version}</p>
           <button
             className="invitation-secondary"
             disabled={pending !== null}
             onClick={copyPublicUrl}
             type="button"
           >
-            Copy public link
+            Salin tautan publik
           </button>
         </div>
       )}
@@ -209,39 +209,36 @@ export function InvitationActions({
           onClick={() => viewPublicUrl("recover")}
           type="button"
         >
-          {pending === "recover" ? "Refreshing..." : "Refresh current link"}
+          {pending === "recover" ? "Memuat ulang…" : "Muat ulang tautan"}
         </button>
       )}
       {dialog === "archive" && (
         <ConfirmationDialog
-          confirmLabel="Archive invitation"
+          confirmLabel="Arsipkan undangan"
           describedBy="archive-desc"
-          heading="Archive invitation"
+          heading="Arsipkan undangan"
           id="archive-title"
           onCancel={() => setDialog(null)}
           onConfirm={confirmArchive}
           pending={pending === "archive"}
         >
           <p>
-            Guests will no longer be able to open this invitation, reply, or
-            leave a message. Its history will stay in Admin.
+            Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan pesan. Riwayatnya tetap tersedia di Admin.
           </p>
         </ConfirmationDialog>
       )}
       {dialog === "regenerate" && (
         <ConfirmationDialog
-          confirmLabel="Regenerate public link"
+          confirmLabel="Ganti tautan publik"
           describedBy="regenerate-desc"
-          heading="Regenerate public link"
+          heading="Ganti tautan publik"
           id="regenerate-title"
           onCancel={() => setDialog(null)}
           onConfirm={confirmRegenerate}
           pending={pending === "regenerate"}
         >
           <p>
-            The current invitation link will stop working immediately on
-            success. A new public link will be created, and anyone with the old
-            link must receive the new one.
+            Setelah tautan baru dibuat, tautan lama langsung berhenti berfungsi. Kirim tautan baru kepada semua tamu yang sudah menerima tautan lama.
           </p>
         </ConfirmationDialog>
       )}

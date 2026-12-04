@@ -14,7 +14,7 @@ import { InvitationDetailFragment } from "./invitation-detail-fragment";
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EventOption = AdminEventsResponse["events"][number];
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "2-digit",
   month: "short",
@@ -33,7 +33,7 @@ function DateValue({ empty, value }: { empty: string; value: string | null }) {
 }
 
 function BoolValue({ value }: { value: boolean }) {
-  return <span>{value ? "Yes" : "No"}</span>;
+  return <span>{value ? "Ya" : "Tidak"}</span>;
 }
 
 function DefinitionList({
@@ -64,68 +64,69 @@ export function InvitationDetail({
   invitation: Invitation;
   publicInvitationOrigin?: string | null;
 }) {
+  const rsvpStatus = { ACCEPTED: "Hadir", DECLINED: "Tidak hadir", PENDING: "Belum menjawab" }[invitation.rsvp?.status ?? "PENDING"];
   return (
     <div className="invitation-detail">
       <InvitationDetailFragment invitationId={invitation.id} />
       <nav
         className="invitation-section-nav"
-        aria-label="Invitation detail sections"
+        aria-label="Bagian detail undangan"
       >
-        <a href="#invitation-overview">Overview</a>
-        <a href="#guest-management">Guests and sessions</a>
-        <a href="#invitation-activity">Activity and RSVP</a>
-        <a href="#sharing">Sharing</a>
-        <a href="#invitation-advanced">Advanced settings</a>
+        <a href="#invitation-overview">Ringkasan</a>
+        <a href="#guest-management">Tamu dan sesi</a>
+        <a href="#invitation-activity">Aktivitas dan RSVP</a>
+        <a href="#sharing">Bagikan</a>
+        <a href="#invitation-advanced">Pengaturan lanjutan</a>
       </nav>
       <section className="detail-section" aria-labelledby="invitation-overview">
         <div className="section-heading">
           <h2 id="invitation-overview" tabIndex={-1}>
-            Invitation identity
+            Identitas undangan
           </h2>
         </div>
         <DefinitionList
           rows={[
-            { label: "Display name", value: invitation.displayName },
+            { label: "Nama tampilan", value: invitation.displayName },
             {
-              label: "Greeting name",
-              value: invitation.greetingName ?? "Not set",
+              label: "Nama sapaan",
+              value: invitation.greetingName ?? "Belum diisi",
             },
             {
               label: "Status",
               value: (
                 <span className="status-label">
-                  {invitation.status === "ACTIVE" ? "Active" : "Archived"}
+                  {invitation.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
                 </span>
               ),
             },
             {
-              label: "RSVP status",
-              value: invitation.rsvp?.status.toLowerCase() ?? "Pending",
+              label: "Status RSVP",
+              value: rsvpStatus,
             },
             {
-              label: "Eligible sessions",
+              label: "Sesi yang dapat dihadiri",
               value: (
                 <InvitationSessionLabels
                   sessions={invitation.eligibility.map(({ event }) => event)}
-                  empty="No eligible sessions"
+                  empty="Tidak ada sesi yang dapat dihadiri"
                 />
               ),
             },
             {
-              label: "Created",
+              label: "Dibuat",
               value: <DateValue value={invitation.createdAt} empty="" />,
             },
             {
-              label: "Updated",
+              label: "Diperbarui",
               value: <DateValue value={invitation.updatedAt} empty="" />,
             },
             {
-              label: "Archived",
+              label: "Diarsipkan",
               value: (
-                <DateValue value={invitation.archivedAt} empty="Not archived" />
+                <DateValue value={invitation.archivedAt} empty="Belum diarsipkan" />
               ),
             },
-            { label: "Internal notes", value: invitation.notes ?? "None" },
+            { label: "Catatan internal", value: invitation.notes ?? "Tidak ada" },
           ]}
         />
       </section>
@@ -134,7 +135,7 @@ export function InvitationDetail({
         aria-labelledby="guest-management"
       >
         <h2 id="guest-management" tabIndex={-1}>
-          Guests and eligible sessions
+          Tamu dan sesi yang dapat dihadiri
         </h2>
         <InviteeEventManagement
           key={`${invitation.id}:${invitation.eligibility
@@ -149,75 +150,75 @@ export function InvitationDetail({
       <section className="detail-section" aria-labelledby="invitation-activity">
         <div className="section-heading">
           <h2 id="invitation-activity" tabIndex={-1}>
-            RSVP, messages, and activity
+            RSVP, pesan, dan aktivitas
           </h2>
-          <p>Bounded summary only.</p>
+          <p>Ringkasan aktivitas undangan ini.</p>
         </div>
         <DefinitionList
           rows={[
             {
               label: "RSVP",
               value: invitation.rsvp
-                ? invitation.rsvp.status.toLowerCase()
-                : "No RSVP yet",
+                ? rsvpStatus
+                : "Belum ada RSVP",
             },
             {
-              label: "Attending per saved RSVP",
+              label: "Kehadiran sesuai RSVP tersimpan",
               value: (
                 <InvitationSessionLabels
                   sessions={invitation.rsvp?.attendingEvents ?? []}
-                  empty="No sessions marked attending"
+                  empty="Belum ada sesi yang dikonfirmasi"
                 />
               ),
             },
             {
-              label: "RSVP submitted",
+              label: "RSVP dikirim",
               value: (
                 <DateValue
                   value={invitation.rsvp?.submittedAt ?? null}
-                  empty="Not submitted"
+                  empty="Belum dikirim"
                 />
               ),
             },
             {
-              label: "RSVP updated",
+              label: "RSVP diperbarui",
               value: (
                 <DateValue
                   value={invitation.rsvp?.lastUpdatedAt ?? null}
-                  empty="Not updated"
+                  empty="Belum diperbarui"
                 />
               ),
             },
             {
-              label: "Guest messages",
+              label: "Pesan tamu",
               value: (
                 <>
-                  {invitation.messages.total} total,{" "}
-                  {invitation.messages.hidden} hidden
+                  {invitation.messages.total} seluruhnya,{" "}
+                  {invitation.messages.hidden} disembunyikan
                   <Link
                     className="detail-inline-link"
                     href={`/messages?invitationId=${invitation.id}`}
                     prefetch={false}
                   >
-                    View messages
+                    Lihat pesan
                   </Link>
                 </>
               ),
             },
-            { label: "Open count", value: invitation.openCount },
+            { label: "Jumlah pembukaan", value: invitation.openCount },
             {
-              label: "First opened",
+              label: "Pertama dibuka",
               value: (
                 <DateValue
                   value={invitation.firstOpenedAt}
-                  empty="Not opened"
+                  empty="Belum dibuka"
                 />
               ),
             },
             {
-              label: "Last opened",
+              label: "Terakhir dibuka",
               value: (
-                <DateValue value={invitation.lastOpenedAt} empty="Not opened" />
+                <DateValue value={invitation.lastOpenedAt} empty="Belum dibuka" />
               ),
             },
           ]}
@@ -230,7 +231,7 @@ export function InvitationDetail({
         aria-labelledby="invitation-sharing-heading"
       >
         <h2 id="invitation-sharing-heading" tabIndex={-1}>
-          Sharing
+          Bagikan
         </h2>
         {invitation.status === "ACTIVE" ? (
           <>
@@ -250,7 +251,7 @@ export function InvitationDetail({
             )}
           </>
         ) : (
-          <p>Sharing is unavailable for this archived invitation.</p>
+          <p>Undangan yang diarsipkan tidak dapat dibagikan.</p>
         )}
       </section>
       <div
@@ -260,30 +261,30 @@ export function InvitationDetail({
       >
         <section className="detail-section">
           <div className="section-heading">
-            <h2>Invitation settings</h2>
-            <p>Guest rules and public-link version metadata.</p>
+            <h2>Pengaturan undangan</h2>
+            <p>Aturan tamu dan versi tautan publik.</p>
           </div>
           <DefinitionList
             rows={[
               {
-                label: "Allow plus-one",
+                label: "Izinkan pendamping",
                 value: <BoolValue value={invitation.allowPlusOne} />,
               },
               {
-                label: "Maximum additional children",
+                label: "Jumlah maksimal anak tambahan",
                 value: invitation.maxAdditionalChildren,
               },
               {
-                label: "RSVP deadline",
+                label: "Batas waktu RSVP",
                 value: (
                   <DateValue
                     value={invitation.rsvpDeadlineAt}
-                    empty="Wedding default (see Reports)"
+                    empty="Bawaan pernikahan (lihat Laporan)"
                   />
                 ),
               },
               {
-                label: "Public token version",
+                label: "Versi token publik",
                 value: invitation.publicTokenVersion,
               },
             ]}
@@ -304,11 +305,11 @@ export function InvitationDetail({
             href={`/invitations/${invitation.id}/edit`}
             prefetch={false}
           >
-            Edit invitation
+            Ubah undangan
           </Link>
         )}
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </div>
     </div>

@@ -8,11 +8,11 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     .getByLabel("Email", { exact: true })
     .fill("invitee-hydration@example.com");
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   const href = await page
@@ -29,11 +29,11 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
   try {
     await page.goto(href!, { waitUntil: "commit" });
     await expect(
-      page.getByRole("heading", { name: "Invitation detail", exact: true }),
+      page.getByRole("heading", { name: "Detail undangan", exact: true }),
     ).toBeVisible();
     const edit = page
-      .getByRole("row", { name: /Sample guest Adult None/ })
-      .getByRole("button", { name: "Edit", exact: true });
+      .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })
+      .getByRole("button", { name: "Ubah", exact: true });
     const initiallyEnabled = await edit.isEnabled();
     const info = test.info();
     info.annotations.push({
@@ -47,9 +47,9 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     await page.waitForLoadState("load");
     if (!initiallyEnabled) await edit.click();
     await expect(
-      page.getByRole("form", { name: "Edit invitee", exact: true }),
+      page.getByRole("form", { name: "Ubah tamu", exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("Full name (required)")).toHaveValue(
+    await expect(page.getByLabel("Nama lengkap (wajib)")).toHaveValue(
       "Sample guest",
     );
   } finally {

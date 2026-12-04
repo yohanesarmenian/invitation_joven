@@ -18,10 +18,10 @@ export async function RsvpDetailContent({
   if (result.kind === "not-found")
     return (
       <section className="dashboard-error" role="alert">
-        <h2>RSVP not found</h2>
-        <p>This RSVP could not be found.</p>
+        <h2>RSVP tidak ditemukan</h2>
+        <p>RSVP ini tidak ditemukan.</p>
         <Link href="/rsvps" prefetch={false}>
-          Back to RSVPs
+          Kembali ke RSVP
         </Link>
       </section>
     );

@@ -70,8 +70,8 @@ export async function runGapRehearsal({
     page.setDefaultTimeout(15_000);
     await page.goto(`${qa.adminOrigin}/login`);
     await page.getByLabel("Email", { exact: true }).fill(user.email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await page.waitForURL((url) => url.pathname !== "/login");
   };
   try {
@@ -80,12 +80,12 @@ export async function runGapRehearsal({
     await login(owner, fixture.owner, fixture.password);
     await owner.goto(`${qa.adminOrigin}/settings/staff`);
     const email = `gap-staff-${randomUUID()}@example.com`;
-    await owner.getByLabel("Staff email", { exact: true }).fill(email);
+    await owner.getByLabel("Email staf", { exact: true }).fill(email);
     await owner
-      .getByRole("button", { name: "Create staff account", exact: true })
+      .getByRole("button", { name: "Buat akun staf", exact: true })
       .click();
     const credential = owner.getByRole("region", {
-      name: "Temporary credential",
+      name: "Akses sementara",
       exact: true,
     });
     await expect(credential).toBeVisible();
@@ -102,14 +102,14 @@ export async function runGapRehearsal({
     );
     await owner.reload();
     await expect(
-      owner.getByRole("region", { name: "Temporary credential", exact: true }),
+      owner.getByRole("region", { name: "Akses sementara", exact: true }),
     ).toHaveCount(0);
     record("D32-OWNER-creates-persisted-staff-temporary-password-shown-once");
 
     const guest = await fixture.household("Gap material persistence household");
     await owner.goto(`${qa.adminOrigin}/event-content`);
     await owner
-      .getByLabel("Event", { exact: true })
+      .getByLabel("Acara", { exact: true })
       .selectOption(fixture.event.id);
     const status = owner
       .getByRole("region", { name: "Event materials editor", exact: true })
@@ -261,17 +261,17 @@ export async function runGapRehearsal({
       "Mandatory-change staff must not scan before changing password",
     );
     await staffPage
-      .getByLabel("Current password", { exact: true })
+      .getByLabel("Kata sandi saat ini", { exact: true })
       .fill(temporary);
     await staffPage
-      .getByLabel("New password", { exact: true })
+      .getByLabel("Kata sandi baru", { exact: true })
       .fill("synthetic gap changed staff password");
     await staffPage
-      .getByRole("button", { name: "Change password", exact: true })
+      .getByRole("button", { name: "Ubah kata sandi", exact: true })
       .click();
     await expect(staffPage).toHaveURL(`${qa.adminOrigin}/checkin`);
     await staffPage
-      .getByLabel("Event", { exact: true })
+      .getByLabel("Acara", { exact: true })
       .selectOption(fixture.event.id);
     await staffPage
       .getByLabel("QR code", { exact: true })

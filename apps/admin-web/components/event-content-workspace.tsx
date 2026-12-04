@@ -362,7 +362,7 @@ export function EventContentWorkspace({
         Save drafts separately from published content. All times below use WIB
         (Asia/Jakarta).
       </p>
-      <label htmlFor="materials-event">Event</label>
+      <label htmlFor="materials-event">Acara</label>
       <select
         id="materials-event"
         value={eventId}
@@ -884,7 +884,7 @@ export function EventContentWorkspace({
             disabled={busy}
             onClick={() => setConfirm(null)}
           >
-            Cancel
+            Batal
           </button>
         </dialog>
       ) : null}

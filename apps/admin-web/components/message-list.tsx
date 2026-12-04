@@ -19,26 +19,26 @@ export function MessageReadError({
     <section className="dashboard-error" role="alert">
       <h2>
         {notFound
-          ? "Invitation messages not found"
+          ? "Pesan undangan tidak ditemukan"
           : forbidden
-            ? "Message access unavailable"
-            : "Unable to load messages"}
+            ? "Akses pesan tidak tersedia"
+            : "Pesan belum dapat dimuat"}
       </h2>
       <p>
         {notFound
-          ? "The requested invitation could not be found."
+          ? "Undangan yang diminta tidak ditemukan."
           : forbidden
-            ? "Your account cannot access this information."
-            : "Please try again. No changes have been made."}
+            ? "Akun Anda tidak memiliki akses ke informasi ini."
+            : "Coba lagi. Belum ada perubahan yang disimpan."}
       </p>
       <a className="dashboard-retry" href={href}>
-        Try again
+        Coba lagi
       </a>
     </section>
   );
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "2-digit",
   month: "short",
@@ -55,13 +55,13 @@ function DateValue({ value }: { value: string }) {
 function filterDescription(query: MessageQuery) {
   const visibility =
     query.hidden === "all"
-      ? "all visibility states"
+      ? "semua status visibilitas"
       : query.hidden === "visible"
-        ? "visible messages"
-        : "hidden messages";
+        ? "pesan yang ditampilkan"
+        : "pesan yang disembunyikan";
   return query.invitationId
-    ? `${visibility} for this invitation`
-    : `${visibility} across invitations`;
+    ? `${visibility} untuk undangan ini`
+    : `${visibility} untuk semua undangan`;
 }
 
 export function MessageList({
@@ -81,16 +81,16 @@ export function MessageList({
   const filtered = query.hidden !== "all" || Boolean(query.invitationId);
   const refreshHref = messageListHref(query, query.page);
   return (
-    <section aria-label="Guest message results" className="invitation-results">
+    <section aria-label="Hasil pencarian pesan tamu" className="invitation-results">
       <div className="results-heading">
-        <h2>{scopedInvitation?.displayName ?? "Guest messages"}</h2>
+        <h2>{scopedInvitation?.displayName ?? "Pesan tamu"}</h2>
         <p>
-          {page.totalItems} {page.totalItems === 1 ? "message" : "messages"} in{" "}
+          {page.totalItems} pesan dalam{" "}
           {filterDescription(query)}
         </p>
         {query.invitationId && (
           <p className="hint">
-            Scoped to invitation{" "}
+            Khusus undangan{" "}
             <Link href={`/invitations/${query.invitationId}`} prefetch={false}>
               {scopedInvitation?.displayName ?? query.invitationId}
             </Link>
@@ -102,52 +102,51 @@ export function MessageList({
         <div className="invitation-empty">
           <h3>
             {page.totalItems > 0
-              ? "No messages on this page"
+              ? "Tidak ada pesan di halaman ini"
               : filtered
-                ? "No matching messages"
-                : "No guest messages yet"}
+                ? "Tidak ada pesan yang cocok"
+                : "Belum ada pesan tamu"}
           </h3>
           <p>
             {page.totalItems > 0
-              ? "This page is beyond the current results. Return to the first page to see messages."
+              ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat pesan."
               : filtered
-                ? "Clear or change the message filters."
-                : "Messages will appear here after guests submit them from their public invitation."}
+                ? "Hapus atau ubah filter pesan."
+                : "Pesan muncul di sini setelah tamu mengirimnya melalui undangan."}
           </p>
           <Link
             href={page.totalItems > 0 || filtered ? messageListHref(query, 1) : "/"}
             prefetch={false}
           >
             {page.totalItems > 0 || filtered
-              ? "First page"
-              : "Back to dashboard"}
+              ? "Halaman pertama"
+              : "Kembali ke dasbor"}
           </Link>
         </div>
       ) : (
         <>
           <p className="hint" id="message-table-help">
-            Dates are shown in Asia/Jakarta (UTC+07:00). Guest-authored content
-            is rendered as text.
+            Waktu ditampilkan dalam WIB (UTC+07:00). Isi pesan ditampilkan sesuai tulisan tamu.
           </p>
           <div
             className="invitation-table-scroll"
             role="region"
-            aria-label="Guest messages table"
+            aria-label="Tabel pesan tamu"
             aria-describedby="message-table-help"
             tabIndex={0}
           >
             <table className="invitation-table message-table">
               <caption className="sr-only">
-                Guest messages with invitation context and moderation controls
+                Pesan tamu, undangan terkait, dan pilihan moderasi
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Invitation</th>
-                  <th scope="col">Author</th>
-                  <th scope="col">Message</th>
-                  <th scope="col">Visibility</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Moderation</th>
+                  <th scope="col">Undangan</th>
+                  <th scope="col">Pengirim</th>
+                  <th scope="col">Pesan</th>
+                  <th scope="col">Visibilitas</th>
+                  <th scope="col">Dibuat</th>
+                  <th scope="col">Moderasi</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,13 +161,13 @@ export function MessageList({
                       </Link>
                       <span className="greeting-name">{item.invitation.id}</span>
                     </th>
-                    <td>{item.authorName ?? "Anonymous guest"}</td>
+                    <td>{item.authorName ?? "Tamu anonim"}</td>
                     <td>
                       <p className="guest-message-text">{item.message}</p>
                     </td>
                     <td>
                       <span className="status-label">
-                        {item.isHidden ? "Hidden" : "Visible"}
+                        {item.isHidden ? "Disembunyikan" : "Ditampilkan"}
                       </span>
                     </td>
                     <td>
@@ -189,10 +188,9 @@ export function MessageList({
           </div>
         </>
       )}
-      <nav className="invitation-pagination" aria-label="Message pagination">
+      <nav className="invitation-pagination" aria-label="Navigasi halaman pesan">
         <p>
-          Page {page.number} - {page.totalPages}{" "}
-          {page.totalPages === 1 ? "page" : "pages"} of results
+          Halaman {page.number} dari {page.totalPages}
         </p>
         <div>
           {page.number > 1 ? (
@@ -200,20 +198,20 @@ export function MessageList({
               prefetch={false}
               href={messageListHref(query, page.number - 1)}
             >
-              Previous
+              Sebelumnya
             </Link>
           ) : (
-            <span aria-disabled="true">Previous</span>
+            <span aria-disabled="true">Sebelumnya</span>
           )}
           {page.number < page.totalPages ? (
             <Link
               prefetch={false}
               href={messageListHref(query, page.number + 1)}
             >
-              Next
+              Berikutnya
             </Link>
           ) : (
-            <span aria-disabled="true">Next</span>
+            <span aria-disabled="true">Berikutnya</span>
           )}
         </div>
       </nav>

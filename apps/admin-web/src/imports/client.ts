@@ -41,14 +41,14 @@ async function rejection(
         kind: "csrf",
         csrfToken: session.auth.csrfToken,
         message:
-          "Your session was refreshed. No upload or commit was replayed. Try the action again explicitly.",
+          "Sesi sudah diperbarui. Pengunggahan atau impor tidak diulang. Jalankan kembali jika sudah siap.",
       };
     return {
       kind: "rejected",
       message:
         session.kind === "forbidden"
           ? FORBIDDEN
-          : "Unable to refresh your session. Try again explicitly when your connection is available.",
+          : "Sesi belum dapat diperbarui. Coba lagi saat koneksi tersedia.",
     };
   }
   if (status === 403) return { kind: "rejected", message: FORBIDDEN };
@@ -62,16 +62,16 @@ async function rejection(
     return {
       kind: "rejected",
       message:
-        "Validation was rejected. Review the file format and row selection before trying again.",
+        "Validasi ditolak. Periksa format berkas dan pilihan baris sebelum mencoba lagi.",
     };
   if (status === 409) {
     const messages: Record<string, string> = {
       IMPORT_PREVIEW_STALE:
-        "This preview is stale. Validate the file again and review the new preview.",
+        "Pratinjau sudah tidak sesuai dengan data terbaru. Periksa kembali berkas dan pratinjau baru.",
       IMPORT_PREVIEW_EXPIRED:
-        "This preview has expired. Validate the file again.",
+        "Pratinjau sudah kedaluwarsa. Periksa kembali berkas.",
       IMPORT_PREVIEW_ALREADY_COMMITTED:
-        "This preview was already committed with a different selection. Which rows were imported cannot be confirmed here. Check the invitation list before starting another import.",
+        "Pratinjau ini sudah diimpor dengan pilihan berbeda. Periksa daftar undangan untuk memastikan hasilnya sebelum memulai impor lain.",
     };
     if (code && messages[code])
       return { kind: "rejected", message: messages[code], newPreview: true };
@@ -101,7 +101,7 @@ export async function downloadGuestWorkbook(): Promise<
   return {
     kind: "rejected",
     message:
-      "Could not download the Excel template. Try again or check Events.",
+      "Templat Excel belum dapat diunduh. Coba lagi atau periksa menu Acara.",
   };
 }
 export async function validateImport(
@@ -129,14 +129,14 @@ export async function validateImport(
       (await rejection(response.status, error)) ?? {
         kind: "rejected",
         message:
-          "Unable to obtain a valid preview. Check the file and validate again explicitly.",
+          "Pratinjau belum dapat dimuat. Periksa berkas lalu ulangi pemeriksaan.",
       }
     );
   } catch {
     return {
       kind: "rejected",
       message:
-        "The preview could not be confirmed. No invitations are created by validation. Validate again explicitly.",
+        "Pratinjau belum terkonfirmasi. Pemeriksaan berkas tidak membuat undangan. Periksa berkas kembali.",
     };
   }
 }

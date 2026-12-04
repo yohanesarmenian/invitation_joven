@@ -6,46 +6,46 @@ import { useRef, useState, useSyncExternalStore } from "react";
 
 const groups = [
   {
-    label: "Your guests",
+    label: "Tamu",
     items: [
       {
-        label: "Dashboard",
+        label: "Dasbor",
         href: "/",
         icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
       },
       {
-        label: "Invitations",
+        label: "Undangan",
         href: "/invitations",
         icon: "M3 5h18v14H3zM3 5l9 8 9-8",
       },
-      { label: "RSVPs", href: "/rsvps", icon: "M5 12l4 4L19 6M4 21h16" },
+      { label: "RSVP", href: "/rsvps", icon: "M5 12l4 4L19 6M4 21h16" },
       {
-        label: "Messages",
+        label: "Pesan",
         href: "/messages",
         icon: "M3 4h18v13H8l-5 4zM7 8h10M7 12h6",
       },
     ],
   },
   {
-    label: "Planning",
+    label: "Perencanaan",
     items: [
       {
-        label: "Reports",
+        label: "Laporan",
         href: "/reports",
         icon: "M4 3v18h17M9 16V9M14 16V5M19 16v-5",
       },
     ],
   },
   {
-    label: "Manage",
+    label: "Pengaturan",
     items: [
       {
-        label: "Events",
+        label: "Acara",
         href: "/events",
         icon: "M4 5h16v16H4zM8 2v6M16 2v6M4 11h16",
       },
       {
-        label: "Event materials",
+        label: "Materi acara",
         href: "/event-content",
         icon: "M3 4h7l2 3h9v14H3zM8 12h8M8 16h5",
       },
@@ -55,12 +55,12 @@ const groups = [
         icon: "M9 18V5l12-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0M21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0",
       },
       {
-        label: "Staff",
+        label: "Staf",
         href: "/settings/staff",
         icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3a7 7 0 0 1 14 0v3M17 4a4 4 0 0 1 0 7M19 15a6 6 0 0 1 3 6",
       },
       {
-        label: "Change password",
+        label: "Ubah kata sandi",
         href: "/account/password",
         icon: "M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4M12 14v3",
       },
@@ -111,13 +111,13 @@ export function AdminNavigation() {
         aria-controls="primary-navigation"
         onClick={() => setExpanded(!expanded)}
       >
-        <span>{expanded ? "Close navigation" : "Open navigation"}</span>
+        <span>{expanded ? "Tutup navigasi" : "Buka navigasi"}</span>
         <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       </button>
-      <p className="mobile-current">Current section: {current ?? "Admin"}</p>
+      <p className="mobile-current">Halaman saat ini: {current ?? "Admin"}</p>
       <nav
         id="primary-navigation"
-        aria-label="Primary navigation"
+        aria-label="Navigasi utama"
         className={
           expanded ? "primary-navigation is-open" : "primary-navigation"
         }

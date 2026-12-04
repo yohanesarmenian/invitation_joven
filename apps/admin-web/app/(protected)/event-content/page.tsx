@@ -4,7 +4,7 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { EventContentWorkspace } from "../../../components/event-content-workspace";
 import { eventSelection } from "../../../src/events/selection";
-export const metadata = { title: "Event materials" };
+export const metadata = { title: "Materi acara" };
 
 export default async function EventContentPage({
   searchParams,
@@ -19,7 +19,7 @@ export default async function EventContentPage({
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Event materials</h1>
+      <h1>Materi acara</h1>
       <EventContentWorkspace
         csrfToken={session.auth.csrfToken}
         initialSelection={eventSelection((await searchParams).eventId)}

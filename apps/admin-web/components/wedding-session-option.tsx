@@ -2,11 +2,11 @@ import { useId } from "react";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
 
 type WeddingSession = AdminEventsResponse["events"][number];
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "long",
   timeZone: "Asia/Jakarta",
 });
-const timeFormat = new Intl.DateTimeFormat("en-GB", {
+const timeFormat = new Intl.DateTimeFormat("id-ID", {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
@@ -33,20 +33,20 @@ export function WeddingSessionDetails({
   const schedule = start
     ? end && startDate === endDate
       ? `${startDate} · ${timeFormat.format(start)}–${timeFormat.format(end)} WIB`
-      : `Starts ${startDate} · ${timeFormat.format(start)} WIB`
-    : "Start date and time not set";
+      : `Mulai ${startDate} · ${timeFormat.format(start)} WIB`
+    : "Tanggal dan jam mulai belum diisi";
 
   return (
     <span className="wedding-session-details" id={id}>
       <span>{schedule}</span>
       {!end ? (
-        <span>End date and time not set</span>
+        <span>Tanggal dan jam selesai belum diisi</span>
       ) : startDate !== endDate ? (
         <span>
-          Ends {endDate} · {timeFormat.format(end)} WIB
+          Selesai {endDate} · {timeFormat.format(end)} WIB
         </span>
       ) : null}
-      <span>{session.venueName?.trim() || "Venue not set"}</span>
+      <span>{session.venueName?.trim() || "Lokasi belum diisi"}</span>
     </span>
   );
 }
@@ -87,10 +87,10 @@ export function WeddingSessionOption({
           {(current || !session.isActive) && (
             <span className="wedding-session-state">
               {session.isActive
-                ? "Currently eligible"
+                ? "Sudah diizinkan"
                 : current
-                  ? "Inactive, currently eligible"
-                  : "Inactive, cannot be added"}
+                  ? "Tidak aktif, sudah diizinkan"
+                  : "Tidak aktif, tidak dapat ditambahkan"}
             </span>
           )}
         </span>

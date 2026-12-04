@@ -30,18 +30,18 @@ export function prepareInvitation(
 ): { body: CreateAdminInvitationRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const nullable = (v: string | null | undefined) => v?.trim() || null;
-  if (!fields.displayName.trim()) errors.displayName = "Enter a display name.";
+  if (!fields.displayName.trim()) errors.displayName = "Masukkan nama tampilan.";
   const maxAdditionalChildren = Number(fields.children);
   if (
     !/^\d+$/.test(fields.children) ||
     !Number.isSafeInteger(maxAdditionalChildren)
   )
-    errors.children = "Enter a whole number of zero or more.";
+    errors.children = "Masukkan bilangan bulat nol atau lebih.";
   const rsvpDeadlineAt = fields.deadline
     ? deadlineToIso(fields.deadline)
     : null;
   if (fields.deadline && !rsvpDeadlineAt)
-    errors.deadline = "Enter a valid date and time in Asia/Jakarta.";
+    errors.deadline = "Masukkan tanggal dan waktu yang valid dalam WIB.";
   if (
     !fields.eventIds.length ||
     new Set(fields.eventIds).size !== fields.eventIds.length ||
@@ -49,15 +49,15 @@ export function prepareInvitation(
       (id) => !events.some((event) => event.id === id && event.isActive),
     )
   )
-    errors.eventIds = "Select at least one active event.";
+    errors.eventIds = "Pilih minimal satu acara aktif.";
   else if (fields.eventIds.length > MAX_ELIGIBLE_SESSIONS)
-    errors.eventIds = `Select no more than ${MAX_ELIGIBLE_SESSIONS} wedding sessions.`;
-  if (!fields.invitees.length) errors.invitees = "Add at least one invitee.";
+    errors.eventIds = `Pilih maksimal ${MAX_ELIGIBLE_SESSIONS} sesi pernikahan.`;
+  if (!fields.invitees.length) errors.invitees = "Tambahkan minimal satu tamu.";
   fields.invitees.forEach((invitee, index) => {
     if (!invitee.fullName.trim())
-      errors[`invitee-${index}`] = "Enter the invitee’s full name.";
+      errors[`invitee-${index}`] = "Masukkan nama lengkap tamu.";
     if (invitee.category !== "ADULT" && invitee.category !== "CHILD")
-      errors[`category-${index}`] = "Select Adult or Child.";
+      errors[`category-${index}`] = "Pilih Dewasa atau Anak.";
   });
   return {
     errors,

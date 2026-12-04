@@ -337,8 +337,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     const ceremonyName = "Pemberkatan";
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(`${origins.admin}/`);
     await page.goto("/events");
     const eventPicker = page.getByLabel("Event to edit");
@@ -403,7 +403,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     const reportBefore = await catering();
     await page.goto("/invitations/new");
     await expect(
-      page.getByRole("group", { name: "Wedding sessions" }),
+      page.getByRole("group", { name: "Sesi pernikahan" }),
     ).toBeVisible();
     const ceremonyOption = page.getByRole("checkbox", {
       name: ceremonyName,
@@ -416,18 +416,18 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(ceremonyOption).not.toBeChecked();
     await expect(receptionOption).not.toBeChecked();
     const sessionPicker = page.getByRole("group", {
-      name: "Wedding sessions",
+      name: "Sesi pernikahan",
     });
     const third = sessionPicker.getByRole("checkbox", {
       name: unrelated.name,
       exact: true,
     });
     await expect(
-      sessionPicker.getByText("Start date and time not set"),
+      sessionPicker.getByText("Tanggal dan jam mulai belum diisi"),
     ).toBeVisible();
-    await expect(sessionPicker.getByText("Venue not set")).toBeVisible();
+    await expect(sessionPicker.getByText("Lokasi belum diisi")).toBeVisible();
     await expect(
-      sessionPicker.getByText(/2 January 2027.*10:00.*12:00 WIB/),
+      sessionPicker.getByText(/2 Januari 2027.*10\.00.*12\.00 WIB/),
     ).toBeVisible();
     await expect(ceremonyOption).toBeEnabled();
     await ceremonyOption.focus();
@@ -436,37 +436,37 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await receptionOption.check();
     await expect(third).toBeDisabled();
     await expect(sessionPicker.getByRole("status")).toHaveText(
-      "2 of 2 selected",
+      "2 dari 2 dipilih",
     );
     await receptionOption.uncheck();
     await third.check();
     await expect(receptionOption).toBeDisabled();
     await third.uncheck();
     await receptionOption.check();
-    const review = page.getByRole("region", { name: "Review invitation" });
+    const review = page.getByRole("region", { name: "Periksa undangan" });
     await expect(review).toContainText(ceremonyName);
     await expect(review).toContainText(receptionName);
     await expect(review).not.toContainText(unrelated.name);
 
     await captureSessionPicker(page, sessionPicker, "create", testInfo);
     await page.locator("#invitee-0").fill("Synthetic Named A");
-    await page.getByRole("button", { name: /Add.*guest/i }).click();
+    await page.getByRole("button", { name: "Tambah tamu" }).click();
     await page.locator("#invitee-1").fill("Synthetic Named B");
-    await page.getByText("Household name (optional)", { exact: true }).click();
+    await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
     await page
-      .getByLabel("Invitation / household name (optional)")
+      .getByLabel("Nama undangan / keluarga (opsional)")
       .fill(householdName);
     await page
-      .getByText("Greeting, additional guests, children and RSVP deadline", {
+      .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
         exact: true,
       })
       .click();
-    await page.getByLabel("Allow one plus-one guest").check();
+    await page.getByLabel("Izinkan satu pendamping").check();
     await page
-      .getByRole("button", { name: "Create invitation", exact: true })
+      .getByRole("button", { name: "Buat undangan", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Invitation created", exact: true }),
+      page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
     ).toBeVisible();
     const invitation = await fixture.prisma.invitation.findFirstOrThrow({
       where: { displayName: householdName },
@@ -476,7 +476,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     expect(
       invitation.invitationEvents.map((entry) => entry.eventId).sort(),
     ).toEqual([...eventIds].sort());
-    const link = await page.getByLabel("Public invitation link").inputValue();
+    const link = await page.getByLabel("Tautan undangan publik").inputValue();
     expect(new URL(link).origin === origins.invitation).toBe(true);
     const credential = new URL(link).pathname.split("/").at(-1)!;
     const beforeEligibility = () =>
@@ -778,9 +778,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     ).toBe(0);
     await page.goto(`/invitations/${receptionOnly.id}`);
     await page.getByRole("checkbox", { name: /Pemberkatan/ }).check();
-    await page.getByRole("button", { name: "Save event eligibility" }).click();
+    await page.getByRole("button", { name: "Simpan akses sesi" }).click();
     await expect(
-      page.getByText("Event eligibility updated.", { exact: true }),
+      page.getByText("Akses sesi diperbarui.", { exact: true }),
     ).toBeVisible();
     await expect
       .poll(async () =>
@@ -796,22 +796,22 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       data: { invitationId: receptionOnly.id, eventId: unrelated.id },
     });
     await page.reload();
-    const eligibility = page.getByRole("region", { name: "Eligible events" });
+    const eligibility = page.getByRole("region", { name: "Acara yang dapat dihadiri" });
     const proposedSessions = eligibility.getByRole("group", {
-      name: "Proposed eligible sessions",
+      name: "Pilihan sesi baru",
     });
     const legacyThird = proposedSessions.getByRole("checkbox", {
       name: unrelated.name,
       exact: true,
     });
     const saveEligibility = page.getByRole("button", {
-      name: "Save event eligibility",
+      name: "Simpan akses sesi",
       exact: true,
     });
     await expect(legacyThird).toBeChecked();
     await expect(saveEligibility).toBeDisabled();
     await expect(
-      page.getByText("This invitation currently has more than two sessions.", {
+      page.getByText("Undangan ini memiliki lebih dari dua sesi.", {
         exact: false,
       }),
     ).toBeVisible();
@@ -828,15 +828,15 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(saveEligibility).toBeEnabled();
     await saveEligibility.click();
     await expect(
-      page.getByText("The result could not be confirmed.", { exact: false }),
+      page.getByText("Hasil belum terkonfirmasi.", { exact: false }),
     ).toBeVisible();
     await expect(saveEligibility).toBeDisabled();
     await eligibility
-      .getByRole("link", { name: "Reload latest detail", exact: true })
+      .getByRole("link", { name: "Muat ulang detail terbaru", exact: true })
       .click();
     await expect(legacyThird).not.toBeChecked();
     await expect(
-      page.getByText("This invitation currently has more than two sessions.", {
+      page.getByText("Undangan ini memiliki lebih dari dua sesi.", {
         exact: false,
       }),
     ).toHaveCount(0);

@@ -10,8 +10,6 @@ export function LoginForm({
   sessionEnded?: boolean;
   initialNotice?: string;
 }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [fields, setFields] = useState<
     Partial<Record<"email" | "password", string>>
   >({});
@@ -23,7 +21,10 @@ export function LoginForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked.current) return;
-    const validation = validateLogin(email, password);
+    const validation = validateLogin(
+      emailInput.current?.value ?? "",
+      passwordInput.current?.value ?? "",
+    );
     setFields(validation.fields);
     setMessage("");
     if (validation.fields.email || validation.fields.password) {
@@ -34,7 +35,7 @@ export function LoginForm({
     setPending(true);
     const result = await signIn(validation.body);
     if (result.ok) {
-      setPassword("");
+      if (passwordInput.current) passwordInput.current.value = "";
       // Full navigation discards prior route/session state; the server checks /me again.
       window.location.replace(
         result.auth.user.mustChangePassword
@@ -78,8 +79,6 @@ export function LoginForm({
           type="email"
           autoComplete="username"
           required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
           disabled={pending}
           aria-invalid={!!fields.email}
           aria-describedby={fields.email ? "email-error" : undefined}
@@ -91,7 +90,7 @@ export function LoginForm({
         )}
       </div>
       <div className="field">
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">Kata sandi</label>
         <input
           ref={passwordInput}
           id="password"
@@ -99,8 +98,6 @@ export function LoginForm({
           type="password"
           autoComplete="current-password"
           required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
           disabled={pending}
           aria-invalid={!!fields.password}
           aria-describedby={
@@ -108,7 +105,7 @@ export function LoginForm({
           }
         />
         <p id="password-hint" className="hint">
-          15 to 128 characters. Spaces count.
+          Gunakan 15–128 karakter, termasuk spasi.
         </p>
         {fields.password && (
           <p id="password-error" className="field-error" role="alert">
@@ -118,10 +115,10 @@ export function LoginForm({
       </div>
       <div aria-live="polite" aria-atomic="true">
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
-        {pending && <p role="status">Signing in…</p>}
+        {pending && <p role="status">Sedang masuk…</p>}
       </div>
       <button type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Sedang masuk…" : "Masuk"}
       </button>
     </form>
   );

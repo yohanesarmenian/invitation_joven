@@ -19,8 +19,8 @@ async function login(page: Page, staff = false) {
   await page
     .getByLabel("Email", { exact: true })
     .fill(staff ? fixture.staff.email : fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(
     new URL(staff ? "/checkin" : "/", origins.admin).href,
   );
@@ -200,16 +200,16 @@ test("OWNER confirms event retirement only after the active household is archive
   await expect(active).toBeChecked();
   await page.goto("/invitations/" + household.id);
   const archive = page.getByRole("button", {
-    name: "Archive invitation",
+    name: "Arsipkan undangan",
     exact: true,
   });
   await archive.click();
   await page
-    .getByRole("dialog", { name: "Archive invitation" })
-    .getByRole("button", { name: "Archive invitation", exact: true })
+    .getByRole("dialog", { name: "Arsipkan undangan" })
+    .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .click();
   await expect(
-    page.getByText("Invitation archived.", { exact: true }),
+    page.getByText("Undangan diarsipkan.", { exact: true }),
   ).toBeVisible();
 
   await page.goto("/events?eventId=" + fixture.event.id);
@@ -422,9 +422,9 @@ test("event overview uses saved readiness and round-trips between exact session 
   await expect(firstCard.locator("dd").filter({ hasText: /^1$/ })).toHaveCount(
     3,
   );
-  await expect(secondCard).toContainText("Inactive");
-  await expect(secondCard).toContainText("23:30");
-  await expect(secondCard).toContainText("01:30");
+  await expect(secondCard).toContainText("Tidak aktif");
+  await expect(secondCard).toContainText("23.30");
+  await expect(secondCard).toContainText("01.30");
   await expect(page.getByRole("heading", { name: third.name })).toBeVisible();
   await expect(
     page.getByRole("listitem").filter({
@@ -495,7 +495,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   await materialAction.focus();
   await expect(materialAction).toBeFocused();
   await materialAction.press("Enter");
-  const materialPicker = page.getByLabel("Event", { exact: true });
+  const materialPicker = page.getByLabel("Acara", { exact: true });
   await expect(materialPicker).toHaveValue(second.id);
   await page.reload();
   await expect(materialPicker).toHaveValue(second.id);
@@ -560,7 +560,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
       page.getByRole("button", { name: "New event", exact: true }),
     ).toBeDisabled();
     await page
-      .getByRole("link", { name: "Event materials", exact: true })
+      .getByRole("link", { name: "Materi acara", exact: true })
       .click();
     await expect(page).toHaveURL(new URL("/events", origins.admin).href);
   } finally {
@@ -579,8 +579,8 @@ test("an uncertain create stays locked and reload selects the saved slug without
   };
   page.on("dialog", dismiss);
   await page
-    .getByRole("navigation", { name: "Primary navigation" })
-    .getByRole("link", { name: "Events", exact: true })
+    .getByRole("navigation", { name: "Navigasi utama" })
+    .getByRole("link", { name: "Acara", exact: true })
     .press("Enter");
   await expect(
     page.getByText(
@@ -633,9 +633,9 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
     expect((await response.json()).error.code).toBe("CSRF_INVALID");
     await route.fulfill({ response });
   });
-  const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+  const signOut = page.getByRole("button", { name: "Keluar", exact: true });
   await signOut.click();
-  await expect(page.getByText(/Your session has been refreshed/)).toBeVisible();
+  await expect(page.getByText(/Sesi Anda sudah diperbarui/)).toBeVisible();
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
   await expect(eventName).toHaveValue(
     "Synthetic draft survives sign-out rejection",
@@ -721,7 +721,7 @@ test("published materials visibility follows authoritative reload after another 
       exact: false,
     }),
   ).toBeVisible();
-  const picker = page.getByLabel("Event", { exact: true });
+  const picker = page.getByLabel("Acara", { exact: true });
   const selected = picker.locator("option:checked");
   await expect(selected).toHaveText(fixture.event.name + " (inactive)");
   const hidden = page.getByText(
@@ -846,7 +846,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
   });
   await login(page);
   await page.goto("/event-content?eventId=" + fixture.event.id);
-  const picker = page.getByLabel("Event", { exact: true });
+  const picker = page.getByLabel("Acara", { exact: true });
   const reload = page.getByRole("button", {
     name: "Reload saved state",
     exact: true,
@@ -864,7 +864,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
   await title.fill("Unsaved fixture parking");
   const confirm = page.getByRole("alertdialog");
   await reload.click();
-  await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+  await confirm.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(title).toHaveValue("Unsaved fixture parking");
   await expect(available).toBeVisible();
 
@@ -999,7 +999,7 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
     },
   );
   await page.getByRole("link", { name: "Manage event materials" }).click();
-  const picker = page.getByLabel("Event", { exact: true });
+  const picker = page.getByLabel("Acara", { exact: true });
   try {
     await started.promise;
     await expect(picker).toBeDisabled();

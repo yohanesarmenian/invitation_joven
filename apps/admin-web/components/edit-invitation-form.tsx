@@ -33,13 +33,13 @@ function prepare(
 ): { body: UpdateAdminInvitationRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const nullable = (v: string) => v.trim() || null;
-  if (!fields.displayName.trim()) errors.displayName = "Enter a display name.";
+  if (!fields.displayName.trim()) errors.displayName = "Masukkan nama tampilan.";
   const maxAdditionalChildren = Number(fields.children);
   if (
     !/^\d+$/.test(fields.children) ||
     !Number.isSafeInteger(maxAdditionalChildren)
   )
-    errors.children = "Enter a whole number of zero or more.";
+    errors.children = "Masukkan bilangan bulat nol atau lebih.";
   return {
     errors,
     body: {
@@ -106,7 +106,7 @@ export function EditInvitationForm({
     setErrors(prepared.errors);
     setConflict(false);
     if (Object.keys(prepared.errors).length) {
-      feedback("Review the highlighted fields.");
+      feedback("Periksa kolom yang ditandai.");
       requestAnimationFrame(() =>
         form.current
           ?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
@@ -139,18 +139,18 @@ export function EditInvitationForm({
     if (result.kind === "conflict") {
       setConflict(true);
       feedback(
-        "This invitation changed elsewhere. Your edits are still here. Reload latest state only when you are ready to replace this form.",
+        "Undangan ini telah diubah oleh pengguna lain. Isian Anda masih tersedia. Muat ulang data terbaru jika siap mengganti isian ini.",
       );
       return;
     }
     feedback(
       result.kind === "validation"
-        ? "The update was not accepted. Review the fields and submit again."
+        ? "Perubahan ditolak. Periksa isian lalu kirim kembali."
         : result.kind === "not-found"
-          ? "Invitation was not found."
+          ? "Undangan tidak ditemukan."
           : result.kind === "rejected"
             ? result.message
-            : "The update result could not be confirmed. Reload the detail before trying again.",
+            : "Hasil perubahan belum dapat dipastikan. Muat ulang detail sebelum mencoba lagi.",
     );
   }
   const errorProps = (id: string) => ({
@@ -165,7 +165,7 @@ export function EditInvitationForm({
     ) : null;
   return (
     <form
-      aria-label="Edit invitation"
+      aria-label="Ubah undangan"
       className="invitation-create invitation-edit"
       noValidate
       onSubmit={submit}
@@ -178,19 +178,18 @@ export function EditInvitationForm({
             className="dashboard-retry"
             href={`/invitations/${invitation.id}/edit`}
           >
-            Reload latest state
+            Muat ulang data terbaru
           </a>
         )}
       </div>
       <fieldset disabled={pending}>
-        <legend>Editable invitation fields</legend>
+        <legend>Data undangan yang dapat diubah</legend>
         <p className="hint">
-          If someone else updates this invitation, you’ll be asked to review
-          their changes before saving.
+          Jika undangan diperbarui oleh pengguna lain, Anda akan diminta memeriksa perubahan sebelum menyimpan.
         </p>
         <div className="create-grid">
           <div className="field">
-            <label htmlFor="displayName">Display name (required)</label>
+            <label htmlFor="displayName">Nama tampilan (wajib)</label>
             <input
               id="displayName"
               required
@@ -201,7 +200,7 @@ export function EditInvitationForm({
             {error("displayName")}
           </div>
           <div className="field">
-            <label htmlFor="greetingName">Greeting name</label>
+            <label htmlFor="greetingName">Nama sapaan</label>
             <input
               id="greetingName"
               value={fields.greetingName}
@@ -210,7 +209,7 @@ export function EditInvitationForm({
           </div>
           <div className="field">
             <label htmlFor="children">
-              Maximum additional children (required)
+              Jumlah maksimal anak tambahan (wajib)
             </label>
             <input
               id="children"
@@ -226,8 +225,8 @@ export function EditInvitationForm({
           </div>
           <WibDateTimeField
             id="deadline"
-            label="RSVP deadline"
-            clearLabel="Clear RSVP deadline"
+            label="Batas waktu RSVP"
+            clearLabel="Hapus batas waktu RSVP"
             clearDisabled={!hydrated}
             original={invitation.rsvpDeadlineAt}
             edit={deadlineEdit}
@@ -241,10 +240,10 @@ export function EditInvitationForm({
             onChange={(event) => field("allowPlusOne", event.target.checked)}
             type="checkbox"
           />
-          Allow one plus-one guest
+          Izinkan satu pendamping
         </label>
         <div className="field">
-          <label htmlFor="notes">Internal notes</label>
+          <label htmlFor="notes">Catatan internal</label>
           <textarea
             aria-describedby="notes-help"
             id="notes"
@@ -253,18 +252,18 @@ export function EditInvitationForm({
             onChange={(event) => field("notes", event.target.value)}
           />
           <p className="hint" id="notes-help">
-            Visible only to the administrator.
+            Hanya dapat dilihat oleh admin.
           </p>
         </div>
       </fieldset>
       <p role="status" aria-live="polite">
-        {pending ? "Saving invitation... Please wait." : ""}
+        {pending ? "Menyimpan undangan. Mohon tunggu…" : ""}
       </p>
       <div className="form-actions">
         <button disabled={pending} type="submit">
-          {pending ? "Saving..." : "Save changes"}
+          {pending ? "Menyimpan…" : "Simpan perubahan"}
         </button>
-        <a href={`/invitations/${invitation.id}`}>Cancel</a>
+        <a href={`/invitations/${invitation.id}`}>Batal</a>
       </div>
     </form>
   );

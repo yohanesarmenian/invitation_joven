@@ -30,8 +30,8 @@ async function openReports(page: Page) {
   await fixture.household("Synthetic catering recovery household");
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/reports");
   return fixture;
@@ -344,8 +344,8 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
   try {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/reports");
     await page.getByText("Configure RSVP deadlines", { exact: true }).click();

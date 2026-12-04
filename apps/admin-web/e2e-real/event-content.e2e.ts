@@ -14,12 +14,12 @@ test.afterAll(async () => {
 async function editor(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/event-content");
   await page
-    .getByLabel("Event", { exact: true })
+    .getByLabel("Acara", { exact: true })
     .selectOption(fixture.event.id);
   await expect(
     page
@@ -78,7 +78,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     expect((await (await publicRead()).json()).items).toEqual([]);
     await page.reload();
     await page
-      .getByLabel("Event", { exact: true })
+      .getByLabel("Acara", { exact: true })
       .selectOption(fixture.event.id);
     await expect(page.getByLabel("Parking title", { exact: true })).toHaveValue(
       "Reception parking for guests",
@@ -242,8 +242,8 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
   };
   page.on("dialog", dismiss);
   await page
-    .getByRole("navigation", { name: "Primary navigation" })
-    .getByRole("link", { name: "Event materials", exact: true })
+    .getByRole("navigation", { name: "Navigasi utama" })
+    .getByRole("link", { name: "Materi acara", exact: true })
     .press("Enter");
   await expect(
     page.getByText(
@@ -314,17 +314,17 @@ test("failed sign-out preserves material drafts and selected files until the ses
     expect((await response.json()).error.code).toBe("CSRF_INVALID");
     await route.fulfill({ response });
   });
-  const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+  const signOut = page.getByRole("button", { name: "Keluar", exact: true });
   for (const message of [
-    /Sign-out could not be confirmed/,
-    /You are not authorized to perform this action/,
-    /Your session has been refreshed/,
+    /Proses keluar belum terkonfirmasi/,
+    /Anda tidak memiliki akses untuk melakukan tindakan ini/,
+    /Sesi Anda sudah diperbarui/,
   ]) {
     await signOut.click();
     await expect(page.getByText(message)).toBeVisible();
     expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
     await expect(title).toHaveValue("Synthetic unsaved parking");
-    await expect(page.getByLabel("Event", { exact: true })).toHaveValue(
+    await expect(page.getByLabel("Acara", { exact: true })).toHaveValue(
       fixture.event.id,
     );
     expect(

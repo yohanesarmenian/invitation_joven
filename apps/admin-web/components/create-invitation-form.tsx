@@ -30,7 +30,7 @@ import {
 } from "./wedding-session-option";
 
 const STORAGE_UNAVAILABLE =
-  "Browser submission protection is unavailable. Enable session storage for this site and reload before creating an invitation.";
+  "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
 
 export function CreateInvitationForm({
   events,
@@ -134,7 +134,7 @@ export function CreateInvitationForm({
       delete prepared.errors.displayName;
     setErrors(prepared.errors);
     if (Object.keys(prepared.errors).length) {
-      setMessage("Please check the highlighted guest information.");
+      setMessage("Periksa data tamu yang ditandai.");
       requestAnimationFrame(() => {
         const invalid = formRef.current?.querySelector<HTMLElement>(
           '[aria-invalid="true"]:not(:disabled)',
@@ -172,7 +172,7 @@ export function CreateInvitationForm({
         invitationId: result.invitationId,
         publicUrl: result.publicUrl,
       });
-      feedback("Invitation created.");
+      feedback("Undangan berhasil dibuat.");
       return;
     }
     if (result.kind === "session-ended") {
@@ -187,7 +187,7 @@ export function CreateInvitationForm({
     } else if (result.kind === "csrf") {
       token.current = result.csrfToken;
       feedback(
-        "Your session was refreshed. No invitation was created. Review the form and select Create invitation again.",
+        "Sesi Anda sudah diperbarui. Undangan belum dibuat. Periksa formulir lalu pilih Buat undangan lagi.",
       );
     } else feedback(result.message);
   }
@@ -209,11 +209,10 @@ export function CreateInvitationForm({
           <span className="creation-confirmation" aria-hidden="true">
             ✓
           </span>
-          <p className="eyebrow">Ready to share</p>
-          <h2 id="created-title">Invitation created</h2>
+          <p className="eyebrow">Siap dibagikan</p>
+          <h2 id="created-title">Undangan berhasil dibuat</h2>
           <p role="status">
-            One invitation was confirmed by the server. Copy its link to send to
-            your guests.
+            Satu undangan sudah tersimpan. Salin tautannya untuk dikirim kepada tamu.
           </p>
         </div>
         <InvitationShareLink publicUrl={created.publicUrl} />
@@ -223,17 +222,17 @@ export function CreateInvitationForm({
             href={"/invitations/" + created.invitationId}
             prefetch={false}
           >
-            Manage this invitation
+            Kelola undangan ini
           </Link>
           <button
             className="invitation-secondary"
             type="button"
             onClick={() => window.location.reload()}
           >
-            Create another invitation
+            Buat undangan lain
           </button>
           <Link href="/invitations" prefetch={false}>
-            Back to invitations
+            Kembali ke undangan
           </Link>
         </div>
       </section>
@@ -242,18 +241,18 @@ export function CreateInvitationForm({
   if (prerequisite)
     return (
       <section className="dashboard-error" role="alert">
-        <h2>Wedding event unavailable</h2>
+        <h2>Acara pernikahan tidak tersedia</h2>
         <p>{prerequisite}</p>
         <button type="button" onClick={() => window.location.reload()}>
-          Reload wedding event
+          Muat ulang acara pernikahan
         </button>
         {" · "}
         <Link href="/events" prefetch={false}>
-          Manage events
+          Kelola acara
         </Link>
         {" · "}
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </section>
     );
@@ -264,7 +263,7 @@ export function CreateInvitationForm({
       ref={formRef}
       onSubmit={submit}
       noValidate
-      aria-label="Create invitation"
+      aria-label="Buat undangan"
       aria-busy={pending || checking}
     >
       <div ref={notice} tabIndex={-1}>
@@ -278,14 +277,13 @@ export function CreateInvitationForm({
               rel="noopener noreferrer"
             >
               {recovery === "list"
-                ? "Check invitations list"
-                : "Reload wedding event and session"}
+                ? "Periksa daftar undangan"
+                : "Muat ulang acara dan sesi"}
             </a>
             {recovery === "list" && (
               <>
                 <p>
-                  Do not submit this draft again. The earlier request may still
-                  complete. Check the list and the guest details first.
+                  Jangan kirim ulang draf ini. Permintaan sebelumnya mungkin masih diproses. Periksa daftar undangan dan data tamu terlebih dahulu.
                 </p>
                 <label className="checkbox-label">
                   <input
@@ -293,7 +291,7 @@ export function CreateInvitationForm({
                     checked={reviewed}
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
-                  I checked the list and want to start a separate invitation.
+                  Saya sudah memeriksa daftar dan ingin membuat undangan terpisah.
                 </label>
                 <button
                   className="invitation-secondary"
@@ -304,7 +302,7 @@ export function CreateInvitationForm({
                     window.location.reload();
                   }}
                 >
-                  Start a separate invitation
+                  Mulai undangan terpisah
                 </button>
               </>
             )}
@@ -312,13 +310,13 @@ export function CreateInvitationForm({
         )}
       </div>
       {event ? (
-        <section className="create-event-summary" aria-label="Wedding event">
-          <h2>Your wedding event</h2>
+        <section className="create-event-summary" aria-label="Acara pernikahan">
+          <h2>Acara pernikahan Anda</h2>
           <p>
-            <strong>{event.name}</strong> is included automatically.
+            <strong>{event.name}</strong> disertakan secara otomatis.
           </p>
           <WeddingSessionDetails session={event} />
-          {!event.address && <p className="hint">Address not set</p>}
+          {!event.address && <p className="hint">Alamat belum diisi</p>}
         </section>
       ) : (
         <fieldset
@@ -326,13 +324,12 @@ export function CreateInvitationForm({
           disabled={pending || locked || checking}
           aria-describedby="create-session-limit"
         >
-          <legend>Wedding sessions</legend>
+          <legend>Sesi pernikahan</legend>
           <p className="hint" id="create-session-limit">
-            Select one or two sessions this invitation can attend. To choose
-            another at the limit, deselect a session first.
+            Pilih satu atau dua sesi yang boleh dihadiri tamu. Untuk mengganti sesi saat dua sesi sudah dipilih, batalkan salah satu pilihan terlebih dahulu.
           </p>
           <p className="wedding-session-count" role="status">
-            {selectedSessions.length} of {MAX_ELIGIBLE_SESSIONS} selected
+            {selectedSessions.length} dari {MAX_ELIGIBLE_SESSIONS} dipilih
           </p>
           {error("eventIds")}
           <div className="wedding-session-grid">
@@ -371,21 +368,19 @@ export function CreateInvitationForm({
       <div className="create-columns">
         <div className="create-fields">
           <fieldset disabled={pending || locked || checking}>
-            <legend>Guest information</legend>
-            <p className="create-step">01 / The guest</p>
-            <h2>Who are you inviting?</h2>
+            <legend>Data tamu</legend>
+            <p className="create-step">01 / Tamu</p>
+            <h2>Siapa yang Anda undang?</h2>
             <p className="hint">
-              Add one row for each named person sharing this link. The first
-              guest&apos;s name is also the invitation name unless you add a
-              household name below.
+              Tambahkan satu baris untuk setiap tamu yang menggunakan tautan ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi nama keluarga di bawah.
             </p>
             {error("invitees")}
             {fields.invitees.map((row, index) => (
               <fieldset key={keys[index]} className="invitee-row">
-                <legend>Guest {index + 1}</legend>
+                <legend>Tamu {index + 1}</legend>
                 <div className="field">
                   <label htmlFor={"invitee-" + index}>
-                    Full name (required)
+                    Nama lengkap (wajib)
                   </label>
                   <input
                     id={"invitee-" + index}
@@ -407,10 +402,10 @@ export function CreateInvitationForm({
                   {error("invitee-" + index)}
                 </div>
                 <details>
-                  <summary>Guest options (adult by default)</summary>
+                  <summary>Pilihan tamu (bawaan: dewasa)</summary>
                   <div className="create-grid">
                     <div className="field">
-                      <label htmlFor={"category-" + index}>Category</label>
+                      <label htmlFor={"category-" + index}>Kategori</label>
                       <select
                         id={"category-" + index}
                         value={row.category}
@@ -426,13 +421,13 @@ export function CreateInvitationForm({
                         }}
                         {...errorProps("category-" + index)}
                       >
-                        <option value="ADULT">Adult</option>
-                        <option value="CHILD">Child</option>
+                        <option value="ADULT">Dewasa</option>
+                        <option value="CHILD">Anak</option>
                       </select>
                       {error("category-" + index)}
                     </div>
                     <div className="field">
-                      <label htmlFor={"label-" + index}>Label (optional)</label>
+                      <label htmlFor={"label-" + index}>Label (opsional)</label>
                       <input
                         id={"label-" + index}
                         value={row.label ?? ""}
@@ -470,7 +465,7 @@ export function CreateInvitationForm({
                       );
                     }}
                   >
-                    Remove guest {index + 1}
+                    Hapus tamu {index + 1}
                   </button>
                 )}
               </fieldset>
@@ -490,13 +485,13 @@ export function CreateInvitationForm({
                 );
               }}
             >
-              Add guest
+              Tambah tamu
             </button>
             <details className="create-household">
-              <summary>Household name (optional)</summary>
+              <summary>Nama keluarga (opsional)</summary>
               <div className="field">
                 <label htmlFor="displayName">
-                  Invitation / household name (optional)
+                  Nama undangan / keluarga (opsional)
                 </label>
                 <input
                   id="displayName"
@@ -506,8 +501,7 @@ export function CreateInvitationForm({
                   aria-describedby={`displayName-help${errors.displayName ? " displayName-error" : ""}`}
                 />
                 <p id="displayName-help" className="hint">
-                  Leave blank to use the first guest&apos;s name. For a family,
-                  enter the household name here.
+                  Kosongkan untuk menggunakan nama tamu pertama. Untuk undangan keluarga, isi nama keluarga di sini.
                 </p>
                 {error("displayName")}
               </div>
@@ -518,23 +512,22 @@ export function CreateInvitationForm({
             disabled={pending || locked || checking}
             className="create-settings"
           >
-            <legend>Optional invitation settings</legend>
-            <p className="create-step">02 / The invitation</p>
-            <h2>A few thoughtful details</h2>
+            <legend>Pengaturan undangan opsional</legend>
+            <p className="create-step">02 / Undangan</p>
+            <h2>Detail undangan</h2>
             <details>
               <summary>
-                Greeting, additional guests, children and RSVP deadline
+                Sapaan, pendamping, anak, dan batas waktu RSVP
               </summary>
               <div className="field">
-                <label htmlFor="greetingName">Greeting name</label>
+                <label htmlFor="greetingName">Nama sapaan</label>
                 <input
                   id="greetingName"
                   value={fields.greetingName ?? ""}
                   onChange={(e) => field("greetingName", e.target.value)}
                 />
                 <p className="hint">
-                  Optional salutation shown to the guest. Leave blank to use the
-                  invitation / household name.
+                  Sapaan yang ditampilkan kepada tamu. Kosongkan untuk menggunakan nama undangan atau keluarga.
                 </p>
               </div>
               <label className="checkbox-label">
@@ -543,11 +536,11 @@ export function CreateInvitationForm({
                   checked={fields.allowPlusOne}
                   onChange={(e) => field("allowPlusOne", e.target.checked)}
                 />
-                Allow one plus-one guest
+                Izinkan satu pendamping
               </label>
               <div className="create-grid">
                 <div className="field">
-                  <label htmlFor="children">Maximum additional children</label>
+                  <label htmlFor="children">Jumlah maksimal anak tambahan</label>
                   <input
                     id="children"
                     type="number"
@@ -559,20 +552,18 @@ export function CreateInvitationForm({
                   />
                   {error("children")}
                   <p className="hint">
-                    Extra children beyond any named child guests above.
+                    Anak tambahan di luar tamu anak yang sudah dicantumkan di atas.
                   </p>
                 </div>
               </div>
               <fieldset className="create-deadline">
-                <legend>RSVP deadline · Asia/Jakarta / WIB</legend>
+                <legend>Batas waktu RSVP · Asia/Jakarta / WIB</legend>
                 <p className="hint" id="deadline-help">
-                  Leave both fields blank for no deadline. Otherwise choose a
-                  date and time. RSVP closes at that selected minute in WIB
-                  (UTC+07:00).
+                  Kosongkan kedua kolom jika tidak ada batas waktu khusus. Jika diisi, RSVP ditutup pada tanggal dan menit yang dipilih dalam WIB (UTC+07:00).
                 </p>
                 <div className="create-grid">
                   <div className="field">
-                    <label htmlFor="deadline">Deadline date (WIB)</label>
+                    <label htmlFor="deadline">Tanggal batas RSVP (WIB)</label>
                     <input
                       id="deadline"
                       type="date"
@@ -583,7 +574,7 @@ export function CreateInvitationForm({
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="deadline-time">Deadline time (WIB)</label>
+                    <label htmlFor="deadline-time">Jam batas RSVP (WIB)</label>
                     <input
                       id="deadline-time"
                       type="time"
@@ -598,50 +589,50 @@ export function CreateInvitationForm({
                 {error("deadline")}
               </fieldset>
               <div className="field">
-                <label htmlFor="notes">Internal notes</label>
+                <label htmlFor="notes">Catatan internal</label>
                 <textarea
                   id="notes"
                   rows={3}
                   value={fields.notes ?? ""}
                   onChange={(e) => field("notes", e.target.value)}
                 />
-                <p className="hint">Visible only to the administrator.</p>
+                <p className="hint">Hanya dapat dilihat oleh admin.</p>
               </div>
             </details>
           </fieldset>
         </div>
         <aside
           className="create-sidebar"
-          aria-label="Invitation preview and review"
+          aria-label="Pratinjau dan pemeriksaan undangan"
         >
-          <p className="create-step">03 / Review</p>
+          <p className="create-step">03 / Periksa</p>
           <figure
             className="create-preview"
-            aria-label="Illustrative guest-facing preview"
+            aria-label="Contoh tampilan undangan tamu"
           >
             <Image
               src="/assets/wedding-cover.webp"
-              alt="Jo and Venta together in the garden"
+              alt="Jo dan Venta di taman"
               width={768}
               height={1024}
               sizes="(max-width: 1100px) 72px, 400px"
             />
             <div className="create-preview-copy">
-              <p>The wedding of</p>
+              <p>Pernikahan</p>
               <h2>Jo &amp; Venta</h2>
-              <p>A personal invitation for</p>
+              <p>Undangan pribadi untuk</p>
               <strong>
                 {fields.greetingName?.trim() ||
                   withGuestDisplayName(fields).displayName ||
-                  "Your guest"}
+                  "Tamu Anda"}
               </strong>
             </div>
           </figure>
-          <section className="create-review" aria-label="Review invitation">
-            <h2>Review and create</h2>
+          <section className="create-review" aria-label="Periksa undangan">
+            <h2>Periksa dan buat undangan</h2>
             <dl className="create-summary">
               <div>
-                <dt>Named guests</dt>
+                <dt>Tamu terdaftar</dt>
                 <dd>
                   {
                     fields.invitees.filter((guest) => guest.fullName.trim())
@@ -650,32 +641,32 @@ export function CreateInvitationForm({
                 </dd>
               </div>
               <div>
-                <dt>Greeting</dt>
+                <dt>Sapaan</dt>
                 <dd>
                   {fields.greetingName?.trim() ||
                     withGuestDisplayName(fields).displayName ||
-                    "Invitation name"}
+                    "Nama undangan"}
                 </dd>
               </div>
               <div>
-                <dt>Invitation name</dt>
+                <dt>Nama undangan</dt>
                 <dd>
                   {withGuestDisplayName(fields).displayName ||
-                    "Enter a guest name"}
+                    "Masukkan nama tamu"}
                 </dd>
               </div>
               <div>
-                <dt>Plus-one</dt>
+                <dt>Pendamping</dt>
                 <dd>
-                  {fields.allowPlusOne ? "One guest allowed" : "Not included"}
+                  {fields.allowPlusOne ? "Satu pendamping diizinkan" : "Tidak disertakan"}
                 </dd>
               </div>
               <div>
-                <dt>Additional children</dt>
+                <dt>Anak tambahan</dt>
                 <dd>{fields.children || "0"}</dd>
               </div>
               <div>
-                <dt>Wedding sessions</dt>
+                <dt>Sesi pernikahan</dt>
                 <dd>
                   {selectedSessions.length ? (
                     <ul className="wedding-session-review">
@@ -687,40 +678,38 @@ export function CreateInvitationForm({
                       ))}
                     </ul>
                   ) : (
-                    "Choose at least one session"
+                    "Pilih minimal satu sesi"
                   )}
                 </dd>
               </div>
               <div>
-                <dt>RSVP deadline</dt>
+                <dt>Batas waktu RSVP</dt>
                 <dd>
                   {!fields.deadline
-                    ? "Wedding default"
+                    ? "Bawaan pernikahan"
                     : deadlineIso
-                      ? `${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(deadlineIso))} WIB`
-                      : "Choose a valid date and time"}
+                      ? `${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(deadlineIso))} WIB`
+                      : "Pilih tanggal dan jam yang valid"}
                 </dd>
               </div>
             </dl>
             <p className="hint">
-              Creates one invitation for the named guests and the extra
-              allowances above. A household or greeting name does not add guest
-              places. Share the link after server confirmation.
+              Satu undangan akan dibuat untuk tamu terdaftar dan kuota tambahan di atas. Nama keluarga atau sapaan tidak menambah kuota. Bagikan tautan setelah undangan berhasil disimpan.
             </p>
           </section>
           <p role="status" aria-live="polite">
             {checking
-              ? "Checking previous submission…"
+              ? "Memeriksa pengiriman sebelumnya…"
               : pending
-                ? "Creating invitation… Please wait."
+                ? "Membuat undangan. Mohon tunggu…"
                 : ""}
           </p>
           <div className="invitation-actions">
             <button type="submit" disabled={pending || locked || checking}>
-              {pending ? "Creating…" : "Create invitation"}
+              {pending ? "Membuat…" : "Buat undangan"}
             </button>
             <Link href="/invitations" prefetch={false}>
-              Cancel
+              Batal
             </Link>
           </div>
         </aside>

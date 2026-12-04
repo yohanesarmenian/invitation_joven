@@ -24,33 +24,33 @@ async function login(page: Page) {
     .getByLabel("Email", { exact: true })
     .fill("import-owner@example.com");
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
 }
 async function open(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Import CSV/XLSX", exact: true }),
+    page.getByRole("heading", { name: "Impor CSV/XLSX", exact: true }),
   ).toBeVisible();
 }
 async function validate(page: Page) {
   await page.locator('input[type="file"]').setInputFiles(fixture);
   await page
-    .getByRole("button", { name: "Validate file", exact: true })
+    .getByRole("button", { name: "Periksa berkas", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Household preview" }),
+    page.getByRole("heading", { name: "Pratinjau keluarga" }),
   ).toBeVisible();
 }
 async function confirm(page: Page) {
-  await page.getByRole("button", { name: "Review import" }).click();
+  await page.getByRole("button", { name: "Periksa impor" }).click();
   await page
-    .getByRole("button", { name: "Confirm import", exact: true })
+    .getByRole("button", { name: "Konfirmasi impor", exact: true })
     .click();
 }
 async function noOverflow(page: Page) {
@@ -79,17 +79,17 @@ test("complete workflow, actual download and multipart wire request, exact selec
 }) => {
   await login(page);
   await page.goto("/invitations");
-  await page.getByRole("link", { name: "Import CSV/XLSX" }).click();
+  await page.getByRole("link", { name: "Impor CSV/XLSX" }).click();
   // Next's development tooling may own an IndexedDB database already.
   const databasesBefore = await page.evaluate(async () =>
     (await indexedDB.databases()).map((db) => db.name),
   );
   await expect(page.locator('nav a[aria-current="page"]')).toHaveText(
-    "Invitations",
+    "Undangan",
   );
   const download = page.waitForEvent("download");
-  await page.getByText("Existing CSV and legacy XLSX formats", { exact: true }).click();
-  await page.getByRole("button", { name: "Download CSV template" }).click();
+  await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
+  await page.getByRole("button", { name: "Unduh templat CSV" }).click();
   const result = await download;
   expect(result.suggestedFilename()).toBe("invitation-import-template.csv");
   const csv = await readFile((await result.path())!, "utf8");
@@ -117,34 +117,34 @@ test("complete workflow, actual download and multipart wire request, exact selec
   expect(uploadResponse.headers()["x-test-multipart-verified"]).toBe("true");
   await expect(page.getByText("2027-01-16 18:30")).toBeVisible();
   await expect(page.getByText("ceremony, reception")).toBeVisible();
-  await page.getByText("Invitees (2) — row 2", { exact: true }).click();
+  await page.getByText("Tamu (2) — baris 2", { exact: true }).click();
   await expect(page.getByText("Example Adult · ADULT · Parent")).toBeVisible();
   await expect(page.getByText("Example Child · CHILD")).toBeVisible();
-  await expect(page.getByLabel("Select row 5", { exact: true })).toBeDisabled();
-  await expect(page.getByLabel("Select row 8", { exact: true })).toBeDisabled();
-  await page.getByLabel("I acknowledge warnings for row 5").check();
-  await page.getByLabel("Select row 5", { exact: true }).check();
-  await page.getByLabel("I acknowledge warnings for row 5").uncheck();
+  await expect(page.getByLabel("Pilih baris 5", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Pilih baris 8", { exact: true })).toBeDisabled();
+  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
+  await page.getByLabel("Pilih baris 5", { exact: true }).check();
+  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").uncheck();
   await expect(
-    page.getByLabel("Select row 5", { exact: true }),
+    page.getByLabel("Pilih baris 5", { exact: true }),
   ).not.toBeChecked();
-  await page.getByLabel("I acknowledge warnings for row 5").check();
-  await page.getByLabel("Select row 5", { exact: true }).check();
+  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
+  await page.getByLabel("Pilih baris 5", { exact: true }).check();
   const posts: string[] = [];
   await page.route(commitPath, async (route) => {
     posts.push(route.request().postData()!);
     await new Promise((resolve) => setTimeout(resolve, 150));
     await json(route, receipt);
   });
-  await page.getByRole("button", { name: "Review import" }).click();
+  await page.getByRole("button", { name: "Periksa impor" }).click();
   await expect(page.getByRole("dialog")).toContainText(
-    "2 household(s) selected. 1 warning row(s) acknowledged.",
+    "2 keluarga dipilih. 1 baris dengan peringatan telah diperiksa.",
   );
   await page
-    .getByRole("button", { name: "Confirm import", exact: true })
+    .getByRole("button", { name: "Konfirmasi impor", exact: true })
     .dblclick();
   await expect(
-    page.getByRole("heading", { name: "Import complete" }),
+    page.getByRole("heading", { name: "Impor selesai" }),
   ).toBeVisible();
   expect(posts).toHaveLength(1);
   expect(JSON.parse(posts[0]!)).toEqual({
@@ -165,9 +165,9 @@ test("complete workflow, actual download and multipart wire request, exact selec
       (await indexedDB.databases()).map((db) => db.name),
     ),
   ).toEqual(databasesBefore);
-  await page.getByRole("link", { name: "View invitations" }).click();
+  await page.getByRole("link", { name: "Lihat undangan" }).click();
   await expect(
-    page.getByRole("heading", { name: "Invitations", exact: true, level: 1 }),
+    page.getByRole("heading", { name: "Undangan", exact: true, level: 1 }),
   ).toBeVisible();
 });
 for (const mode of ["network", "500", "malformed"] as const)
@@ -185,19 +185,19 @@ for (const mode of ["network", "500", "malformed"] as const)
     await validate(page);
     await confirm(page);
     await expect(
-      page.getByRole("heading", { name: "Import outcome not confirmed" }),
+      page.getByRole("heading", { name: "Hasil impor belum terkonfirmasi" }),
     ).toBeVisible();
     expect(bodies).toHaveLength(1);
     await expect(page.locator('input[type="file"]')).toBeDisabled();
     await expect(
-      page.getByLabel("Select row 2", { exact: true }),
+      page.getByLabel("Pilih baris 2", { exact: true }),
     ).toBeDisabled();
     await expect(
-      page.getByRole("button", { name: "Start new import" }),
+      page.getByRole("button", { name: "Mulai impor baru" }),
     ).toBeDisabled();
-    await page.getByRole("button", { name: "Check import result" }).dblclick();
+    await page.getByRole("button", { name: "Periksa hasil impor" }).dblclick();
     await expect(
-      page.getByRole("heading", { name: "Import complete" }),
+      page.getByRole("heading", { name: "Impor selesai" }),
     ).toBeVisible();
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toBe(bodies[0]);
@@ -219,12 +219,12 @@ for (const code of [
     await confirm(page);
     await expect(page.locator(".import-outcome [role=alert]")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Household preview" }),
+      page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toHaveCount(0);
     expect(uploads).toBe(1);
-    await page.getByRole("button", { name: "Validate file again" }).click();
+    await page.getByRole("button", { name: "Periksa ulang berkas" }).click();
     await expect(
-      page.getByRole("heading", { name: "Household preview" }),
+      page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toBeVisible();
     expect(uploads).toBe(2);
   });
@@ -252,24 +252,24 @@ for (const operation of ["validate", "commit"] as const)
     if (operation === "validate") {
       await page.locator('input[type="file"]').setInputFiles(fixture);
       await page
-        .getByRole("button", { name: "Validate file", exact: true })
+        .getByRole("button", { name: "Periksa berkas", exact: true })
         .click();
     } else {
       await validate(page);
       await confirm(page);
     }
-    await expect(page.getByText(/Your session was refreshed/)).toBeVisible();
+    await expect(page.getByText(/Sesi sudah diperbarui\. Pengunggahan atau impor tidak diulang\./)).toBeVisible();
     expect(posts).toBe(1);
     expect(reads).toBe(1);
     if (operation === "validate") {
-      await page.getByRole("button", { name: "Validate file again" }).click();
+      await page.getByRole("button", { name: "Periksa ulang berkas" }).click();
       await expect(
-        page.getByRole("heading", { name: "Household preview" }),
+        page.getByRole("heading", { name: "Pratinjau keluarga" }),
       ).toBeVisible();
     } else {
       await confirm(page);
       await expect(
-        page.getByRole("heading", { name: "Import complete" }),
+        page.getByRole("heading", { name: "Impor selesai" }),
       ).toBeVisible();
     }
     expect(posts).toBe(2);
@@ -289,13 +289,13 @@ test("CSRF rejection during uncertain recovery retains original request and froz
   await open(page);
   await validate(page);
   await confirm(page);
-  await page.getByRole("button", { name: "Check import result" }).click();
-  await expect(page.getByText(/Your session was refreshed/)).toBeVisible();
+  await page.getByRole("button", { name: "Periksa hasil impor" }).click();
+  await expect(page.getByText(/Sesi sudah diperbarui\. Pengunggahan atau impor tidak diulang\./)).toBeVisible();
   await expect(page.locator('input[type="file"]')).toBeDisabled();
   expect(bodies).toHaveLength(2);
-  await page.getByRole("button", { name: "Check import result" }).click();
+  await page.getByRole("button", { name: "Periksa hasil impor" }).click();
   await expect(
-    page.getByRole("heading", { name: "Import complete" }),
+    page.getByRole("heading", { name: "Impor selesai" }),
   ).toBeVisible();
   expect(new Set(bodies).size).toBe(1);
 });
@@ -308,14 +308,14 @@ test("file policy, replacement reset, validate rejection and double validation",
     mimeType: "application/octet-stream",
     buffer: Buffer.from("bad"),
   });
-  await expect(page.getByText("Choose a .csv or .xlsx file.")).toBeVisible();
+  await expect(page.getByText("Pilih berkas .csv atau .xlsx.")).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({
     name: "large.csv",
     mimeType: "text/csv",
     buffer: Buffer.alloc(5242881),
   });
   await expect(
-    page.getByText("The file exceeds the 5 MiB limit."),
+    page.getByText("Ukuran berkas melebihi batas 5 MiB."),
   ).toBeVisible();
   let posts = 0;
   await page.route(validatePath, async (route) => {
@@ -327,16 +327,16 @@ test("file policy, replacement reset, validate rejection and double validation",
   });
   await page.locator('input[type="file"]').setInputFiles(fixture);
   await page
-    .getByRole("button", { name: "Validate file", exact: true })
+    .getByRole("button", { name: "Periksa berkas", exact: true })
     .dblclick();
-  await expect(page.getByText(/Validation was rejected/)).toBeVisible();
+  await expect(page.getByText(/Validasi ditolak/)).toBeVisible();
   expect(posts).toBe(1);
-  await page.getByRole("button", { name: "Validate file again" }).click();
+  await page.getByRole("button", { name: "Periksa ulang berkas" }).click();
   await expect(
-    page.getByRole("heading", { name: "Household preview" }),
+    page.getByRole("heading", { name: "Pratinjau keluarga" }),
   ).toBeVisible();
-  await page.getByLabel("I acknowledge warnings for row 5").check();
-  await page.getByLabel("Select row 5", { exact: true }).check();
+  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
+  await page.getByLabel("Pilih baris 5", { exact: true }).check();
   await page.locator('input[type="file"]').setInputFiles({
     name: "replacement.xlsx",
     mimeType:
@@ -344,14 +344,14 @@ test("file policy, replacement reset, validate rejection and double validation",
     buffer: Buffer.from("synthetic mock bytes"),
   });
   await expect(
-    page.getByRole("heading", { name: "Household preview" }),
+    page.getByRole("heading", { name: "Pratinjau keluarga" }),
   ).toHaveCount(0);
   expect(posts).toBe(2);
   await page
-    .getByRole("button", { name: "Validate file", exact: true })
+    .getByRole("button", { name: "Periksa berkas", exact: true })
     .click();
   await expect(
-    page.getByLabel("I acknowledge warnings for row 5"),
+    page.getByLabel("Saya sudah memeriksa peringatan pada baris 5"),
   ).not.toBeChecked();
 });
 for (const operation of ["validate", "commit"] as const)
@@ -369,7 +369,7 @@ for (const operation of ["validate", "commit"] as const)
     if (operation === "validate") {
       await page.locator('input[type="file"]').setInputFiles(fixture);
       await page
-        .getByRole("button", { name: "Validate file", exact: true })
+        .getByRole("button", { name: "Periksa berkas", exact: true })
         .click();
     } else {
       await validate(page);
@@ -377,19 +377,19 @@ for (const operation of ["validate", "commit"] as const)
     }
     await expect(page).toHaveURL(/login\?session=ended/);
     await expect(
-      page.getByText("Your admin session has ended. Please sign in again."),
+      page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
     ).toBeVisible();
   });
 test("protected route, logout and protected revisit", async ({ page }) => {
   await page.goto("/invitations/import");
   await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
   await open(page);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
   await page.goto("/invitations/import");
   await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
   await expect(
-    page.getByRole("heading", { name: "Household preview" }),
+    page.getByRole("heading", { name: "Pratinjau keluarga" }),
   ).toHaveCount(0);
 });
 test("500 households retain independent selection and last-row keyboard details", async ({
@@ -418,11 +418,11 @@ test("500 households retain independent selection and last-row keyboard details"
   await open(page);
   await validate(page);
   await expect(page.locator(".import-row")).toHaveCount(500);
-  await page.getByLabel("Select row 501", { exact: true }).uncheck();
+  await page.getByLabel("Pilih baris 501", { exact: true }).uncheck();
   await expect(
-    page.getByText("499 household(s) selected.", { exact: true }),
+    page.getByText("499 keluarga dipilih.", { exact: true }),
   ).toBeVisible();
-  await page.getByText("Invitees (2) — row 501", { exact: true }).focus();
+  await page.getByText("Tamu (2) — baris 501", { exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(
     page.locator(".import-row").last().getByText("Example Child · CHILD"),
@@ -445,19 +445,19 @@ for (const width of [320, 375, 412, 768, 1280])
       caret: "initial",
     });
     await page
-      .getByText("Existing CSV and legacy XLSX formats", { exact: true })
+      .getByText("Format CSV dan XLSX lama", { exact: true })
       .click();
     await noOverflow(page);
     await validate(page);
-    await page.getByLabel("I acknowledge warnings for row 5").check();
-    await page.getByLabel("Select row 5", { exact: true }).check();
+    await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
+    await page.getByLabel("Pilih baris 5", { exact: true }).check();
     await noOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("preview.png"),
       fullPage: true,
       caret: "initial",
     });
-    await page.getByRole("button", { name: "Review import" }).focus();
+    await page.getByRole("button", { name: "Periksa impor" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog")).toBeVisible();
     expect(
@@ -472,11 +472,11 @@ for (const width of [320, 375, 412, 768, 1280])
     });
     await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("button", { name: "Review import" }),
+      page.getByRole("button", { name: "Periksa impor" }),
     ).toBeFocused();
     await confirm(page);
     await expect(
-      page.getByRole("heading", { name: "Import outcome not confirmed" }),
+      page.getByRole("heading", { name: "Hasil impor belum terkonfirmasi" }),
     ).toBeVisible();
     await noOverflow(page);
     await page.screenshot({
@@ -484,10 +484,10 @@ for (const width of [320, 375, 412, 768, 1280])
       fullPage: true,
       caret: "initial",
     });
-    await page.getByRole("button", { name: "Check import result" }).focus();
+    await page.getByRole("button", { name: "Periksa hasil impor" }).focus();
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Import complete" }),
+      page.getByRole("heading", { name: "Impor selesai" }),
     ).toBeVisible();
     await noOverflow(page);
     await page.screenshot({
@@ -508,13 +508,13 @@ test("malformed and unavailable previews remain explicit revalidation failures",
         : json(route, { ...preview, rows: [{}] }, 201),
     );
     await page.locator('input[type="file"]').setInputFiles(fixture);
-    await page.getByRole("button", { name: /^Validate file/ }).click();
+    await page.getByRole("button", { name: /^Periksa (?:ulang )?berkas$/ }).click();
     await expect(page.locator(".import-outcome [role=alert]")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Household preview" }),
+      page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Validate file again" }),
+      page.getByRole("button", { name: "Periksa ulang berkas" }),
     ).toBeEnabled();
   }
 });
@@ -527,10 +527,10 @@ test("known expired preview cannot commit and permits explicit validation", asyn
   await open(page);
   await validate(page);
   await expect(
-    page.getByText("This preview has expired. Validate the file again."),
+    page.getByText("Pratinjau sudah kedaluwarsa. Periksa kembali berkas."),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Review import" }),
+    page.getByRole("button", { name: "Periksa impor" }),
   ).toBeDisabled();
 });
 test("definite commit validation rejection preserves row choices", async ({
@@ -541,13 +541,13 @@ test("definite commit validation rejection preserves row choices", async ({
   );
   await open(page);
   await validate(page);
-  await page.getByLabel("I acknowledge warnings for row 5").check();
-  await page.getByLabel("Select row 5", { exact: true }).check();
+  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
+  await page.getByLabel("Pilih baris 5", { exact: true }).check();
   await confirm(page);
-  await expect(page.getByText(/Validation was rejected/)).toBeVisible();
-  await expect(page.getByLabel("Select row 5", { exact: true })).toBeChecked();
+  await expect(page.getByText(/Validasi ditolak/)).toBeVisible();
+  await expect(page.getByLabel("Pilih baris 5", { exact: true })).toBeChecked();
   await expect(
-    page.getByRole("button", { name: "Review import" }),
+    page.getByRole("button", { name: "Periksa impor" }),
   ).toBeEnabled();
 });
 test("forbidden recovery and failed CSRF refresh retain the uncertain payload", async ({
@@ -567,18 +567,18 @@ test("forbidden recovery and failed CSRF refresh retain the uncertain payload", 
   await open(page);
   await validate(page);
   await confirm(page);
-  await page.getByRole("button", { name: "Check import result" }).click();
+  await page.getByRole("button", { name: "Periksa hasil impor" }).click();
   await expect(
-    page.getByText("You are not authorized to perform this action."),
+    page.getByText("Anda tidak memiliki akses untuk melakukan tindakan ini."),
   ).toBeVisible();
   await page.route("**/api/admin/auth/me", (route) => route.abort());
-  await page.getByRole("button", { name: "Check import result" }).click();
-  await expect(page.getByText(/Unable to refresh your session/)).toBeVisible();
+  await page.getByRole("button", { name: "Periksa hasil impor" }).click();
+  await expect(page.getByText(/Sesi belum dapat diperbarui/)).toBeVisible();
   await expect(page.locator('input[type="file"]')).toBeDisabled();
   expect(bodies).toHaveLength(3);
-  await page.getByRole("button", { name: "Check import result" }).click();
+  await page.getByRole("button", { name: "Periksa hasil impor" }).click();
   await expect(
-    page.getByRole("heading", { name: "Import complete" }),
+    page.getByRole("heading", { name: "Impor selesai" }),
   ).toBeVisible();
   expect(new Set(bodies).size).toBe(1);
 });

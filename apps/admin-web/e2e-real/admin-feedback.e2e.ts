@@ -23,8 +23,8 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
     await page.getByLabel("Event to edit").selectOption(fixture.event.id);
@@ -91,8 +91,8 @@ test("changed event time saves the selected minute and a rejected server write p
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
   await page.getByLabel("Event to edit").selectOption(fixture.event.id);
@@ -140,8 +140,8 @@ test("six viewport navigation uses the real invitation and hides retired attenda
   );
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   const guestContext = await browser.newContext();
   try {
@@ -226,8 +226,8 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
   try {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
     await page.getByLabel("Event to edit").selectOption(event.id);
@@ -325,8 +325,8 @@ test("Event creation shows confirmed success and a pending save stays disabled u
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
   await page.getByRole("button", { name: "New event", exact: true }).click();

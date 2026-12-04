@@ -1,6 +1,6 @@
 import type { EventOverview, ManagedEvent } from "../src/events/client";
 
-const wib = new Intl.DateTimeFormat("en-GB", {
+const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   dateStyle: "medium",
   timeStyle: "short",

@@ -5,7 +5,7 @@ import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { getServerSession } from "../../src/auth/server-session";
 import Link from "next/link";
 
-export const metadata = { title: "Digital attendance" };
+export const metadata = { title: "Pencatatan kehadiran digital" };
 
 export default async function CheckinPage() {
   const session = await getServerSession();
@@ -20,13 +20,13 @@ export default async function CheckinPage() {
     <main className="checkin-page">
       <header className="checkin-header">
         <div>
-          <h1>Digital attendance is closed</h1>
-          <p>Guests show their invitation and sign the physical guestbook.</p>
+          <h1>Pencatatan kehadiran digital ditutup</h1>
+          <p>Tamu menunjukkan undangan dan menandatangani buku tamu fisik.</p>
         </div>
-        <nav className="checkin-account" aria-label="Operator account">
+        <nav className="checkin-account" aria-label="Akun petugas">
           <p>{session.auth.user.email}</p>
           <Link href="/account/password" prefetch={false}>
-            Change password
+            Ubah kata sandi
           </Link>
           <LogoutButton csrfToken={session.auth.csrfToken} />
         </nav>

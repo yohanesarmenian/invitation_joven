@@ -348,7 +348,7 @@ export function EventManagement({
             <li className="panel event-catalog-card" key={event.id}>
               <h3>{event.name}</h3>
               <p>
-                {event.isActive ? "Active" : "Inactive"}
+                {event.isActive ? "Aktif" : "Tidak aktif"}
                 {event.id === saved?.id ? " · Selected" : ""}
               </p>
               <EventFacts event={event} overview={overviews.get(event.id)} />
@@ -398,7 +398,7 @@ export function EventManagement({
       {saved ? (
         <section className="panel event-summary">
           <h2>{saved.name}</h2>
-          <p>{saved.isActive ? "Active event" : "Inactive event"}</p>
+          <p>{saved.isActive ? "Active event" : "Acara tidak aktif"}</p>
           <p>
             Version {saved.version} · {saved.usage.invitations} historical and
             current invitation links · {saved.usage.rsvps} RSVP selection

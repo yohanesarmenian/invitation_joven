@@ -12,25 +12,24 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   if (!safeInvitationUrl(publicUrl))
     return (
       <p role="alert">
-        The invitation link could not be verified. Open the invitation details
-        and load its current link before sharing.
+        Tautan belum dapat diverifikasi. Buka detail undangan dan muat tautan terbaru sebelum membagikannya.
       </p>
     );
   async function copy() {
     try {
       await navigator.clipboard.writeText(publicUrl);
       setTone("success");
-      setMessage("Invitation link copied.");
+      setMessage("Tautan undangan disalin.");
     } catch {
       setTone("warning");
       setMessage(
-        "Clipboard access is unavailable. Select and copy the invitation link below.",
+        "Papan klip tidak tersedia. Pilih dan salin tautan undangan di bawah.",
       );
     }
   }
   return (
     <div className="invitation-share">
-      <label htmlFor="created-public-url">Public invitation link</label>
+      <label htmlFor="created-public-url">Tautan undangan publik</label>
       <input
         id="created-public-url"
         readOnly
@@ -40,12 +39,11 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         spellCheck={false}
       />
       <p className="hint">
-        Anyone with this link can open this household invitation. Share it only
-        with the intended guests.
+        Siapa pun yang memiliki tautan ini dapat membuka undangan keluarga. Bagikan hanya kepada tamu yang dituju.
       </p>
       <div className="invitation-actions">
         <button type="button" onClick={copy}>
-          Copy Link
+          Salin tautan
         </button>
         <a
           className="invitation-secondary"
@@ -53,14 +51,14 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
           onClick={() => {
             setTone("info");
             setMessage(
-              "WhatsApp sharing opened. Review the message before sending.",
+              "WhatsApp sudah dibuka. Periksa pesan sebelum mengirim.",
             );
           }}
           target="_blank"
           rel="noopener noreferrer"
           referrerPolicy="no-referrer"
         >
-          Share on WhatsApp
+          Bagikan melalui WhatsApp
         </a>
         <a
           className="invitation-secondary"
@@ -69,7 +67,7 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
           rel="noopener noreferrer"
           referrerPolicy="no-referrer"
         >
-          Open invitation
+          Buka undangan
         </a>
       </div>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>

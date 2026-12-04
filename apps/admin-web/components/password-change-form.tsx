@@ -32,7 +32,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
     setMessage("");
 
     if (!validPassword(currentPassword) || !validPassword(newPassword)) {
-      setMessage("Use 15 to 128 characters for both passwords.");
+      setMessage("Gunakan 15–128 karakter untuk kedua kata sandi.");
       return;
     }
 
@@ -70,7 +70,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       aria-busy={pending}
     >
       <div className="field">
-        <label htmlFor="current-password">Current password</label>
+        <label htmlFor="current-password">Kata sandi saat ini</label>
         <input
           id="current-password"
           name="currentPassword"
@@ -83,7 +83,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         />
       </div>
       <div className="field">
-        <label htmlFor="new-password">New password</label>
+        <label htmlFor="new-password">Kata sandi baru</label>
         <input
           aria-describedby="password-requirements"
           id="new-password"
@@ -97,7 +97,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         />
       </div>
       <p className="hint" id="password-requirements">
-        Use 15 to 128 characters. Spaces count.
+        Gunakan 15–128 karakter, termasuk spasi.
       </p>
       <div aria-live="polite" aria-atomic="true">
         {message && (
@@ -105,11 +105,11 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
             {message}
           </p>
         )}
-        {pending && <p role="status">Changing password...</p>}
+        {pending && <p role="status">Mengubah kata sandi…</p>}
       </div>
-      <noscript>Enable JavaScript to change your password securely.</noscript>
+      <noscript>Aktifkan JavaScript untuk mengubah kata sandi dengan aman.</noscript>
       <button type="submit" disabled={pending || !hydrated}>
-        {pending ? "Changing password..." : "Change password"}
+        {pending ? "Mengubah kata sandi…" : "Ubah kata sandi"}
       </button>
     </form>
   );

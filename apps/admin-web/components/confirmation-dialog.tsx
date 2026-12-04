@@ -48,14 +48,14 @@ export function ConfirmationDialog({
           onClick={onCancel}
           type="button"
         >
-          Cancel
+          Batal
         </button>
         <button
           disabled={pending || confirmDisabled}
           onClick={onConfirm}
           type="button"
         >
-          {pending ? "Working..." : confirmLabel}
+          {pending ? "Memproses…" : confirmLabel}
         </button>
       </div>
     </dialog>

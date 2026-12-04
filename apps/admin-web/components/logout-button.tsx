@@ -37,7 +37,7 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
     if (result.kind === "retry") {
       setToken(result.csrfToken);
       setMessage(
-        "Your session has been refreshed. Select Sign out again to continue.",
+        "Sesi Anda sudah diperbarui. Pilih Keluar sekali lagi untuk melanjutkan.",
       );
     } else if (result.kind === "failure") {
       setReload(!!result.reload);
@@ -58,14 +58,14 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
         onClick={logout}
         disabled={!hydrated || pending || reload}
       >
-        {pending ? "Signing out…" : "Sign out"}
+        {pending ? "Sedang keluar…" : "Keluar"}
       </button>
       <div role="status" aria-live="polite">
-        {pending ? "Signing out…" : message}
+        {pending ? "Sedang keluar…" : message}
       </div>
       {reload && (
         <button type="button" onClick={() => window.location.reload()}>
-          Reload page
+          Muat ulang halaman
         </button>
       )}
     </div>

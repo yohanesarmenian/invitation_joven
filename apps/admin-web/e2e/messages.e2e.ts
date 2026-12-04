@@ -5,11 +5,11 @@ async function login(page: Page, email = "message-owner@example.com") {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
 }
 
@@ -41,16 +41,16 @@ test("message list filters, pagination, scoped context and safe text rendering",
   );
   await expect(page.locator("body")).not.toContainText("tokenHash");
   await expect(
-    page.getByRole("cell", { name: "Anonymous guest" }).first(),
+    page.getByRole("cell", { name: "Tamu anonim" }).first(),
   ).toBeVisible();
-  await page.getByLabel("Visibility").selectOption("hidden");
-  await page.getByLabel("Sort direction").selectOption("asc");
-  await page.getByLabel("Per page").fill("2");
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  await page.getByLabel("Visibilitas").selectOption("hidden");
+  await page.getByLabel("Urutan").selectOption("asc");
+  await page.getByLabel("Per halaman").fill("2");
+  await page.getByRole("button", { name: "Terapkan filter" }).click();
   await expect(page).toHaveURL(/hidden=hidden/);
   await expect(page).toHaveURL(/pageSize=2/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
-  await page.getByRole("link", { name: "Next" }).click();
+  await page.getByRole("link", { name: "Berikutnya" }).click();
   await expect(page).toHaveURL(/page=2/);
 
   await page.goto(`/messages?invitationId=${messageItem.invitation.id}`);
@@ -67,7 +67,7 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
   await login(page, "message-empty@example.com");
   await page.goto("/messages");
   await expect(
-    page.getByRole("heading", { name: "No guest messages yet" }),
+    page.getByRole("heading", { name: "Belum ada pesan tamu" }),
   ).toBeVisible();
   await page.context().clearCookies();
   await login(page);
@@ -75,15 +75,15 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
     "/messages?hidden=hidden&invitationId=dddddddd-dddd-4ddd-8ddd-dddddddddddd",
   );
   await expect(
-    page.getByRole("heading", { name: "No matching messages" }),
+    page.getByRole("heading", { name: "Tidak ada pesan yang cocok" }),
   ).toBeVisible();
   await page.goto("/messages?hidden=maybe");
   await expect(
-    page.getByRole("heading", { name: "Invalid message filters" }),
+    page.getByRole("heading", { name: "Filter pesan tidak valid" }),
   ).toBeVisible();
   await page.goto("/messages?page=99");
   await expect(
-    page.getByRole("heading", { name: "No messages on this page" }),
+    page.getByRole("heading", { name: "Tidak ada pesan di halaman ini" }),
   ).toBeVisible();
 });
 
@@ -100,16 +100,51 @@ test("message moderation hides once with exact payload and authoritative refresh
   });
   await login(page);
   await page.goto("/messages?hidden=visible&pageSize=10");
-  await page.getByRole("button", { name: "Hide message" }).first().click();
+  await page.getByRole("button", { name: "Sembunyikan pesan" }).first().click();
   await page
-    .getByRole("dialog", { name: "Hide message" })
-    .getByRole("button", { name: "Hide message" })
+    .getByRole("dialog", { name: "Sembunyikan pesan" })
+    .getByRole("button", { name: "Sembunyikan pesan" })
     .dblclick();
   await expect(page.getByRole("table")).not.toContainText(
     "Congratulations from <script>",
   );
   expect(patches).toHaveLength(1);
   expect(JSON.parse(patches[0]!)).toEqual({ isHidden: true });
+});
+
+test("moderation becomes actionable only after a full reload hydrates", async ({ page }) => {
+  await login(page, "message-hydration@example.com");
+  await page.goto("/messages?hidden=hidden");
+  const action = "Tampilkan kembali pesan";
+  const trigger = page.getByRole("button", { name: action, exact: true }).first();
+  await expect(trigger).toBeVisible();
+
+  let release!: () => void;
+  const scripts = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/_next/static/**", async (route) => {
+    if (route.request().resourceType() === "script") await scripts;
+    await route.continue();
+  });
+  try {
+    await page.reload({ waitUntil: "commit" });
+    await expect(trigger).toBeVisible();
+    expect(await trigger.isDisabled()).toBe(true);
+  } finally {
+    release();
+  }
+
+  await expect(trigger).toBeEnabled();
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: action, exact: true });
+  await expect(dialog).toBeVisible();
+  const write = page.waitForResponse((response) =>
+    response.request().method() === "PATCH" &&
+    new URL(response.url()).pathname.startsWith("/api/admin/messages/"),
+  );
+  await dialog.getByRole("button", { name: action, exact: true }).click();
+  const response = await write;
+  expect(response.ok()).toBe(true);
+  expect(response.request().postDataJSON()).toEqual({ isHidden: false });
 });
 
 test("message moderation CSRF refresh and uncertain outcomes do not replay", async ({
@@ -125,14 +160,14 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
   });
   await login(page, "message-csrf@example.com");
   await page.goto("/messages");
-  await page.getByRole("button", { name: "Unhide message" }).first().click();
+  await page.getByRole("button", { name: "Tampilkan kembali pesan" }).first().click();
   await page
-    .getByRole("dialog", { name: "Unhide message" })
-    .getByRole("button", { name: "Unhide message" })
+    .getByRole("dialog", { name: "Tampilkan kembali pesan" })
+    .getByRole("button", { name: "Tampilkan kembali pesan" })
     .click();
   await expect(
     page.getByText(
-      "Your session was refreshed. The message visibility change was not replayed.",
+      "Sesi Anda sudah diperbarui. Perubahan visibilitas tidak diulang.",
     ),
   ).toBeVisible();
   expect(csrfPatches).toHaveLength(1);
@@ -149,45 +184,45 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
   await page.context().clearCookies();
   await login(page, "message-uncertain@example.com");
   await page.goto("/messages");
-  await page.getByRole("button", { name: "Unhide message" }).first().click();
+  await page.getByRole("button", { name: "Tampilkan kembali pesan" }).first().click();
   await page
-    .getByRole("dialog", { name: "Unhide message" })
-    .getByRole("button", { name: "Unhide message" })
+    .getByRole("dialog", { name: "Tampilkan kembali pesan" })
+    .getByRole("button", { name: "Tampilkan kembali pesan" })
     .click();
-  await expect(page.getByText("could not be confirmed")).toBeVisible();
+  await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
   await expect(page.locator(".dashboard-retry")).toHaveText(
-    "Reload message list",
+    "Muat ulang daftar pesan",
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const reload = page.getByRole("link", { name: "Reload message list" });
+  const reload = page.getByRole("link", { name: "Muat ulang daftar pesan" });
   const row = page.getByRole("row").filter({ has: reload });
   await expect(
-    row.getByRole("button", { name: "Unhide message" }),
+    row.getByRole("button", { name: "Tampilkan kembali pesan" }),
   ).toBeDisabled();
   await reload.focus();
   await expect(reload).toBeFocused();
   await reload.press("Enter");
   await expect(row).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Unhide message" }).first(),
+    page.getByRole("button", { name: "Tampilkan kembali pesan" }).first(),
   ).toBeEnabled();
   expect(uncertainPatches).toHaveLength(1);
-  await page.getByRole("button", { name: "Unhide message" }).first().click();
+  await page.getByRole("button", { name: "Tampilkan kembali pesan" }).first().click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Unhide message" })
+    .getByRole("button", { name: "Tampilkan kembali pesan" })
     .click();
   await reload.click();
   await expect(
-    page.getByRole("button", { name: "Unhide message" }).first(),
+    page.getByRole("button", { name: "Tampilkan kembali pesan" }).first(),
   ).toBeEnabled();
   expect(uncertainPatches).toHaveLength(2);
 });
 
 for (const [email, title] of [
-  ["message-error@example.com", "Unable to load messages"],
-  ["message-forbidden@example.com", "Message access unavailable"],
-  ["message-malformed@example.com", "Unable to load messages"],
+  ["message-error@example.com", "Pesan belum dapat dimuat"],
+  ["message-forbidden@example.com", "Akses pesan tidak tersedia"],
+  ["message-malformed@example.com", "Pesan belum dapat dimuat"],
 ])
   test(`bounded message read failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -203,7 +238,7 @@ test("message 401 reads use generic session-ended route", async ({ page }) => {
   await page.goto("/messages");
   await expect(page).toHaveURL(/\/login\?session=ended$/);
   await expect(
-    page.getByText("Your admin session has ended. Please sign in again."),
+    page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
   ).toBeVisible();
 });
 
@@ -213,7 +248,7 @@ test("message list fits all required widths", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/messages");
     await expect(
-      page.getByRole("heading", { name: "Messages", exact: true }),
+      page.getByRole("heading", { name: "Pesan", exact: true }),
     ).toBeVisible();
     const bodyWidth = await page
       .locator("body")

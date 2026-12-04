@@ -35,10 +35,10 @@ test.afterAll(async () => {
 async function login(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
 }
 async function fits(page: Page, width: number) {
@@ -60,22 +60,22 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     where: { id: fixture.event.id },
   });
   await login(page);
-  await page.getByRole("link", { name: "Invitations", exact: true }).click();
+  await page.getByRole("link", { name: "Undangan", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "No invitations yet" }),
+    page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
   await page
-    .getByRole("link", { name: "Create invitation", exact: true })
+    .getByRole("link", { name: "Buat undangan", exact: true })
     .first()
     .click();
   await expect(
-    page.getByRole("region", { name: "Wedding event" }),
+    page.getByRole("region", { name: "Acara pernikahan" }),
   ).toContainText(fixture.event.name);
   await expect(
     page.getByRole("checkbox", { name: fixture.event.name }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(page.locator("#invitee-0")).toBeFocused();
   expect(await fixture.prisma.invitation.count()).toBe(0);
@@ -83,10 +83,10 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
   for (const width of [320, 375, 412, 1280]) {
     await fits(page, width);
     await page
-      .getByRole("button", { name: "Create invitation", exact: true })
+      .getByRole("button", { name: "Buat undangan", exact: true })
       .scrollIntoViewIfNeeded();
     await expect(
-      page.getByRole("button", { name: "Create invitation", exact: true }),
+      page.getByRole("button", { name: "Buat undangan", exact: true }),
     ).toBeInViewport();
     await page.locator("#main-content").screenshot({
       path: resolve(evidence, `isolated-after-admin-${width}.png`),
@@ -106,14 +106,14 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       new URL(response.url()).pathname === "/api/admin/invitations",
   );
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
     });
   expect((await responsePromise).status()).toBe(201);
   await expect(
-    page.getByRole("heading", { name: "Invitation created", exact: true }),
+    page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
   ).toBeVisible();
   expect(posts).toBe(1);
   const rows = await fixture.prisma.invitation.findMany({
@@ -126,14 +126,14 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
   ]);
   expect(rows[0]!.invitees).toHaveLength(1);
   const publicUrl = await page
-    .getByLabel("Public invitation link")
+    .getByLabel("Tautan undangan publik")
     .inputValue();
   expect(
     new URL(publicUrl).origin === "http://localhost:3100" &&
       /^\/i\/[\w-]{43}$/.test(new URL(publicUrl).pathname),
   ).toBe(true);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "Copy Link", exact: true }).click();
+  await page.getByRole("button", { name: "Salin tautan", exact: true }).click();
   expect(
     await page.evaluate(
       (url) => navigator.clipboard.readText().then((text) => text === url),
@@ -141,7 +141,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     ),
   ).toBe(true);
   const share = await page
-    .getByRole("link", { name: "Share on WhatsApp" })
+    .getByRole("link", { name: "Bagikan melalui WhatsApp" })
     .getAttribute("href");
   expect(
     new URL(share!).origin === "https://wa.me" &&
@@ -170,7 +170,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     await expect(guest.locator("#invitation-title")).toHaveText(names[0]!);
     await expect(guest.getByRole("form", { name: "RSVP Anda" })).toBeVisible();
     await expect(
-      guest.getByRole("checkbox", { name: fixture.event.name, exact: true }),
+      guest.getByRole("heading", { name: fixture.event.name, exact: true }),
     ).toBeVisible();
     for (const width of [320, 375, 412, 1280]) {
       await fits(guest, width);
@@ -196,7 +196,9 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     await guest
       .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
       .check();
-    await guest.getByRole("radio", { name: names[0]!, exact: true }).check();
+    await expect(guest.getByText("Sesi untuk undangan ini:")).toContainText(
+      fixture.event.name,
+    );
     await guest
       .getByRole("button", {
         name: /^(Kirim RSVP|Simpan Perubahan)$/,
@@ -215,7 +217,9 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       include: { attendees: true, eventSelections: true },
     });
     expect(stored.status).toBe("ACCEPTED");
-    expect(stored.attendees).toHaveLength(1);
+    expect(stored.attendees.map((attendee) => attendee.inviteeId)).toEqual([
+      rows[0]!.invitees[0]!.id,
+    ]);
     expect(stored.eventSelections[0]!.eventId).toBe(fixture.event.id);
     await guest.reload();
     await guest
@@ -225,12 +229,10 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       "data-stage",
       "content",
     );
-    await expect(
-      guest.getByRole("radio", { name: "Dengan senang hati hadir" }),
-    ).toBeChecked();
-    await expect(
-      guest.getByRole("checkbox", { name: names[0]!, exact: true }),
-    ).toBeChecked();
+    const confirmation = guest.getByRole("region", { name: "Konfirmasi RSVP Anda" });
+    await expect(confirmation.getByText("1 tamu terkonfirmasi", { exact: true })).toBeVisible();
+    await expect(confirmation.getByText(names[0]!, { exact: true })).toBeVisible();
+    await expect(confirmation.getByText(fixture.event.name, { exact: true })).toBeVisible();
     expect(
       (
         await fixture.prisma.rSVP.findUniqueOrThrow({
@@ -267,18 +269,18 @@ test("committed create with lost response stays locked across reload and never r
     await route.abort("failed");
   });
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(
-    page.getByRole("form", { name: "Create invitation" }).getByRole("alert"),
-  ).toContainText("could not be confirmed");
+    page.getByRole("form", { name: "Buat undangan" }).getByRole("alert"),
+  ).toContainText("belum terkonfirmasi");
   expect(await fixture.prisma.invitation.count()).toBe(before + 1);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toBeDisabled();
   await page
-    .getByRole("form", { name: "Create invitation" })
+    .getByRole("form", { name: "Buat undangan" })
     .evaluate((form) =>
       form.dispatchEvent(
         new Event("submit", { bubbles: true, cancelable: true }),

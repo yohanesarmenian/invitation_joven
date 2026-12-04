@@ -13,7 +13,7 @@ import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
 
-export const metadata = { title: "RSVPs" };
+export const metadata = { title: "RSVP" };
 
 export default async function RsvpsPage({
   searchParams,
@@ -33,29 +33,29 @@ export default async function RsvpsPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Guest management</p>
-          <h1>RSVPs</h1>
-          <p>See who has replied and which sessions they plan to attend.</p>
+          <p className="eyebrow">Pengelolaan tamu</p>
+          <h1>RSVP</h1>
+          <p>Lihat siapa yang sudah menjawab dan sesi yang akan mereka hadiri.</p>
         </div>
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </header>
       <p>
-        Status filters show saved responses.{" "}
+        Filter status menampilkan tanggapan yang telah disimpan.{" "}
         <Link
           href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
           prefetch={false}
         >
-          Find unanswered invitations
+          Cari undangan yang belum dijawab
         </Link>
       </p>
       {!query ? (
         <section className="dashboard-error" role="alert">
-          <h2>Invalid search or filters</h2>
-          <p>This address contains unsupported query values.</p>
+          <h2>Pencarian atau filter tidak valid</h2>
+          <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/rsvps" prefetch={false}>
-            Reset search and filters
+            Atur ulang pencarian dan filter
           </Link>
         </section>
       ) : (
@@ -81,13 +81,13 @@ async function RsvpPageContent({
     );
   return (
     <>
-      <nav aria-label="RSVP queues" className="invitation-actions rsvp-queues">
+      <nav aria-label="Daftar RSVP" className="invitation-actions rsvp-queues">
         {(
           [
-            ["All responses", undefined],
-            ["Pending", "PENDING"],
-            ["Accepted", "ACCEPTED"],
-            ["Declined", "DECLINED"],
+            ["Semua tanggapan", undefined],
+            ["Belum menjawab", "PENDING"],
+            ["Hadir", "ACCEPTED"],
+            ["Tidak hadir", "DECLINED"],
           ] as const
         ).map(([label, status]) => (
           <Link
@@ -107,7 +107,7 @@ async function RsvpPageContent({
       />
       <Suspense
         key={"results-" + rsvpQueryString(query)}
-        fallback={<p role="status">Loading RSVPs...</p>}
+        fallback={<p role="status">Memuat RSVP…</p>}
       >
         <RsvpResults query={query} />
       </Suspense>

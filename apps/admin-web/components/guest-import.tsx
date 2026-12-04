@@ -146,11 +146,11 @@ export function GuestImport({
   return (
     <div className="guest-import" data-state={state.stage}>
       <section className="import-panel" aria-labelledby="template-title">
-        <h2 id="template-title">1. Prepare your file</h2>
+        <h2 id="template-title">1. Siapkan berkas</h2>
         {eventSlugs?.length === 0 ? (
           <p>
-            Activate at least one wedding session in{" "}
-            <Link href="/events">Events</Link> to download the Excel template.
+            Aktifkan minimal satu sesi pernikahan di{" "}
+            <Link href="/events">Acara</Link> untuk mengunduh templat Excel.
           </p>
         ) : (
           <button
@@ -160,21 +160,19 @@ export function GuestImport({
             disabled={downloading}
           >
             {downloading
-              ? "Preparing Excel template…"
-              : "Download Excel template"}
+              ? "Menyiapkan templat Excel…"
+              : "Unduh templat Excel"}
           </button>
         )}
         <div aria-live="polite">{downloadError}</div>
         <p>
-          Add one row per invitation in Invitations and one row per person in
-          Guests. Match them using the same HouseholdRef, then choose one or two
-          wedding sessions from the Excel dropdowns.
+          Isi satu baris per undangan di lembar Invitations dan satu baris per orang di Guests. Gunakan HouseholdRef yang sama, lalu pilih satu atau dua sesi dari daftar di Excel.
         </p>
         <p>
-          Maximum 500 invitations and 5 MiB. Start with the Instructions sheet.
+          Maksimal 500 undangan dan 5 MiB. Mulai dari lembar Instructions.
         </p>
         <details>
-          <summary>Existing CSV and legacy XLSX formats</summary>
+          <summary>Format CSV dan XLSX lama</summary>
           <button
             type="button"
             className="invitation-secondary"
@@ -187,52 +185,43 @@ export function GuestImport({
               )
             }
           >
-            Download CSV template
+            Unduh templat CSV
           </button>
 
           <p>
-            Keep the template headers unchanged. Set allowPlusOne to true or
-            false, and maxAdditionalChildren to a non-negative whole number.
-            Optional deadline: YYYY-MM-DD HH:mm, Asia/Jakarta (text, not an
-            Excel date).
+            Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau false, dan maxAdditionalChildren dengan bilangan bulat nol atau lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD HH:mm dalam WIB.
           </p>
           <p>
-            The invitees cell contains a JSON array. Use category ADULT or CHILD
-            and an optional label. Example format only:
+            Kolom invitees berisi array JSON. Gunakan kategori ADULT atau CHILD dan label opsional. Contoh format:
           </p>
           <code className="import-example">
             {'[{"fullName":"Example Adult","category":"ADULT","label":null}]'}
           </code>
           <p>
-            Use the exact event:&lt;slug&gt; template headers. Set one or two
-            active event columns to true for each household. Set the rest to
-            false or leave them blank.
+            Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu atau dua kolom acara aktif dengan true untuk setiap keluarga. Isi sisanya dengan false atau kosongkan.
           </p>
           {eventSlugs === null ? (
             <p>
-              Event discovery is unavailable. This template contains base
-              columns only. Add event:&lt;slug&gt; columns only when you know
-              the current exact event slugs.
+              Daftar acara tidak tersedia. Templat hanya berisi kolom dasar. Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug acara yang berlaku.
             </p>
           ) : (
             <p>
-              Template event columns:{" "}
+              Kolom acara pada templat:{" "}
               {eventSlugs.length
                 ? eventSlugs.map((s) => `event:${s}`).join(", ")
-                : "none; no active events available"}
+                : "tidak ada acara aktif"}
               .
             </p>
           )}
           <p>
-            The template contains headers only, with no sample households. Files
-            are parsed and validated by the server.
+            Templat hanya berisi nama kolom. Server akan membaca dan memvalidasi berkas.
           </p>
         </details>
       </section>
       <section className="import-panel" aria-labelledby="file-title">
-        <h2 id="file-title">2. Select and validate</h2>
+        <h2 id="file-title">2. Pilih dan periksa berkas</h2>
         <label htmlFor="import-file">
-          {state.file ? "Replace CSV/XLSX file" : "CSV/XLSX file"}
+          {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
         </label>
         <input
           ref={input}
@@ -255,12 +244,12 @@ export function GuestImport({
           }}
         />
         <p id="file-help" className="hint">
-          CSV or XLSX, up to 5 MiB. Selecting a file does not upload it.
+          CSV atau XLSX, maksimal 5 MiB. Berkas baru diunggah saat Anda memulai pemeriksaan.
         </p>
         {state.file && (
           <p>
-            Selected: <strong>{state.file.name}</strong> (
-            {state.file.size.toLocaleString("en-US")} bytes)
+            Terpilih: <strong>{state.file.name}</strong> (
+            {state.file.size.toLocaleString("id-ID")} bita)
           </p>
         )}
         <div className="invitation-actions">
@@ -276,10 +265,10 @@ export function GuestImport({
             }
           >
             {state.stage === "VALIDATING"
-              ? "Validating…"
+              ? "Memeriksa…"
               : state.preview || state.stage === "FAILURE"
-                ? "Validate file again"
-                : "Validate file"}
+                ? "Periksa ulang berkas"
+                : "Periksa berkas"}
           </button>
           {state.file && (
             <button
@@ -294,7 +283,7 @@ export function GuestImport({
                 input.current?.focus();
               }}
             >
-              Start new import
+              Mulai impor baru
             </button>
           )}
         </div>
@@ -302,11 +291,11 @@ export function GuestImport({
       <div ref={outcome} tabIndex={-1} className="import-outcome">
         <p role="status">
           {state.stage === "VALIDATING"
-            ? "Validating the file. No invitations are being created."
+            ? "Memeriksa berkas. Belum ada undangan yang dibuat."
             : state.stage === "COMMITTING"
-              ? "Confirming import. Please wait."
+              ? "Mengonfirmasi impor. Mohon tunggu."
               : state.stage === "PREVIEW_READY"
-                ? "Preview ready for review."
+                ? "Pratinjau siap diperiksa."
                 : ""}
         </p>
         {state.message && (
@@ -318,37 +307,31 @@ export function GuestImport({
           </ActionFeedback>
         )}
         {expired && state.stage === "PREVIEW_READY" && (
-          <p role="alert">This preview has expired. Validate the file again.</p>
+          <p role="alert">Pratinjau sudah kedaluwarsa. Periksa kembali berkas.</p>
         )}
         {state.stage === "COMMIT_UNCERTAIN" && (
           <section className="import-panel" aria-labelledby="uncertain-title">
-            <h2 id="uncertain-title">Import outcome not confirmed</h2>
+            <h2 id="uncertain-title">Hasil impor belum terkonfirmasi</h2>
             <p role="alert">
-              The import may have completed. Your original selection is saved on
-              this page and cannot be changed. Check the result before starting
-              another import.
+              Impor mungkin sudah selesai. Pilihan awal Anda tersimpan di halaman ini dan tidak dapat diubah. Periksa hasil sebelum memulai impor lain.
             </p>
             <p>
-              Checking resends the exact original request. If it already
-              committed, the server returns its receipt. Otherwise, this action
-              may perform the first import. Leaving or reloading this page loses
-              the saved request.
+              Pemeriksaan mengirim ulang permintaan yang sama. Jika sudah selesai, server akan mengembalikan bukti impor. Jika belum, tindakan ini dapat menjalankan impor pertama. Permintaan tersimpan hilang jika Anda meninggalkan atau memuat ulang halaman.
             </p>
             <button type="button" onClick={() => commit(true)}>
-              Check import result
+              Periksa hasil impor
             </button>
           </section>
         )}
         {state.stage === "SUCCESS" && state.receipt && (
           <section className="import-panel" aria-labelledby="success-title">
-            <h2 id="success-title">Import complete</h2>
+            <h2 id="success-title">Impor selesai</h2>
             <ActionFeedback tone="success">
-              Invitations imported successfully. The server confirmed this
-              import.
+              Undangan berhasil diimpor dan sudah dikonfirmasi oleh server.
             </ActionFeedback>
             <dl className="import-settings">
               <div>
-                <dt>Batch ID</dt>
+                <dt>ID kelompok impor</dt>
                 <dd>{state.receipt.importBatch.id}</dd>
               </div>
               <div>
@@ -356,20 +339,20 @@ export function GuestImport({
                 <dd>{state.receipt.importBatch.status}</dd>
               </div>
               <div>
-                <dt>Invitations created</dt>
+                <dt>Undangan dibuat</dt>
                 <dd>{state.receipt.importBatch.createdInvitationCount}</dd>
               </div>
               <div>
-                <dt>Invitees created</dt>
+                <dt>Tamu ditambahkan</dt>
                 <dd>{state.receipt.importBatch.createdInviteeCount}</dd>
               </div>
               <div>
-                <dt>Warnings</dt>
+                <dt>Peringatan</dt>
                 <dd>{state.receipt.importBatch.warningCount}</dd>
               </div>
             </dl>
             <Link href="/invitations" prefetch={false}>
-              View invitations
+              Lihat undangan
             </Link>
           </section>
         )}
@@ -377,7 +360,7 @@ export function GuestImport({
       <ImportPreview state={state} dispatch={dispatch} />
       {state.preview && (
         <div className="import-commit">
-          <p>{state.selected.length} household(s) selected.</p>
+          <p>{state.selected.length} keluarga dipilih.</p>
           <button
             ref={review}
             type="button"
@@ -388,7 +371,7 @@ export function GuestImport({
               dialog.current?.showModal();
             }}
           >
-            Review import
+            Periksa impor
           </button>
         </div>
       )}
@@ -402,19 +385,17 @@ export function GuestImport({
           closeConfirmation();
         }}
       >
-        <h2 id="confirm-import-title">Confirm household import</h2>
+        <h2 id="confirm-import-title">Konfirmasi impor keluarga</h2>
         <p>
-          {state.selected.length} household(s) selected.{" "}
+          {state.selected.length} keluarga dipilih.{" "}
           {state.selected.filter((n) => state.acknowledged.includes(n)).length}{" "}
-          warning row(s) acknowledged.
+          baris dengan peringatan telah diperiksa.
         </p>
         <p id="confirm-import-description">
-          This creates NEW Invitations. No existing household is merged or
-          updated. All selected households are imported atomically: all succeed
-          or none are created.
+          Impor membuat undangan baru untuk seluruh keluarga terpilih. Data keluarga yang sudah ada tidak digabung atau diperbarui. Jika satu baris gagal, seluruh impor dibatalkan.
         </p>
         {state.stage === "COMMITTING" && (
-          <p role="status">Confirming import. Please wait.</p>
+          <p role="status">Mengonfirmasi impor. Mohon tunggu.</p>
         )}
         <div className="invitation-actions">
           <button
@@ -423,14 +404,14 @@ export function GuestImport({
             disabled={state.stage === "COMMITTING"}
             onClick={closeConfirmation}
           >
-            Cancel
+            Batal
           </button>
           <button
             type="button"
             disabled={!canCommit}
             onClick={() => commit(false)}
           >
-            Confirm import
+            Konfirmasi impor
           </button>
         </div>
       </dialog>

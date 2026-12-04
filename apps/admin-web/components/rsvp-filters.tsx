@@ -41,7 +41,7 @@ export function RsvpFilters({
     );
     if (!next) {
       setError(
-        "Use valid RSVP filters, a search of 100 characters or fewer, and a page size from 1 to 100.",
+        "Periksa filter RSVP. Gunakan maksimal 100 karakter untuk pencarian dan tampilkan 1–100 hasil per halaman.",
       );
       return;
     }
@@ -54,10 +54,10 @@ export function RsvpFilters({
       ref={formRef}
       className="invitation-filters"
       onSubmit={submit}
-      aria-label="Search and filter RSVPs"
+      aria-label="Cari dan filter RSVP"
     >
       <div className="filter-search">
-        <label htmlFor="search">Search RSVPs</label>
+        <label htmlFor="search">Cari RSVP</label>
         <input
           id="search"
           name="search"
@@ -66,23 +66,22 @@ export function RsvpFilters({
           aria-invalid={Boolean(error)}
         />
         <p id="search-help" className="hint">
-          Invitation display name, greeting name or invitee name. Up to 100
-          characters.
+          Nama undangan, sapaan, atau nama tamu. Maksimal 100 karakter.
         </p>
       </div>
       <div>
-        <label htmlFor="status">RSVP status</label>
+        <label htmlFor="status">Status RSVP</label>
         <select id="status" name="status" defaultValue={query.status ?? ""}>
-          <option value="">All statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="ACCEPTED">Accepted</option>
-          <option value="DECLINED">Declined</option>
+          <option value="">Semua status</option>
+          <option value="PENDING">Belum menjawab</option>
+          <option value="ACCEPTED">Hadir</option>
+          <option value="DECLINED">Tidak hadir</option>
         </select>
       </div>
       <div>
-        <label htmlFor="eventId">Event</label>
+        <label htmlFor="eventId">Acara</label>
         <select id="eventId" name="eventId" defaultValue={query.eventId ?? ""}>
-          <option value="">All events</option>
+          <option value="">Semua acara</option>
           {events.map((event) => (
             <option key={event.id} value={event.id}>
               {event.name}
@@ -92,22 +91,22 @@ export function RsvpFilters({
         </select>
       </div>
       <div>
-        <label htmlFor="sortBy">Sort by</label>
+        <label htmlFor="sortBy">Urutkan berdasarkan</label>
         <select id="sortBy" name="sortBy" defaultValue={query.sortBy}>
-          <option value="updatedAt">Updated date</option>
-          <option value="createdAt">Created date</option>
-          <option value="status">RSVP status</option>
+          <option value="updatedAt">Tanggal diperbarui</option>
+          <option value="createdAt">Tanggal dibuat</option>
+          <option value="status">Status RSVP</option>
         </select>
       </div>
       <div>
-        <label htmlFor="sortOrder">Sort direction</label>
+        <label htmlFor="sortOrder">Urutan</label>
         <select id="sortOrder" name="sortOrder" defaultValue={query.sortOrder}>
-          <option value="desc">Descending</option>
-          <option value="asc">Ascending</option>
+          <option value="desc">Menurun</option>
+          <option value="asc">Menaik</option>
         </select>
       </div>
       <div>
-        <label htmlFor="pageSize">Per page</label>
+        <label htmlFor="pageSize">Per halaman</label>
         <input
           id="pageSize"
           name="pageSize"
@@ -128,10 +127,10 @@ export function RsvpFilters({
       </p>
       <div className="invitation-actions">
         <button disabled={pending}>
-          {pending ? "Loading..." : "Apply search and filters"}
+          {pending ? "Memuat…" : "Terapkan pencarian dan filter"}
         </button>
         <Link href="/rsvps" prefetch={false}>
-          Reset all
+          Atur ulang semua
         </Link>
       </div>
     </form>

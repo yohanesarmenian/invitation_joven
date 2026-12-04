@@ -305,8 +305,8 @@ test("conditional public RSVP round-trips identities, session counts, family, an
 
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(`${origins.admin}/`);
     for (const eventId of [fixture.ceremony.id, fixture.event.id]) {
       const report = await page.request.get(

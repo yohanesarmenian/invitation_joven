@@ -16,7 +16,7 @@ import { ReceptionAssistance } from "./reception-assistance";
 import { CheckinCamera } from "./checkin-camera";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 
-const wib = new Intl.DateTimeFormat("en-GB", {
+const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   dateStyle: "medium",
   timeStyle: "short",
@@ -57,7 +57,7 @@ function ArrivalConfirmation({
           : "The saved expected attendance stays unchanged."}
       </p>
       <button onClick={onConfirm}>Confirm arrival</button>
-      <button onClick={onCancel}>Cancel</button>
+      <button onClick={onCancel}>Batal</button>
     </dialog>
   );
 }
@@ -343,7 +343,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
   return (
     <div className="reception-workspace">
       <label>
-        Wedding event
+        Acara pernikahan
         <select
           value={eventId}
           disabled={blocked || confirm !== null}
@@ -631,7 +631,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                     ) : null}
                     {h.maxAdditionalChildren > 0 ? (
                       <label>
-                        Additional children
+                        Anak tambahan
                         <input
                           type="number"
                           min={0}
@@ -699,7 +699,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                     ? "Confirm RSVP & Check-in"
                     : h.arrivedCount > 0
                       ? "Record additional arrival"
-                      : "Check-in"}
+                      : "Pencatatan kehadiran"}
                 </button>
               </fieldset>
             </form>

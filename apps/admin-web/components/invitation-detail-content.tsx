@@ -24,10 +24,10 @@ export async function DetailContent({
   if (result.kind === "not-found")
     return (
       <section className="dashboard-error" role="alert">
-        <h2>Invitation not found</h2>
-        <p>This invitation could not be found.</p>
+        <h2>Undangan tidak ditemukan</h2>
+        <p>Undangan ini tidak ditemukan.</p>
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </section>
     );

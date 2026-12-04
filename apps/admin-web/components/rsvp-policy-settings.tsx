@@ -15,7 +15,7 @@ import {
   type RsvpPolicy,
 } from "../src/reports/client";
 
-const wib = new Intl.DateTimeFormat("en-GB", {
+const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Asia/Jakarta",
@@ -217,7 +217,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
           {policy.activeExceptionCount > policy.activeExceptions.length && (
             <p>
               Showing the first {policy.activeExceptions.length}.{" "}
-              <Link href="/invitations">View invitations</Link>
+              <Link href="/invitations">Lihat undangan</Link>
             </p>
           )}
         </>

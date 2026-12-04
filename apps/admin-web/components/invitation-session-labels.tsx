@@ -12,11 +12,11 @@ export function InvitationSessionLabels({
 }) {
   if (!sessions.length) return <span>{empty}</span>;
   return (
-    <ul className="invitation-session-labels" aria-label="Sessions">
+    <ul className="invitation-session-labels" aria-label="Sesi">
       {sessions.map((session) => (
         <li key={session.id}>
           {session.name}
-          {!session.isActive && <span> · Inactive</span>}
+          {!session.isActive && <span> · Tidak aktif</span>}
         </li>
       ))}
     </ul>

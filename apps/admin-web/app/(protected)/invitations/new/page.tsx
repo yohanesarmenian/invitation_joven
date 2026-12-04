@@ -20,7 +20,7 @@ async function CreateContent({ csrfToken }: { csrfToken: string }) {
     <CreateInvitationForm events={result.data.events} csrfToken={csrfToken} />
   );
 }
-export const metadata = { title: "Create invitation" };
+export const metadata = { title: "Buat undangan" };
 
 export default async function NewInvitationPage() {
   const session = await getServerSession();
@@ -28,16 +28,16 @@ export default async function NewInvitationPage() {
   return (
     <>
       <header className="dashboard-heading">
-        <p className="eyebrow">Invitations / A personal welcome</p>
-        <h1>Create invitation</h1>
+        <p className="eyebrow">Undangan pribadi</p>
+        <h1>Buat undangan</h1>
         <p>
-          Add your guests, review the details, then share their personal link.
+          Tambahkan tamu, periksa detailnya, lalu bagikan tautan undangan.
         </p>
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </header>
-      <Suspense fallback={<p role="status">Loading wedding event…</p>}>
+      <Suspense fallback={<p role="status">Memuat acara pernikahan…</p>}>
         <CreateContent csrfToken={session.auth.csrfToken} />
       </Suspense>
     </>
