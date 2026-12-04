@@ -45,8 +45,11 @@ export class AdminAuthService {
     private readonly currentTime: AdminAuthClock = () => new Date(),
   ) {}
 
-  async login(command: AdminLoginCommand): Promise<AdminAuthResult> {
-    this.throttleService.assertAllowed(command.email);
+  login(command: AdminLoginCommand): Promise<AdminAuthResult> {
+    return this.throttleService.withAttempt(command.email, () => this.verifyLogin(command));
+  }
+
+  private async verifyLogin(command: AdminLoginCommand): Promise<AdminAuthResult> {
     const user = await this.prisma.adminUser.findUnique({
       where: { email: command.email },
       select: {

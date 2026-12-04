@@ -43,6 +43,31 @@ async function noOverflow(page: Page) {
   ).toBe(true);
 }
 
+test("Admin sends browser protections on login, redirects and private pages", async ({
+  page,
+  request,
+}) => {
+  for (const [path, status] of [
+    ["/login", 200],
+    ["/reports", 307],
+  ] as const) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(status);
+    expect(response.headers()).toMatchObject({
+      "strict-transport-security": "max-age=31536000",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": expect.stringContaining("frame-ancestors 'none'"),
+    });
+  }
+  await login(page);
+  const reports = await page.goto("/reports");
+  expect(reports?.status()).toBe(200);
+  expect(reports?.headers()["x-frame-options"]).toBe("DENY");
+  await expect(page.getByRole("heading", { name: "Laporan", exact: true })).toBeVisible();
+});
+
 test("sign-in uses the values present in the form when the browser fills them without input events", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator("html")).toHaveAttribute("lang", "id");

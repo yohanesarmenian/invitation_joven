@@ -26,6 +26,17 @@ export function configureApp(app: NestFastifyApplication) {
     if (PRIVATE_RESPONSE_PATH.test(path)) {
       reply.header("Cache-Control", "no-store");
     }
+    if (/^\/api\/admin(?:[/?]|$)/.test(path)) {
+      // The Admin web rewrite forwards the API's headers on proxied responses.
+      reply.header("Strict-Transport-Security", "max-age=31536000");
+      reply.header("X-Content-Type-Options", "nosniff");
+      reply.header("Referrer-Policy", "no-referrer");
+      reply.header("X-Frame-Options", "DENY");
+      reply.header(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+    }
     done();
   });
   app.useGlobalFilters(new ApiExceptionFilter());

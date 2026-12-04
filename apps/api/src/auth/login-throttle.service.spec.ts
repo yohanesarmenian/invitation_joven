@@ -43,4 +43,31 @@ describe("LoginThrottleService", () => {
     expect(() => throttle.assertAllowed("owner@example.com")).not.toThrow();
     expect(() => throttle.assertAllowed("other@example.com")).not.toThrow();
   });
+
+  it("reserves the last available attempt for this email until verification settles", async () => {
+    const throttle = service();
+    const email = "guest@example.test";
+    for (let i = 0; i < 9; i += 1) throttle.recordFailure(email);
+    let finish!: () => void;
+    const work = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const verifying = throttle.withAttempt(email, () => work);
+    await expect(
+      throttle.withAttempt(email, async () => true),
+    ).rejects.toThrow();
+    await expect(
+      throttle.withAttempt("other@example.test", async () => true),
+    ).resolves.toBe(true);
+    finish();
+    await verifying;
+    await expect(
+      throttle.withAttempt(email, async () => {
+        throw new Error("storage unavailable");
+      }),
+    ).rejects.toThrow("storage unavailable");
+    await expect(throttle.withAttempt(email, async () => true)).resolves.toBe(
+      true,
+    );
+  });
 });

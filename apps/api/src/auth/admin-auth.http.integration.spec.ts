@@ -409,6 +409,13 @@ describe("admin auth HTTP integration", () => {
     ] as const) {
       expect(response.statusCode).toBe(status);
       expect(response.headers["cache-control"]).toBe("no-store");
+      expect(response.headers).toMatchObject({
+        "strict-transport-security": "max-age=31536000",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      });
     }
     const unrelated = await fastify.inject({ method: "GET", url: "/unrelated" });
     expect(unrelated.statusCode).toBe(404);

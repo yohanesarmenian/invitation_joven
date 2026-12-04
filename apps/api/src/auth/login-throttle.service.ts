@@ -12,6 +12,8 @@ const MAX_EMAIL_BUCKETS = 500;
 @Injectable()
 export class LoginThrottleService {
   private readonly emailFailures = new Map<string, number[]>();
+  private readonly pendingByEmail = new Map<string, number>();
+  private pendingTotal = 0;
   private processFailures: number[] = [];
 
   constructor(
@@ -26,10 +28,25 @@ export class LoginThrottleService {
     const emailFailures = this.emailFailures.get(email) ?? [];
 
     if (
-      emailFailures.length >= EMAIL_FAILURE_LIMIT ||
-      this.processFailures.length >= PROCESS_FAILURE_LIMIT
+      emailFailures.length + (this.pendingByEmail.get(email) ?? 0) >=
+        EMAIL_FAILURE_LIMIT ||
+      this.processFailures.length + this.pendingTotal >= PROCESS_FAILURE_LIMIT
     ) {
       tooManyLoginAttempts();
+    }
+  }
+
+  async withAttempt<T>(email: string, verify: () => Promise<T>): Promise<T> {
+    this.assertAllowed(email);
+    this.pendingByEmail.set(email, (this.pendingByEmail.get(email) ?? 0) + 1);
+    this.pendingTotal += 1;
+    try {
+      return await verify();
+    } finally {
+      this.pendingTotal -= 1;
+      const remaining = this.pendingByEmail.get(email)! - 1;
+      if (remaining === 0) this.pendingByEmail.delete(email);
+      else this.pendingByEmail.set(email, remaining);
     }
   }
 
