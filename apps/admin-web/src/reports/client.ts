@@ -130,6 +130,21 @@ export const exportCsv = (f: Filters, kind: ReportKind | "SUMMARY") =>
       (typeof v === "string" && v.startsWith('"invitationId"')),
   );
 
+export const exportRsvpWorkbook = (f: Filters) =>
+  run(
+    () =>
+      client().GET("/api/admin/reports/export.xlsx", {
+        params: { query: f },
+        parseAs: "blob",
+        signal: AbortSignal.timeout(30_000),
+      }),
+    (v): v is Blob =>
+      v instanceof Blob &&
+      v.size > 0 &&
+      v.type ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  );
+
 export type RsvpPolicy = Schemas["RsvpPolicyDto"];
 export type RsvpPolicyUpdate = Schemas["UpdateRsvpPolicyDto"];
 export type CateringLive = Schemas["CateringLiveDto"];
