@@ -6,9 +6,9 @@ async function login(page: Page) {
     .getByLabel("Email", { exact: true })
     .fill("create-owner@example.com");
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/");
 }
 
@@ -38,22 +38,22 @@ for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
     await page.goto("/invitations/new");
     await page.locator("#invitee-0").fill("Sample Wedding Guest");
     await page
-      .getByText("Greeting, additional guests, children and RSVP deadline", {
+      .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
         exact: true,
       })
       .click();
-    const date = page.getByLabel("Deadline date (WIB)", { exact: true });
-    const time = page.getByLabel("Deadline time (WIB)", { exact: true });
+    const date = page.getByLabel("Tanggal batas RSVP (WIB)", { exact: true });
+    const time = page.getByLabel("Jam batas RSVP (WIB)", { exact: true });
     await expect(date).toHaveAttribute("type", "date");
     await expect(time).toHaveAttribute("type", "time");
     await expect(time).toHaveAttribute("step", "60");
     await date.fill("2027-01-02");
     await time.fill("00:30");
     await expect(
-      page.getByRole("region", { name: "Review invitation" }),
-    ).toContainText("2 Jan 2027, 00:30 WIB");
+      page.getByRole("region", { name: "Periksa undangan" }),
+    ).toContainText("2 Jan 2027, 00.30 WIB");
     const submit = page.getByRole("button", {
-      name: "Create invitation",
+      name: "Buat undangan",
       exact: true,
     });
     await submit.scrollIntoViewIfNeeded();
@@ -62,7 +62,7 @@ for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
 
     await page.goto("/checkin");
     await expect(page).toHaveURL("http://localhost:3001/");
-    await expect(page.getByLabel("Event", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("Acara", { exact: true })).toHaveCount(0);
   });
 }
 
@@ -73,12 +73,12 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
   await page.goto("/invitations/new");
   await page.locator("#invitee-0").fill("Sample Deadline Guest");
   await page
-    .getByText("Greeting, additional guests, children and RSVP deadline", {
+    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
       exact: true,
     })
     .click();
-  const date = page.getByLabel("Deadline date (WIB)", { exact: true });
-  const time = page.getByLabel("Deadline time (WIB)", { exact: true });
+  const date = page.getByLabel("Tanggal batas RSVP (WIB)", { exact: true });
+  const time = page.getByLabel("Jam batas RSVP (WIB)", { exact: true });
   let posts = 0;
   let payload: Record<string, unknown> | undefined;
   await page.route("**/api/admin/invitations", async (route) => {
@@ -90,7 +90,7 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
   });
   await date.fill("2027-01-02");
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(date).toBeFocused();
   await expect(page.locator("#deadline-error")).toBeVisible();
@@ -103,23 +103,23 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
     await page.keyboard.press("Tab");
     if (
       await page
-        .getByLabel("Internal notes")
+        .getByLabel("Catatan internal")
         .evaluate((element) => element === document.activeElement)
     )
       break;
   }
-  await expect(page.getByLabel("Internal notes")).toBeFocused();
+  await expect(page.getByLabel("Catatan internal")).toBeFocused();
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(
-    page.getByRole("link", { name: "Check invitations list" }),
+    page.getByRole("link", { name: "Periksa daftar undangan" }),
   ).toBeVisible();
   expect(payload?.rsvpDeadlineAt).toBe("2027-01-01T17:30:00.000Z");
   expect(posts).toBe(1);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Create invitation", exact: true }),
+    page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toBeDisabled();
   expect(posts).toBe(1);
 });
@@ -138,16 +138,16 @@ for (const zoom of [1.25, 2]) {
       if (path.includes("invitations")) {
         await page
           .getByText(
-            "Greeting, additional guests, children and RSVP deadline",
+            "Sapaan, pendamping, anak, dan batas waktu RSVP",
             { exact: true },
           )
           .click();
         await page
-          .getByLabel("Deadline time (WIB)", { exact: true })
+          .getByLabel("Jam batas RSVP (WIB)", { exact: true })
           .scrollIntoViewIfNeeded();
       } else
         await expect(
-          page.getByRole("heading", { name: "Dashboard", exact: true }),
+          page.getByRole("heading", { name: "Dasbor", exact: true }),
         ).toBeVisible();
       await noOverflow(page);
     }

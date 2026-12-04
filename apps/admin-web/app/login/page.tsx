@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "../../src/auth/server-session";
 import { AUTH_UNAVAILABLE, FORBIDDEN } from "../../src/auth/auth-state";
 import { LoginForm } from "../../components/login-form";
-export const metadata = { title: "Sign in" };
+export const metadata = { title: "Masuk" };
 
 export default async function LoginPage({
   searchParams,
@@ -15,9 +15,9 @@ export default async function LoginPage({
   return (
     <main className="login-page">
       <section className="panel login-card" aria-labelledby="login-title">
-        <p className="eyebrow">Wedding Invitation Admin</p>
-        <h1 id="login-title">Sign in</h1>
-        <p>Use your individual wedding team account to continue.</p>
+        <p className="eyebrow">Admin undangan pernikahan</p>
+        <h1 id="login-title">Masuk</h1>
+        <p>Masuk dengan akun pribadi Anda sebagai anggota tim pernikahan.</p>
         <LoginForm
           sessionEnded={query.session === "ended"}
           initialNotice={

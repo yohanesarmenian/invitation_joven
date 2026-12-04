@@ -8,9 +8,9 @@ test("retired venue workspaces redirect OWNER and no scanner is mounted", async 
     .getByLabel("Email", { exact: true })
     .fill("create-owner@example.com");
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/");
   for (const path of ["/checkin", "/reception"]) {
     await page.goto(path);

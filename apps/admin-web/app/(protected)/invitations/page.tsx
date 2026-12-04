@@ -8,7 +8,7 @@ import {
   type SearchParams,
 } from "../../../src/invitations/query";
 import { InvitationResults } from "../../../components/invitation-list";
-export const metadata = { title: "Invitations" };
+export const metadata = { title: "Undangan" };
 
 export default async function InvitationsPage({
   searchParams,
@@ -28,10 +28,10 @@ export default async function InvitationsPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Guest management</p>
-          <h1>Invitations</h1>
+          <p className="eyebrow">Pengelolaan tamu</p>
+          <h1>Undangan</h1>
           <p>
-            Find households, review session eligibility and share invitations.
+            Cari keluarga, periksa sesi yang dapat dihadiri, dan bagikan undangan.
           </p>
         </div>
         <div className="invitation-actions">
@@ -40,35 +40,35 @@ export default async function InvitationsPage({
             href="/invitations/import"
             prefetch={false}
           >
-            Import CSV/XLSX
+            Impor CSV/XLSX
           </Link>
           <Link
             className="invitation-primary"
             href="/invitations/new"
             prefetch={false}
           >
-            Create invitation
+            Buat undangan
           </Link>
         </div>
       </header>
       {!query ? (
         <section className="dashboard-error" role="alert">
-          <h2>Invalid search or filters</h2>
-          <p>This address contains unsupported query values.</p>
+          <h2>Pencarian atau filter tidak valid</h2>
+          <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/invitations" prefetch={false}>
-            Reset search and filters
+            Atur ulang pencarian dan filter
           </Link>
         </section>
       ) : (
         <>
           {params.created === "1" && (
             <p className="notice" role="status">
-              Invitation created.
+              Undangan berhasil dibuat.
             </p>
           )}
           <Suspense
             key={"results-" + queryString(query)}
-            fallback={<p role="status">Loading invitations…</p>}
+            fallback={<p role="status">Memuat undangan…</p>}
           >
             <InvitationResults query={query} />
           </Suspense>

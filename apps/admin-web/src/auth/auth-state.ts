@@ -4,11 +4,11 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 
 export const SESSION_ENDED =
-  "Your admin session has ended. Please sign in again.";
+  "Sesi admin Anda telah berakhir. Silakan masuk kembali.";
 export const SESSION_ENDED_PATH = "/login?session=ended";
 export const AUTH_UNAVAILABLE =
-  "Unable to verify your admin session. Please try again.";
-export const FORBIDDEN = "You are not authorized to perform this action.";
+  "Sesi admin belum dapat diverifikasi. Coba lagi.";
+export const FORBIDDEN = "Anda tidak memiliki akses untuk melakukan tindakan ini.";
 export type SessionResult =
   | { kind: "authenticated"; auth: AdminAuthResponse }
   | { kind: "unauthenticated" | "forbidden" | "unavailable" };
@@ -59,24 +59,24 @@ export function validateLogin(
 } {
   const normalized = email.trim().toLowerCase();
   const fields: Partial<Record<"email" | "password", string>> = {};
-  if (!normalized) fields.email = "Enter your email address.";
+  if (!normalized) fields.email = "Masukkan alamat email Anda.";
   else if (
     [...normalized].length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
   )
-    fields.email = "Enter a valid email address of at most 254 characters.";
-  if (!password) fields.password = "Enter your password.";
+    fields.email = "Masukkan alamat email yang valid, maksimal 254 karakter.";
+  if (!password) fields.password = "Masukkan kata sandi Anda.";
   else if ([...password].length < 15 || [...password].length > 128)
-    fields.password = "Use 15 to 128 characters, including spaces.";
+    fields.password = "Gunakan 15–128 karakter, termasuk spasi.";
   return { fields, body: { email: normalized, password } };
 }
 export function loginFailure(status: number, code?: string): string {
   if (status === 401 && code === "INVALID_CREDENTIALS")
-    return "Email or password is incorrect.";
+    return "Email atau kata sandi salah.";
   if (status === 429 && code === "TOO_MANY_LOGIN_ATTEMPTS")
-    return "Too many sign-in attempts. Please try again later.";
+    return "Terlalu banyak percobaan masuk. Coba lagi nanti.";
   if (status === 400 && code === "VALIDATION_ERROR")
-    return "Check your email and password, then try again.";
+    return "Periksa email dan kata sandi, lalu coba lagi.";
   if (status === 403) return FORBIDDEN;
-  return "Unable to sign in. Please try again.";
+  return "Gagal masuk. Coba lagi.";
 }

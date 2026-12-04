@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+const rsvpStatusLabels = {
+  PENDING: "Belum menjawab",
+  ACCEPTED: "Hadir",
+  DECLINED: "Tidak hadir",
+} satisfies Record<api.ReportList["items"][number]["rsvpStatus"], string>;
+
 export function ReportsWorkspace() {
   const router = useRouter(),
     epoch = useRef(0),
@@ -50,8 +56,8 @@ export function ReportsWorkspace() {
           [s, r].some(
             (result) => result.kind === "error" && result.code === "FORBIDDEN",
           )
-            ? "Only the OWNER can view reports."
-            : "Reports are unavailable. Check the connection and refresh explicitly.",
+            ? "Hanya pemilik yang dapat melihat laporan."
+            : "Laporan gagal dimuat. Periksa koneksi, lalu muat ulang laporan.",
         );
       },
     );
@@ -86,10 +92,10 @@ export function ReportsWorkspace() {
       else
         setMessage(
           result.code === "REPORT_TOO_LARGE"
-            ? "This export is too large. Choose one event before exporting."
+            ? "Data terlalu banyak untuk diunduh. Pilih satu sesi, lalu coba lagi."
             : excel
-              ? "Excel export unavailable. Check permission and connection."
-              : "CSV export unavailable. Check permission and connection.",
+              ? "File Excel gagal diunduh. Periksa hak akses dan koneksi Anda."
+              : "File CSV gagal diunduh. Periksa hak akses dan koneksi Anda.",
         );
       return;
     }
@@ -114,16 +120,16 @@ export function ReportsWorkspace() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage(
       excel
-        ? "Excel downloaded for the selected filters. Keep dietary notes private."
-        : "CSV downloaded for the selected filters. Treat dietary notes and operator details as private.",
+        ? "File Excel sesuai filter telah diunduh. Jaga kerahasiaan catatan makanan."
+        : "File CSV sesuai filter telah diunduh. Jaga kerahasiaan catatan makanan dan data petugas.",
     );
   }
   return (
     <div className="checkin-workspace">
       <section className="import-panel">
-        <h2>Report filters</h2>
+        <h2>Filter laporan</h2>
         <label>
-          Include archived invitations
+          Sertakan undangan yang diarsipkan
           <input
             type="checkbox"
             checked={archived}
@@ -135,7 +141,7 @@ export function ReportsWorkspace() {
           />
         </label>
         <label>
-          Report event
+          Sesi acara
           <select
             value={eventId}
             disabled={exporting}
@@ -144,11 +150,11 @@ export function ReportsWorkspace() {
               setEvent(e.target.value);
             }}
           >
-            <option value="">All events</option>
+            <option value="">Semua sesi</option>
             {eventOptions.map((event) => (
               <option key={event.id} value={event.id}>
                 {event.name}
-                {event.isActive ? "" : " (inactive)"}
+                {event.isActive ? "" : " (nonaktif)"}
               </option>
             ))}
           </select>
@@ -160,47 +166,47 @@ export function ReportsWorkspace() {
             setReload((n) => n + 1);
           }}
         >
-          Refresh reports
+          Muat ulang laporan
         </button>
       </section>
       <p role="status">
         {loading
-          ? "Loading reports…"
+          ? "Memuat laporan…"
           : exporting
-            ? "Preparing download…"
+            ? "Menyiapkan unduhan…"
             : message}
       </p>
       {!loading && summary && rows && (
         <>
           <p>
-            Summary refreshed:{" "}
-            {new Intl.DateTimeFormat("en-GB", {
+            Ringkasan diperbarui pada{" "}
+            {new Intl.DateTimeFormat("id-ID", {
               timeZone: "Asia/Jakarta",
               dateStyle: "medium",
               timeStyle: "medium",
             }).format(new Date(summary.generatedAt))}{" "}
-            (Jakarta). Separate exports may include newer confirmations.
+            WIB. File yang diunduh kemudian dapat memuat konfirmasi terbaru.
           </p>
           <section className="import-panel">
-            <h2>RSVP expectations and historical attendance</h2>
+            <h2>Perkiraan tamu dan riwayat kehadiran</h2>
             <p>
-              People are counted per event. Totals across events are not unique
-              people. Expected counts come from RSVPs. Actual counts are
-              historical digital records and do not include the physical
-              guestbook.
+              Perkiraan jumlah tamu berasal dari RSVP tiap sesi. Tamu yang hadir
+              di beberapa sesi dihitung di setiap sesi. Jumlah kehadiran hanya
+              mencakup catatan digital. Catatan di buku tamu fisik tidak
+              termasuk.
             </p>
             <div className="report-table-scroll">
               <table>
-                <caption>Attendance per event</caption>
+                <caption>Kehadiran per sesi</caption>
                 <thead>
                   <tr>
                     {[
-                      "Event",
-                      "Expected people",
-                      "Historically recorded attendees",
-                      "Expected households",
-                      "Historically checked-in households",
-                      "Without a digital record",
+                      "Sesi",
+                      "Perkiraan jumlah tamu",
+                      "Tamu tercatat hadir",
+                      "Perkiraan jumlah undangan hadir",
+                      "Undangan tercatat hadir",
+                      "Tanpa catatan kehadiran digital",
                     ].map((label) => (
                       <th key={label} scope="col">
                         {label}
@@ -223,19 +229,19 @@ export function ReportsWorkspace() {
               </table>
             </div>
             {summary.events.length === 0 && (
-              <p>No events match these filters.</p>
+              <p>Tidak ada sesi yang sesuai dengan filter ini.</p>
             )}
             <button
               disabled={exporting}
               onClick={() => void download("SUMMARY")}
             >
-              Export event summary CSV
+              Unduh ringkasan per sesi (CSV)
             </button>
           </section>
           <section className="import-panel">
-            <h2>Household details</h2>
+            <h2>Rincian per undangan</h2>
             <label>
-              Report type
+              Jenis laporan
               <select
                 value={kind}
                 disabled={exporting}
@@ -244,34 +250,38 @@ export function ReportsWorkspace() {
                   setKind(e.target.value as api.ReportKind);
                 }}
               >
-                <option value="RSVP">RSVP and dietary</option>
-                <option value="CHECKIN">Historical check-ins</option>
-                <option value="NOT_ARRIVED">Without a digital record</option>
+                <option value="RSVP">RSVP dan catatan makanan</option>
+                <option value="CHECKIN">Riwayat kehadiran</option>
+                <option value="NOT_ARRIVED">
+                  Tanpa catatan kehadiran digital
+                </option>
               </select>
             </label>
             {rows.items.length === 0 ? (
-              <p>No households match these filters.</p>
+              <p>Tidak ada undangan yang sesuai dengan filter ini.</p>
             ) : (
               <div className="report-table-scroll">
                 <table>
                   <caption>
                     {kind === "RSVP"
-                      ? "One row per household"
-                      : "One row per household and event"}
+                      ? "Satu baris per undangan"
+                      : "Satu baris per undangan dan sesi"}
                   </caption>
                   <thead>
                     <tr>
                       {[
-                        "Household",
+                        "Undangan",
                         "RSVP",
-                        "Intended household size",
-                        "Dietary notes",
-                        ...(kind === "RSVP" ? [] : ["Event", "Expected"]),
+                        "Jumlah tamu dalam RSVP",
+                        "Catatan makanan",
+                        ...(kind === "RSVP"
+                          ? []
+                          : ["Sesi", "Perkiraan jumlah tamu"]),
                         ...(kind === "CHECKIN"
                           ? [
-                              "Historical actual",
-                              "Historical check-in time (WIB)",
-                              "Method / operator",
+                              "Jumlah tamu tercatat hadir",
+                              "Waktu pencatatan kehadiran (WIB)",
+                              "Metode / petugas",
                             ]
                           : []),
                       ].map((label) => (
@@ -287,10 +297,10 @@ export function ReportsWorkspace() {
                         <th scope="row">
                           {r.displayName}
                           {r.invitationStatus === "ARCHIVED"
-                            ? " (archived)"
+                            ? " (diarsipkan)"
                             : ""}
                         </th>
-                        <td>{r.rsvpStatus}</td>
+                        <td>{rsvpStatusLabels[r.rsvpStatus]}</td>
                         <td>{r.rsvpHouseholdSize}</td>
                         <td>{r.dietaryNotes ?? "—"}</td>
                         {kind !== "RSVP" && (
@@ -304,7 +314,7 @@ export function ReportsWorkspace() {
                             <td>{r.actualAttendeeCount ?? "—"}</td>
                             <td>
                               {r.checkedInAt
-                                ? new Intl.DateTimeFormat("en-GB", {
+                                ? new Intl.DateTimeFormat("id-ID", {
                                     timeZone: "Asia/Jakarta",
                                     dateStyle: "short",
                                     timeStyle: "short",
@@ -312,7 +322,10 @@ export function ReportsWorkspace() {
                                 : "—"}
                             </td>
                             <td>
-                              {r.method ?? "—"} {r.operatorEmail ?? ""}
+                              {r.method === "MANUAL"
+                                ? "Manual"
+                                : (r.method ?? "—")}{" "}
+                              {r.operatorEmail ?? ""}
                             </td>
                           </>
                         )}
@@ -323,8 +336,8 @@ export function ReportsWorkspace() {
               </div>
             )}
             <p>
-              Page {rows.page.number} of {Math.max(1, rows.page.totalPages)} ·{" "}
-              {rows.page.totalItems} rows
+              Halaman {rows.page.number} dari{" "}
+              {Math.max(1, rows.page.totalPages)} · {rows.page.totalItems} baris
             </p>
             <button
               disabled={exporting || page <= 1}
@@ -333,7 +346,7 @@ export function ReportsWorkspace() {
                 setPage((n) => n - 1);
               }}
             >
-              Previous page
+              Halaman sebelumnya
             </button>
             <button
               disabled={exporting || page >= rows.page.totalPages}
@@ -342,7 +355,7 @@ export function ReportsWorkspace() {
                 setPage((n) => n + 1);
               }}
             >
-              Next page
+              Halaman berikutnya
             </button>
             <div className="invitation-actions">
               <button
@@ -350,7 +363,7 @@ export function ReportsWorkspace() {
                 disabled={exporting}
                 onClick={() => void download(kind)}
               >
-                Export household CSV
+                Unduh rincian undangan (CSV)
               </button>
               {kind === "RSVP" && (
                 <button
@@ -373,7 +386,7 @@ export function ReportsWorkspace() {
             setReload((n) => n + 1);
           }}
         >
-          Retry report read
+          Coba muat laporan lagi
         </button>
       )}
     </div>

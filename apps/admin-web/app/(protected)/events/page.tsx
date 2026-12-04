@@ -4,7 +4,7 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { EventManagement } from "../../../components/event-management";
 import { eventSelection } from "../../../src/events/selection";
-export const metadata = { title: "Events" };
+export const metadata = { title: "Acara" };
 
 export default async function EventsPage({
   searchParams,
@@ -19,7 +19,7 @@ export default async function EventsPage({
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Events</h1>
+      <h1>Acara</h1>
       <EventManagement
         csrfToken={session.auth.csrfToken}
         initialSelection={eventSelection((await searchParams).eventId)}

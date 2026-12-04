@@ -58,7 +58,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
         setData(null);
         setTone("error");
         setMessage(
-          "Unable to load staff. Check access and connection, then refresh explicitly.",
+          "Daftar staf belum dapat dimuat. Periksa akses dan koneksi, lalu muat ulang.",
         );
       }
     });
@@ -100,16 +100,16 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       setReload((n) => n + 1);
       setMessage(
         create
-          ? "Staff created. Their first sign-in requires a password change."
+          ? "Akun staf dibuat. Staf harus mengubah kata sandi saat pertama kali masuk."
           : action?.kind === "activate"
-            ? "Staff activated."
-            : "Staff updated. Affected sessions have been revoked.",
+            ? "Akun staf diaktifkan."
+            : "Akun staf diperbarui. Sesi yang terdampak sudah diakhiri.",
       );
     } else if (result.kind === "uncertain") {
       setTone("warning");
       setUncertain(true);
       setMessage(
-        "The update outcome is unknown. It was not retried. Refresh the staff list to inspect account state. A lost temporary password cannot be recovered; after reviewing, an explicit password reset issues a new one and revokes earlier sessions.",
+        "Hasil perubahan belum terkonfirmasi. Muat ulang daftar untuk memeriksa akun. Jika kata sandi sementara hilang, atur ulang setelah memeriksa akun. Kata sandi sementara baru akan diterbitkan dan sesi sebelumnya diakhiri.",
       );
     } else {
       setTone("error");
@@ -121,34 +121,31 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       }
       setMessage(
         result.code === "CONFLICT"
-          ? "The request conflicts with the account state. Refresh and review the staff email/status."
+          ? "Permintaan bertentangan dengan data akun. Muat ulang lalu periksa email dan status staf."
           : result.code === "FORBIDDEN"
-            ? "Only the OWNER can manage staff."
+            ? "Hanya pemilik yang dapat mengelola staf."
             : result.code === "CSRF_INVALID"
-              ? "Session verification failed. No action was replayed; try again explicitly."
-              : "The request was rejected. Review the email and account state.",
+              ? "Verifikasi sesi gagal. Tindakan tidak diulang. Periksa sesi lalu coba lagi."
+              : "Permintaan ditolak. Periksa email dan status akun.",
       );
     }
   }
   return (
     <div className="checkin-workspace">
       <p>
-        Guests sign the physical guestbook. Both staff roles can sign in and
-        manage their own password. Digital attendance is closed. Disabling an
-        account or resetting its password signs it out everywhere.
+        Tamu menandatangani buku tamu fisik. Kedua peran staf dapat masuk dan mengubah kata sandi sendiri. Pencatatan kehadiran digital ditutup. Menonaktifkan akun atau mengatur ulang kata sandi mengakhiri seluruh sesinya.
       </p>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
-        <section className="import-panel" aria-label="Temporary credential">
-          <h2>Temporary password — shown once</h2>
+        <section className="import-panel" aria-label="Akses sementara">
+          <h2>Kata sandi sementara (hanya ditampilkan sekali)</h2>
           <p>{credential.staff.email}</p>
           <code>{credential.temporaryPassword}</code>
           <p>
-            Pass it privately to this staff member. It disappears when
-            dismissed, refreshed, or the page is hidden.
+            Sampaikan secara pribadi kepada staf ini. Kata sandi akan hilang saat ditutup, halaman dimuat ulang, atau halaman disembunyikan.
           </p>
           <button onClick={() => setCredential(null)}>
-            Dismiss temporary password
+            Tutup kata sandi sementara
           </button>
         </section>
       )}
@@ -160,18 +157,18 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             refresh();
           }}
         >
-          Review current staff state
+          Periksa status akun staf
         </button>
       )}
       <section className="import-panel">
-        <h2>Create staff</h2>
+        <h2>Tambah staf</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void perform(true);
           }}
         >
-          <label htmlFor="staff-email">Staff email</label>
+          <label htmlFor="staff-email">Email staf</label>
           <input
             id="staff-email"
             type="email"
@@ -183,26 +180,26 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             onChange={(e) => setEmail(e.target.value)}
           />
           <button disabled={pending || uncertain || loading}>
-            Create staff account
+            Buat akun staf
           </button>
           <label>
-            Reception role
+            Peran penerima tamu
             <select
-              aria-label="Reception role"
+              aria-label="Peran penerima tamu"
               value={staffRole}
               disabled={pending || uncertain}
               onChange={(event) =>
                 setStaffRole(event.target.value as typeof staffRole)
               }
             >
-              <option value="GUEST_MANAGER">Guest Manager</option>
-              <option value="CHECKIN_STAFF">Check-in staff — legacy</option>
+              <option value="GUEST_MANAGER">Pengelola tamu</option>
+              <option value="CHECKIN_STAFF">Petugas penerima tamu (peran lama)</option>
             </select>
           </label>
         </form>
       </section>
       <section className="import-panel">
-        <h2>Account list</h2>
+        <h2>Daftar akun</h2>
         <label>
           Status
           <select
@@ -216,22 +213,22 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               setStatus(e.target.value as typeof status);
             }}
           >
-            <option value="">All statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="DISABLED">Disabled</option>
+            <option value="">Semua status</option>
+            <option value="ACTIVE">Aktif</option>
+            <option value="DISABLED">Dinonaktifkan</option>
           </select>
         </label>
         <button disabled={pending} onClick={refresh}>
-          Refresh staff
+          Muat ulang daftar staf
         </button>
         {loading ? (
-          <p>Loading staff…</p>
+          <p>Memuat daftar staf…</p>
         ) : !data ? (
-          <p>Staff list unavailable.</p>
+          <p>Daftar staf tidak tersedia.</p>
         ) : (
           <>
             {data.items.length === 0 ? (
-              <p>No staff accounts.</p>
+              <p>Belum ada akun staf.</p>
             ) : (
               <ul>
                 {data.items.map((staff) => (
@@ -239,18 +236,18 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                     <h3>{staff.email}</h3>
                     <p>
                       {staff.role === "GUEST_MANAGER"
-                        ? "Guest Manager"
-                        : "Check-in staff (legacy)"}
+                        ? "Pengelola tamu"
+                        : "Petugas penerima tamu (peran lama)"}
                     </p>
                     <p>
                       {staff.status} ·{" "}
                       {staff.mustChangePassword
-                        ? "Password change required"
-                        : "Password set"}
+                        ? "Kata sandi harus diubah"
+                        : "Kata sandi sudah diatur"}
                     </p>
                     <p>
-                      Created: {staff.createdAt} · Last sign-in:{" "}
-                      {staff.lastLoginAt ?? "Never"}
+                      Dibuat: {staff.createdAt} · Terakhir masuk:{" "}
+                      {staff.lastLoginAt ?? "Belum pernah"}
                     </p>
                     <button
                       disabled={pending || uncertain}
@@ -264,7 +261,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                         });
                       }}
                     >
-                      {staff.status === "ACTIVE" ? "Disable" : "Activate"}{" "}
+                      {staff.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"}{" "}
                       {staff.email}
                     </button>
                     <button
@@ -278,15 +275,15 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                         });
                       }}
                     >
-                      Reset password for {staff.email}
+                      Atur ulang kata sandi untuk {staff.email}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
             <p>
-              Page {data.page.number} of {Math.max(1, data.page.totalPages)} ·{" "}
-              {data.page.totalItems} accounts
+              Halaman {data.page.number} dari {Math.max(1, data.page.totalPages)} ·{" "}
+              {data.page.totalItems} akun
             </p>
             <button
               disabled={pending || page <= 1}
@@ -296,7 +293,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                 setPage((n) => n - 1);
               }}
             >
-              Previous page
+              Halaman sebelumnya
             </button>
             <button
               disabled={pending || page >= data.page.totalPages}
@@ -306,27 +303,27 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                 setPage((n) => n + 1);
               }}
             >
-              Next page
+              Halaman berikutnya
             </button>
           </>
         )}
       </section>
       {action && !uncertain && (
-        <section className="import-panel" aria-label="Confirm staff update">
-          <h2>Confirm {action.kind}</h2>
+        <section className="import-panel" aria-label="Konfirmasi perubahan akun staf">
+          <h2>{action.kind === "reset" ? "Atur ulang kata sandi?" : action.kind === "disable" ? "Nonaktifkan akun staf?" : "Aktifkan akun staf?"}</h2>
           <p>{action.email}</p>
           <p>
             {action.kind === "reset"
-              ? "A new temporary password replaces the old password and revokes all existing sessions."
+              ? "Kata sandi sementara baru akan menggantikan kata sandi lama dan mengakhiri seluruh sesi aktif."
               : action.kind === "disable"
-                ? "This staff member will lose access immediately."
-                : "This staff member can sign in again with their current credential."}
+                ? "Staf ini akan langsung kehilangan akses."
+                : "Staf ini dapat masuk kembali menggunakan kata sandinya saat ini."}
           </p>
           <button disabled={pending} onClick={() => void perform()}>
-            Confirm staff update
+            Konfirmasi perubahan akun staf
           </button>
           <button disabled={pending} onClick={() => setAction(null)}>
-            Cancel
+            Batal
           </button>
         </section>
       )}

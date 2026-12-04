@@ -36,7 +36,7 @@ export function PersonalInviteMessage({
   publicInvitationOrigin: string;
 }) {
   const hydrated = useHydrated();
-  const [language, setLanguage] = useState<MessageLanguage>("en");
+  const [language, setLanguage] = useState<MessageLanguage>("id");
   const [draft, setDraft] = useState<Draft>();
   const [link, setLink] = useState<string>();
   const [feedback, setFeedback] = useState<{
@@ -86,7 +86,7 @@ export function PersonalInviteMessage({
     if (kind === "archived" || kind === "not-found") setDraft(undefined);
     setFeedback({
       tone: "error",
-      text: "Unable to read the current invitation link or details. Check the invitation and try again.",
+      text: "Tautan atau detail undangan belum dapat dimuat. Periksa undangan lalu coba lagi.",
     });
   }
 
@@ -143,7 +143,7 @@ export function PersonalInviteMessage({
         });
         setFeedback({
           tone: "info",
-          text: "Review the wording before sharing this message.",
+          text: "Periksa isi pesan sebelum membagikannya.",
         });
         return;
       }
@@ -165,8 +165,8 @@ export function PersonalInviteMessage({
         setFeedback({
           tone: "warning",
           text: linkChanged
-            ? "The invitation link changed. Review the updated preview before sharing."
-            : "The invitation details changed. Review the updated preview before sharing.",
+            ? "Tautan undangan berubah. Periksa pratinjau terbaru sebelum membagikannya."
+            : "Detail undangan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
         });
         return;
       }
@@ -191,13 +191,13 @@ export function PersonalInviteMessage({
         if (!controller.signal.aborted)
           setFeedback({
             tone: "success",
-            text: "Personal invitation message copied.",
+            text: "Pesan undangan pribadi disalin.",
           });
       } catch {
         if (controller.signal.aborted) return;
         setFeedback({
           tone: "warning",
-          text: "Clipboard unavailable. Select the preview to copy manually.",
+          text: "Papan klip tidak tersedia. Pilih teks pratinjau lalu salin secara manual.",
         });
         // The preview may have just reacquired its link after a hidden tab or failed read.
         window.requestAnimationFrame(() => {
@@ -219,10 +219,10 @@ export function PersonalInviteMessage({
   const busy = !hydrated || pending || signingOut;
   return (
     <section className="detail-section">
-      <h2>Personal invitation message</h2>
-      <p>Choose a template and review the message before sharing.</p>
+      <h2>Pesan undangan pribadi</h2>
+      <p>Pilih templat dan periksa isi pesan sebelum membagikannya.</p>
       <div className="invitation-actions">
-        <label htmlFor="personal-message-language">Template language</label>
+        <label htmlFor="personal-message-language">Bahasa templat</label>
         <select
           id="personal-message-language"
           value={language}
@@ -231,20 +231,21 @@ export function PersonalInviteMessage({
             setLanguage(event.target.value === "id" ? "id" : "en")
           }
         >
-          <option value="en">English</option>
-          <option value="id">Bahasa Indonesia</option>
+          <option value="id" lang="id">Bahasa Indonesia</option>
+          <option value="en" lang="en">English</option>
         </select>
         <button disabled={busy} onClick={() => void share("template")}>
           {draft
-            ? "Replace with selected template"
-            : "Prepare personal message"}
+            ? "Ganti dengan templat terpilih"
+            : "Siapkan pesan pribadi"}
         </button>
       </div>
       {draft && (
         <>
-          <label htmlFor="personal-message-wording">Message wording</label>
+          <label htmlFor="personal-message-wording">Isi pesan</label>
           <textarea
             id="personal-message-wording"
+            lang={draft.language}
             rows={5}
             value={draft.wording}
             readOnly={busy}
@@ -258,14 +259,15 @@ export function PersonalInviteMessage({
               })
             }
           />
-          <label htmlFor="personal-message">Message preview</label>
+          <label htmlFor="personal-message">Pratinjau pesan</label>
           <textarea
             ref={preview}
             id="personal-message"
+            lang={draft.language}
             rows={10}
             value={personalMessage(
               draft.context,
-              link ?? "[Current link added after verification]",
+              link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
               draft.language,
               draft.wording,
             )}
@@ -273,10 +275,10 @@ export function PersonalInviteMessage({
           />
           <div className="invitation-actions">
             <button disabled={busy} onClick={() => void share("copy")}>
-              Copy personal message
+              Salin pesan pribadi
             </button>
             <button disabled={busy} onClick={() => void share("whatsapp")}>
-              Open WhatsApp with message
+              Buka WhatsApp dengan pesan ini
             </button>
             <button
               disabled={busy}
@@ -286,13 +288,13 @@ export function PersonalInviteMessage({
                 setFeedback(undefined);
               }}
             >
-              Dismiss message preview
+              Tutup pratinjau pesan
             </button>
           </div>
         </>
       )}
       {pending && (
-        <p role="status">Checking current invitation link and details…</p>
+        <p role="status">Memeriksa tautan dan detail undangan…</p>
       )}
       {feedback && (
         <ActionFeedback tone={feedback.tone}>{feedback.text}</ActionFeedback>

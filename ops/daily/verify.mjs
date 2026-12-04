@@ -374,13 +374,13 @@ async function main() {
           .getByLabel("Email", { exact: true })
           .fill(fixture.owner.email);
         await ownerPage
-          .getByLabel("Password", { exact: true })
+          .getByLabel("Kata sandi", { exact: true })
           .fill(fixture.password);
         await ownerPage
-          .getByRole("button", { name: "Sign in", exact: true })
+          .getByRole("button", { name: "Masuk", exact: true })
           .click();
         await ownerPage
-          .getByRole("heading", { name: "Dashboard", exact: true })
+          .getByRole("heading", { name: "Dasbor", exact: true })
           .waitFor();
         const noScript = await browser.newContext({
           javaScriptEnabled: false,
@@ -390,13 +390,13 @@ async function main() {
         await noScriptPage.goto(`${qa.adminOrigin}/account/password`);
         assert(
           (await noScriptPage
-            .getByLabel("Current password", { exact: true })
+            .getByLabel("Kata sandi saat ini", { exact: true })
             .isDisabled()) &&
             (await noScriptPage
-              .getByLabel("New password", { exact: true })
+              .getByLabel("Kata sandi baru", { exact: true })
               .isDisabled()) &&
             (await noScriptPage
-              .getByRole("button", { name: "Change password", exact: true })
+              .getByRole("button", { name: "Ubah kata sandi", exact: true })
               .isDisabled()),
           "Password input and submit must stay disabled without hydration",
         );
@@ -411,17 +411,17 @@ async function main() {
         );
         await ownerPage.goto(`${qa.adminOrigin}/invitations/new`);
         const displayName = `Daily UI synthetic household ${randomUUID()}`;
-        await ownerPage.getByLabel("Display name (required)").fill(displayName);
+        await ownerPage.getByLabel("Nama tampilan (wajib)").fill(displayName);
         await ownerPage
-          .getByLabel("Full name (required)", { exact: true })
+          .getByLabel("Nama lengkap (wajib)", { exact: true })
           .fill("Synthetic Guest");
-        await ownerPage.getByLabel("Allow one plus-one guest").check();
+        await ownerPage.getByLabel("Izinkan satu pendamping").check();
         await ownerPage
-          .getByLabel("Maximum additional children (required)")
+          .getByLabel("Jumlah maksimal anak tambahan (wajib)")
           .fill("1");
         await ownerPage.getByLabel(fixture.event.name, { exact: true }).check();
         await ownerPage
-          .getByRole("button", { name: "Create invitation", exact: true })
+          .getByRole("button", { name: "Buat undangan", exact: true })
           .click();
         await ownerPage.waitForURL(/\/invitations\?created=1$/);
         const persistedHousehold =
@@ -440,7 +440,7 @@ async function main() {
           `${qa.adminOrigin}/invitations/${persistedHousehold.id}`,
         );
         await ownerPage
-          .getByRole("button", { name: "View public link", exact: true })
+          .getByRole("button", { name: "Lihat tautan publik", exact: true })
           .click();
         const publicUrl = new URL(
           (await ownerPage.locator("#publicUrl").inputValue()).trim(),
@@ -504,13 +504,13 @@ async function main() {
           .getByLabel("Email", { exact: true })
           .fill(fixture.staff.email);
         await staff
-          .getByLabel("Password", { exact: true })
+          .getByLabel("Kata sandi", { exact: true })
           .fill(fixture.password);
         await staff
-          .getByRole("button", { name: "Sign in", exact: true })
+          .getByRole("button", { name: "Masuk", exact: true })
           .click();
         await staff
-          .getByLabel("Event", { exact: true })
+          .getByLabel("Acara", { exact: true })
           .selectOption(fixture.event.id);
         await staff.getByLabel("QR code", { exact: true }).fill(qr);
         await staff
@@ -573,19 +573,19 @@ async function main() {
           args: ["--disable-gpu", "--renderer-process-limit=2"],
         });
         for (const [user, destination] of [
-          [fixture.owner, "Dashboard"],
-          [fixture.staff, "Check-in"],
+          [fixture.owner, "Dasbor"],
+          [fixture.staff, "Pencatatan kehadiran digital ditutup"],
         ]) {
           const page = await browser.newPage();
           await page.goto(`${qa.adminOrigin}/login`);
           await page.getByLabel("Email", { exact: true }).fill(user.email);
           await page
-            .getByLabel("Password", { exact: true })
+            .getByLabel("Kata sandi", { exact: true })
             .fill(fixture.password);
           await page
-            .getByRole("button", { name: "Sign in", exact: true })
+            .getByRole("button", { name: "Masuk", exact: true })
             .click();
-          if (destination === "Dashboard")
+          if (destination === "Dasbor")
             await page
               .getByRole("heading", { name: destination, exact: true })
               .waitFor();

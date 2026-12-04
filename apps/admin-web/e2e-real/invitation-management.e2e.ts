@@ -11,8 +11,8 @@ async function signIn(
 ) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(`${origins.admin}/`);
 }
 
@@ -86,8 +86,8 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     });
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(`${origins.admin}/`);
 
     const privateReads: string[] = [];
@@ -97,22 +97,22 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     });
     const baseQuery = `/invitations?search=${code}&sortBy=displayName&sortOrder=asc`;
     await page.goto(baseQuery);
-    const results = page.getByRole("region", { name: "Invitation results" });
+    const results = page.getByRole("region", { name: "Hasil pencarian undangan" });
     const row = (name: string) =>
       results.getByRole("row").filter({ hasText: name });
-    await expect(results).toContainText("6 invitations matching");
+    await expect(results).toContainText("6 undangan sesuai pencarian");
     const overview = page.getByRole("region", {
-      name: "Active invitation overview",
+      name: "Ringkasan undangan aktif",
     });
     const overviewBefore = await overview.innerText();
     await expect(row(legacy.name)).toContainText(
-      "Legacy eligibility exceeds two sessions",
+      "Undangan lama ini mencakup lebih dari dua sesi",
     );
     await expect(
-      row(zero.name).getByRole("link", { name: "Review eligibility" }),
+      row(zero.name).getByRole("link", { name: "Periksa akses sesi" }),
     ).toHaveAttribute("href", `/invitations/${zero.id}#eligible-events-title`);
     await expect(
-      row(archived.name).getByRole("button", { name: "Copy link" }),
+      row(archived.name).getByRole("button", { name: "Salin tautan" }),
     ).toHaveCount(0);
     expect(privateReads).toEqual([]);
     expect((await page.content()).includes(first.publicCredential)).toBe(false);
@@ -125,7 +125,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
         ),
       ).toBe(true);
       await expect(
-        row(last.name).getByRole("button", { name: "Copy link" }),
+        row(last.name).getByRole("button", { name: "Salin tautan" }),
       ).toBeVisible();
       if (width >= 1280) {
         const bounds = await row(pair.name)
@@ -153,50 +153,50 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       element.parentNode?.removeChild(element),
     );
 
-    const history = row(pair.name).getByText("History and deadline", {
+    const history = row(pair.name).getByText("Riwayat dan batas waktu", {
       exact: true,
     });
     await history.focus();
     await history.press("Enter");
     await expect(
-      row(pair.name).getByText("RSVP deadline", { exact: true }),
+      row(pair.name).getByText("Batas waktu RSVP", { exact: true }),
     ).toBeVisible();
     await history.press("Enter");
 
-    await page.getByLabel("Match", { exact: true }).selectOption("exact");
+    await page.getByLabel("Kriteria sesi", { exact: true }).selectOption("exact");
     await page
-      .getByLabel("Session", { exact: true })
+      .getByRole("combobox", { name: "Sesi", exact: true })
       .selectOption(fixture.event.id);
     await page
-      .getByLabel("Second session (optional)")
+      .getByLabel("Sesi kedua (opsional)")
       .selectOption(otherEvent.id);
-    await page.getByLabel("Opening activity").selectOption("opened");
+    await page.getByLabel("Riwayat pembukaan").selectOption("opened");
     await page
-      .getByRole("button", { name: "Apply search and filters" })
+      .getByRole("button", { name: "Terapkan pencarian dan filter" })
       .click();
-    await expect(results).toContainText("1 invitation matching");
+    await expect(results).toContainText("1 undangan sesuai pencarian");
     await expect(results.getByRole("link", { name: pair.name })).toBeVisible();
     await expect(page.locator("#invitation-results-heading")).toBeFocused();
     await expect(overview).toHaveText(overviewBefore, { useInnerText: true });
     await page.reload();
-    await expect(page.getByLabel("Second session (optional)")).toHaveValue(
+    await expect(page.getByLabel("Sesi kedua (opsional)")).toHaveValue(
       otherEvent.id,
     );
 
     await results.getByRole("link", { name: pair.name }).click();
     await page
-      .getByRole("navigation", { name: "Invitation detail sections" })
-      .getByRole("link", { name: "Activity and RSVP" })
+      .getByRole("navigation", { name: "Bagian detail undangan" })
+      .getByRole("link", { name: "Aktivitas dan RSVP" })
       .click();
     await expect(page.locator("#invitation-activity")).toBeFocused();
-    await expect(page.getByText("Attending per saved RSVP")).toBeVisible();
+    await expect(page.getByText("Kehadiran sesuai RSVP tersimpan")).toBeVisible();
     const events = page.getByRole("group", {
-      name: "Proposed eligible sessions",
+      name: "Pilihan sesi baru",
     });
     await events.getByRole("checkbox", { name: otherEvent.name }).uncheck();
     await page
-      .getByRole("navigation", { name: "Invitation detail sections" })
-      .getByRole("link", { name: "Guests and sessions" })
+      .getByRole("navigation", { name: "Bagian detail undangan" })
+      .getByRole("link", { name: "Tamu dan sesi" })
       .click();
     await expect(
       events.getByRole("checkbox", { name: otherEvent.name }),
@@ -234,9 +234,9 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     expect(currentUrl.endsWith(first.publicCredential)).toBe(false);
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await row(first.name).getByRole("button", { name: "Copy link" }).click();
+    await row(first.name).getByRole("button", { name: "Salin tautan" }).click();
     await expect(row(first.name).getByRole("status")).toHaveText(
-      "Invitation link copied.",
+      "Tautan undangan disalin.",
     );
     expect(
       (await page.evaluate(() => navigator.clipboard.readText())) ===
@@ -265,19 +265,19 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     );
     expect(archive.status()).toBe(200);
     await row(first.name)
-      .getByRole("button", { name: "Prepare WhatsApp" })
+      .getByRole("button", { name: "Siapkan WhatsApp" })
       .click();
     await expect(row(first.name).getByRole("alert")).toContainText(
-      "now archived",
+      "sudah diarsipkan",
     );
     await expect(
-      row(first.name).getByRole("button", { name: "Open WhatsApp" }),
+      row(first.name).getByRole("button", { name: "Buka WhatsApp" }),
     ).toHaveCount(0);
 
     await fixture.prisma.adminSession.deleteMany({
       where: { adminUserId: fixture.owner.id },
     });
-    await row(pair.name).getByRole("button", { name: "Copy link" }).click();
+    await row(pair.name).getByRole("button", { name: "Salin tautan" }).click();
     await expect(page).toHaveURL(/\/login\?session=ended$/);
   } finally {
     await fixture.prisma.invitationEvent.deleteMany({
@@ -339,17 +339,17 @@ test("applied eligibility controls follow the real query through delayed navigat
     });
     await page.goto(`/invitations?${list}`);
 
-    const match = page.getByLabel("Match", { exact: true });
-    const first = page.getByLabel("Session", { exact: true });
-    const second = page.getByLabel("Second session (optional)");
+    const match = page.getByLabel("Kriteria sesi", { exact: true });
+    const first = page.getByRole("combobox", { name: "Sesi", exact: true });
+    const second = page.getByLabel("Sesi kedua (opsional)");
     const apply = page.getByRole("button", {
-      name: "Apply search and filters",
+      name: "Terapkan pencarian dan filter",
     });
     const form = page.getByRole("form", {
-      name: "Search and filter invitations",
+      name: "Cari dan filter undangan",
     });
-    const searchField = form.getByLabel("Search invitations");
-    const results = page.getByRole("region", { name: "Invitation results" });
+    const searchField = form.getByLabel("Cari undangan");
+    const results = page.getByRole("region", { name: "Hasil pencarian undangan" });
     async function expectApplied({
       mode,
       selected = [],
@@ -385,7 +385,7 @@ test("applied eligibility controls follow the real query through delayed navigat
       expect(query.get("eventId") ?? "").toBe(selected[0] ?? "");
       expect(query.get("secondEventId") ?? "").toBe(selected[1] ?? "");
       await expect(results).toContainText(
-        `${total} ${total === 1 ? "invitation" : "invitations"} matching`,
+        `${total} undangan sesuai pencarian`,
       );
       await expect(results.locator(".invitation-name")).toHaveText(
         rows.map(({ name }) => name),
@@ -424,18 +424,18 @@ test("applied eligibility controls follow the real query through delayed navigat
     await match.selectOption("exact");
     await expect(match).toHaveValue("exact");
     await first.selectOption(eventA);
-    await expect(results).toContainText("4 invitations matching");
+    await expect(results).toContainText("4 undangan sesuai pencarian");
     await searchField.press("Enter");
     await delayedRequest.promise;
     await expect(
-      form.getByRole("button", { name: /Loading|Applying filters/ }),
+      form.getByRole("button", { name: /Memuat|Menerapkan filter/ }),
     ).toBeDisabled();
     for (const control of await form.locator("input, select").all()) {
       await expect(control).toBeDisabled();
     }
     await expect(form.locator("input, select")).toHaveCount(10);
-    await expect(form.getByRole("status")).toContainText("Applying filters");
-    const reset = form.getByRole("link", { name: "Reset all" });
+    await expect(form.getByRole("status")).toContainText("Filter sedang diterapkan");
+    const reset = form.getByRole("link", { name: "Atur ulang semua" });
     await expect(reset).toBeDisabled();
     expect(await reset.getAttribute("href")).toBeNull();
     await searchField.evaluate((input) => input.focus());
@@ -503,12 +503,12 @@ test("applied eligibility controls follow the real query through delayed navigat
 
     // Discard an unsent draft on history navigation and recover the applied controls.
     await match.selectOption("none");
-    await page.getByLabel("Search invitations").fill("Unsaved filter");
+    await page.getByLabel("Cari undangan").fill("Unsaved filter");
     await page.goBack();
     await expectApplied({ mode: "", rows: [a, ab, abc, zero] });
     await page.goForward();
     await expectApplied({ mode: "exact", selected: [eventA], rows: [a] });
-    await expect(page.getByLabel("Search invitations")).toHaveValue(search);
+    await expect(page.getByLabel("Cari undangan")).toHaveValue(search);
     const direct = page.url();
     await page.goto(direct.replace(/#.*$/, ""));
     await expectApplied({ mode: "exact", selected: [eventA], rows: [a] });
@@ -546,11 +546,11 @@ test("applied eligibility controls follow the real query through delayed navigat
     await expect(first).toHaveValue("");
     await expect(second).toHaveValue("");
     await first.selectOption(eventA);
-    await page.getByLabel("Invitation status").selectOption("ACTIVE");
-    await page.getByLabel("RSVP status").selectOption("PENDING");
-    await page.getByLabel("Opening activity").selectOption("unopened");
-    await page.getByLabel("Sort direction").selectOption("desc");
-    await page.getByLabel("Per page").fill("1");
+    await page.getByLabel("Status undangan").selectOption("ACTIVE");
+    await page.getByLabel("Status RSVP").selectOption("PENDING");
+    await page.getByLabel("Riwayat pembukaan").selectOption("unopened");
+    await page.getByLabel("Urutan").selectOption("desc");
+    await page.getByLabel("Per halaman").fill("1");
     await apply.click();
     await expectApplied({
       mode: "includes",
@@ -558,7 +558,7 @@ test("applied eligibility controls follow the real query through delayed navigat
       rows: [ab],
       total: 2,
     });
-    await page.getByRole("link", { name: "Next", exact: true }).click();
+    await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
     await expectApplied({
       mode: "includes",
       selected: [eventA],
@@ -566,21 +566,21 @@ test("applied eligibility controls follow the real query through delayed navigat
       total: 2,
       pageNumber: "2",
     });
-    await expect(page.getByLabel("Invitation status")).toHaveValue("ACTIVE");
-    await expect(page.getByLabel("RSVP status")).toHaveValue("PENDING");
-    await expect(page.getByLabel("Opening activity")).toHaveValue("unopened");
-    await expect(page.getByLabel("Sort direction")).toHaveValue("desc");
-    await expect(page.getByLabel("Per page")).toHaveValue("1");
-    await page.getByRole("link", { name: "Reset all" }).click();
+    await expect(page.getByLabel("Status undangan")).toHaveValue("ACTIVE");
+    await expect(page.getByLabel("Status RSVP")).toHaveValue("PENDING");
+    await expect(page.getByLabel("Riwayat pembukaan")).toHaveValue("unopened");
+    await expect(page.getByLabel("Urutan")).toHaveValue("desc");
+    await expect(page.getByLabel("Per halaman")).toHaveValue("1");
+    await page.getByRole("link", { name: "Atur ulang semua" }).click();
     await expect(page).toHaveURL(`${origins.admin}/invitations`);
     await expect(match).toHaveValue("");
     await expect(first).toHaveCount(0);
-    await expect(page.getByLabel("Search invitations")).toHaveValue("");
+    await expect(page.getByLabel("Cari undangan")).toHaveValue("");
     await match.selectOption("legacy");
-    await page.getByLabel("Search invitations").fill("Reset this draft");
-    await page.getByRole("link", { name: "Reset all" }).click();
+    await page.getByLabel("Cari undangan").fill("Reset this draft");
+    await page.getByRole("link", { name: "Atur ulang semua" }).click();
     await expect(match).toHaveValue("");
-    await expect(page.getByLabel("Search invitations")).toHaveValue("");
+    await expect(page.getByLabel("Cari undangan")).toHaveValue("");
   } finally {
     resumeRequest.resolve();
     await fixture.prisma.invitationEvent.deleteMany({
@@ -616,9 +616,9 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
     const row = (name: string) =>
       page.getByRole("row").filter({ hasText: name });
     const prepare = (name: string) =>
-      row(name).getByRole("button", { name: "Prepare WhatsApp" });
+      row(name).getByRole("button", { name: "Siapkan WhatsApp" });
     const handoff = (name: string) =>
-      row(name).getByRole("button", { name: "Open WhatsApp" });
+      row(name).getByRole("button", { name: "Buka WhatsApp" });
     const session = await (await page.request.get("/api/admin/auth/me")).json();
     const headers = {
       Origin: origins.admin,
@@ -648,7 +648,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
     expect(archived.status()).toBe(200);
     await handoff(archiving.name).click();
     await expect(row(archiving.name).getByRole("alert")).toContainText(
-      "now archived",
+      "sudah diarsipkan",
     );
     await expect(handoff(archiving.name)).toHaveCount(0);
     expect(handoffs).toBe(0);
@@ -669,7 +669,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       expect(obsolete.status()).toBe(404);
       credential = new URL(validUrl).pathname.split("/").at(-1)!;
       await handoff(rotating.name).click();
-      await expect(row(rotating.name).getByText(/Confirm again/)).toBeVisible();
+      await expect(row(rotating.name).getByText(/Konfirmasikan lagi/)).toBeVisible();
       await expect(handoff(rotating.name)).toBeEnabled();
       expect(handoffs).toBe(0);
     }
@@ -706,8 +706,8 @@ test("streamed invitation detail reaches the current fragment without remounting
     });
     await signIn(page, fixture);
     const path = `/invitations/${household.id}`;
-    const eligibility = page.getByRole("heading", { name: "Eligible events" });
-    const sharing = page.getByRole("heading", { name: "Sharing", exact: true });
+    const eligibility = page.getByRole("heading", { name: "Acara yang dapat dihadiri" });
+    const sharing = page.getByRole("heading", { name: "Bagikan", exact: true });
     async function expectReached(heading: typeof eligibility) {
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
@@ -728,7 +728,7 @@ test("streamed invitation detail reaches the current fragment without remounting
           { times: 1 },
         );
       }
-      await page.getByRole("link", { name: "Review eligibility" }).click();
+      await page.getByRole("link", { name: "Periksa akses sesi" }).click();
       if (width === 375) {
         await requested.promise;
         await expect(eligibility).toHaveCount(0);
@@ -740,7 +740,7 @@ test("streamed invitation detail reaches the current fragment without remounting
       await expectReached(eligibility);
       await page.goBack();
       await page
-        .getByRole("link", { name: "Personal message", exact: true })
+        .getByRole("link", { name: "Pesan pribadi", exact: true })
         .click();
       await expect(page).toHaveURL(`${origins.admin}${path}#sharing`);
       await expectReached(sharing);
@@ -754,12 +754,12 @@ test("streamed invitation detail reaches the current fragment without remounting
     await page.goto(path + "?direct=1#eligible-events-title");
     await expectReached(eligibility);
     const sections = page.getByRole("navigation", {
-      name: "Invitation detail sections",
+      name: "Bagian detail undangan",
     });
-    await sections.getByRole("link", { name: "Activity and RSVP" }).click();
+    await sections.getByRole("link", { name: "Aktivitas dan RSVP" }).click();
     await expect(page.locator("#invitation-activity")).toBeFocused();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
-    const draft = page.getByLabel("Full name (required)");
+    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    const draft = page.getByLabel("Nama lengkap (wajib)");
     await draft.fill("Unsaved guest name");
     await page.setViewportSize({ width: 375, height: 800 });
     await expect(draft).toBeFocused();
@@ -767,7 +767,7 @@ test("streamed invitation detail reaches the current fragment without remounting
 
     await page.goto(path + "?direct=2#unrecognized-section");
     await expect(
-      page.getByRole("heading", { name: "Invitation detail" }),
+      page.getByRole("heading", { name: "Detail undangan" }),
     ).toBeInViewport();
     await expect(eligibility).not.toBeFocused();
     await expect(sharing).not.toBeFocused();

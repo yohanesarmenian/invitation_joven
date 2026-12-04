@@ -1,32 +1,32 @@
 import type { EventOverview, ManagedEvent } from "../src/events/client";
 
-const wib = new Intl.DateTimeFormat("en-GB", {
+const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   dateStyle: "medium",
   timeStyle: "short",
   hourCycle: "h23",
 });
 const materialLabels: Record<EventOverview["parking"], string> = {
-  missing: "Not configured · optional",
-  draft: "Saved draft · not published",
-  published: "Published",
-  changed: "Published · draft differs",
-  unavailable: "Unavailable",
+  missing: "Belum diatur · opsional",
+  draft: "Draf tersimpan · belum diterbitkan",
+  published: "Sudah diterbitkan",
+  changed: "Sudah diterbitkan · draf telah berubah",
+  unavailable: "Tidak tersedia",
 };
 
 function materialLabel(state: EventOverview["parking"], isActive: boolean) {
   if (isActive) return materialLabels[state];
   if (state === "published")
-    return "Published snapshot retained · hidden from guests";
+    return "Versi terbit tersimpan · tersembunyi dari tamu";
   if (state === "changed")
-    return "Published snapshot retained · draft differs · hidden from guests";
+    return "Versi terbit tersimpan · draf telah berubah · tersembunyi dari tamu";
   return materialLabels[state];
 }
 
 export function publishedMaterialVisibility(isActive: boolean) {
   return isActive
-    ? "Published materials are available to eligible guests with valid invitation access."
-    : "The published snapshot is retained. Guests cannot view materials for this inactive event.";
+    ? "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan."
+    : "Versi terbit tetap tersimpan. Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini.";
 }
 
 export function EventFacts({
@@ -39,14 +39,14 @@ export function EventFacts({
   return (
     <dl className="event-facts">
       <div>
-        <dt>Schedule (WIB)</dt>
+        <dt>Jadwal (WIB)</dt>
         <dd>
           {event.startsAt ? (
             <time dateTime={event.startsAt}>
               {wib.format(new Date(event.startsAt))}
             </time>
           ) : (
-            "Start missing"
+            "Waktu mulai belum diisi"
           )}
           {" → "}
           {event.endsAt ? (
@@ -54,14 +54,14 @@ export function EventFacts({
               {wib.format(new Date(event.endsAt))}
             </time>
           ) : (
-            "No end time"
+            "Tanpa waktu selesai"
           )}
         </dd>
       </div>
       <div>
-        <dt>Venue</dt>
+        <dt>Tempat</dt>
         <dd>
-          {event.venueName || "Missing"}
+          {event.venueName || "Belum diisi"}
           {event.address ? (
             <>
               <br />
@@ -70,35 +70,37 @@ export function EventFacts({
           ) : (
             <>
               <br />
-              Address missing
+              Alamat belum diisi
             </>
           )}
         </dd>
       </div>
       <div>
         <dt>Google Maps</dt>
-        <dd>{event.googleMapsUrl ? "Configured" : "Missing · optional"}</dd>
+        <dd>
+          {event.googleMapsUrl ? "Sudah diatur" : "Belum diisi · opsional"}
+        </dd>
       </div>
       <div>
-        <dt>Active eligible invited households</dt>
-        <dd>{overview?.activeEligibleHouseholds ?? "Unavailable"}</dd>
+        <dt>Keluarga dengan undangan aktif untuk sesi ini</dt>
+        <dd>{overview?.activeEligibleHouseholds ?? "Tidak tersedia"}</dd>
       </div>
       <div>
-        <dt>RSVP accepted invited households</dt>
-        <dd>{overview?.acceptedHouseholds ?? "Unavailable"}</dd>
+        <dt>Keluarga undangan yang mengonfirmasi hadir</dt>
+        <dd>{overview?.acceptedHouseholds ?? "Tidak tersedia"}</dd>
       </div>
       <div>
-        <dt>RSVP confirmed people (invited)</dt>
-        <dd>{overview?.confirmedPeople ?? "Unavailable"}</dd>
+        <dt>Tamu undangan yang mengonfirmasi hadir</dt>
+        <dd>{overview?.confirmedPeople ?? "Tidak tersedia"}</dd>
       </div>
       <div>
-        <dt>Parking</dt>
+        <dt>Parkir</dt>
         <dd>
           {materialLabel(overview?.parking ?? "unavailable", event.isActive)}
         </dd>
       </div>
       <div>
-        <dt>Rundown</dt>
+        <dt>Susunan acara</dt>
         <dd>
           {materialLabel(overview?.rundown ?? "unavailable", event.isActive)}
         </dd>
@@ -118,23 +120,29 @@ export function EventReadiness({
   const hasPublication =
     states.includes("published") || states.includes("changed");
   return (
-    <section aria-label="Configuration readiness">
-      <h3>Configuration readiness</h3>
+    <section aria-label="Kesiapan acara">
+      <h3>Kesiapan acara</h3>
       <ul className="event-readiness">
-        <li>Start date/time · {event.startsAt ? "Configured" : "Missing"}</li>
-        <li>End date/time · {event.endsAt ? "Configured" : "Optional"}</li>
-        <li>Venue · {event.venueName ? "Configured" : "Missing"}</li>
-        <li>Address · {event.address ? "Configured" : "Missing"}</li>
         <li>
-          Google Maps ·{" "}
-          {event.googleMapsUrl ? "Configured" : "Missing · optional"}
+          Tanggal dan waktu mulai ·{" "}
+          {event.startsAt ? "Sudah diatur" : "Belum diisi"}
         </li>
         <li>
-          Parking ·{" "}
+          Tanggal dan waktu selesai ·{" "}
+          {event.endsAt ? "Sudah diatur" : "Opsional"}
+        </li>
+        <li>Tempat · {event.venueName ? "Sudah diatur" : "Belum diisi"}</li>
+        <li>Alamat · {event.address ? "Sudah diatur" : "Belum diisi"}</li>
+        <li>
+          Google Maps ·{" "}
+          {event.googleMapsUrl ? "Sudah diatur" : "Belum diisi · opsional"}
+        </li>
+        <li>
+          Parkir ·{" "}
           {materialLabel(overview?.parking ?? "unavailable", event.isActive)}
         </li>
         <li>
-          Rundown ·{" "}
+          Susunan acara ·{" "}
           {materialLabel(overview?.rundown ?? "unavailable", event.isActive)}
         </li>
       </ul>
@@ -142,7 +150,7 @@ export function EventReadiness({
         <p>{publishedMaterialVisibility(event.isActive)}</p>
       ) : null}
       {states.includes("changed") ? (
-        <p>Draft changes require a new publication.</p>
+        <p>Terbitkan kembali agar tamu dapat melihat perubahan draf.</p>
       ) : null}
     </section>
   );

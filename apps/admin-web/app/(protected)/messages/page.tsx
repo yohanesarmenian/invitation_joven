@@ -9,7 +9,7 @@ import {
 import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
 
-export const metadata = { title: "Messages" };
+export const metadata = { title: "Pesan" };
 
 export default async function MessagesPage({
   searchParams,
@@ -24,20 +24,20 @@ export default async function MessagesPage({
     <>
       <header className="dashboard-heading invitation-heading">
         <div>
-          <p className="eyebrow">Guest management</p>
-          <h1>Messages</h1>
-          <p>Review guest-submitted messages and moderation visibility.</p>
+          <p className="eyebrow">Pengelolaan tamu</p>
+          <h1>Pesan</h1>
+          <p>Tinjau pesan dari tamu dan atur visibilitasnya.</p>
         </div>
         <Link href="/invitations" prefetch={false}>
-          Back to invitations
+          Kembali ke undangan
         </Link>
       </header>
       {!query ? (
         <section className="dashboard-error" role="alert">
-          <h2>Invalid message filters</h2>
-          <p>This address contains unsupported query values.</p>
+          <h2>Filter pesan tidak valid</h2>
+          <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/messages" prefetch={false}>
-            Reset message filters
+            Atur ulang filter pesan
           </Link>
         </section>
       ) : (
@@ -45,7 +45,7 @@ export default async function MessagesPage({
           <MessageFilters query={query} />
           <Suspense
             key={"results-" + messageQueryString(query)}
-            fallback={<p role="status">Loading messages...</p>}
+            fallback={<p role="status">Memuat pesan…</p>}
           >
             <MessageResults csrfToken={session.auth.csrfToken} query={query} />
           </Suspense>

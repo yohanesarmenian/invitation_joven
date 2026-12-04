@@ -9,7 +9,7 @@ import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import { isRsvpDetail } from "./contract";
 
 export const UNCERTAIN_RSVP_OVERRIDE =
-  "The RSVP override result could not be confirmed. Reload the current RSVP detail before deciding whether another explicit override is needed.";
+  "Perubahan RSVP belum terkonfirmasi. Muat ulang detail RSVP sebelum memutuskan untuk mengubahnya lagi.";
 
 export type OverrideRsvpResult =
   | { kind: "overridden"; data: AdminRsvpDetailResponse }
@@ -40,14 +40,14 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Your session was refreshed. The RSVP override was not replayed. Review the form and submit again explicitly.",
+        "Sesi Anda sudah diperbarui. Perubahan RSVP tidak diulang. Periksa formulir lalu kirim kembali.",
     };
   return {
     kind: "rejected",
     message:
       session.kind === "forbidden"
         ? FORBIDDEN
-        : "Unable to refresh your session. Reload this page before trying again.",
+        : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
     reload: true,
   };
 }

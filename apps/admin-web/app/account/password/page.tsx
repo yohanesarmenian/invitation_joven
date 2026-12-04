@@ -7,7 +7,7 @@ import { SessionUnavailable } from "../../../components/session-unavailable";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { getServerSession } from "../../../src/auth/server-session";
 
-export const metadata = { title: "Change password" };
+export const metadata = { title: "Ubah kata sandi" };
 
 export default async function PasswordPage() {
   const session = await getServerSession();
@@ -19,8 +19,8 @@ export default async function PasswordPage() {
   return (
     <main className="login-page">
       <section className="panel login-card" aria-labelledby="password-title">
-        <p className="eyebrow">Account security</p>
-        <h1 id="password-title">Change password</h1>
+        <p className="eyebrow">Keamanan akun</p>
+        <h1 id="password-title">Ubah kata sandi</h1>
         <PasswordChangeForm auth={session.auth} />
         {session.auth.user.mustChangePassword ? (
           <LogoutButton csrfToken={session.auth.csrfToken} />
@@ -29,7 +29,7 @@ export default async function PasswordPage() {
             className="account-return"
             href={accountHome(session.auth.user.role)}
           >
-            Back to workspace
+            Kembali ke ruang kerja
           </Link>
         )}
       </section>

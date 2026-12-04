@@ -6,11 +6,11 @@ async function login(page: Page) {
     .getByLabel("Email", { exact: true })
     .fill("create-owner@example.com");
   await page
-    .getByLabel("Password", { exact: true })
+    .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
 }
 
@@ -31,7 +31,7 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
 
   const toggle = page.locator("button[aria-controls='primary-navigation']");
   const navigation = page.getByRole("navigation", {
-    name: "Primary navigation",
+    name: "Navigasi utama",
   });
   try {
     await page.reload({ waitUntil: "commit" });
@@ -48,7 +48,7 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const dashboard = navigation.getByRole("link", {
-    name: "Dashboard",
+    name: "Dasbor",
     exact: true,
   });
   await expect(dashboard).toBeVisible();
@@ -70,22 +70,22 @@ for (const width of [320, 375, 412, 768, 1280]) {
       expect(
         (await page.locator(".admin-sidebar").boundingBox())!.height,
       ).toBeLessThanOrEqual(96);
-      const toggle = page.getByRole("button", { name: "Open navigation" });
+      const toggle = page.getByRole("button", { name: "Buka navigasi" });
       await toggle.click();
       for (const label of [
-        "Dashboard",
-        "Invitations",
-        "RSVPs",
-        "Messages",
-        "Reports",
-        "Events",
-        "Event materials",
-        "Staff",
-        "Change password",
+        "Dasbor",
+        "Undangan",
+        "RSVP",
+        "Pesan",
+        "Laporan",
+        "Acara",
+        "Materi acara",
+        "Staf",
+        "Ubah kata sandi",
       ]) {
         await expect(
           page
-            .getByRole("navigation", { name: "Primary navigation" })
+            .getByRole("navigation", { name: "Navigasi utama" })
             .getByRole("link", { name: label, exact: true }),
         ).toBeVisible();
       }
@@ -93,24 +93,24 @@ for (const width of [320, 375, 412, 768, 1280]) {
       await expect(toggle).toBeFocused();
     }
     await page
-      .getByRole("link", { name: "Create invitation", exact: true })
+      .getByRole("link", { name: "Buat undangan", exact: true })
       .click();
     await expect(page.locator("#invitee-0")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Remove guest 1", exact: true }),
+      page.getByRole("button", { name: "Hapus tamu 1", exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByLabel("Invitation / household name (optional)"),
+      page.getByLabel("Nama undangan / keluarga (opsional)"),
     ).toBeHidden();
     await page.locator("#invitee-0").fill("Sample Editorial Guest");
     await expect(
-      page.getByRole("region", { name: "Review invitation" }),
+      page.getByRole("region", { name: "Periksa undangan" }),
     ).toContainText("Sample Editorial Guest");
     await page
-      .getByRole("button", { name: "Create invitation", exact: true })
+      .getByRole("button", { name: "Buat undangan", exact: true })
       .scrollIntoViewIfNeeded();
     await expect(
-      page.getByRole("button", { name: "Create invitation", exact: true }),
+      page.getByRole("button", { name: "Buat undangan", exact: true }),
     ).toBeInViewport();
     await page.goto("/invitations");
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
@@ -122,12 +122,12 @@ for (const width of [320, 375, 412, 768, 1280]) {
       width <= 1100 ? 150 : 120,
     );
     if (width <= 1100) {
-      const region = page.getByRole("region", { name: "Invitations table" });
+      const region = page.getByRole("region", { name: "Tabel undangan" });
       expect(
         await region.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       ).toBe(true);
       await expect(
-        row.getByText("Manage invitation", { exact: false }),
+        row.getByText("Kelola undangan", { exact: false }),
       ).toBeVisible();
     }
     expect(
@@ -147,7 +147,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(detailLink).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Invitation detail", exact: true }),
+      page.getByRole("heading", { name: "Detail undangan", exact: true }),
     ).toBeVisible();
   });
 }
@@ -157,7 +157,7 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   const button = page.getByRole("button", {
-    name: "Archive invitation",
+    name: "Arsipkan undangan",
     exact: true,
   });
   await button.hover();
@@ -174,12 +174,12 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  await page.getByText("Household name (optional)", { exact: true }).click();
+  await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
   await page
-    .getByLabel("Invitation / household name (optional)")
+    .getByLabel("Nama undangan / keluarga (opsional)")
     .fill("Sample household with a deliberately long display name");
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(page.locator("#invitee-0")).toBeFocused();
   await expect(page.locator("#invitee-0")).toHaveAttribute(
@@ -193,20 +193,20 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   ).toBe(true);
   await page.locator("#invitee-0").fill("Sample Guest");
   await page
-    .getByText("Greeting, additional guests, children and RSVP deadline", {
+    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
       exact: true,
     })
     .click();
   await page
-    .getByLabel("Maximum additional children", { exact: true })
+    .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("-1");
   await page
-    .getByText("Greeting, additional guests, children and RSVP deadline", {
+    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
       exact: true,
     })
     .click();
   await page
-    .getByRole("button", { name: "Create invitation", exact: true })
+    .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(page.locator("#children")).toBeFocused();
   await expect(page.locator("#children-error")).toBeVisible();

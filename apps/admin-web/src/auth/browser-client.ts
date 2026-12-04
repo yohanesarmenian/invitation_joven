@@ -63,14 +63,14 @@ export async function changeOwnPassword(
         ok: false,
         message:
           errorCode(error) === "CSRF_INVALID"
-            ? "Reload this page before trying again."
+            ? "Muat ulang halaman sebelum mencoba lagi."
             : FORBIDDEN,
       };
     if (response.status === 400 || response.status === 401)
-      return { ok: false, message: "Check both passwords and try again." };
-    return { ok: false, message: "Unable to change password. Please try again." };
+      return { ok: false, message: "Periksa kedua kata sandi lalu coba lagi." };
+    return { ok: false, message: "Kata sandi belum dapat diubah. Coba lagi." };
   } catch {
-    return { ok: false, message: "Unable to change password. Please try again." };
+    return { ok: false, message: "Kata sandi belum dapat diubah. Coba lagi." };
   }
 }
 export async function currentSession(): Promise<SessionResult> {
@@ -106,7 +106,7 @@ export async function signOut(csrfToken: string): Promise<LogoutResult> {
         message:
           session.kind === "forbidden"
             ? FORBIDDEN
-            : "Unable to refresh your session. Reload this page before trying again.",
+            : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
         reload: true,
       };
     }
@@ -115,13 +115,13 @@ export async function signOut(csrfToken: string): Promise<LogoutResult> {
       message:
         response.status === 403
           ? FORBIDDEN
-          : "Sign-out could not be confirmed. Select Sign out again to check your session.",
+          : "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
     };
   } catch {
     return {
       kind: "failure",
       message:
-        "Sign-out could not be confirmed. Select Sign out again to check your session.",
+        "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
     };
   }
 }

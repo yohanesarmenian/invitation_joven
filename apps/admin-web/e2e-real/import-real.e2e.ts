@@ -147,10 +147,10 @@ function delta(after: Snapshot, before: Snapshot, key: string): number {
 async function login(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Dasbor", exact: true }),
   ).toBeVisible();
 }
 
@@ -158,14 +158,14 @@ async function openImport(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Import CSV/XLSX", exact: true }),
+    page.getByRole("heading", { name: "Impor CSV/XLSX", exact: true }),
   ).toBeVisible();
 }
 
 async function confirmImport(page: Page) {
-  await page.getByRole("button", { name: "Review import" }).click();
+  await page.getByRole("button", { name: "Periksa impor" }).click();
   await page
-    .getByRole("button", { name: "Confirm import", exact: true })
+    .getByRole("button", { name: "Konfirmasi impor", exact: true })
     .click();
 }
 
@@ -203,10 +203,10 @@ test.describe.serial("real guest import integration", () => {
       (await indexedDB.databases()).map((db) => db.name),
     );
     await page
-      .getByText("Existing CSV and legacy XLSX formats", { exact: true })
+      .getByText("Format CSV dan XLSX lama", { exact: true })
       .click();
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download CSV template" }).click();
+    await page.getByRole("button", { name: "Unduh templat CSV" }).click();
     const template = await download;
     const templateText = await readFile((await template.path())!, "utf8");
     expect(templateText.trim().split(/\r?\n/)).toHaveLength(1);
@@ -227,10 +227,10 @@ test.describe.serial("real guest import integration", () => {
       name: "phase9e-live.csv",
     });
     await page
-      .getByRole("button", { name: "Validate file", exact: true })
+      .getByRole("button", { name: "Periksa berkas", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Household preview" }),
+      page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toBeVisible();
     const uploadRequest = await validateRequest;
     const uploadHeaders = await uploadRequest.allHeaders();
@@ -243,7 +243,7 @@ test.describe.serial("real guest import integration", () => {
     expect((await validateResponse).status()).toBe(201);
 
     await expect(
-      page.getByText("RSVP deadline (Asia/Jakarta)").first(),
+      page.getByText("Batas waktu RSVP (WIB)").first(),
     ).toBeVisible();
     await expect(
       page.locator('time[datetime="2027-01-16T11:30:00.000Z"]').first(),
@@ -254,10 +254,10 @@ test.describe.serial("real guest import integration", () => {
     await expect(page.getByText("POSSIBLE_DUPLICATE")).toBeVisible();
     await expect(page.getByText("INACTIVE_EVENT")).toBeVisible();
     await expect(
-      page.getByLabel("Select row 4", { exact: true }),
+      page.getByLabel("Pilih baris 4", { exact: true }),
     ).toBeDisabled();
-    await page.getByLabel("I acknowledge warnings for row 3").check();
-    await page.getByLabel("Select row 3", { exact: true }).check();
+    await page.getByLabel("Saya sudah memeriksa peringatan pada baris 3").check();
+    await page.getByLabel("Pilih baris 3", { exact: true }).check();
 
     const afterValidate = helper<Snapshot>("snapshot", fixture.runId);
     expect(delta(afterValidate, beforeValidate, "guestImportPreviews")).toBe(1);
@@ -286,7 +286,7 @@ test.describe.serial("real guest import integration", () => {
 
     await confirmImport(page);
     await expect(
-      page.getByRole("heading", { name: "Import outcome not confirmed" }),
+      page.getByRole("heading", { name: "Hasil impor belum terkonfirmasi" }),
     ).toBeVisible();
     expect(commitBodies).toHaveLength(1);
     expect(JSON.parse(commitBodies[0]!)).toEqual({
@@ -321,9 +321,9 @@ test.describe.serial("real guest import integration", () => {
       warningCount: 1,
     });
 
-    await page.getByRole("button", { name: "Check import result" }).click();
+    await page.getByRole("button", { name: "Periksa hasil impor" }).click();
     await expect(
-      page.getByRole("heading", { name: "Import complete" }),
+      page.getByRole("heading", { name: "Impor selesai" }),
     ).toBeVisible();
     expect(commitBodies).toHaveLength(2);
     expect(commitBodies[1]).toBe(commitBodies[0]);
@@ -390,10 +390,10 @@ test.describe.serial("real guest import integration", () => {
     );
     await page.locator('input[type="file"]').setInputFiles(xlsxPath);
     await page
-      .getByRole("button", { name: "Validate file", exact: true })
+      .getByRole("button", { name: "Periksa berkas", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Household preview" }),
+      page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toBeVisible();
     const uploadHeaders = await (await validateRequest).allHeaders();
     expect(uploadHeaders["content-type"]).toMatch(
@@ -409,7 +409,7 @@ test.describe.serial("real guest import integration", () => {
     );
     await confirmImport(page);
     await expect(
-      page.getByRole("heading", { name: "Import complete" }),
+      page.getByRole("heading", { name: "Impor selesai" }),
     ).toBeVisible();
     const commitBody = JSON.parse((await commitRequest).postData() ?? "{}");
     expect(commitBody).toEqual({
@@ -450,7 +450,7 @@ test.describe.serial("real guest import integration", () => {
   }, testInfo) => {
     await openImport(page);
     const pendingDownload = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download Excel template" }).click();
+    await page.getByRole("button", { name: "Unduh templat Excel" }).click();
     const downloaded = await pendingDownload;
     expect(downloaded.suggestedFilename()).toBe("guest-import-template.xlsx");
     const path = testInfo.outputPath("guests.xlsx");
@@ -459,28 +459,28 @@ test.describe.serial("real guest import integration", () => {
 
     const before = helper<Snapshot>("snapshot", fixture.runId);
     await page.locator("#import-file").setInputFiles(path);
-    await page.getByRole("button", { name: "Validate file" }).click();
+    await page.getByRole("button", { name: "Periksa berkas" }).click();
     await expect(
-      page.getByRole("heading", { name: "Household preview" }),
+      page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toBeVisible();
     const row = page.getByRole("listitem").filter({
       has: page.getByRole("heading", {
-        name: /Invitations row 2.*Excel Household/,
+        name: /Baris di lembar Invitations 2.*Excel Household/,
       }),
     });
     await expect(row.getByText("VALID", { exact: true })).toBeVisible();
     await expect(row.getByText(/Ceremony, .*Reception/)).toBeVisible();
-    await row.getByText(/Invitees \(2\)/).click();
+    await row.getByText(/Tamu \(2\)/).click();
     await expect(row.getByText("Excel Adult · ADULT")).toBeVisible();
     await expect(row.getByText("Excel Child · CHILD")).toBeVisible();
     const preview = helper<Snapshot>("snapshot", fixture.runId);
     expect(delta(preview, before, "invitations")).toBe(0);
     expect(delta(preview, before, "invitees")).toBe(0);
 
-    await row.getByRole("checkbox", { name: "Select row 2" }).check();
+    await row.getByRole("checkbox", { name: "Pilih baris 2" }).check();
     await confirmImport(page);
     await expect(
-      page.getByRole("heading", { name: "Import complete" }),
+      page.getByRole("heading", { name: "Impor selesai" }),
     ).toBeVisible();
     const committed = helper<Snapshot>("snapshot", fixture.runId);
     expect(delta(committed, before, "guestImportBatches")).toBe(1);

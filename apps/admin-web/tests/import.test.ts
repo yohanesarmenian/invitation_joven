@@ -38,8 +38,8 @@ it("generates a header-only CSV with deterministic authoritative event columns a
 it.each([
   ["a.csv", 1, null],
   ["a.XLSX", 5242880, null],
-  ["a.xls", 1, "Choose"],
-  ["a.csv", 5242881, "exceeds"],
+  ["a.xls", 1, "Pilih berkas .csv atau .xlsx."],
+  ["a.csv", 5242881, "Ukuran berkas melebihi batas 5 MiB."],
 ])("file policy %s %s", (name, size, expected) => {
   const result = fileProblem({ name: String(name), size: Number(size) });
   if (expected === null) expect(result).toBeNull();
@@ -172,7 +172,7 @@ it("renders normalized fields, local deadline, ordered invitees and structured i
     createElement(ImportPreview, { state: ready(), dispatch: () => undefined }),
   );
   for (const part of [
-    "Asia/Jakarta",
+    "Batas waktu RSVP (WIB)",
     "2027-01-16 18:30",
     "WIB",
     "2027-01-16T11:30:00.000Z",
@@ -184,8 +184,8 @@ it("renders normalized fields, local deadline, ordered invitees and structured i
     "ceremony, reception",
     "VALID_WITH_WARNINGS",
     "INVALID_JSON",
-    "Column: invitees",
-    "NEW Invitation",
+    "Kolom: invitees",
+    "undangan baru",
   ])
     expect(html).toContain(part);
   expect(html.indexOf("Example Adult")).toBeLessThan(

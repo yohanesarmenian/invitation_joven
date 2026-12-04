@@ -45,7 +45,7 @@ const messages: Record<string, string> = {
   NOT_FOUND: "The household or event is no longer available.",
 };
 const displayTime = (value: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
     dateStyle: "medium",
     timeStyle: "short",
@@ -273,7 +273,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
         aria-label="Event context"
       >
         <p className="create-step">01 / Wedding event</p>
-        <label htmlFor="checkin-event">Event</label>
+        <label htmlFor="checkin-event">Acara</label>
         <select
           id="checkin-event"
           value={eventId}

@@ -14,19 +14,63 @@ import {
 } from "../src/reports/client";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
 
-const wib = new Intl.DateTimeFormat("en-GB", {
+const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Asia/Jakarta",
 });
 const stamp = (value: string) => wib.format(new Date(value)) + " WIB";
 
+const viewLabels = {
+  LIVE: "Data terkini",
+  FROZEN: "Versi tersimpan",
+  CHANGES: "Perubahan",
+};
+
+const reportLabels: Record<string, string> = {
+  ACCEPTED: "Hadir",
+  DECLINED: "Tidak hadir",
+  PENDING: "Belum menjawab",
+  SESSION_ADDED: "Sesi ditambahkan",
+  NEW_INVITATION: "Undangan baru",
+  ENTERED_SCOPE: "Masuk dalam cakupan laporan",
+  LEFT_SCOPE: "Keluar dari cakupan laporan",
+  WALK_IN: "Tamu datang langsung",
+  ARCHIVED: "Undangan diarsipkan",
+  RESTORED: "Undangan dipulihkan dari arsip",
+  RSVP_STATUS_CHANGED: "Status RSVP berubah",
+  SESSION_PARTICIPATION_CHANGED: "Keikutsertaan dalam sesi berubah",
+  INVITEE_COUNT_CHANGED: "Jumlah tamu terdaftar berubah",
+  EXPECTED_INCREASED: "Perkiraan jumlah tamu bertambah",
+  EXPECTED_DECREASED: "Perkiraan jumlah tamu berkurang",
+  CAPACITY_ADJUSTMENT_CHANGED: "Penyesuaian kapasitas berubah",
+  RECEPTION_CAPACITY_LEDGER: "Catatan penyesuaian kapasitas di lokasi",
+  CHANGE_CAUSE_NOT_VERIFIABLE: "Penyebab perubahan belum dapat dipastikan",
+  INITIAL_SUBMISSION: "Jawaban pertama",
+  GUEST_UPDATE: "Perubahan oleh tamu",
+  OWNER_OVERRIDE: "Perubahan oleh pemilik",
+  ON_SITE_RSVP: "RSVP di lokasi",
+};
+
+function reportLabel(code: string): string {
+  const revision = /^LATEST_RSVP_REVISION_(\d+): (.+)$/.exec(code);
+  if (revision) {
+    const action = reportLabels[revision[2]!] ?? revision[2];
+    return `Revisi RSVP terbaru (${revision[1]}): ${action}`;
+  }
+  return reportLabels[code] ?? code;
+}
+
+function statusText(status: string | null) {
+  return status === null ? "Di luar cakupan" : reportLabel(status);
+}
+
 function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
   return (
     <p>
-      {data.households} households · {data.namedInvitees} named invitees ·{" "}
-      {data.accepted} accepted · {data.declined} declined · {data.pending}{" "}
-      pending
+      {data.households} undangan · {data.namedInvitees} tamu terdaftar ·{" "}
+      {data.accepted} hadir · {data.declined} tidak hadir · {data.pending} belum
+      menjawab
     </p>
   );
 }
@@ -37,17 +81,17 @@ function exportLinks(version: number) {
     <ul>
       <li>
         <a href={path + "summary"} download>
-          Export frozen summary CSV
+          Unduh ringkasan versi resmi (CSV)
         </a>
       </li>
       <li>
         <a href={path + "households"} download>
-          Export frozen household and session CSV
+          Unduh rincian undangan dan sesi versi resmi (CSV)
         </a>
       </li>
       <li>
         <a href={path + "changes"} download>
-          Export changes CSV
+          Unduh daftar perubahan (CSV)
         </a>
       </li>
     </ul>
@@ -93,7 +137,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
       setError(
         current.kind === "ok" && history.kind === "ok"
           ? ""
-          : "Could not load catering reports. Refresh to try again.",
+          : "Laporan katering gagal dimuat. Muat ulang laporan untuk mencoba lagi.",
       );
     });
     return () => {
@@ -137,24 +181,24 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
       setVersion(result.data.version);
       setView("FROZEN");
       setFeedback(
-        `Catering snapshot V${result.data.version} was saved at ${stamp(result.data.capturedAt)}.`,
+        `Laporan katering V${result.data.version} tersimpan pada ${stamp(result.data.capturedAt)}.`,
       );
     } else if (result.kind === "version-conflict") {
       setUncertain(undefined);
       setConflictVersion(result.latestVersion);
       setFeedback(
-        `Another catering snapshot was created. Your freeze was not applied. V${result.latestVersion} was the latest version when checked.`,
+        `Versi resmi lain sudah tersimpan. Permintaan Anda tidak diterapkan. V${result.latestVersion} adalah versi terbaru saat diperiksa.`,
       );
     } else if (result.kind === "uncertain" || uncertain) {
       setUncertain(request);
       setFeedback(
         result.kind === "rejected"
-          ? "The check was rejected. Verify your session before checking the original freeze again."
-          : "The snapshot may have been saved. Check the original freeze before creating another snapshot.",
+          ? "Pemeriksaan ditolak. Pastikan Anda masih masuk, lalu periksa kembali hasil penyimpanan."
+          : "Versi resmi mungkin sudah tersimpan. Periksa hasil penyimpanan sebelum membuat versi baru.",
       );
     } else {
       setFeedback(
-        "Freeze request was rejected. Review the refreshed versions and verify your session before creating another.",
+        "Permintaan penyimpanan ditolak. Tinjau daftar versi terbaru dan pastikan Anda masih masuk sebelum menyimpan versi baru.",
       );
     }
   }
@@ -168,38 +212,38 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
   return (
     <>
       <details className="import-panel">
-        <summary>Configure RSVP deadlines</summary>
+        <summary>Atur batas waktu RSVP</summary>
         <RsvpPolicySettings csrfToken={csrfToken} />
       </details>
       <section
         className="import-panel catering-panel"
         aria-labelledby="catering-reports"
       >
-        <h2 id="catering-reports">Catering reports</h2>
+        <h2 id="catering-reports">Laporan katering</h2>
         <p>
-          Counts represent people per session. One person can appear in more
-          than one session.
+          Jumlah tamu dihitung per sesi. Satu orang bisa terhitung di beberapa
+          sesi.
         </p>
         <div
           className="form-actions"
           role="group"
-          aria-label="Catering report view"
+          aria-label="Tampilan laporan katering"
         >
           {(["LIVE", "FROZEN", "CHANGES"] as const).map((item) => (
             <button
               type="button"
-              key={item}
+              key={viewLabels[item]}
               aria-pressed={view === item}
               onClick={() => setView(item)}
             >
-              {item}
+              {viewLabels[item]}
             </button>
           ))}
           <button
             type="button"
             onClick={() => setRefresh((value) => value + 1)}
           >
-            Refresh catering reports
+            Muat ulang laporan katering
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -216,26 +260,26 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
               setConflictVersion(undefined);
             }}
           >
-            Review Latest Snapshot
+            Tinjau versi terbaru
           </button>
         )}
         {uncertain && (
           <button type="button" disabled={busy} onClick={() => void freeze()}>
-            Check Freeze Result
+            Periksa hasil penyimpanan
           </button>
         )}
         {view === "LIVE" ? (
           <>
-            <h3>Expected guests and historical check-ins</h3>
+            <h3>Perkiraan jumlah tamu dan riwayat kehadiran</h3>
             <fieldset disabled={busy || !!uncertain}>
-              <legend>Live and next snapshot scope</legend>
+              <legend>Filter data terkini dan versi resmi berikutnya</legend>
               <label>
-                Session{" "}
+                Sesi{" "}
                 <select
                   value={eventId}
                   onChange={(event) => setEventId(event.currentTarget.value)}
                 >
-                  <option value="">All configured sessions</option>
+                  <option value="">Semua sesi</option>
                   {events.map((event) => (
                     <option key={event.id} value={event.id}>
                       {event.name}
@@ -249,30 +293,33 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   checked={archived}
                   onChange={(event) => setArchived(event.currentTarget.checked)}
                 />{" "}
-                Include archived households
+                Sertakan undangan yang diarsipkan dalam laporan katering
               </label>
             </fieldset>
             {liveMatches && (
               <>
                 <p>
-                  Generated {stamp(live.generatedAt)} ·{" "}
-                  {archived ? "Archived included" : "Active households only"} ·
-                  Catering estimates use expected RSVP quantities. Historical
-                  digital attendance excludes the physical guestbook.
+                  Diperbarui pada {stamp(live.generatedAt)} ·{" "}
+                  {archived
+                    ? "Termasuk undangan yang diarsipkan"
+                    : "Hanya undangan aktif"}{" "}
+                  · Perkiraan katering mengacu pada jumlah tamu dalam RSVP.
+                  Riwayat kehadiran hanya mencakup pencatatan digital. Tamu yang
+                  hanya mengisi buku tamu fisik tidak terhitung.
                 </p>
                 <HouseholdTotals data={live.totals} />
                 <div className="report-table-scroll">
                   <table>
-                    <caption>Live counts by session</caption>
+                    <caption>Jumlah tamu terkini per sesi</caption>
                     <thead>
                       <tr>
-                        <th scope="col">Session</th>
-                        <th scope="col">RSVP expected people</th>
-                        <th scope="col">Historical capacity adjustments</th>
-                        <th scope="col">Adjusted total</th>
-                        <th scope="col">Historical actual</th>
-                        <th scope="col">Historical partial arrivals</th>
-                        <th scope="col">Historical walk-ins</th>
+                        <th scope="col">Sesi</th>
+                        <th scope="col">Perkiraan tamu dari RSVP</th>
+                        <th scope="col">Riwayat penyesuaian kapasitas</th>
+                        <th scope="col">Total setelah penyesuaian</th>
+                        <th scope="col">Tamu tercatat hadir</th>
+                        <th scope="col">Undangan dengan sebagian tamu hadir</th>
+                        <th scope="col">Tamu yang datang langsung</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -292,10 +339,10 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                 </div>
                 <p>
                   {snapshots?.length
-                    ? `Latest official snapshot V${snapshots[0]!.version}.`
+                    ? `Versi resmi terbaru: V${snapshots[0]!.version}.`
                     : snapshots
-                      ? "No official snapshot yet."
-                      : "Loading snapshot versions…"}
+                      ? "Belum ada versi resmi."
+                      : "Memuat daftar versi…"}
                 </p>
                 <button
                   type="button"
@@ -308,7 +355,9 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   }
                   onClick={() => void freeze()}
                 >
-                  {busy ? "Freezing…" : "Freeze catering numbers"}
+                  {busy
+                    ? "Menyimpan…"
+                    : "Simpan jumlah tamu sebagai versi resmi"}
                 </button>
               </>
             )}
@@ -316,7 +365,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
         ) : (
           <>
             <label>
-              Official version{" "}
+              Versi resmi{" "}
               <select
                 value={version}
                 onChange={(event) =>
@@ -324,7 +373,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                 }
               >
                 {!snapshots?.length && (
-                  <option value={0}>No saved versions</option>
+                  <option value={0}>Belum ada versi tersimpan</option>
                 )}
                 {snapshots?.map((snapshot) => (
                   <option value={snapshot.version} key={snapshot.version}>
@@ -334,39 +383,44 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
               </select>
             </label>
             {compareError && (
-              <p role="alert">Could not load the saved comparison.</p>
+              <p role="alert">
+                Perbandingan gagal dimuat. Muat ulang laporan untuk mencoba
+                lagi.
+              </p>
             )}
             {selected && (
               <>
                 <p>
-                  V{version} captured {stamp(selected.snapshot.capturedAt)} ·{" "}
+                  V{version} tersimpan pada{" "}
+                  {stamp(selected.snapshot.capturedAt)} ·{" "}
                   {selected.snapshot.includeArchived
-                    ? "Archived included"
-                    : "Active households only"}{" "}
-                  · Session scope fixed at capture.
+                    ? "Termasuk undangan yang diarsipkan"
+                    : "Hanya undangan aktif"}{" "}
+                  · Perbandingan menggunakan sesi yang dipilih saat versi ini
+                  disimpan.
                 </p>
                 {view === "FROZEN" ? (
                   <HouseholdTotals data={selected.frozen} />
                 ) : (
                   <p>
-                    Current comparison generated {stamp(selected.generatedAt)}.
+                    Perbandingan diperbarui pada {stamp(selected.generatedAt)}.
                   </p>
                 )}
                 <div className="report-table-scroll">
                   <table>
                     <caption>
                       {view === "FROZEN"
-                        ? "Frozen catering counts"
-                        : "Frozen and current expected people by session"}
+                        ? "Jumlah tamu pada versi resmi"
+                        : "Perkiraan tamu per sesi saat disimpan dan saat ini"}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Session</th>
-                        <th scope="col">Frozen expected people</th>
+                        <th scope="col">Sesi</th>
+                        <th scope="col">Perkiraan saat disimpan</th>
                         {view === "CHANGES" && (
                           <>
-                            <th scope="col">Current expected people</th>
-                            <th scope="col">Net people</th>
+                            <th scope="col">Perkiraan saat ini</th>
+                            <th scope="col">Selisih jumlah tamu</th>
                           </>
                         )}
                       </tr>
@@ -394,14 +448,14 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   (selected.changes.length ? (
                     <div className="report-table-scroll">
                       <table>
-                        <caption>Changes by household and session</caption>
+                        <caption>Perubahan per undangan dan sesi</caption>
                         <thead>
                           <tr>
-                            <th scope="col">Household</th>
-                            <th scope="col">Session</th>
-                            <th scope="col">RSVP status</th>
-                            <th scope="col">Expected people</th>
-                            <th scope="col">Changes and evidence</th>
+                            <th scope="col">Undangan</th>
+                            <th scope="col">Sesi</th>
+                            <th scope="col">Status RSVP</th>
+                            <th scope="col">Perkiraan jumlah tamu</th>
+                            <th scope="col">Perubahan dan bukti pendukung</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -409,7 +463,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                             <tr key={row.invitationId + "/" + row.eventId}>
                               <th scope="row">
                                 <Link href={`/invitations/${row.invitationId}`}>
-                                  View household {row.invitationId.slice(0, 8)}
+                                  Lihat undangan {row.invitationId.slice(0, 8)}
                                 </Link>
                               </th>
                               <td>
@@ -420,8 +474,8 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                                 }
                               </td>
                               <td>
-                                {row.previousStatus ?? "Outside scope"} →{" "}
-                                {row.currentStatus ?? "Outside scope"}
+                                {statusText(row.previousStatus)} →{" "}
+                                {statusText(row.currentStatus)}
                               </td>
                               <td>
                                 {row.frozenExpected} → {row.currentExpected} (
@@ -429,18 +483,8 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                                 {row.netChange})
                               </td>
                               <td>
-                                {row.changes
-                                  .map((item) =>
-                                    item.toLowerCase().replaceAll("_", " "),
-                                  )
-                                  .join(", ")}
-                                .{" "}
-                                {row.evidence
-                                  .map((item) =>
-                                    item.toLowerCase().replaceAll("_", " "),
-                                  )
-                                  .join(", ")}
-                                .
+                                {row.changes.map(reportLabel).join(", ")}.{" "}
+                                {row.evidence.map(reportLabel).join(", ")}.
                               </td>
                             </tr>
                           ))}
@@ -448,7 +492,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                       </table>
                     </div>
                   ) : (
-                    <p>No changes in the captured scope.</p>
+                    <p>Belum ada perubahan untuk filter yang disimpan.</p>
                   ))}
                 {exportLinks(version)}
               </>

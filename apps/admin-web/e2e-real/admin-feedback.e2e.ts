@@ -23,18 +23,20 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await page.getByLabel("Event to edit").selectOption(fixture.event.id);
-    const start = page.getByLabel("Start (WIB)", { exact: true }),
-      end = page.getByLabel("End (WIB)", { exact: true });
+    await page
+      .getByLabel("Acara yang akan diubah")
+      .selectOption(fixture.event.id);
+    const start = page.getByLabel("Mulai (WIB)", { exact: true }),
+      end = page.getByLabel("Selesai (WIB)", { exact: true });
     await expect(start).toHaveValue("2027-01-02T17:00");
     await expect(start).toHaveAttribute("step", "60");
     await expect(end).toHaveAttribute("step", "60");
     await page
-      .getByLabel("Venue name", { exact: true })
+      .getByLabel("Nama tempat", { exact: true })
       .fill(`Local minute review ${width}`);
     let writes = 0;
     page.on("request", (request) => {
@@ -47,13 +49,13 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
         writes++;
     });
     await page
-      .getByRole("button", { name: "Save event", exact: true })
+      .getByRole("button", { name: "Simpan acara", exact: true })
       .evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
       });
     await expect(
-      page.getByRole("status").filter({ hasText: "Event saved successfully." }),
+      page.getByRole("status").filter({ hasText: "Acara berhasil disimpan." }),
     ).toBeVisible();
     expect(writes).toBe(1);
     const row = await fixture.prisma.event.findUniqueOrThrow({
@@ -62,12 +64,18 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     expect(row.startsAt?.toISOString()).toBe("2027-01-02T10:00:37.456Z");
     expect(row.endsAt?.toISOString()).toBe("2027-01-02T12:00:19.123Z");
     await page.reload();
-    await page.getByLabel("Event to edit").selectOption(fixture.event.id);
+    await page
+      .getByLabel("Acara yang akan diubah")
+      .selectOption(fixture.event.id);
     await expect(start).toHaveValue("2027-01-02T17:00");
     await end.fill("2027-01-02T16:00");
-    await page.getByRole("button", { name: "Save event", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Simpan acara", exact: true })
+      .click();
     await expect(
-      page.getByText("End must be later than start in WIB.", { exact: true }),
+      page.getByText("Waktu selesai harus setelah waktu mulai dalam WIB.", {
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(end).toHaveAttribute("aria-invalid", "true");
     expect(
@@ -83,7 +91,7 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
       ),
     ).toBe(true);
     await page
-      .getByRole("region", { name: "Event management editor" })
+      .getByRole("region", { name: "Pengaturan acara" })
       .screenshot({ path: info.outputPath(`event-feedback-${width}.png`) });
   });
 test("changed event time saves the selected minute and a rejected server write preserves the draft with error feedback", async ({
@@ -91,15 +99,19 @@ test("changed event time saves the selected minute and a rejected server write p
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
-  await page.getByLabel("Event to edit").selectOption(fixture.event.id);
-  await page.getByLabel("End (WIB)", { exact: true }).fill("2027-01-02T20:15");
-  await page.getByRole("button", { name: "Save event", exact: true }).click();
+  await page
+    .getByLabel("Acara yang akan diubah")
+    .selectOption(fixture.event.id);
+  await page
+    .getByLabel("Selesai (WIB)", { exact: true })
+    .fill("2027-01-02T20:15");
+  await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByText("Event saved successfully.", { exact: true }),
+    page.getByText("Acara berhasil disimpan.", { exact: true }),
   ).toBeVisible();
   expect(
     (
@@ -108,22 +120,22 @@ test("changed event time saves the selected minute and a rejected server write p
       })
     ).endsAt?.toISOString(),
   ).toBe("2027-01-02T13:15:00.000Z");
-  await page.getByRole("button", { name: "New event", exact: true }).click();
+  await page.getByRole("button", { name: "Acara baru", exact: true }).click();
   await page
-    .getByLabel("Event name", { exact: true })
+    .getByLabel("Nama acara", { exact: true })
     .fill("Conflicting review event");
-  await page.getByLabel("Slug", { exact: true }).fill(fixture.event.slug);
-  await page.getByRole("button", { name: "Save event", exact: true }).click();
+  await page
+    .getByLabel("Kode acara (slug)", { exact: true })
+    .fill(fixture.event.slug);
+  await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page
-      .getByRole("region", { name: "Event management editor" })
-      .getByRole("alert"),
-  ).toContainText("Slug or display order is already used.");
-  await expect(page.getByLabel("Event name", { exact: true })).toHaveValue(
+    page.getByRole("region", { name: "Pengaturan acara" }).getByRole("alert"),
+  ).toContainText("Kode acara atau urutan tampilan sudah digunakan.");
+  await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
     "Conflicting review event",
   );
   await expect(
-    page.getByText("Event saved successfully.", { exact: true }),
+    page.getByText("Acara berhasil disimpan.", { exact: true }),
   ).toHaveCount(0);
   expect(
     await fixture.prisma.event.count({
@@ -140,8 +152,8 @@ test("six viewport navigation uses the real invitation and hides retired attenda
   );
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   const guestContext = await browser.newContext();
   try {
@@ -226,15 +238,18 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
   try {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-    await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await page.getByLabel("Event to edit").selectOption(event.id);
-    const start = page.getByLabel("Start (WIB)", { exact: true });
-    const end = page.getByLabel("End (WIB)", { exact: true });
-    const save = page.getByRole("button", { name: "Save event", exact: true });
-    const success = page.getByText("Event saved successfully.", {
+    await page.getByLabel("Acara yang akan diubah").selectOption(event.id);
+    const start = page.getByLabel("Mulai (WIB)", { exact: true });
+    const end = page.getByLabel("Selesai (WIB)", { exact: true });
+    const save = page.getByRole("button", {
+      name: "Simpan acara",
+      exact: true,
+    });
+    const success = page.getByText("Acara berhasil disimpan.", {
       exact: true,
     });
     const persisted = () =>
@@ -248,7 +263,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       )
         writes++;
     });
-    await page.getByLabel("Venue name").fill("Keep this venue edit");
+    await page.getByLabel("Nama tempat").fill("Keep this venue edit");
     await start.fill("2027-01-02T17:00:45");
     await expect(start).toHaveAttribute("aria-invalid", "true");
     await save.click();
@@ -270,7 +285,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await expect(end).toHaveAttribute("aria-invalid", "true");
     await save.click();
     await expect(success).toHaveCount(0);
-    await expect(page.getByLabel("Venue name")).toHaveValue(
+    await expect(page.getByLabel("Nama tempat")).toHaveValue(
       "Keep this venue edit",
     );
     expect(writes).toBe(0);
@@ -288,29 +303,29 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       venueName: "Keep this venue edit",
     });
     await start.fill("2027-01-02T18:30");
-    await page.getByRole("button", { name: "Clear end time" }).click();
+    await page.getByRole("button", { name: "Hapus waktu selesai" }).click();
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Reload saved events" }).click();
+    await page.getByRole("button", { name: "Muat ulang data acara" }).click();
     await expect(start).toHaveValue("2027-01-02T17:15");
     await expect(end).toHaveValue("2027-01-02T20:15");
     await expect(save).toBeDisabled();
-    await page.getByRole("button", { name: "New event", exact: true }).click();
+    await page.getByRole("button", { name: "Acara baru", exact: true }).click();
     await expect(start).toHaveValue("");
     await expect(end).toHaveValue("");
-    await page.getByLabel("Event to edit").selectOption(event.id);
+    await page.getByLabel("Acara yang akan diubah").selectOption(event.id);
     await expect(start).toHaveValue("2027-01-02T17:15");
     await expect(end).toHaveValue("2027-01-02T20:15");
     expect(writes).toBe(1);
-    await page.getByRole("button", { name: "Clear start time" }).click();
+    await page.getByRole("button", { name: "Hapus waktu mulai" }).click();
     await save.click();
     await expect(
-      page.getByText("Set a start time or clear the end time."),
+      page.getByText("Isi waktu mulai atau kosongkan waktu selesai."),
     ).toBeVisible();
     expect(writes).toBe(1);
-    await page.getByRole("button", { name: "Clear end time" }).click();
+    await page.getByRole("button", { name: "Hapus waktu selesai" }).click();
     await expect(start).toHaveAttribute("aria-invalid", "false");
     await expect(
-      page.getByText("Set a start time or clear the end time."),
+      page.getByText("Isi waktu mulai atau kosongkan waktu selesai."),
     ).toHaveCount(0);
     await save.click();
     await expect(success).toBeVisible();
@@ -325,23 +340,23 @@ test("Event creation shows confirmed success and a pending save stays disabled u
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
-  await page.getByRole("button", { name: "New event", exact: true }).click();
+  await page.getByRole("button", { name: "Acara baru", exact: true }).click();
   await page
-    .getByLabel("Event name", { exact: true })
+    .getByLabel("Nama acara", { exact: true })
     .fill("Local feedback creation");
   await page
-    .getByLabel("Slug", { exact: true })
+    .getByLabel("Kode acara (slug)", { exact: true })
     .fill(`local-feedback-${fixture.event.id}`);
   await page
-    .getByLabel("Start (WIB)", { exact: true })
+    .getByLabel("Mulai (WIB)", { exact: true })
     .fill("2027-06-14T16:52");
-  await page.getByRole("button", { name: "Save event", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByText("Event saved successfully.", { exact: true }),
+    page.getByText("Acara berhasil disimpan.", { exact: true }),
   ).toBeVisible();
   const created = await fixture.prisma.event.findUniqueOrThrow({
     where: { slug: `local-feedback-${fixture.event.id}` },
@@ -349,15 +364,15 @@ test("Event creation shows confirmed success and a pending save stays disabled u
   try {
     expect(created.startsAt?.toISOString()).toBe("2027-06-14T09:52:00.000Z");
     await page.reload();
-    await page.getByLabel("Event to edit").selectOption(created.id);
-    await expect(page.getByLabel("Start (WIB)", { exact: true })).toHaveValue(
+    await page.getByLabel("Acara yang akan diubah").selectOption(created.id);
+    await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
       "2027-06-14T16:52",
     );
     await page
-      .getByLabel("Venue name", { exact: true })
+      .getByLabel("Nama tempat", { exact: true })
       .fill("Confirmed after database commit");
     await expect(
-      page.getByText("Unsaved event changes.", { exact: true }),
+      page.getByText("Perubahan acara belum disimpan.", { exact: true }),
     ).toBeVisible();
     let release = () => {};
     let locked = () => {};
@@ -374,23 +389,23 @@ test("Event creation shows confirmed success and a pending save stays disabled u
     await waitForLock;
     try {
       await page
-        .getByRole("button", { name: "Save event", exact: true })
+        .getByRole("button", { name: "Simpan acara", exact: true })
         .click();
       await expect(
-        page.getByRole("button", { name: "Saving…", exact: true }),
+        page.getByRole("button", { name: "Menyimpan…", exact: true }),
       ).toBeDisabled();
       await expect(
-        page.getByText("Event saved successfully.", { exact: true }),
+        page.getByText("Acara berhasil disimpan.", { exact: true }),
       ).toHaveCount(0);
       await expect(
-        page.getByRole("status").filter({ hasText: "Saving event…" }),
+        page.getByRole("status").filter({ hasText: "Menyimpan acara…" }),
       ).toBeVisible();
     } finally {
       release();
       await transaction;
     }
     await expect(
-      page.getByText("Event saved successfully.", { exact: true }),
+      page.getByText("Acara berhasil disimpan.", { exact: true }),
     ).toBeVisible();
     expect(
       (

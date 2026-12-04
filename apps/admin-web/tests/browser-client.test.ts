@@ -121,7 +121,7 @@ it("forbidden is authorization failure without refresh", async () => {
   fetchMock.mockResolvedValue(failure("FORBIDDEN", 403));
   expect(await signOut("synthetic-csrf")).toEqual({
     kind: "failure",
-    message: "You are not authorized to perform this action.",
+    message: "Anda tidak memiliki akses untuk melakukan tindakan ini.",
   });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });

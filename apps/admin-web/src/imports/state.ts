@@ -175,7 +175,7 @@ export function importReducer(s: ImportState, a: ImportAction): ImportState {
         message:
           r.kind === "csrf" || r.kind === "rejected"
             ? r.message
-            : "Your admin session has ended. Please sign in again.",
+            : "Sesi admin Anda telah berakhir. Silakan masuk kembali.",
       };
     }
   }

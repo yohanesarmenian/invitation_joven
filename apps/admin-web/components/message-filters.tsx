@@ -34,7 +34,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
     );
     if (!next) {
       setError(
-        "Use valid message filters, a valid invitation id, and a page size from 1 to 100.",
+        "Periksa filter dan ID undangan. Tampilkan 1–100 hasil per halaman.",
       );
       return;
     }
@@ -47,7 +47,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
       ref={formRef}
       className="invitation-filters message-filters"
       onSubmit={submit}
-      aria-label="Filter guest messages"
+      aria-label="Filter pesan tamu"
     >
       <input
         type="hidden"
@@ -55,22 +55,22 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
         value={query.invitationId ?? ""}
       />
       <div>
-        <label htmlFor="hidden">Visibility</label>
+        <label htmlFor="hidden">Visibilitas</label>
         <select id="hidden" name="hidden" defaultValue={query.hidden}>
-          <option value="all">All messages</option>
-          <option value="visible">Visible only</option>
-          <option value="hidden">Hidden only</option>
+          <option value="all">Semua pesan</option>
+          <option value="visible">Hanya yang ditampilkan</option>
+          <option value="hidden">Hanya yang disembunyikan</option>
         </select>
       </div>
       <div>
-        <label htmlFor="sortOrder">Sort direction</label>
+        <label htmlFor="sortOrder">Urutan</label>
         <select id="sortOrder" name="sortOrder" defaultValue={query.sortOrder}>
-          <option value="desc">Newest first</option>
-          <option value="asc">Oldest first</option>
+          <option value="desc">Terbaru dahulu</option>
+          <option value="asc">Terlama dahulu</option>
         </select>
       </div>
       <div>
-        <label htmlFor="pageSize">Per page</label>
+        <label htmlFor="pageSize">Per halaman</label>
         <input
           id="pageSize"
           name="pageSize"
@@ -92,13 +92,13 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
       </p>
       <div className="invitation-actions">
         <button disabled={pending}>
-          {pending ? "Loading..." : "Apply filters"}
+          {pending ? "Memuat…" : "Terapkan filter"}
         </button>
         <Link
           href={query.invitationId ? `/messages?invitationId=${query.invitationId}` : "/messages"}
           prefetch={false}
         >
-          Reset filters
+          Atur ulang filter
         </Link>
       </div>
     </form>

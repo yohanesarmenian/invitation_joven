@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useHydrated } from "../src/invitations/use-hydrated";
 import {
   moderateGuestMessage,
   UNCERTAIN_MESSAGE_MODERATION,
@@ -14,17 +15,17 @@ function messageForResult(result: ModerateMessageResult) {
     case "rejected":
       return result.message;
     case "validation":
-      return "The message visibility request was rejected. Reload the list before trying again.";
+      return "Perubahan visibilitas ditolak. Muat ulang daftar sebelum mencoba lagi.";
     case "not-found":
-      return "This message was not found. Reload the list to refresh the current state.";
+      return "Pesan ini tidak ditemukan. Muat ulang daftar untuk melihat data terbaru.";
     case "session-ended":
-      return "Your admin session has ended. Sign in again before changing messages.";
+      return "Sesi admin telah berakhir. Masuk kembali sebelum mengubah pesan.";
     case "uncertain":
       return UNCERTAIN_MESSAGE_MODERATION;
     case "updated":
       return result.data.isHidden
-        ? "Message hidden. Updating the list."
-        : "Message unhidden. Updating the list.";
+        ? "Pesan disembunyikan. Memperbarui daftar."
+        : "Pesan ditampilkan kembali. Memperbarui daftar.";
   }
 }
 
@@ -40,6 +41,7 @@ export function MessageModerationActions({
   refreshHref: string;
 }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [token, setToken] = useState(csrfToken);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -47,7 +49,7 @@ export function MessageModerationActions({
   const noticeRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
   const targetHidden = !isHidden;
-  const action = targetHidden ? "Hide message" : "Unhide message";
+  const action = targetHidden ? "Sembunyikan pesan" : "Tampilkan kembali pesan";
 
   async function confirm() {
     if (pendingRef.current || message === UNCERTAIN_MESSAGE_MODERATION) return;
@@ -74,7 +76,7 @@ export function MessageModerationActions({
         type="button"
         className="message-action"
         onClick={() => dialogRef.current?.showModal()}
-        disabled={pending || message === UNCERTAIN_MESSAGE_MODERATION}
+        disabled={!hydrated || pending || message === UNCERTAIN_MESSAGE_MODERATION}
       >
         {action}
       </button>
@@ -88,15 +90,14 @@ export function MessageModerationActions({
       </div>
       {message === UNCERTAIN_MESSAGE_MODERATION && (
         <a className="dashboard-retry" href={refreshHref}>
-          Reload message list
+          Muat ulang daftar pesan
         </a>
       )}
       <dialog ref={dialogRef} aria-label={action}>
         <form method="dialog" className="confirm-dialog">
           <h3>{action}</h3>
           <p>
-            This changes the message’s visibility in Admin. The guest’s original
-            words will be kept.
+            Visibilitas pesan di Admin akan berubah. Isi asli pesan tamu tetap tersimpan.
           </p>
           <div className="invitation-actions">
             <button
@@ -104,10 +105,10 @@ export function MessageModerationActions({
               disabled={pending}
               onClick={() => void confirm()}
             >
-              {pending ? "Saving..." : action}
+              {pending ? "Menyimpan…" : action}
             </button>
             <button type="submit" className="invitation-secondary">
-              Cancel
+              Batal
             </button>
           </div>
         </form>

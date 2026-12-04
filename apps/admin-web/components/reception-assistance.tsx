@@ -58,7 +58,7 @@ function Confirmation({
             : `Authorize and check in ${command.body.count} additional guests. This increases the operational allowance.`}
       </p>
       <button onClick={confirm}>Confirm change</button>
-      <button onClick={cancel}>Cancel</button>
+      <button onClick={cancel}>Batal</button>
     </dialog>
   );
 }

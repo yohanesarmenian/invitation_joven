@@ -51,17 +51,17 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
-  await page.getByLabel("Password", { exact: true }).fill(fixture.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", runnerOrigins().admin).href);
   const path = `/invitations/${invitationId}/edit`;
-  const input = page.getByLabel("RSVP deadline", { exact: true });
-  const clear = page.getByRole("button", { name: "Clear RSVP deadline" });
-  const save = page.getByRole("button", { name: "Save changes", exact: true });
-  const children = page.getByLabel("Maximum additional children (required)", {
+  const input = page.getByLabel("Batas waktu RSVP", { exact: true });
+  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
+  const save = page.getByRole("button", { name: "Simpan perubahan", exact: true });
+  const children = page.getByLabel("Jumlah maksimal anak tambahan (wajib)", {
     exact: true,
   });
-  const notes = page.getByLabel("Internal notes", { exact: true });
+  const notes = page.getByLabel("Catatan internal", { exact: true });
   const saved = () =>
     fixture.prisma.invitation.findUniqueOrThrow({
       where: { id: invitationId },
@@ -106,7 +106,7 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect(writes).toBe(0);
   expect(await saved()).toEqual(beforeInvalid);
   await input.fill("2027-06-01T18:30:45");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
   await expect(input).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
@@ -122,7 +122,7 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
         element.validity.badInput && element.value === "",
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
@@ -130,9 +130,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await page.reload();
   await expect(input).toHaveValue("2027-06-01T18:30");
   await page
-    .getByLabel("Internal notes", { exact: true })
+    .getByLabel("Catatan internal", { exact: true })
     .fill("Preserve canonical precision");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
   await expect(page).toHaveURL(
     new RegExp(`/invitations/${invitationId}\\?updated=1`),
   );
@@ -143,7 +143,7 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await input.fill("2027-06-02T00:15");
   const before = writes;
   await page
-    .getByRole("button", { name: "Save changes", exact: true })
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
     .evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
@@ -175,7 +175,7 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   });
   await expect(input).toHaveValue("2027-06-03T00:45");
   await page
-    .getByLabel("Internal notes", { exact: true })
+    .getByLabel("Catatan internal", { exact: true })
     .fill("Unrelated draft edit after hydration");
   const rejected = page.waitForResponse(
     (response) => response.request().method() === "PATCH",
@@ -185,8 +185,8 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   const response = await rejected;
   expect(response.status()).toBe(400);
   await expect(
-    page.getByRole("form", { name: "Edit invitation" }).getByRole("alert"),
-  ).toContainText("not accepted");
+    page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
+  ).toContainText("Perubahan ditolak.");
   await expect(input).toHaveValue("2027-06-03T00:45");
   expect(response.request().postDataJSON()).toMatchObject({
     rsvpDeadlineAt: "2027-06-02T17:45:00.000Z",
