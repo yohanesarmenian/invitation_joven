@@ -482,6 +482,7 @@ describe("admin read HTTP integration", () => {
         });
 
       expect(response.statusCode, `${route.method} ${route.path}`).toBe(401);
+      expect(response.headers["cache-control"], route.path).toBe("no-store");
       expect(response.json()).toMatchObject({
         error: { code: "UNAUTHENTICATED" },
       });
@@ -581,6 +582,7 @@ describe("admin read HTTP integration", () => {
 
       for (const response of [missingCsrf, wrongCsrf, badOrigin]) {
         expect(response.statusCode).toBe(403);
+        expect(response.headers["cache-control"], route.path).toBe("no-store");
         expect(response.json()).toMatchObject({
           error: { code: "CSRF_INVALID" },
         });
@@ -603,6 +605,7 @@ describe("admin read HTTP integration", () => {
         });
 
       expect(response.statusCode, path).toBe(200);
+      expect(response.headers["cache-control"], path).toBe("no-store");
     }
   });
 
@@ -633,6 +636,7 @@ describe("admin read HTTP integration", () => {
             },
           });
         expect(response.statusCode, `${method} ${url}`).toBe(403);
+        expect(response.headers["cache-control"], url).toBe("no-store");
         expect(response.json().error.code).toBe("FORBIDDEN");
       }
     }
