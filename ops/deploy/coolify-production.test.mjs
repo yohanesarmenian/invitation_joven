@@ -1137,13 +1137,79 @@ test("recovery resumes the verified pre-start failure with the true rollback ref
   );
 });
 
+const preCheckoutSshFailure = {
+  commit: "HEAD",
+  logs: JSON.stringify([
+    {
+      type: "stderr",
+      command: null,
+      output: "Deployment failed: SSH command failed with exit code: 255",
+    },
+  ]),
+};
+
+test("a failed unresolved HEAD with a pre-start SSH error recovers through the sealed release receipt", async () => {
+  const f = await interruptedRollout({ record: preCheckoutSshFailure });
+  const plan = await f.plan();
+  assert.deepEqual(plan.previousImages, previousImages);
+  assert.equal(plan.interrupted.sourceSha, sha);
+  assert.ok(f.calls.every((call) => !call.method));
+  const result = await f.deploy(plan);
+  assert.equal(result.status, "SUCCESS");
+  assert.deepEqual(
+    f.calls.filter((call) => call.method).map((call) => call.method),
+    ["POST"],
+  );
+});
+
+test("an unresolved HEAD requires explicit SSH evidence, no rollout start, and matching artifacts", async () => {
+  for (const options of [
+    { record: { logs: null } },
+    { record: { logs: "invalid JSON" } },
+    {
+      record: {
+        logs: JSON.stringify([
+          {
+            type: "stdout",
+            command: "echo",
+            output: "Deployment failed: SSH command failed with exit code: 255",
+          },
+        ]),
+      },
+    },
+    { record: { status: "cancelled" } },
+    { record: { commit: "master" } },
+    { record: { deploy_started_at: "2026-12-04T13:27:02Z" } },
+    { outcome: { deploymentUuid: "differentdeployment001" } },
+    { plan: { seal: "unverified" } },
+  ]) {
+    const f = await interruptedRollout({
+      ...options,
+      record: { ...preCheckoutSshFailure, ...options.record },
+    });
+    await assert.rejects(f.plan(), /interrupted rollout/i);
+    assert.ok(f.calls.every((call) => !call.method));
+  }
+  const f = await interruptedRollout({ record: preCheckoutSshFailure });
+  const plan = await f.plan();
+  f.interrupted.logs = "[]";
+  await assert.rejects(f.deploy(plan), /interrupted rollout/i);
+  assert.ok(f.calls.every((call) => !call.method));
+});
+
 test("a newer approved release replaces interrupted digests once, including a same-commit republish", async (t) => {
-  for (const [label, interruptedSha] of [
+  for (const [label, interruptedSha, record] of [
     ["different commit", "c".repeat(40)],
+    [
+      "different commit with unresolved SSH checkout",
+      "c".repeat(40),
+      preCheckoutSshFailure,
+    ],
     ["same commit, different digests", previous],
   ]) {
     await t.test(label, async () => {
       const f = await interruptedRollout({
+        record,
         interruptedManifest: releaseManifest({
           repository,
           sha: interruptedSha,
