@@ -189,7 +189,7 @@
     }
 
     [data-stage="content"][data-motion="full"]
-      :is(.decoration-top, .decoration-bride-bloom, .decoration-gallery)
+      :is(.decoration-top, .portrait-bloom, .decoration-gallery)
       img {
       animation: romantic-scene-bloom linear both;
       animation-timeline: view();
@@ -553,7 +553,6 @@
 /* Full-width color fields retain centered, bounded content. */
 :is(
   .wedding-date-section,
-  .event-countdown,
   .rsvp-information-section,
   .guest-message-section
 )::before {
@@ -570,7 +569,7 @@
 .wedding-date-section {
   isolation: isolate;
   max-width: 800px;
-  padding-block: 80px 28px;
+  padding-block: 76px 96px;
   text-align: center;
 }
 
@@ -596,7 +595,7 @@
   isolation: isolate;
   max-width: 620px;
   margin-inline: auto;
-  padding: 10px 24px 76px;
+  padding: 24px 0 0;
   text-align: center;
 }
 
@@ -1545,34 +1544,86 @@
   opacity: 0.4;
 }
 
-.decoration-bride-bloom {
-  position: absolute;
-  top: 470px;
-  left: 4%;
-  width: 90px;
-  height: 94px;
-  overflow: hidden;
+.couple-portrait {
+  position: relative;
+  grid-row: 1;
+  width: 100%;
+  max-width: 350px;
+  margin-inline: auto;
 }
 
-.decoration-bride-bloom img {
+.portrait-bloom {
   position: absolute;
-  max-width: none;
-  width: 354.17%;
-  height: 207.32%;
-  left: -253.94%;
+  width: clamp(58px, 22%, 84px);
+  bottom: -10px;
+  left: -12px;
+  transform: rotate(-18deg);
 }
 
-.decoration-calendar {
-  width: 50px;
-  margin: 0 auto 22px;
+.date-sprig {
+  position: absolute;
+  width: clamp(70px, 13vw, 108px);
+  opacity: 0.78;
 }
 
-.decoration-groom-leaves {
-  position: absolute;
-  right: 0;
+.date-sprig-top {
   top: 12px;
-  width: 100px;
-  opacity: 0.3;
+  right: 14px;
+  transform: rotate(180deg);
+}
+
+.date-sprig-bottom {
+  bottom: 12px;
+  left: 14px;
+}
+
+.date-emblem,
+.rsvp-decoration-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.date-emblem {
+  gap: 12px;
+  margin: 0 auto 14px;
+  color: var(--romantic-accent);
+}
+
+.date-emblem::before,
+.date-emblem::after,
+.rsvp-decoration-band::before,
+.rsvp-decoration-band::after {
+  content: "";
+  width: clamp(28px, 6vw, 58px);
+  height: 1px;
+  background: #a5adb0;
+}
+
+.date-emblem span {
+  position: relative;
+  width: 42px;
+  height: 29px;
+}
+
+.date-emblem span::before,
+.date-emblem span::after {
+  content: "";
+  position: absolute;
+  width: 25px;
+  height: 25px;
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+
+.date-emblem span::before {
+  left: 0;
+  top: 0;
+}
+.date-emblem span::after {
+  right: 0;
+  bottom: 0;
+  color: #9a7746;
 }
 
 .decoration-event,
@@ -1616,22 +1667,32 @@
 
 .rsvp-decoration-band {
   grid-column: 1 / -1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-  height: 85px;
+  gap: 14px;
+  margin-top: 8px;
 }
 
-.decoration-rsvp-main {
-  width: 100px;
-  opacity: 0.45;
+.rsvp-bouquet {
+  position: relative;
+  display: block;
+  width: 94px;
+  height: 56px;
 }
 
-.decoration-rsvp-small-a,
-.decoration-rsvp-small-b {
-  width: 42px;
-  opacity: 0.3;
+.bouquet-stem,
+.bouquet-bloom {
+  position: absolute;
+}
+
+.bouquet-stem {
+  left: 0;
+  top: 0;
+  width: 68px;
+}
+.bouquet-bloom {
+  right: 5px;
+  bottom: 0;
+  width: 40px;
+  transform: rotate(18deg);
 }
 
 .decoration-gallery {
@@ -1882,11 +1943,8 @@
     max-width: 280px;
   }
 
-  .decoration-bride-bloom {
-    top: 430px;
-    left: auto;
-    right: 0;
-    width: 65px;
+  .couple-portrait {
+    max-width: 260px;
   }
 
   .event-card {

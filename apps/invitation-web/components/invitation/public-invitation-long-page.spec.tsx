@@ -445,12 +445,13 @@ describe("PublicInvitationLongPage", () => {
     for (const asset of [
       "WatercolorBloomingFlowers1.png",
       "WatercolorBloomingFlowersCopyCopy1.png",
-      "Leaves1.png",
-      "Calendar1.png",
+      "WatercolorBloomingFlowersCopy1.png",
       "Objects1.png",
     ]) {
       expect(decorations.some((image) => image.includes(asset))).toBe(true);
     }
+    expect(html).not.toContain("long-imgCalendar1");
+    expect(html).toContain('class="date-emblem" aria-hidden="true"');
     for (const image of decorations) {
       expect(image).toContain('alt=""');
       expect(image).not.toContain("http");

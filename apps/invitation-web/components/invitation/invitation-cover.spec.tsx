@@ -20,12 +20,16 @@ describe("invitation cover markup", () => {
     expect(html).not.toContain('data-opening="true"');
   });
 
-  it("renders native paper folds and a champagne monogram without image artwork", () => {
+  it("renders native paper folds and a monogram with only decorative sprig images", () => {
     const html = renderToStaticMarkup(
       createElement(ClosedEnvelopeCover, { onOpen: () => {} }),
     );
-    expect(html).not.toContain("<img");
-    expect(html).not.toContain("/assets/");
+    const images = html.match(/<img\b[^>]*>/g) ?? [];
+    expect(images).toHaveLength(2);
+    for (const image of images) {
+      expect(image).toContain('alt=""');
+      expect(image).toContain("long-imgWatercolorBloomingFlowersCopy1.png");
+    }
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain("invitation-envelope-layer-front");
     expect(html).toContain("invitation-envelope-layer-right");

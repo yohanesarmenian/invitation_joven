@@ -45,14 +45,7 @@ const decorativeAssets = {
     width: 405,
     height: 353,
   },
-  leaves: { file: figmaAssets.long_Leaves1, width: 486, height: 384 },
-  calendar: { file: figmaAssets.long_Calendar1, width: 533, height: 469 },
   ornament: { file: figmaAssets.long_Objects1, width: 910, height: 918 },
-  brideBloom: {
-    file: figmaAssets.long_ChatGptImageSep152026112225Am4,
-    width: 1536,
-    height: 1024,
-  },
   dressBloom: {
     file: figmaAssets.long_WatercolorBloomingFlowersCopyCopy21,
     width: 300,
@@ -75,8 +68,7 @@ function Decoration({
   sizes: string;
 }) {
   const source = decorativeAssets[asset];
-  const renderedSizes =
-    asset === "brideBloom" ? "277px" : asset === "ornament" ? "178px" : sizes;
+  const renderedSizes = asset === "ornament" ? "178px" : sizes;
 
   return (
     <span className={`invitation-decoration ${className}`} aria-hidden="true">
@@ -86,7 +78,7 @@ function Decoration({
         width={source.width}
         height={source.height}
         sizes={renderedSizes}
-        loading={asset === "corner" ? "eager" : "lazy"}
+        loading={className === "decoration-top" ? "eager" : "lazy"}
       />
     </span>
   );
@@ -140,8 +132,10 @@ export function PublicInvitationLongPage({
       <article className="public-invitation-surface">
         <InvitationHeader guestName={guestName} />
         <CoupleSection />
-        <WeddingDateSection events={invitation.events} />
-        <EventCountdown events={invitation.events} initialNow={initialNow} />
+        <WeddingDateSection
+          events={invitation.events}
+          initialNow={initialNow}
+        />
         <EventsSection events={invitation.events} />
         {venueContent ? <VenueInformation content={venueContent} /> : null}
         <DressCodeSection />
@@ -199,11 +193,6 @@ function CoupleSection() {
         parents={GROOM.parents}
         mediaSide="right"
       />
-      <Decoration
-        asset="brideBloom"
-        className="decoration-bride-bloom"
-        sizes="78px"
-      />
     </section>
   );
 }
@@ -223,14 +212,19 @@ function CoupleProfile({
 }) {
   const titleId = `${role.toLowerCase()}-title`;
   const media = (
-    <div className="couple-media-slot" aria-hidden="true">
-      <Image
-        src={role === "Bride" ? BRIDE_PHOTO : GROOM_PHOTO}
-        alt=""
-        fill
-        sizes={COUPLE_PHOTO_SIZES}
-        loading="lazy"
-      />
+    <div className="couple-portrait" aria-hidden="true">
+      <div className="couple-media-slot">
+        <Image
+          src={role === "Bride" ? BRIDE_PHOTO : GROOM_PHOTO}
+          alt=""
+          fill
+          sizes={COUPLE_PHOTO_SIZES}
+          loading="lazy"
+        />
+      </div>
+      {role === "Bride" && (
+        <Decoration asset="corner" className="portrait-bloom" sizes="84px" />
+      )}
     </div>
   );
   const copy = (
@@ -265,7 +259,13 @@ function CoupleProfile({
   );
 }
 
-function WeddingDateSection({ events }: { events: DisplayInvitationEvent[] }) {
+function WeddingDateSection({
+  events,
+  initialNow,
+}: {
+  events: DisplayInvitationEvent[];
+  initialNow: number;
+}) {
   const dates = events.flatMap((event) =>
     event.startsAt && Number.isFinite(Date.parse(event.startsAt))
       ? [Date.parse(event.startsAt)]
@@ -290,20 +290,23 @@ function WeddingDateSection({ events }: { events: DisplayInvitationEvent[] }) {
       data-invitation-reveal
     >
       <Decoration
-        asset="leaves"
-        className="decoration-groom-leaves"
-        sizes="(min-width: 412px) 137px, 33vw"
+        asset="lowerBloom"
+        className="date-sprig date-sprig-top"
+        sizes="108px"
       />
       <Decoration
-        asset="calendar"
-        className="decoration-calendar"
-        sizes="59px"
+        asset="lowerBloom"
+        className="date-sprig date-sprig-bottom"
+        sizes="108px"
       />
+      <div className="date-emblem" aria-hidden="true">
+        <span />
+      </div>
       <p className="section-kicker">Tanggal Pernikahan</p>
       <div className="wedding-date-divider" aria-hidden="true" />
       <p className="wedding-date-day">{day}</p>
       <h2 id="wedding-date-title">{label}</h2>
-      <div className="wedding-date-divider" aria-hidden="true" />
+      <EventCountdown events={events} initialNow={initialNow} />
     </section>
   );
 }
@@ -527,21 +530,14 @@ function RsvpInformationSection({
       </div>
       {children}
       <div className="rsvp-decoration-band" aria-hidden="true">
-        <Decoration
-          asset="lowerBloom"
-          className="decoration-rsvp-main"
-          sizes="(min-width: 412px) 128px, 31vw"
-        />
-        <Decoration
-          asset="cluster"
-          className="decoration-rsvp-small-a"
-          sizes="47px"
-        />
-        <Decoration
-          asset="cluster"
-          className="decoration-rsvp-small-b"
-          sizes="66px"
-        />
+        <span className="rsvp-bouquet">
+          <Decoration
+            asset="lowerBloom"
+            className="bouquet-stem"
+            sizes="68px"
+          />
+          <Decoration asset="corner" className="bouquet-bloom" sizes="40px" />
+        </span>
       </div>
     </section>
   );
