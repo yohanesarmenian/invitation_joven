@@ -4,7 +4,7 @@ Description=Create or verify the daily encrypted invitation backup
 [Service]
 Type=exec
 Environment=DOCKER_HOST=unix:///var/run/docker.sock
-ExecStart=/bin/bash /opt/invitation-local-backup/backup.sh i1ny5d0qigqbvbybbabmzo7l /var/backups/invitation-scheduled fd3b08f5c171d6f1a461587d8cb75d1748182ed1fd05cdee2ce923c27d654e13
+ExecStart=/bin/bash /opt/invitation-local-backup/backup.sh i1ny5d0qigqbvbybbabmzo7l /var/backups/invitation-scheduled fd3b08f5c171d6f1a461587d8cb75d1748182ed1fd05cdee2ce923c27d654e13 /opt/invitation-local-backup/source.identity
 StandardInput=socket
 StandardOutput=socket
 StandardError=journal
