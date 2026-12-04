@@ -1,4 +1,12 @@
-import { Controller, Get, Header, Inject, Query, Res } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Query,
+  Res,
+  StreamableFile,
+} from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -21,6 +29,7 @@ import {
   ReportSummaryDto,
 } from "./report.dto.js";
 import { ReportsService } from "./reports.service.js";
+import { RSVP_WORKBOOK_FILENAME, RSVP_WORKBOOK_MIME } from "./rsvp-workbook.js";
 @ApiTags("Reports")
 @AdminRoles(AdminRole.OWNER)
 @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
@@ -63,5 +72,26 @@ export class ReportsController {
         `attachment; filename="${result.filename}"`,
       );
     return result.body;
+  }
+
+  @Get("export.xlsx")
+  @ApiQuery({ type: ReportFilterDto })
+  @Header("Cache-Control", "no-store")
+  @ApiOkResponse({
+    content: {
+      [RSVP_WORKBOOK_MIME]: { schema: { type: "string", format: "binary" } },
+    },
+  })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  async exportRsvpWorkbook(
+    @Query() query: ReportFilterDto,
+  ): Promise<StreamableFile> {
+    return new StreamableFile(
+      await this.reports.exportRsvpWorkbook(query as Record<string, unknown>),
+      {
+        type: RSVP_WORKBOOK_MIME,
+        disposition: `attachment; filename="${RSVP_WORKBOOK_FILENAME}"`,
+      },
+    );
   }
 }

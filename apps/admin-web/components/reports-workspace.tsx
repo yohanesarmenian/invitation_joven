@@ -65,18 +65,19 @@ export function ReportsWorkspace() {
     setMessage("");
     setPage(1);
   }
-  async function download(selected: api.ReportKind | "SUMMARY") {
+  async function download(selected: api.ReportKind | "SUMMARY" | "RSVP_XLSX") {
     if (exportLock.current) return;
     exportLock.current = true;
     setExporting(true);
     const ticket = epoch.current;
-    const result = await api.exportCsv(
-      {
-        archived: archived ? "include" : "exclude",
-        ...(eventId ? { eventId } : {}),
-      },
-      selected,
-    );
+    const filters: api.Filters = {
+      archived: archived ? "include" : "exclude",
+      ...(eventId ? { eventId } : {}),
+    };
+    const excel = selected === "RSVP_XLSX";
+    const result = excel
+      ? await api.exportRsvpWorkbook(filters)
+      : await api.exportCsv(filters, selected);
     exportLock.current = false;
     setExporting(false);
     if (ticket !== epoch.current) return;
@@ -86,23 +87,35 @@ export function ReportsWorkspace() {
         setMessage(
           result.code === "REPORT_TOO_LARGE"
             ? "This export is too large. Choose one event before exporting."
-            : "CSV export unavailable. Check permission and connection.",
+            : excel
+              ? "Excel export unavailable. Check permission and connection."
+              : "CSV export unavailable. Check permission and connection.",
         );
       return;
     }
-    const body = result.data.startsWith("\ufeff")
-      ? result.data
-      : "\ufeff" + result.data;
-    const url = URL.createObjectURL(
-        new Blob([body], { type: "text/csv;charset=utf-8" }),
-      ),
+    const file =
+      typeof result.data === "string"
+        ? new Blob(
+            [
+              result.data.startsWith("\ufeff")
+                ? result.data
+                : "\ufeff" + result.data,
+            ],
+            { type: "text/csv;charset=utf-8" },
+          )
+        : result.data;
+    const url = URL.createObjectURL(file),
       link = document.createElement("a");
     link.href = url;
-    link.download = `wedding-report-${selected.toLowerCase().replaceAll("_", "-")}.csv`;
+    link.download = excel
+      ? "wedding-report-rsvp.xlsx"
+      : `wedding-report-${selected.toLowerCase().replaceAll("_", "-")}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage(
-      "CSV downloaded for the selected filters. Treat dietary notes and operator details as private.",
+      excel
+        ? "Excel downloaded for the selected filters. Keep dietary notes private."
+        : "CSV downloaded for the selected filters. Treat dietary notes and operator details as private.",
     );
   }
   return (
@@ -150,7 +163,13 @@ export function ReportsWorkspace() {
           Refresh reports
         </button>
       </section>
-      <p role="status">{loading ? "Loading reports…" : message}</p>
+      <p role="status">
+        {loading
+          ? "Loading reports…"
+          : exporting
+            ? "Preparing download…"
+            : message}
+      </p>
       {!loading && summary && rows && (
         <>
           <p>
@@ -325,9 +344,25 @@ export function ReportsWorkspace() {
             >
               Next page
             </button>
-            <button disabled={exporting} onClick={() => void download(kind)}>
-              Export household CSV
-            </button>
+            <div className="invitation-actions">
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={() => void download(kind)}
+              >
+                Export household CSV
+              </button>
+              {kind === "RSVP" && (
+                <button
+                  type="button"
+                  lang="id"
+                  disabled={exporting}
+                  onClick={() => void download("RSVP_XLSX")}
+                >
+                  Unduh Excel (.xlsx)
+                </button>
+              )}
+            </div>
           </section>
         </>
       )}

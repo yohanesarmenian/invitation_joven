@@ -14,11 +14,21 @@ import {
   type ReportListDto,
 } from "./report.dto.js";
 import { csv } from "./csv.js";
+import { buildRsvpWorkbook, type RsvpWorkbookRow } from "./rsvp-workbook.js";
 type Filter = { archived: "exclude" | "include"; eventId: string | null };
 type DatabaseRow = Omit<ReportRowDto, "checkedInAt"> & {
   checkedInAt: Date | null;
 };
 const EXPORT_LIMIT = 10_000;
+function assertExportLimit(count: number) {
+  if (count > EXPORT_LIMIT) {
+    throw new ConflictException({
+      code: "REPORT_TOO_LARGE",
+      message: "Filter the report to at most 10000 rows",
+      details: null,
+    });
+  }
+}
 function filter(
   query: Record<string, unknown>,
   allowed: readonly string[],
@@ -196,12 +206,7 @@ export class ReportsService {
           this.rowsSql(f, selected),
           EXPORT_LIMIT + 1,
         );
-        if (rows.length > EXPORT_LIMIT)
-          throw new ConflictException({
-            code: "REPORT_TOO_LARGE",
-            message: "Filter the report to at most 10000 rows",
-            details: null,
-          });
+        assertExportLimit(rows.length);
         return csv(
           [
             "invitationId",
@@ -241,5 +246,40 @@ export class ReportsService {
       body,
       filename: `wedding-report-${selected.toLowerCase().replaceAll("_", "-")}.csv`,
     };
+  }
+
+  async exportRsvpWorkbook(query: Record<string, unknown>): Promise<Buffer> {
+    const f = filter(query, ["archived", "eventId"]);
+    const { rows, sessions } = await this.prisma.$transaction(
+      async (tx) => {
+        const rows = await tx.$queryRaw<RsvpWorkbookRow[]>(Prisma.sql`
+          WITH detail AS (
+            SELECT "invitationId", "displayName", "invitationStatus", "rsvpStatus", "dietaryNotes"
+            FROM (${this.rowsSql(f, "RSVP")}) AS report_rows
+            ORDER BY "displayName" ASC, "invitationId" ASC
+            LIMIT ${EXPORT_LIMIT + 1}
+          )
+          SELECT detail."displayName", detail."invitationStatus", detail."rsvpStatus", detail."dietaryNotes",
+            COALESCE((
+              SELECT jsonb_object_agg(s.event_id, s.expected_attendee_count)
+              FROM rsvps r
+              JOIN rsvp_event_selections s ON s.rsvp_id = r.id
+              JOIN events e ON e.id = s.event_id
+              WHERE r.invitation_id = detail."invitationId"
+                AND r.status = 'ACCEPTED' AND s.attending AND ${eventFilter(f)}
+            ), '{}'::jsonb) AS "sessionCounts"
+          FROM detail
+          ORDER BY detail."displayName" ASC, detail."invitationId" ASC
+        `);
+        assertExportLimit(rows.length);
+        const sessions = await tx.$queryRaw<{ id: string; name: string }[]>(
+          Prisma.sql`SELECT e.id, e.name FROM events e
+                     WHERE ${eventFilter(f)} ORDER BY e.display_order ASC, e.id ASC`,
+        );
+        return { rows, sessions };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    return buildRsvpWorkbook(sessions, rows);
   }
 }

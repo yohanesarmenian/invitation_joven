@@ -5,6 +5,7 @@ import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify";
+import ExcelJS from "exceljs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../app.module.js";
 import { configureApp } from "../app.setup.js";
@@ -770,5 +771,128 @@ describe("OWNER reporting with PostgreSQL", () => {
       expect(
         (await get(`/api/admin/reports/households?${query}`)).statusCode,
       ).toBe(400);
+  });
+
+  it("exports private Excel RSVP details and consistent per-session counts for the selected filters", async () => {
+    const path = "/api/admin/reports/export.xlsx";
+    const accepted = await prisma.invitation.findFirstOrThrow({
+      where: { id: { in: ids }, displayName: "Accepted A" },
+      select: { id: true },
+    });
+    await prisma.invitationEvent.create({
+      data: { invitationId: accepted.id, eventId: otherEventId },
+    });
+    async function download(query: string) {
+      const response = await get(`${path}?${query}`);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["content-type"]).toContain(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+      expect(response.headers["cache-control"]).toBe("no-store");
+      expect(response.headers["content-disposition"]).toBe(
+        'attachment; filename="wedding-report-rsvp.xlsx"',
+      );
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(
+        response.rawPayload as unknown as Parameters<
+          typeof workbook.xlsx.load
+        >[0],
+      );
+      expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
+        "Detail RSVP",
+        "Ringkasan per sesi",
+      ]);
+      const [detail, summary] = workbook.worksheets;
+      if (!detail || !summary) throw new Error("Missing RSVP export sheets");
+      return [detail, summary] as const;
+    }
+    const [active, activeSummary] = await download(`eventId=${eventId}`);
+    expect(active.getRow(1).values).toEqual([
+      undefined,
+      "Nama undangan",
+      "Status RSVP",
+      "Status undangan",
+      "Report Event",
+      "Catatan makanan",
+    ]);
+    expect(active.rowCount).toBe(5);
+    expect(active.getColumn(1).values.slice(2)).toEqual([
+      "Accepted A",
+      "Accepted B",
+      "Declined",
+      "No response",
+    ]);
+    expect(active.getColumn(2).values.slice(2)).toEqual([
+      "Hadir",
+      "Hadir",
+      "Tidak Hadir",
+      "Belum Menjawab",
+    ]);
+    expect(active.getColumn(4).values.slice(2)).toEqual([3, 4, 0, 0]);
+    expect(active.getCell("E2").value).toBe('  =HYPERLINK("synthetic")');
+    expect(active.getCell("E2").type).toBe(ExcelJS.ValueType.String);
+    expect(activeSummary.getRow(2).values).toEqual([
+      undefined,
+      "Report Event",
+      7,
+      2,
+    ]);
+    expect(activeSummary.rowCount).toBe(2);
+
+    const [archived, archivedSummary] = await download(
+      `eventId=${eventId}&archived=include`,
+    );
+    expect(archived.getRow(4).values).toEqual([
+      undefined,
+      "Archived A",
+      "Hadir",
+      "Arsip",
+      5,
+      '  =HYPERLINK("synthetic")',
+    ]);
+    expect(archivedSummary.getRow(2).values).toEqual([
+      undefined,
+      "Report Event",
+      12,
+      3,
+    ]);
+
+    const [other, otherSummary] = await download(`eventId=${otherEventId}`);
+    expect(other.rowCount).toBe(2);
+    expect(other.getCell("D1").value).toBe("Other report event");
+    expect(other.getCell("D2").value).toBe(1);
+    expect(otherSummary.getRow(2).values).toEqual([
+      undefined,
+      "Other report event",
+      1,
+      1,
+    ]);
+
+    const [both, bothSummary] = await download("archived=include");
+    const householdRow = both.getColumn(1).values.indexOf("Accepted A");
+    const headers = both.getRow(1).values;
+    if (!Array.isArray(headers)) throw new Error("Missing RSVP export headers");
+    expect(
+      both.getCell(householdRow, headers.indexOf("Report Event")).value,
+    ).toBe(3);
+    expect(
+      both.getCell(householdRow, headers.indexOf("Other report event")).value,
+    ).toBe(1);
+    expect(bothSummary.getSheetValues()).toContainEqual([
+      undefined,
+      "Report Event",
+      12,
+      3,
+    ]);
+    expect(bothSummary.getSheetValues()).toContainEqual([
+      undefined,
+      "Other report event",
+      1,
+      1,
+    ]);
+    expect((await get(path, staffCookie)).statusCode).toBe(403);
+    expect((await get(path, "")).statusCode).toBe(401);
+    expect((await get(`${path}?eventId=invalid`)).statusCode).toBe(400);
+    expect((await get(`${path}?page=1`)).statusCode).toBe(400);
   });
 });

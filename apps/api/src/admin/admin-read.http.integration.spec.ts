@@ -350,7 +350,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(70);
+    expect(routes).toHaveLength(71);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -418,6 +418,7 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/reports/catering/snapshots/:version",
       "GET /api/admin/reports/catering/snapshots/:version/export",
       "GET /api/admin/reports/export",
+      "GET /api/admin/reports/export.xlsx",
       "GET /api/admin/reports/households",
       "GET /api/admin/reports/summary",
       "GET /api/admin/rsvp-policy",
