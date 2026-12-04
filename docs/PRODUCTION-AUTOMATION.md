@@ -14,6 +14,23 @@ Normal delivery is now **merge to master → CI succeeds → three GHCR images p
 
 Repository administrators can change workflows, secrets and protection rules. The workflow does not claim to constrain a malicious repository administrator or a human using Coolify directly. Keep workflow changes reviewed, keep the Coolify token environment-scoped, disable native admin bypass, and coordinate other production writers. There is no automatic approval API call.
 
+## SYS-01 When two production releases are waiting
+
+Use the **Deploy approved production release** run number and full source SHA to identify the candidate. A green prepare establishes eligibility at prepare time. A later merge can supersede a run while it waits for the OWNER or the resource concurrency slot.
+
+1. Read the current `master` SHA. Match it to the successful push CI, the successful **Publish production images** run, the prepared three-image receipt and the intended attempt-1 production run. Inspect **both** production runs before reviewing a deployment.
+2. If the older SHA is superseded, verify that its production job is still waiting, has no recorded approval, no assigned runner and no executed deploy steps. Have the authorized operator cancel **only that stale GitHub run**. Refresh both runs and confirm the older deploy job ended cancelled with zero steps. Leave the intended run queued for its own review.
+3. If an older job was approved, started, produced a plan or has ambiguous status, hold the newer approval. Inspect that run's plan/outcome and the target application's Coolify history, applied hash, configured image trio and in-flight operations. Follow [failure reconciliation](#reading-summaries-and-responding-to-failures) before continuing. Cancelling Actions cannot withdraw a request already received by Coolify.
+4. Recheck the winning SHA against current `master` and review the [backup evidence](PRODUCTION-INVITATION-RECOVERY.md#sys-02-production-backup-evidence). Approve only the intended run in the native `production` environment. If the queue already contains that run, use it. A fresh dispatch with the exact publisher `release_run_id` is for a missing eligible run after reconciliation. Never use **Re-run jobs**, approve the stale SHA to clear the queue, or click Redeploy in Coolify.
+5. Verify completion from the winning run's protected deploy job and its outcome for the expected SHA. Check migration, health and external availability. If the outcome is uncertain, reconcile before another start.
+
+**Observed handoff, 4 December 2026 (WIB).** These are production workflow run numbers. The run IDs below can be opened in Actions or inspected with `gh run view <run-id>` in this repository.
+
+| Run                 | Source (short SHA) | Push CI / publisher run IDs   | Production evidence                                                                                                                                                                                                      |
+| ------------------- | ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| #45 · `46994519168` | `db16003b7727`     | `46990885843` / `46993353738` | Prepare succeeded. No recorded approval, deploy runner, deploy steps or plan/outcome artifacts. Cancelled at 23:48:03 UTC on 3 December.                                                                                 |
+| #46 · `47229898303` | `3f22b900f663`     | `47225811792` / `47228823183` | Prepare succeeded before #45 ended. Native production approval recorded. Deploy started at 23:48:17 UTC and finished at 23:54:32 UTC on 3 December. The preserved outcome records `VERIFIED` and `SUCCESS` for this SHA. |
+
 ## Read-only prepare diagnostics
 
 Preparation emits JSON with fixed local stage identifiers and `STARTED`,
@@ -52,7 +69,7 @@ a code correction, require fresh successful master-push CI and a successful
 publisher for that new master SHA before a fresh production run. Keep the native
 OWNER approval gate. A local read-only replay is not hosted CI or deployment proof.
 
-## One-time setup — current status and exact steps
+## One-time setup — historical observations and setup steps
 
 On 7 November 2026, live read-only UI inspection verified Coolify **v4.6.0**, resource `i1ny5d0qigqbvbybbabmzo7l`, VPS `vps.heyjo.my.id`, managed Compose `/compose.production.yaml`, and preserved repository mode. **Deploy on push (webhooks) was still enabled. No live settings were changed.** API tokens were not available to the development session; authenticated live API reads/writes and a real rollout have not been tested. The adapter is based on the installed version's official source and tested with isolated API fixtures. The first live plan rechecks version, schema and settings before permitting writes.
 
@@ -76,7 +93,7 @@ Previously, [Production run 45911888586](https://github.com/yohanesarmenian/invi
 
 The [official 4.7.6 to 4.7.9 source comparison](https://github.com/coollabsio/coolify/compare/v4.7.6...v4.7.9) preserves the nine API routes and the fields consumed by the adapter. Eight handler bodies are identical. The deployment history handler changes the authorization condition for showing logs and documents its existing `count` and `deployments` response. The resource-sensitive helper still accepts the existing admin `read:sensitive` capability and supports delegated access when separately authorized. The adapter uses deployment identity, status, origin and applied hashes while leaving optional history logs unused.
 
-The version parser accepts the exact reviewed number with optional surrounding whitespace and a single leading `v`. Other versions, JSON envelopes, empty responses, prereleases and build suffixes fail before resource access. `COOLIFY_VERSION_MISMATCH` reports the expected version and either a bounded numeric observed version or `INVALID_RESPONSE`. The next protected plan must verify the installed resource, Compose, storage, immutable images and applied configuration before writes. The full authenticated 4.7.10 rollout remains to be verified after OWNER approval.
+The version parser accepts the exact reviewed number with optional surrounding whitespace and a single leading `v`. Other versions, JSON envelopes, empty responses, prereleases and build suffixes fail before resource access. `COOLIFY_VERSION_MISMATCH` reports the expected version and either a bounded numeric observed version or `INVALID_RESPONSE`. Each protected plan verifies the installed resource, Compose, storage, immutable images and applied configuration before writes. The [SYS-01 handoff](#sys-01-when-two-production-releases-are-waiting) records a subsequent verified rollout.
 
 | Operation            | Reviewed endpoint                                                                          | Request and response contract                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -176,4 +193,4 @@ Use the reported category to investigate semantics before changing the fingerpri
 
 Local deployment tests use synthetic manifests, registry outputs, deployment records and isolated mocked API mutations; they do not contact production for writes. Actionlint, deployment lint/tests and formatting validate source. The new read-only artifact/registry validator was also exercised successfully against the previously approved `ba7dbc3…` release (publisher `42255532624`, CI `42253642001`), including actual artifact/archive checksums, three registry images and the newly configured production reviewer policy. That test used no Coolify token, no Coolify API calls, no new image publication and no deployment. It is not hosted CI or a live rollout of this feature branch. Existing container/DB/Compose gates remain in CI.
 
-Operational activation is **BLOCKED** until the OWNER completes the token/secret, disables native push deployment, verifies no-admin-bypass and enables the environment variable. First approved live deployment remains separately unverified until the full job and live acceptance checks actually succeed. Healthy images or mocked tests do not establish public production readiness.
+At initial implementation, activation awaited OWNER setup and live deployment was unverified. Production run #46 subsequently completed the protected deployment and recorded a verified outcome. Public launch and authenticated business-flow acceptance require their own evidence.
