@@ -21,6 +21,10 @@ import {
 import { CredentialService } from "../security/credential.service.js";
 import { AdminReadService } from "./admin-read.service.js";
 import {
+  adminGuestMessageSelect,
+  mapAdminGuestMessageItem,
+} from "./admin-guest-message-item.js";
+import {
   type AdminGuestMessageItemDto,
   type AdminRsvpDetailResponseDto,
   type AdminInvitationDetailResponseDto,
@@ -661,30 +665,6 @@ function mapInviteeMutation(row: InviteeMutationRow): AdminInviteeMutationDto {
   };
 }
 
-function mapAdminGuestMessageItem(row: {
-  authorName: string | null;
-  createdAt: Date;
-  id: string;
-  invitation: {
-    displayName: string;
-    id: string;
-  };
-  isHidden: boolean;
-  message: string;
-}): AdminGuestMessageItemDto {
-  return {
-    authorName: row.authorName,
-    createdAt: row.createdAt.toISOString(),
-    id: row.id,
-    invitation: {
-      displayName: row.invitation.displayName,
-      id: row.invitation.id,
-    },
-    isHidden: row.isHidden,
-    message: row.message,
-  };
-}
-
 function isPrismaKnownErrorCode(error: unknown, code: string): boolean {
   return (
     typeof error === "object" &&
@@ -1210,19 +1190,7 @@ export class AdminMutationService {
     }
 
     const message = await this.prisma.guestMessage.findUnique({
-      select: {
-        authorName: true,
-        createdAt: true,
-        id: true,
-        invitation: {
-          select: {
-            displayName: true,
-            id: true,
-          },
-        },
-        isHidden: true,
-        message: true,
-      },
+      select: adminGuestMessageSelect,
       where: { id: messageId },
     });
 

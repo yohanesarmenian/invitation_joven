@@ -1,12 +1,16 @@
 import { createServer, type ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import {
+  createWishesFixture,
+  type WishesFixture,
+  type WishWrite,
+} from "./wishes-fixture";
 import { typographyFixtures } from "./typography-fixtures";
 import type {
   PublicInvitationResponse,
   PublicRsvpReadResponse,
   SubmitPublicRsvpRequest,
-  SubmitPublicGuestMessageRequest,
 } from "../../../packages/api-client/src/index";
 
 // Test-only harness. Not production API configuration: the real API uses port
@@ -170,15 +174,7 @@ let nextRsvpVersion: number | null = null;
 let rsvpReadCount = 0;
 let dropRsvpResponse = false;
 let rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
-let messageRequests: SubmitPublicGuestMessageRequest[] = [];
-let messageCommits = 0;
-const messageReceipts = new Set<string>();
-let messageFixture: {
-  delayMs?: number;
-  failure?: { status: number; code: string };
-  dropResponse?: boolean;
-  malformed?: boolean;
-} = {};
+let wishes = createWishesFixture();
 
 function sendJson(
   response: ServerResponse,
@@ -228,10 +224,7 @@ const server = createServer(async (request, response) => {
 
   if (request.method === "POST" && pathname === "/__reset") {
     publicInvitationRequestCount = 0;
-    messageRequests = [];
-    messageCommits = 0;
-    messageReceipts.clear();
-    messageFixture = {};
+    wishes = createWishesFixture();
     rsvpState = null;
     editBlockedReason = null;
     checkinPass = null;
@@ -251,20 +244,15 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  // Test-only RSVP controls; never part of the application or real backend.
-  if (request.method === "POST" && pathname === "/__message-fixture") {
+  if (request.method === "POST" && pathname === "/__wishes-fixture") {
     let json = "";
     for await (const chunk of request) json += String(chunk);
-    messageFixture = JSON.parse(json);
+    wishes.configure(TEST_PUBLIC_CREDENTIAL, JSON.parse(json) as WishesFixture);
     sendJson(response, 200, { ok: true });
     return;
   }
-  if (request.method === "GET" && pathname === "/__message-state") {
-    // Test harness inspection only. The public receipt never exposes content.
-    sendJson(response, 200, {
-      requests: messageRequests,
-      commits: messageCommits,
-    });
+  if (request.method === "GET" && pathname === "/__wishes-state") {
+    sendJson(response, 200, wishes.state());
     return;
   }
   if (
@@ -313,77 +301,39 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (
-    request.method === "GET" &&
-    pathname ===
-      `${PUBLIC_INVITATION_PATH_PREFIX}${"A".repeat(43)}/messages/receipt`
-  ) {
-    const id = request.headers["x-message-submission-id"];
-    if (typeof id === "string" && messageReceipts.has(id)) {
-      sendJson(response, 200, {
-        message: { createdAt: "2026-09-30T00:00:00Z" },
-      });
-    } else {
-      sendJson(response, 404, unavailableEnvelope);
-    }
-    return;
-  }
-
-  if (
-    pathname.startsWith(PUBLIC_INVITATION_PATH_PREFIX) &&
-    pathname.endsWith("/messages")
-  ) {
-    if (request.method !== "POST") {
-      sendJson(response, 404, unavailableEnvelope);
-      return;
-    }
-    let json = "";
-    for await (const chunk of request) json += String(chunk);
-    const body = JSON.parse(json) as SubmitPublicGuestMessageRequest;
-    messageRequests.push(body);
-    const fixture = messageFixture;
-    if (fixture.delayMs)
-      await new Promise((resolve) => setTimeout(resolve, fixture.delayMs));
-    if (fixture.failure) {
-      sendJson(response, fixture.failure.status, {
-        error: {
-          code: fixture.failure.code,
-          message: "Mock failure",
-          details: null,
-        },
-      });
-      return;
-    }
+  const wishPath = /^\/api\/public\/invitations\/([\w-]{43})\/wishes$/.exec(
+    pathname,
+  );
+  if (wishPath) {
+    const credential = wishPath[1]!;
     if (
-      !body.message.trim() ||
-      [...body.message.trim()].length > 1000 ||
-      [...(body.authorName?.trim() ?? "")].length > 100
+      credential === TEST_UNAVAILABLE_CREDENTIAL ||
+      credential === TEST_MALFORMED_CREDENTIAL
     ) {
-      sendJson(response, 400, {
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid message",
-          details: null,
-        },
-      });
-      return;
-    }
-    if (!body.submissionId || !messageReceipts.has(body.submissionId)) {
-      messageCommits += 1;
-      if (body.submissionId) messageReceipts.add(body.submissionId);
-    }
-    if (fixture.dropResponse) response.destroy();
-    else
-      sendJson(
-        response,
-        201,
-        fixture.malformed
-          ? { message: {} }
-          : { message: { createdAt: "2026-09-30T00:00:00Z" } },
+      sendJson(response, 404, unavailableEnvelope);
+    } else if (request.method === "GET") {
+      const result = wishes.read(credential);
+      sendJson(response, result.status, result.body);
+    } else if (request.method === "PUT") {
+      let json = "";
+      for await (const chunk of request) json += String(chunk);
+      const typography = typographyFixtures.find(
+        (fixture) => fixture.credential === credential,
       );
+      const invitationName = typography
+        ? (typography.greetingName ?? typography.name)
+        : (publicInvitationFixture.invitation.greetingName ??
+          publicInvitationFixture.invitation.displayName);
+      const result = wishes.write(
+        credential,
+        JSON.parse(json) as WishWrite,
+        invitationName,
+      );
+      if ("drop" in result && result.drop) response.destroy();
+      else sendJson(response, result.status, result.body);
+    } else sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED" } });
     return;
   }
-
   if (request.method === "POST" && pathname === "/__rsvp-fixture") {
     let json = "";
     for await (const chunk of request) json += String(chunk);

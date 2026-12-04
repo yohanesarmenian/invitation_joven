@@ -365,14 +365,15 @@ Purpose: Guest wishes/messages associated with an active invitation.
 - Deletion: keep by default; hiding/moderation preferred over deletion.
 - Archive rule: public submission denied when invitation is archived; existing messages remain visible to OWNER.
 
-Phase 7 contract lock (Slice 7B0):
+Each active invitation can create one wish. Existing historical rows are preserved. An invitation with multiple historical messages requires an OWNER decision before any guest edit.
 
-- **Cardinality: `Invitation 1 -> many GuestMessage`.** There is no unique constraint and no one-message-per-invitation rule. A second explicit submission creates a second row. This is expected behavior, not an accidental omission.
-- **No schema change and no migration are required for Phase 7.** No idempotency column and no unique constraint are added, and no length `CHECK` constraint is required for the MVP: the 1000-character `message` cap and the 100-character `author_name` cap are enforced at the DTO/application boundary.
-- `author_name` stays nullable; anonymous submission stores `null`. It is never derived from `Invitee`, `Invitation.greeting_name`, or `RSVP`.
-- `message` stores the trimmed plain-text value. HTML and Markdown are never interpreted at persistence or render time.
-- `is_hidden` remains an internal admin moderation property. Phase 7 public submission neither accepts nor returns it, and creates rows in the default internal state. Phase 8 Slice 8D0 locks admin moderation to `isHidden` only: set-to-value, idempotent, no delete, no reason, and **no attribution** — the model has no `updated_at`, `hidden_at`, or `hidden_by_admin_user_id`, and none is added. `is_hidden` has no public guest-facing effect because no public message wall exists.
-- `GuestMessage` is separate from `RSVP.guest_note`. Phase 7 never writes, clears, mirrors, or synchronizes `RSVP.guest_note`.
+- `name_mode` is nullable text. NULL keeps historical submissions private. New guests choose `INVITATION`, `CUSTOM`, or `ANONYMOUS`. A partial unique index on `invitation_id` for non-null modes prevents duplicate opted-in rows. An anonymous signature stores a null `author_name`.
+- `revision` is a positive integer. A create expects zero and an edit expects the saved revision. All guest writers lock the same active invitation before inspecting or writing its messages.
+- `wish_submissions` stores the message ID, submission UUID and normalized request hash. Its composite primary key lets an interrupted write be retried without duplicating or replacing another edit.
+- When a guest opts a legacy message into the gallery, `legacy_post_hash` retains the original request fingerprint so the older client can still recover its original receipt after an edit.
+- Guest moderation stays under Admin control. Only visible, opted-in messages from active invitations qualify for the gallery. RSVP guest notes remain separate.
+
+The additive migration keeps existing IDs, message text, author names, and moderation flags. The pre-release duplicate count and the legacy opt-in policy are documented in [the API contract](API-CONTRACT.md#read-and-edit-wedding-wishes).
 
 ### CheckinPass
 
@@ -554,7 +555,7 @@ Every invitation-scoped state-changing operation that can conflict must:
 
 Use this for public RSVP mutation, OWNER RSVP override, event eligibility changes that can affect RSVP/check-in, check-in confirmation, invitation archive, and credential regeneration/rotation.
 
-Guest message insertion (Phase 7) is **not** in that list and needs no row lock or version: messages are create-only appends that never update shared invitation state. Its requirement is narrower but still atomic — the ACTIVE-invitation check and the `GuestMessage` insert must occur in one transaction so a message is never intentionally written into an archived invitation. The owning `invitation_id` comes from credential resolution and never from the request body.
+Guest message writes follow the same Invitation-first locking order, including the legacy submission endpoint. Ownership comes from the active invitation credential.
 
 ### Public invitation retrieval and open tracking
 

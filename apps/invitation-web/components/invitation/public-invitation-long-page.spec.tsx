@@ -61,10 +61,14 @@ function renderInvitation(
       invitation: baseInvitation,
       rsvpForm: createElement("div", { "data-rsvp-slot": true }, "RSVP form"),
       guestMessageForm: createElement(GuestMessageForm, {
-        submitAction: async () => ({
-          status: "success" as const,
-          data: { message: { createdAt: "2026-09-30T00:00:00Z" } },
-        }),
+        invitationName:
+          baseInvitation.greetingName ?? baseInvitation.displayName,
+        initial: {
+          status: "success",
+          data: { cards: [], own: null, multipleLegacy: false },
+        },
+        submitAction: async () => ({ status: "uncertain" as const }),
+        reloadAction: async () => ({ status: "unavailable" as const }),
       }),
     }),
   );
@@ -310,23 +314,22 @@ describe("PublicInvitationLongPage", () => {
     );
   });
 
-  it("keeps the RSVP slot independent and renders the Phase 7 message form in section 11", () => {
+  it("keeps the RSVP slot independent and renders the wishes gallery in section 11", () => {
     const html = renderInvitation();
 
     expect(html).toContain('data-rsvp-slot="true"');
-    expect(html).toContain('aria-label="Ucapan untuk mempelai"');
-    expect(html).toContain("<input");
+    expect(html).toContain('aria-label="Galeri ucapan"');
+    expect(html).not.toContain('id="wish-editor-title"');
     expect(html).not.toContain("<select");
-    expect(html).toContain("<textarea");
-    expect(html).toContain("Nama Anda");
-    expect(html).toContain("Ucapan Anda");
+    expect(html).not.toContain("<textarea");
+    expect(html).toContain("Belum ada ucapan di galeri.");
     expect(html).not.toContain(
       "Ucapan untuk mempelais will be available in a later phase",
     );
-    expect(html.indexOf('aria-label="Ucapan untuk mempelai"')).toBeGreaterThan(
+    expect(html.indexOf('aria-label="Galeri ucapan"')).toBeGreaterThan(
       html.indexOf("Ucapan untuk Jo &amp; Venta"),
     );
-    expect(html.indexOf('aria-label="Ucapan untuk mempelai"')).toBeLessThan(
+    expect(html.indexOf('aria-label="Galeri ucapan"')).toBeLessThan(
       html.indexOf("See you at the Wedding!"),
     );
     expect(html).not.toContain('type="checkbox"');
@@ -338,7 +341,7 @@ describe("PublicInvitationLongPage", () => {
     expect(html).not.toContain("Mohon maaf, tidak dapat hadir");
     expect(html).not.toContain("Tamu terdaftars and companions");
     expect(html).not.toContain("Send Confirmation");
-    expect(html).toContain("Kirim Ucapan");
+    expect(html).toContain("Tulis ucapan");
   });
 
   it("does not render credentials, raw IDs, RSVP version, or private fields", () => {

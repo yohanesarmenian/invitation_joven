@@ -620,6 +620,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/invitations/{publicCredential}/wishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read own wish and published wishes */
+        get: operations["PublicGuestMessageController_readWishes"];
+        /** Create or edit the invitation's wish */
+        put: operations["PublicGuestMessageController_saveWish"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/invitations/{publicCredential}/messages": {
         parameters: {
             query?: never;
@@ -1375,9 +1393,15 @@ export interface components {
             id: string;
             invitation: components["schemas"]["AdminGuestMessageInvitationSummaryDto"];
             authorName: string | null;
+            /**
+             * @description Guest signature choice. Null identifies a private legacy message.
+             * @enum {string|null}
+             */
+            nameMode: "INVITATION" | "CUSTOM" | "ANONYMOUS" | null;
             message: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description Admin moderation flag. Clearing it never publishes a private legacy message. */
             isHidden: boolean;
         };
         CreateAdminInvitationInviteeDto: {
@@ -1997,6 +2021,33 @@ export interface components {
         };
         GuestImportCommitResponseDto: {
             importBatch: components["schemas"]["GuestImportBatchReceiptDto"];
+        };
+        OwnWishDto: {
+            message: string;
+            authorName: string | null;
+            /** @enum {string|null} */
+            nameMode: "INVITATION" | "CUSTOM" | "ANONYMOUS" | null;
+            revision: number;
+            published: boolean;
+        };
+        WishCardDto: {
+            message: string;
+            authorName: string | null;
+        };
+        PublicWishesDto: {
+            own: components["schemas"]["OwnWishDto"] | null;
+            multipleLegacy: boolean;
+            cards: components["schemas"]["WishCardDto"][];
+        };
+        SavePublicWishDto: {
+            message: string;
+            /** @enum {string} */
+            nameMode: "INVITATION" | "CUSTOM" | "ANONYMOUS";
+            /** @description Required for CUSTOM. */
+            authorName?: string;
+            expectedRevision: number;
+            /** Format: uuid */
+            submissionId: string;
         };
         SubmitPublicGuestMessageRequestDto: {
             authorName?: string | null;
@@ -4613,6 +4664,85 @@ export interface operations {
             };
         };
     };
+    PublicGuestMessageController_readWishes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicCredential: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicWishesDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PublicGuestMessageController_saveWish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicCredential: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePublicWishDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicWishesDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description Stale revision, changed submission, or multiple legacy messages. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
     PublicGuestMessageController_submitPublicGuestMessage: {
         parameters: {
             query?: never;
@@ -4647,6 +4777,15 @@ export interface operations {
             };
             /** @description Invitation unavailable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description This invitation already has a message. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

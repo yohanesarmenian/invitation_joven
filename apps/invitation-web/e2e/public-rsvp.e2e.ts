@@ -401,10 +401,9 @@ for (const width of [320, 375, 412, 768, 1280]) {
     expect((await submissions(request))[3]!.expectedVersion).toBe(44);
     expect(errors).toEqual([]);
     await expect(
-      page.locator(
-        ".guest-message-section input, .guest-message-section textarea",
-      ),
-    ).toHaveCount(2);
+      page.getByRole("button", { name: "Tulis ucapan", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("A".repeat(43));
   });
 }
@@ -1278,7 +1277,10 @@ test("sticky RSVP shortcut responds to viewport changes, zoom and the message fo
   await client.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
   await expectStickyAction(page, "Konfirmasi Kehadiran", "rsvp-title");
 
-  const message = page.getByRole("textbox", { name: /Ucapan Anda/ });
+  await page.getByRole("button", { name: "Tulis ucapan", exact: true }).click();
+  const message = page
+    .getByRole("dialog")
+    .getByRole("textbox", { name: "Ucapanmu", exact: true });
   await message.focus();
   await expect(message).toBeFocused();
   await expect(stickyAction(page)).toBeHidden();
@@ -1287,7 +1289,9 @@ test("sticky RSVP shortcut responds to viewport changes, zoom and the message fo
   await browsePastHero(page);
   await expect(message).toBeFocused();
   await expect(stickyAction(page)).toBeHidden();
-  await message.blur();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await browsePastHero(page);
   await expectStickyAction(page, "Konfirmasi Kehadiran", "rsvp-title");
   await expectRsvpTraffic(request, 1);
 });

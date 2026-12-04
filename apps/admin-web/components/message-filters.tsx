@@ -55,10 +55,10 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
         value={query.invitationId ?? ""}
       />
       <div>
-        <label htmlFor="hidden">Visibilitas</label>
+        <label htmlFor="hidden">Status moderasi</label>
         <select id="hidden" name="hidden" defaultValue={query.hidden}>
           <option value="all">Semua pesan</option>
-          <option value="visible">Hanya yang ditampilkan</option>
+          <option value="visible">Tidak disembunyikan</option>
           <option value="hidden">Hanya yang disembunyikan</option>
         </select>
       </div>
@@ -95,7 +95,11 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
           {pending ? "Memuat…" : "Terapkan filter"}
         </button>
         <Link
-          href={query.invitationId ? `/messages?invitationId=${query.invitationId}` : "/messages"}
+          href={
+            query.invitationId
+              ? `/messages?invitationId=${query.invitationId}`
+              : "/messages"
+          }
           prefetch={false}
         >
           Atur ulang filter

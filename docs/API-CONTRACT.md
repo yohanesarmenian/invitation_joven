@@ -112,7 +112,7 @@ Resource IDs in request/response examples are UUID primary keys unless otherwise
 
 For public invitation retrieval, exposing `events[].id` and `invitees[].id` is intentional because later RSVP mutations require `eventId` and `inviteeId`. These IDs belong only to the resolved invitation's public projection. Public responses must not expose `Invitation.id`, `RSVP.id`, `CheckinPass.id`, `GuestMessage.id`, credential versions, credential hashes, audit IDs, admin notes, or other invitations unless another locked contract explicitly requires them.
 
-`GuestMessage.id` is explicitly **not** an exception. Guest message creation is create-only, no public message read operation exists, and the public client has no functional need for the row id, so it stays internal (Phase 7 Slice 7B0).
+`GuestMessage.id` stays internal. The active invitation credential scopes the editable wish. Other guests receive only the published text and chosen signature.
 
 ## Public Endpoints
 
@@ -432,13 +432,35 @@ The same representation applies to the `PUT` accepted response:
 - `DECLINED -> ACCEPTED` issues a new CheckinPass, so a new `qrPayload` is returned. The earlier revoked credential is never returned again.
 - `ACCEPTED -> DECLINED` returns `checkinPass: null`.
 
-### Send guest message
+### Read and edit wedding wishes
+
+`GET /api/public/invitations/{publicCredential}/wishes` returns the invitation's own editable wish, a multiple-legacy-messages flag, and the guest gallery. Gallery entries contain only plain-text `message` and nullable `authorName`. An anonymous entry has a null signature. Only consented, visible wishes belonging to active invitations qualify for the gallery. Responses are private to each request and must never enter a shared cache.
+
+`PUT /api/public/invitations/{publicCredential}/wishes` creates or updates the same wish. The client sends the text, a signature mode, the expected revision (zero for a new wish), and a submission UUID for one logical save. For `CUSTOM`, a nonblank signature is required. For `INVITATION`, the server takes the signature from the invitation. For `ANONYMOUS`, the public card omits the signature. No choice changes the RSVP or the invitation recipient. A stale revision requires reading the current wish before saving again.
+
+The editable `own` projection includes the saved text, signature, mode, revision, and whether it is currently published. A moderated wish can be saved successfully while remaining hidden. The client checks the returned revision and content before clearing its draft, including after a replay.
+
+Existing messages retain their original text, attribution, and moderation status. They remain private until the guest explicitly chooses to share. When an invitation has multiple legacy messages the application preserves them and blocks guest writes pending an OWNER decision. A guest edit never clears an Admin moderation hold.
+
+Before rollout, an authorized operator can count invitations that need this decision using the existing read-only database connection. This query works before the migration and returns no names, credentials, identifiers, or message contents:
+
+```sql
+SELECT count(*) AS invitations_with_multiple_messages
+FROM (
+  SELECT invitation_id
+  FROM guest_messages
+  GROUP BY invitation_id
+  HAVING count(*) > 1
+) AS duplicates;
+```
+
+### Legacy private message submission
 
 `POST /api/public/invitations/{publicCredential}/messages`
 
 Authentication: public credential.
 
-Guests can append messages and verify individual save receipts. Public clients cannot read message content, list messages, update messages, or delete them.
+Older clients can submit a private message and verify its save receipt. This operation does not give consent for gallery publication.
 
 Request:
 
@@ -449,7 +471,7 @@ Request:
 }
 ```
 
-`authorName` may be omitted. An optional `submissionId` is a client-generated, lowercase UUID v4 for one logical submission. Clients that omit it retain the append behavior.
+`authorName` may be omitted. An optional `submissionId` is a client-generated, lowercase UUID v4 for one logical submission.
 
 Response: `201 Created`.
 
@@ -489,7 +511,7 @@ Errors:
 
 Retry and duplicate semantics:
 
-- Each deliberate new message uses a fresh submission UUID. Multiple messages from the same invitation are allowed.
+- The invitation has one writable wish across both submission paths. A second create cannot append another message.
 - Replaying the same UUID and normalized payload against the same active invitation returns the original receipt, including after concurrent writes. A UUID matched to another payload or invitation gets the same generic 404 and leaves the stored row unchanged.
 - The frontend disables submit while pending. For an uncertain result, it keeps the current draft and allows an explicit retry of that exact request. No automatic POST retry occurs.
 
@@ -1318,6 +1340,7 @@ Shared item DTO:
         "displayName": "John & Jane Smith Family"
       },
       "authorName": "Aunt May",
+      "nameMode": "CUSTOM",
       "message": "Wishing you both a lifetime of happiness.",
       "createdAt": "2026-09-29T10:15:00.000Z",
       "isHidden": false
@@ -1327,7 +1350,7 @@ Shared item DTO:
 }
 ```
 
-`authorName` is `null` for an anonymous submission; the admin UI shows an explicit anonymous state rather than an empty cell.
+The Admin list displays the invitation recipient separately from the signature. An explicitly anonymous wish and a historical message submitted without a name are distinct.
 
 The response never includes the public credential, `publicTokenHash`, or auth/session data. Message body and `authorName` are admin-visible personal content and must not be deliberately logged.
 
@@ -1359,7 +1382,7 @@ A missing message returns `404 NOT_FOUND`.
 
 Phase 8 schema records **no** `hiddenAt`, `hiddenByAdminUserId`, or moderation timestamp. This is an explicit MVP limitation, not an oversight.
 
-`isHidden` currently has **no public guest-facing effect**, because no public message wall and no public message read path exist. "Visible" does not mean publicly listed. It is an internal moderation state for current and future admin/reporting behavior.
+Setting `isHidden` hides the card on subsequent gallery reads. Clearing it only permits display when the guest has chosen a publication mode and the invitation is active. Admin moderation cannot opt a legacy message into publication.
 
 Guest message content remains plain text in admin surfaces: no `dangerouslySetInnerHTML`, no Markdown interpretation, no HTML or link auto-conversion.
 

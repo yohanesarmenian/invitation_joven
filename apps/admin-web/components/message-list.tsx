@@ -55,13 +55,18 @@ function DateValue({ value }: { value: string }) {
 function filterDescription(query: MessageQuery) {
   const visibility =
     query.hidden === "all"
-      ? "semua status visibilitas"
+      ? "semua status moderasi"
       : query.hidden === "visible"
-        ? "pesan yang ditampilkan"
-        : "pesan yang disembunyikan";
+        ? "status tidak disembunyikan"
+        : "status disembunyikan";
   return query.invitationId
     ? `${visibility} untuk undangan ini`
     : `${visibility} untuk semua undangan`;
+}
+
+function signature(item: AdminGuestMessageListResponse["items"][number]) {
+  if (item.nameMode === "ANONYMOUS") return "Tanpa nama";
+  return item.authorName ?? "Nama tidak diisi";
 }
 
 export function MessageList({
@@ -81,12 +86,14 @@ export function MessageList({
   const filtered = query.hidden !== "all" || Boolean(query.invitationId);
   const refreshHref = messageListHref(query, query.page);
   return (
-    <section aria-label="Hasil pencarian pesan tamu" className="invitation-results">
+    <section
+      aria-label="Hasil pencarian pesan tamu"
+      className="invitation-results"
+    >
       <div className="results-heading">
         <h2>{scopedInvitation?.displayName ?? "Pesan tamu"}</h2>
         <p>
-          {page.totalItems} pesan dalam{" "}
-          {filterDescription(query)}
+          {page.totalItems} pesan dalam {filterDescription(query)}
         </p>
         {query.invitationId && (
           <p className="hint">
@@ -115,7 +122,9 @@ export function MessageList({
                 : "Pesan muncul di sini setelah tamu mengirimnya melalui undangan."}
           </p>
           <Link
-            href={page.totalItems > 0 || filtered ? messageListHref(query, 1) : "/"}
+            href={
+              page.totalItems > 0 || filtered ? messageListHref(query, 1) : "/"
+            }
             prefetch={false}
           >
             {page.totalItems > 0 || filtered
@@ -126,7 +135,9 @@ export function MessageList({
       ) : (
         <>
           <p className="hint" id="message-table-help">
-            Waktu ditampilkan dalam WIB (UTC+07:00). Isi pesan ditampilkan sesuai tulisan tamu.
+            Hanya pesan dari undangan aktif dengan pilihan nama yang dapat
+            muncul di galeri. Pesan tersembunyi dan pesan lama yang privat tetap
+            di luar galeri. Waktu dalam WIB.
           </p>
           <div
             className="invitation-table-scroll"
@@ -141,8 +152,8 @@ export function MessageList({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Undangan</th>
-                  <th scope="col">Pengirim</th>
+                  <th scope="col">Penerima undangan</th>
+                  <th scope="col">Nama pada ucapan</th>
                   <th scope="col">Pesan</th>
                   <th scope="col">Visibilitas</th>
                   <th scope="col">Dibuat</th>
@@ -159,16 +170,25 @@ export function MessageList({
                       >
                         {item.invitation.displayName}
                       </Link>
-                      <span className="greeting-name">{item.invitation.id}</span>
+                      <span className="greeting-name">
+                        {item.invitation.id}
+                      </span>
                     </th>
-                    <td>{item.authorName ?? "Tamu anonim"}</td>
+                    <td>{signature(item)}</td>
                     <td>
                       <p className="guest-message-text">{item.message}</p>
                     </td>
                     <td>
                       <span className="status-label">
-                        {item.isHidden ? "Disembunyikan" : "Ditampilkan"}
+                        {item.isHidden
+                          ? "Disembunyikan"
+                          : "Tidak disembunyikan"}
                       </span>
+                      {item.nameMode === null && (
+                        <span className="greeting-name">
+                          Pesan lama · privat
+                        </span>
+                      )}
                     </td>
                     <td>
                       <DateValue value={item.createdAt} />
@@ -177,6 +197,7 @@ export function MessageList({
                       <MessageModerationActions
                         csrfToken={csrfToken}
                         isHidden={item.isHidden}
+                        legacy={item.nameMode === null}
                         messageId={item.id}
                         refreshHref={refreshHref}
                       />
@@ -188,7 +209,10 @@ export function MessageList({
           </div>
         </>
       )}
-      <nav className="invitation-pagination" aria-label="Navigasi halaman pesan">
+      <nav
+        className="invitation-pagination"
+        aria-label="Navigasi halaman pesan"
+      >
         <p>
           Halaman {page.number} dari {page.totalPages}
         </p>

@@ -2921,6 +2921,122 @@
         ]
       }
     },
+    "/api/public/invitations/{publicCredential}/wishes": {
+      "get": {
+        "operationId": "PublicGuestMessageController_readWishes",
+        "parameters": [
+          {
+            "name": "publicCredential",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 43,
+              "minLength": 43,
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWishesDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read own wish and published wishes",
+        "tags": [
+          "Public Guest Messages"
+        ]
+      },
+      "put": {
+        "operationId": "PublicGuestMessageController_saveWish",
+        "parameters": [
+          {
+            "name": "publicCredential",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 43,
+              "minLength": 43,
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePublicWishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWishesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, changed submission, or multiple legacy messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create or edit the invitation's wish",
+        "tags": [
+          "Public Guest Messages"
+        ]
+      }
+    },
     "/api/public/invitations/{publicCredential}/messages": {
       "post": {
         "operationId": "PublicGuestMessageController_submitPublicGuestMessage",
@@ -2970,6 +3086,16 @@
           },
           "404": {
             "description": "Invitation unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This invitation already has a message.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5952,6 +6078,17 @@
             "type": "string",
             "nullable": true
           },
+          "nameMode": {
+            "type": "string",
+            "description": "Guest signature choice. Null identifies a private legacy message.",
+            "enum": [
+              "INVITATION",
+              "CUSTOM",
+              "ANONYMOUS",
+              null
+            ],
+            "nullable": true
+          },
           "message": {
             "type": "string"
           },
@@ -5960,13 +6097,15 @@
             "format": "date-time"
           },
           "isHidden": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Admin moderation flag. Clearing it never publishes a private legacy message."
           }
         },
         "required": [
           "id",
           "invitation",
           "authorName",
+          "nameMode",
           "message",
           "createdAt",
           "isHidden"
@@ -8412,6 +8551,122 @@
         },
         "required": [
           "importBatch"
+        ]
+      },
+      "OwnWishDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "nameMode": {
+            "type": "string",
+            "enum": [
+              "INVITATION",
+              "CUSTOM",
+              "ANONYMOUS",
+              null
+            ],
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "published": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "authorName",
+          "nameMode",
+          "revision",
+          "published"
+        ]
+      },
+      "WishCardDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "message",
+          "authorName"
+        ]
+      },
+      "PublicWishesDto": {
+        "type": "object",
+        "properties": {
+          "own": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnWishDto"
+              }
+            ]
+          },
+          "multipleLegacy": {
+            "type": "boolean"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WishCardDto"
+            }
+          }
+        },
+        "required": [
+          "own",
+          "multipleLegacy",
+          "cards"
+        ]
+      },
+      "SavePublicWishDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "nameMode": {
+            "type": "string",
+            "enum": [
+              "INVITATION",
+              "CUSTOM",
+              "ANONYMOUS"
+            ]
+          },
+          "authorName": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Required for CUSTOM."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "submissionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "message",
+          "nameMode",
+          "expectedRevision",
+          "submissionId"
         ]
       },
       "SubmitPublicGuestMessageRequestDto": {

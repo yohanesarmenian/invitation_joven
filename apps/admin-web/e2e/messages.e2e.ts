@@ -41,9 +41,9 @@ test("message list filters, pagination, scoped context and safe text rendering",
   );
   await expect(page.locator("body")).not.toContainText("tokenHash");
   await expect(
-    page.getByRole("cell", { name: "Tamu anonim" }).first(),
+    page.getByRole("cell", { name: "Tanpa nama" }).first(),
   ).toBeVisible();
-  await page.getByLabel("Visibilitas").selectOption("hidden");
+  await page.getByLabel("Status moderasi").selectOption("hidden");
   await page.getByLabel("Urutan").selectOption("asc");
   await page.getByLabel("Per halaman").fill("2");
   await page.getByRole("button", { name: "Terapkan filter" }).click();
@@ -87,6 +87,53 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
   ).toBeVisible();
 });
 
+test("separates invitation origin, signature and moderation from publication", async ({
+  page,
+}) => {
+  await login(page, "message-signature@example.com");
+  await page.goto("/messages");
+  for (const name of ["Penerima undangan", "Nama pada ucapan"])
+    await expect(page.getByRole("columnheader", { name })).toBeVisible();
+
+  const rowFor = (text: string) =>
+    page.getByRole("row").filter({
+      has: page.getByText(text, { exact: true }),
+    });
+  const legacy = rowFor(messageItem.message);
+  await expect(
+    legacy.getByRole("link", { name: "Sample household" }),
+  ).toHaveCount(1);
+  await expect(
+    legacy.getByRole("cell", { name: "Nama tidak diisi" }),
+  ).toBeVisible();
+  await expect(rowFor("Message body 3")).toContainText("Message Guest 3");
+  await expect(rowFor("Message body 5")).toContainText("Message Guest 5");
+  await expect(rowFor("Message body 7")).toContainText("Tanpa nama");
+
+  const archived = rowFor("Message body 4");
+  await expect(
+    archived.getByRole("link", { name: "Archived household" }),
+  ).toBeVisible();
+  await expect(archived).toContainText("Message Guest 4");
+  for (const [row, explanation] of [
+    [legacy, "Pesan lama ini tetap privat"],
+    [archived, "jika undangan asalnya aktif"],
+  ] as const) {
+    await row.getByRole("button", { name: "Hapus tanda sembunyi" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(explanation);
+    await dialog.getByRole("button", { name: "Hapus tanda sembunyi" }).click();
+    await expect(
+      row.getByText("Tidak disembunyikan", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      row.getByRole("button", { name: "Sembunyikan pesan" }),
+    ).toBeEnabled();
+    await expect(row).not.toContainText("Ditampilkan");
+  }
+  await expect(legacy).toContainText("Pesan lama · privat");
+});
+
 test("message moderation hides once with exact payload and authoritative refresh", async ({
   page,
 }) => {
@@ -112,15 +159,21 @@ test("message moderation hides once with exact payload and authoritative refresh
   expect(JSON.parse(patches[0]!)).toEqual({ isHidden: true });
 });
 
-test("moderation becomes actionable only after a full reload hydrates", async ({ page }) => {
+test("moderation becomes actionable only after a full reload hydrates", async ({
+  page,
+}) => {
   await login(page, "message-hydration@example.com");
   await page.goto("/messages?hidden=hidden");
-  const action = "Tampilkan kembali pesan";
-  const trigger = page.getByRole("button", { name: action, exact: true }).first();
+  const action = "Hapus tanda sembunyi";
+  const trigger = page
+    .getByRole("button", { name: action, exact: true })
+    .first();
   await expect(trigger).toBeVisible();
 
   let release!: () => void;
-  const scripts = new Promise<void>((resolve) => { release = resolve; });
+  const scripts = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/_next/static/**", async (route) => {
     if (route.request().resourceType() === "script") await scripts;
     await route.continue();
@@ -137,9 +190,10 @@ test("moderation becomes actionable only after a full reload hydrates", async ({
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: action, exact: true });
   await expect(dialog).toBeVisible();
-  const write = page.waitForResponse((response) =>
-    response.request().method() === "PATCH" &&
-    new URL(response.url()).pathname.startsWith("/api/admin/messages/"),
+  const write = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname.startsWith("/api/admin/messages/"),
   );
   await dialog.getByRole("button", { name: action, exact: true }).click();
   const response = await write;
@@ -160,10 +214,13 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
   });
   await login(page, "message-csrf@example.com");
   await page.goto("/messages");
-  await page.getByRole("button", { name: "Tampilkan kembali pesan" }).first().click();
   await page
-    .getByRole("dialog", { name: "Tampilkan kembali pesan" })
-    .getByRole("button", { name: "Tampilkan kembali pesan" })
+    .getByRole("button", { name: "Hapus tanda sembunyi" })
+    .first()
+    .click();
+  await page
+    .getByRole("dialog", { name: "Hapus tanda sembunyi" })
+    .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await expect(
     page.getByText(
@@ -184,10 +241,13 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
   await page.context().clearCookies();
   await login(page, "message-uncertain@example.com");
   await page.goto("/messages");
-  await page.getByRole("button", { name: "Tampilkan kembali pesan" }).first().click();
   await page
-    .getByRole("dialog", { name: "Tampilkan kembali pesan" })
-    .getByRole("button", { name: "Tampilkan kembali pesan" })
+    .getByRole("button", { name: "Hapus tanda sembunyi" })
+    .first()
+    .click();
+  await page
+    .getByRole("dialog", { name: "Hapus tanda sembunyi" })
+    .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
   await expect(page.locator(".dashboard-retry")).toHaveText(
@@ -197,24 +257,27 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
   const reload = page.getByRole("link", { name: "Muat ulang daftar pesan" });
   const row = page.getByRole("row").filter({ has: reload });
   await expect(
-    row.getByRole("button", { name: "Tampilkan kembali pesan" }),
+    row.getByRole("button", { name: "Hapus tanda sembunyi" }),
   ).toBeDisabled();
   await reload.focus();
   await expect(reload).toBeFocused();
   await reload.press("Enter");
   await expect(row).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Tampilkan kembali pesan" }).first(),
+    page.getByRole("button", { name: "Hapus tanda sembunyi" }).first(),
   ).toBeEnabled();
   expect(uncertainPatches).toHaveLength(1);
-  await page.getByRole("button", { name: "Tampilkan kembali pesan" }).first().click();
+  await page
+    .getByRole("button", { name: "Hapus tanda sembunyi" })
+    .first()
+    .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Tampilkan kembali pesan" })
+    .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await reload.click();
   await expect(
-    page.getByRole("button", { name: "Tampilkan kembali pesan" }).first(),
+    page.getByRole("button", { name: "Hapus tanda sembunyi" }).first(),
   ).toBeEnabled();
   expect(uncertainPatches).toHaveLength(2);
 });

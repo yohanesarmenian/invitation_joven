@@ -574,6 +574,7 @@ describe("generated API client", () => {
       items: [
         {
           authorName: "Guest Author",
+          nameMode: "CUSTOM",
           createdAt: "2026-09-30T00:00:00.000Z",
           id: "66666666-6666-4666-8666-666666666666",
           invitation: {
