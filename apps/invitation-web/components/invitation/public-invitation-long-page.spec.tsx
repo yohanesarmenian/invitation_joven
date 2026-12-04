@@ -108,7 +108,7 @@ describe("PublicInvitationLongPage", () => {
       '<h3 id="groom-title">Yohanes Armenian Putra <span class="couple-nickname">(Jo)</span></h3>',
       "Sabtu",
       "09 Januari 2027",
-      "Rangkaian Acara",
+      "Momen Istimewa",
       "Dress Code",
       "Konfirmasi Kehadiran &amp; Informasi Makanan",
       "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
@@ -503,7 +503,7 @@ describe("PublicInvitationLongPage", () => {
     expect(html).toContain('<p class="wedding-date-day">Sabtu</p>');
     expect(html).toContain('<h2 id="wedding-date-title">09 Januari 2027</h2>');
     expect(html.indexOf('id="wedding-date-title"')).toBeLessThan(
-      html.indexOf("Rangkaian Acara"),
+      html.indexOf("Momen Istimewa"),
     );
   });
 

@@ -318,7 +318,7 @@ function EventsSection({ events }: { events: DisplayInvitationEvent[] }) {
       className="invitation-section events-section"
       aria-labelledby="events-title"
     >
-      <h2 id="events-title">Rangkaian Acara</h2>
+      <h2 id="events-title">Momen Istimewa</h2>
       <div className="event-list">
         {events.map((event, index) => (
           <EventSection
@@ -367,7 +367,11 @@ function EventSection({
             WIB
           </p>
         ) : null}
-        {event.startsAt ? <p>{formatEventDate(event.startsAt)}</p> : null}
+        {event.startsAt ? (
+          <p>
+            <strong>{formatEventDate(event.startsAt)}</strong>
+          </p>
+        ) : null}
         {event.venueName ? (
           <p className="event-venue">{event.venueName}</p>
         ) : null}
