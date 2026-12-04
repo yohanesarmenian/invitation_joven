@@ -1,0 +1,17 @@
+[Unit]
+Description=Create or verify the daily encrypted invitation backup
+
+[Service]
+Type=exec
+Environment=DOCKER_HOST=unix:///var/run/docker.sock
+ExecStart=/bin/bash /opt/invitation-local-backup/backup.sh i1ny5d0qigqbvbybbabmzo7l /var/backups/invitation-scheduled fd3b08f5c171d6f1a461587d8cb75d1748182ed1fd05cdee2ce923c27d654e13
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=840
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/backups/invitation-scheduled

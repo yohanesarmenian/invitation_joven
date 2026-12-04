@@ -1,0 +1,14 @@
+[Unit]
+Description=Private trigger for the invitation database backup
+
+[Socket]
+ListenStream=/run/invitation-backup/request.sock
+Accept=yes
+SocketMode=0660
+SocketGroup=invitation-backup-trigger
+DirectoryMode=0755
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
