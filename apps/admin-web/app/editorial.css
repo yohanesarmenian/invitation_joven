@@ -1551,3 +1551,91 @@ dialog.confirm-dialog::backdrop {
     padding-inline: 6px;
   }
 }
+
+.invitation-overview-card .section-heading h2 {
+  margin: 0;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.invitation-overview-card .section-heading p {
+  margin: 4px 0 0;
+}
+.invitation-overview-card .detail-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin-top: 16px;
+}
+.invitation-sharing {
+  background: var(--editorial-paper);
+  border-color: var(--editorial-line);
+}
+.invitation-sharing > h2 {
+  margin: 0 0 16px;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: 1.375rem;
+}
+.invitation-sharing-flow,
+.invitation-message-editor {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.invitation-sharing-controls {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  align-items: end;
+  gap: 8px 12px;
+}
+.invitation-sharing-controls > :first-child {
+  min-width: 0;
+}
+.invitation-sharing-flow select,
+.invitation-sharing-flow textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #82909b;
+}
+.invitation-copy-link {
+  display: contents;
+}
+.invitation-copy-link > :not(:first-child) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.invitation-copy-link label {
+  width: min(100%, 32rem);
+  min-width: 0;
+}
+.invitation-message-editor {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--editorial-line);
+  padding-top: 16px;
+  margin-top: 4px;
+}
+.invitation-message-editor textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+.invitation-message-actions {
+  grid-column: 1 / -1;
+}
+.invitation-message-actions p {
+  margin: 0 0 8px;
+  color: var(--editorial-muted);
+}
+.invitation-message-actions .invitation-actions {
+  gap: 8px;
+}
+@media (max-width: 850px) {
+  .invitation-message-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .invitation-sharing-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -64,7 +64,11 @@ export function InvitationDetail({
   invitation: Invitation;
   publicInvitationOrigin?: string | null;
 }) {
-  const rsvpStatus = { ACCEPTED: "Hadir", DECLINED: "Tidak hadir", PENDING: "Belum menjawab" }[invitation.rsvp?.status ?? "PENDING"];
+  const rsvpStatus = {
+    ACCEPTED: "Hadir",
+    DECLINED: "Tidak hadir",
+    PENDING: "Belum menjawab",
+  }[invitation.rsvp?.status ?? "PENDING"];
   return (
     <div className="invitation-detail">
       <InvitationDetailFragment invitationId={invitation.id} />
@@ -73,24 +77,26 @@ export function InvitationDetail({
         aria-label="Bagian detail undangan"
       >
         <a href="#invitation-overview">Ringkasan</a>
+        <a href="#sharing">Bagikan</a>
         <a href="#guest-management">Tamu dan sesi</a>
         <a href="#invitation-activity">Aktivitas dan RSVP</a>
-        <a href="#sharing">Bagikan</a>
         <a href="#invitation-advanced">Pengaturan lanjutan</a>
       </nav>
-      <section className="detail-section" aria-labelledby="invitation-overview">
+      <section
+        className="detail-section invitation-overview-card"
+        aria-labelledby="invitation-overview"
+      >
         <div className="section-heading">
           <h2 id="invitation-overview" tabIndex={-1}>
-            Identitas undangan
+            {invitation.displayName}
           </h2>
+          {invitation.greetingName &&
+            invitation.greetingName !== invitation.displayName && (
+              <p>Sapaan untuk tamu: {invitation.greetingName}</p>
+            )}
         </div>
         <DefinitionList
           rows={[
-            { label: "Nama tampilan", value: invitation.displayName },
-            {
-              label: "Nama sapaan",
-              value: invitation.greetingName ?? "Belum diisi",
-            },
             {
               label: "Status",
               value: (
@@ -112,23 +118,36 @@ export function InvitationDetail({
                 />
               ),
             },
-            {
-              label: "Dibuat",
-              value: <DateValue value={invitation.createdAt} empty="" />,
-            },
-            {
-              label: "Diperbarui",
-              value: <DateValue value={invitation.updatedAt} empty="" />,
-            },
-            {
-              label: "Diarsipkan",
-              value: (
-                <DateValue value={invitation.archivedAt} empty="Belum diarsipkan" />
-              ),
-            },
-            { label: "Catatan internal", value: invitation.notes ?? "Tidak ada" },
           ]}
         />
+      </section>
+      <section
+        id="sharing"
+        tabIndex={-1}
+        className="detail-section invitation-sharing"
+        aria-labelledby="invitation-sharing-heading"
+      >
+        <h2 id="invitation-sharing-heading" tabIndex={-1}>
+          Bagikan undangan
+        </h2>
+        {invitation.status === "ARCHIVED" ? (
+          <p>Undangan yang diarsipkan tidak dapat dibagikan.</p>
+        ) : publicInvitationOrigin ? (
+          <PersonalInviteMessage
+            key={invitation.updatedAt}
+            invitationId={invitation.id}
+            publicInvitationOrigin={publicInvitationOrigin}
+            copyLink={
+              <InvitationRowSharing
+                invitationId={invitation.id}
+                publicInvitationOrigin={publicInvitationOrigin}
+                copyOnly
+              />
+            }
+          />
+        ) : (
+          <p>Tautan undangan belum tersedia.</p>
+        )}
       </section>
       <section
         className="invitation-guest-group"
@@ -152,15 +171,12 @@ export function InvitationDetail({
           <h2 id="invitation-activity" tabIndex={-1}>
             RSVP, pesan, dan aktivitas
           </h2>
-          <p>Ringkasan aktivitas undangan ini.</p>
         </div>
         <DefinitionList
           rows={[
             {
               label: "RSVP",
-              value: invitation.rsvp
-                ? rsvpStatus
-                : "Belum ada RSVP",
+              value: invitation.rsvp ? rsvpStatus : "Belum ada RSVP",
             },
             {
               label: "Kehadiran sesuai RSVP tersimpan",
@@ -218,41 +234,14 @@ export function InvitationDetail({
             {
               label: "Terakhir dibuka",
               value: (
-                <DateValue value={invitation.lastOpenedAt} empty="Belum dibuka" />
+                <DateValue
+                  value={invitation.lastOpenedAt}
+                  empty="Belum dibuka"
+                />
               ),
             },
           ]}
         />
-      </section>
-      <section
-        id="sharing"
-        tabIndex={-1}
-        className="detail-section"
-        aria-labelledby="invitation-sharing-heading"
-      >
-        <h2 id="invitation-sharing-heading" tabIndex={-1}>
-          Bagikan
-        </h2>
-        {invitation.status === "ACTIVE" ? (
-          <>
-            {publicInvitationOrigin && (
-              <InvitationRowSharing
-                invitationId={invitation.id}
-                publicInvitationOrigin={publicInvitationOrigin}
-                showPersonalMessage={false}
-              />
-            )}
-            {publicInvitationOrigin && (
-              <PersonalInviteMessage
-                key={invitation.updatedAt}
-                invitationId={invitation.id}
-                publicInvitationOrigin={publicInvitationOrigin}
-              />
-            )}
-          </>
-        ) : (
-          <p>Undangan yang diarsipkan tidak dapat dibagikan.</p>
-        )}
       </section>
       <div
         id="invitation-advanced"
@@ -260,9 +249,36 @@ export function InvitationDetail({
         className="invitation-guest-group"
       >
         <section className="detail-section">
+          <h2>Riwayat undangan</h2>
+          <DefinitionList
+            rows={[
+              {
+                label: "Dibuat",
+                value: <DateValue value={invitation.createdAt} empty="" />,
+              },
+              {
+                label: "Diperbarui",
+                value: <DateValue value={invitation.updatedAt} empty="" />,
+              },
+              {
+                label: "Diarsipkan",
+                value: (
+                  <DateValue
+                    value={invitation.archivedAt}
+                    empty="Belum diarsipkan"
+                  />
+                ),
+              },
+              {
+                label: "Catatan internal",
+                value: invitation.notes ?? "Tidak ada",
+              },
+            ]}
+          />
+        </section>
+        <section className="detail-section">
           <div className="section-heading">
             <h2>Pengaturan undangan</h2>
-            <p>Aturan tamu dan versi tautan publik.</p>
           </div>
           <DefinitionList
             rows={[

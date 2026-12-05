@@ -713,7 +713,7 @@ test("streamed invitation detail reaches the current fragment without remounting
     await signIn(page, fixture);
     const path = `/invitations/${household.id}`;
     const eligibility = page.getByRole("heading", { name: "Acara yang dapat dihadiri" });
-    const sharing = page.getByRole("heading", { name: "Bagikan", exact: true });
+    const sharing = page.getByRole("heading", { name: "Bagikan undangan", exact: true });
     async function expectReached(heading: typeof eligibility) {
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();

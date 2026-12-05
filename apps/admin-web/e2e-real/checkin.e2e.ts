@@ -38,7 +38,7 @@ test("personal message reads the current link without recording an open and dete
     });
   });
   await page.goto(`/invitations/${household.id}`);
-  await page.getByRole("button", { name: "Siapkan pesan pribadi" }).click();
+  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
   await expect(preview).toContainText(household.name);
   await expect(preview).toContainText(fixture.event.name);
