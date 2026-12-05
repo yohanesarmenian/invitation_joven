@@ -9,6 +9,7 @@ import {
   Param,
   Post,
   Put,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -22,6 +23,7 @@ import {
   ApiNoContentResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
+import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
 import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import { AdminRole } from "../generated/prisma/client.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
@@ -64,8 +66,14 @@ export class EventManagementController {
   @HttpCode(204)
   @ApiParam({ name: "eventId", format: "uuid", type: String })
   @ApiNoContentResponse()
-  async remove(@Param("eventId") id: string): Promise<void> {
-    await this.events.remove(id);
+  async remove(
+    @Param("eventId") id: string,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<void> {
+    const adminUserId = request.admin?.user.id;
+    if (adminUserId === undefined)
+      throw new Error("Admin context missing after security guard.");
+    await this.events.remove(id, adminUserId);
   }
 
   @Put(":eventId")

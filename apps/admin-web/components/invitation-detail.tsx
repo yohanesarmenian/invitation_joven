@@ -311,13 +311,6 @@ export function InvitationDetail({
           csrfToken={csrfToken}
           invitationId={invitation.id}
           invitationName={invitation.displayName}
-          hasGuestHistory={Boolean(
-            invitation.rsvp ||
-            invitation.messages.total ||
-            invitation.openCount ||
-            invitation.firstOpenedAt ||
-            invitation.lastOpenedAt
-          )}
           publicTokenVersion={invitation.publicTokenVersion}
           status={invitation.status}
         />

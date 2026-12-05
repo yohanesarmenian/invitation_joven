@@ -212,7 +212,10 @@ export function RsvpDetail({
               label: "Catatan makanan",
               value: rsvp.dietaryNotes ?? "Tidak ada catatan makanan",
             },
-            { label: "Catatan tamu", value: rsvp.guestNote ?? "Tidak ada catatan tamu" },
+            {
+              label: "Catatan tamu",
+              value: rsvp.guestNote ?? "Tidak ada catatan tamu",
+            },
           ]}
         />
       </section>
@@ -249,9 +252,11 @@ export function RsvpDetail({
                     ? "Pengiriman RSVP pertama"
                     : entry.action === "OWNER_OVERRIDE"
                       ? "Perubahan oleh pemilik"
-                      : entry.action === "ON_SITE_RSVP"
-                        ? "RSVP di lokasi"
-                        : "Tamu memperbarui RSVP"}
+                      : entry.action === "EVENT_REMOVED"
+                        ? "Sesi dihapus oleh pemilik"
+                        : entry.action === "ON_SITE_RSVP"
+                          ? "RSVP di lokasi"
+                          : "Tamu memperbarui RSVP"}
                 </h3>
                 <p>
                   <DateValue value={entry.createdAt} empty="" /> WIB —{" "}
@@ -285,7 +290,8 @@ export function RsvpDetail({
           </ol>
         ) : (
           <p>
-            Belum ada perubahan tercatat. Riwayat hanya mencakup perubahan sejak fitur ini tersedia.
+            Belum ada perubahan tercatat. Riwayat hanya mencakup perubahan sejak
+            fitur ini tersedia.
           </p>
         )}
       </section>

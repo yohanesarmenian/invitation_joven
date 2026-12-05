@@ -58,41 +58,62 @@ export async function readConfirmedPartyMode(
     : undefined;
 }
 
+const rsvpHistorySelect = {
+  id: true,
+  version: true,
+  status: true,
+  submittedAt: true,
+  dietaryNotes: true,
+  publicPartyMode: true,
+  submittedByAdminUserId: true,
+  adminOverrideReason: true,
+  attendees: {
+    select: {
+      attendeeType: true,
+      inviteeId: true,
+      quantity: true,
+      displayName: true,
+      invitee: { select: { fullName: true } },
+    },
+  },
+  eventSelections: {
+    select: {
+      eventId: true,
+      attending: true,
+      expectedAttendeeCount: true,
+      event: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.RSVPSelect;
+
 export async function readRsvpHistoryValues(
   tx: Prisma.TransactionClient,
   invitationId: string,
 ) {
   const row = await tx.rSVP.findUnique({
     where: { invitationId },
-    select: {
-      id: true,
-      version: true,
-      status: true,
-      submittedAt: true,
-      dietaryNotes: true,
-      publicPartyMode: true,
-      submittedByAdminUserId: true,
-      adminOverrideReason: true,
-      attendees: {
-        select: {
-          attendeeType: true,
-          inviteeId: true,
-          quantity: true,
-          displayName: true,
-          invitee: { select: { fullName: true } },
-        },
-      },
-      eventSelections: {
-        select: {
-          eventId: true,
-          attending: true,
-          expectedAttendeeCount: true,
-          event: { select: { name: true } },
-        },
-      },
-    },
+    select: rsvpHistorySelect,
   });
-  if (!row) return null;
+  return row ? mapRsvpHistory(row) : null;
+}
+
+export async function readRsvpHistories(
+  tx: Prisma.TransactionClient,
+  invitationIds: string[],
+) {
+  const rows = await tx.rSVP.findMany({
+    where: { invitationId: { in: invitationIds } },
+    select: { ...rsvpHistorySelect, invitationId: true },
+  });
+  return rows.map((row) => ({
+    invitationId: row.invitationId,
+    ...mapRsvpHistory(row),
+  }));
+}
+
+function mapRsvpHistory(
+  row: Prisma.RSVPGetPayload<{ select: typeof rsvpHistorySelect }>,
+) {
   const values: RsvpHistoryValues = {
     status: row.status,
     attendees: row.attendees

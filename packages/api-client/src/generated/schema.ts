@@ -220,7 +220,7 @@ export interface paths {
         get: operations["AdminReadController_getInvitationDetail"];
         put?: never;
         post?: never;
-        /** Permanently delete an invitation without history */
+        /** Permanently delete an invitation and its related history */
         delete: operations["AdminMutationController_deleteInvitation"];
         options?: never;
         head?: never;
