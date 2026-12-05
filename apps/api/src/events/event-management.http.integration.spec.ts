@@ -138,21 +138,9 @@ describe("OWNER event management with real PostgreSQL", () => {
   });
   afterAll(async () => {
     if (prisma) {
-      await prisma.checkinRecord.deleteMany({
-        where: { eventId: { in: events } },
-      });
-      await prisma.rSVPEventSelection.deleteMany({
-        where: { eventId: { in: events } },
-      });
-      await prisma.rSVP.deleteMany({
-        where: { invitationId: { in: invitations } },
-      });
-      await prisma.invitationEvent.deleteMany({
-        where: { invitationId: { in: invitations } },
-      });
-      await prisma.invitation.deleteMany({
-        where: { id: { in: invitations } },
-      });
+      for (const id of invitations) {
+        await prisma.$queryRaw`SELECT public.delete_admin_invitation(${id}::uuid)`;
+      }
       await prisma.event.deleteMany({ where: { id: { in: events } } });
       await prisma.adminSession.deleteMany({
         where: { adminUserId: { in: users } },
@@ -217,61 +205,411 @@ describe("OWNER event management with real PostgreSQL", () => {
       catalog.events.find((r: { id: string }) => r.id === eventId),
     ).not.toHaveProperty("version");
   });
-  it("permanently deletes only unused events after OWNER and CSRF checks", async () => {
+  it("requires OWNER and CSRF for event deletion and returns 404 after delete", async () => {
     const url = base + "/" + eventId;
-    for (const headers of [staff, guestManager, { cookie: owner.cookie, origin }]) {
-      expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(403);
+    for (const headers of [
+      staff,
+      guestManager,
+      { cookie: owner.cookie, origin },
+    ]) {
+      expect(
+        (await app.inject({ method: "DELETE", url, headers })).statusCode,
+      ).toBe(403);
     }
-    expect((await app.inject({ method: "DELETE", url, headers: owner })).statusCode).toBe(204);
+    expect(
+      (await app.inject({ method: "DELETE", url, headers: owner })).statusCode,
+    ).toBe(204);
     expect(await prisma.event.count({ where: { id: eventId } })).toBe(0);
-    expect((await app.inject({ method: "DELETE", url, headers: owner })).statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: "DELETE", url, headers: owner })).statusCode,
+    ).toBe(404);
   });
 
-  it("preserves archived invitations and stored event content on delete attempts", async () => {
-    const { id } = await invite();
-    await prisma.invitation.update({ where: { id }, data: { status: "ARCHIVED" } });
-    const remove = () => app.inject({ method: "DELETE", url: base + "/" + eventId, headers: owner });
-    expect((await remove()).json().error.code).toBe("EVENT_HAS_HISTORY");
-    await prisma.invitationEvent.deleteMany({ where: { invitationId: id } });
+  it("deletes an event and its history while preserving invitations and other session answers", async () => {
+    const surviving = await prisma.event.create({ data: fields() });
+    events.push(surviving.id);
+    const household = await invite(true);
+    const onlyRemoved = await invite(true);
+    await prisma.invitation.update({
+      where: { id: household.id },
+      data: { status: "ARCHIVED" },
+    });
+    await prisma.invitationEvent.createMany({
+      data: [household, onlyRemoved].map(({ id }) => ({
+        invitationId: id,
+        eventId: surviving.id,
+      })),
+    });
+    const rsvp = await prisma.rSVP.findUniqueOrThrow({
+      where: { invitationId: household.id },
+    });
+    await prisma.rSVPEventSelection.create({
+      data: {
+        rsvpId: rsvp.id,
+        eventId: surviving.id,
+        attending: true,
+        expectedAttendeeCount: 2,
+      },
+    });
+    const removedSelection = {
+      eventId,
+      name: original.name,
+      attending: true,
+      expectedAttendeeCount: 1,
+    };
+    const retainedSelection = {
+      eventId: surviving.id,
+      name: surviving.name,
+      attending: true,
+      expectedAttendeeCount: 2,
+    };
+    const onlyRemovedRsvp = await prisma.rSVP.findUniqueOrThrow({
+      where: { invitationId: onlyRemoved.id },
+    });
+    const obsoletePass = await prisma.checkinPass.create({
+      data: {
+        invitationId: onlyRemoved.id,
+        rsvpId: onlyRemovedRsvp.id,
+        tokenHash: randomUUID(),
+      },
+    });
+    await prisma.rSVP.update({
+      where: { id: rsvp.id },
+      data: { publicPartyMode: "FAMILY", dietaryNotes: "Synthetic diet" },
+    });
+    await prisma.rsvpChangeEvent.createMany({
+      data: [
+        {
+          rsvpId: rsvp.id,
+          invitationId: household.id,
+          revision: 1,
+          action: "INITIAL_SUBMISSION",
+          actorCategory: "GUEST_LINK",
+          updatedValues: {
+            status: "ACCEPTED",
+            partyMode: "FAMILY",
+            eventSelections: [removedSelection, retainedSelection],
+          },
+          changes: [{ field: "events", before: "None", after: original.name }],
+        },
+        {
+          rsvpId: onlyRemovedRsvp.id,
+          invitationId: onlyRemoved.id,
+          revision: 1,
+          action: "INITIAL_SUBMISSION",
+          actorCategory: "GUEST_LINK",
+          updatedValues: {
+            status: "ACCEPTED",
+            eventSelections: [removedSelection],
+          },
+          changes: [],
+        },
+      ],
+    });
+    const record = await prisma.checkinRecord.create({
+      data: {
+        invitationId: household.id,
+        eventId,
+        confirmedByAdminUserId: ownerId,
+        method: "MANUAL",
+        attendeeCount: 1,
+        arrivals: {
+          create: {
+            operationId: randomUUID(),
+            invitationId: household.id,
+            eventId,
+            attendeeCount: 1,
+            expectedAttendeeCount: 1,
+            totalAfter: 1,
+            confirmedByAdminUserId: ownerId,
+            actorRole: "OWNER",
+            method: "MANUAL",
+            verificationMethod: "PHYSICAL_INVITATION",
+            payloadHash: "synthetic",
+          },
+        },
+      },
+    });
+    const keptArrival = await prisma.checkinRecord.create({
+      data: {
+        invitationId: household.id,
+        eventId: surviving.id,
+        confirmedByAdminUserId: ownerId,
+        method: "MANUAL",
+        attendeeCount: 1,
+      },
+    });
     await prisma.eventContent.create({ data: { eventId, draft: {} } });
-    expect((await remove()).json().error.code).toBe("EVENT_HAS_MATERIALS");
-    expect(await prisma.eventContent.count({ where: { eventId } })).toBe(1);
-    expect(await prisma.event.count({ where: { id: eventId } })).toBe(1);
+    await prisma.eventContentAsset.create({
+      data: {
+        eventId,
+        bytes: Buffer.from([1]),
+        byteSize: 1,
+        mimeType: "image/png",
+        kind: "IMAGE",
+      },
+    });
+    const result = await app.inject({
+      method: "DELETE",
+      url: base + "/" + eventId,
+      headers: owner,
+    });
+    expect(result.statusCode).toBe(204);
+    expect(await prisma.event.count({ where: { id: eventId } })).toBe(0);
+    expect(await prisma.eventContent.count({ where: { eventId } })).toBe(0);
+    expect(await prisma.eventContentAsset.count({ where: { eventId } })).toBe(
+      0,
+    );
+    expect(
+      await prisma.invitation.count({
+        where: { id: { in: [household.id, onlyRemoved.id] } },
+      }),
+    ).toBe(2);
+    expect(
+      await prisma.invitationEvent.count({ where: { eventId: surviving.id } }),
+    ).toBe(2);
+    expect(await prisma.rSVPEventSelection.count({ where: { eventId } })).toBe(
+      0,
+    );
+    expect(
+      await prisma.rSVPEventSelection.findFirst({ where: { rsvpId: rsvp.id } }),
+    ).toMatchObject({
+      eventId: surviving.id,
+      attending: true,
+      expectedAttendeeCount: 2,
+    });
+    expect(
+      await prisma.rSVP.findUnique({ where: { id: onlyRemovedRsvp.id } }),
+    ).toMatchObject({ status: "PENDING", version: 2, submittedAt: null });
+    expect(
+      await prisma.rSVP.findUnique({ where: { id: rsvp.id } }),
+    ).toMatchObject({
+      status: "ACCEPTED",
+      version: 2,
+      dietaryNotes: "Synthetic diet",
+      publicPartyMode: "FAMILY",
+    });
+    expect(
+      await prisma.rsvpChangeEvent.findMany({
+        where: { rsvpId: rsvp.id },
+        orderBy: { revision: "asc" },
+      }),
+    ).toMatchObject([
+      {
+        revision: 1,
+        updatedValues: { eventSelections: [retainedSelection] },
+        changes: [],
+      },
+      {
+        revision: 2,
+        action: "EVENT_REMOVED",
+        actorAdminUserId: ownerId,
+        updatedValues: {
+          partyMode: "FAMILY",
+          eventSelections: [retainedSelection],
+        },
+      },
+    ]);
+    expect(
+      await prisma.rsvpChangeEvent.findMany({
+        where: { rsvpId: onlyRemovedRsvp.id },
+      }),
+    ).toMatchObject([
+      {
+        revision: 2,
+        action: "EVENT_REMOVED",
+        updatedValues: { status: "PENDING", eventSelections: [] },
+      },
+    ]);
+    expect(
+      await prisma.checkinPass.count({ where: { id: obsoletePass.id } }),
+    ).toBe(0);
+    const reset = await app.inject({
+      method: "GET",
+      url: "/api/public/invitations/" + onlyRemoved.token + "/rsvp",
+    });
+    expect(reset.statusCode).toBe(200);
+    expect(reset.json()).toMatchObject({
+      canEdit: true,
+      rsvp: { status: "PENDING", version: 2, eventSelections: [] },
+    });
+    expect(
+      await prisma.checkinArrival.count({
+        where: { checkinRecordId: record.id },
+      }),
+    ).toBe(0);
+    expect(await prisma.checkinRecord.count({ where: { eventId } })).toBe(0);
+    expect(
+      await prisma.checkinRecord.count({ where: { id: keptArrival.id } }),
+    ).toBe(1);
   });
 
-  it("deletes unused invitations with their setup, preserving an invitation with a reply or an open", async () => {
-    const { id, token } = await invite();
+  it("deletes a used invitation and its responses, guest wishes and access history", async () => {
+    const { id, token } = await invite(true);
     const url = "/api/admin/invitations/" + id;
-    await prisma.invitee.create({ data: { invitationId: id, displayOrder: 0, fullName: "Synthetic guest", category: "ADULT" } });
-    expect((await app.inject({ method: "DELETE", url, headers: staff })).statusCode).toBe(403);
-    expect((await app.inject({ method: "DELETE", url, headers: owner })).statusCode).toBe(204);
+    await prisma.invitation.update({
+      where: { id },
+      data: { openCount: 1, firstOpenedAt: new Date() },
+    });
+    const invitee = await prisma.invitee.create({
+      data: {
+        invitationId: id,
+        displayOrder: 0,
+        fullName: "Synthetic guest",
+        category: "ADULT",
+      },
+    });
+    const rsvp = await prisma.rSVP.findUniqueOrThrow({
+      where: { invitationId: id },
+    });
+    await prisma.rSVPAttendee.create({
+      data: {
+        rsvpId: rsvp.id,
+        inviteeId: invitee.id,
+        attendeeType: "NAMED_INVITEE",
+        quantity: 1,
+      },
+    });
+    await prisma.rsvpChangeEvent.create({
+      data: {
+        invitationId: id,
+        rsvpId: rsvp.id,
+        revision: 1,
+        action: "INITIAL_SUBMISSION",
+        actorCategory: "GUEST_LINK",
+        updatedValues: { status: "ACCEPTED" },
+        changes: [],
+      },
+    });
+    const message = await prisma.guestMessage.create({
+      data: {
+        invitationId: id,
+        message: "Synthetic wish",
+        submissions: {
+          create: { submissionId: randomUUID(), requestHash: "synthetic" },
+        },
+      },
+    });
+    const action = await prisma.receptionAction.create({
+      data: {
+        operationId: randomUUID(),
+        kind: "WALKIN",
+        invitationId: id,
+        eventId,
+        operatorId: ownerId,
+        actorRole: "OWNER",
+        payloadHash: "synthetic",
+        reason: "Synthetic",
+        verificationMethod: "PHYSICAL_INVITATION",
+        receipt: {},
+      },
+    });
+    await prisma.walkinRegistration.create({
+      data: {
+        invitationId: id,
+        operationId: action.operationId,
+        leadName: "Synthetic guest",
+        companionCount: 0,
+        expectedCount: 1,
+        arrivingCount: 1,
+        affiliation: "Synthetic",
+        reviewedMatchIds: [],
+      },
+    });
+    await prisma.checkinPass.create({
+      data: { invitationId: id, rsvpId: rsvp.id, tokenHash: randomUUID() },
+    });
+    expect(
+      (await app.inject({ method: "DELETE", url, headers: staff })).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: "DELETE", url, headers: owner })).statusCode,
+    ).toBe(204);
+    expect(await prisma.invitation.count({ where: { id } })).toBe(0);
     expect(await prisma.invitee.count({ where: { invitationId: id } })).toBe(0);
-    expect(await prisma.invitationEvent.count({ where: { invitationId: id } })).toBe(0);
+    expect(
+      await prisma.invitationEvent.count({ where: { invitationId: id } }),
+    ).toBe(0);
+    expect(await prisma.rSVP.count({ where: { invitationId: id } })).toBe(0);
+    expect(
+      await prisma.rsvpChangeEvent.count({ where: { invitationId: id } }),
+    ).toBe(0);
+    expect(
+      await prisma.guestMessage.count({ where: { invitationId: id } }),
+    ).toBe(0);
+    expect(
+      await prisma.wishSubmission.count({ where: { messageId: message.id } }),
+    ).toBe(0);
+    expect(
+      await prisma.checkinPass.count({ where: { invitationId: id } }),
+    ).toBe(0);
+    expect(
+      await prisma.walkinRegistration.count({ where: { invitationId: id } }),
+    ).toBe(0);
+    expect(
+      await prisma.receptionAction.count({ where: { invitationId: id } }),
+    ).toBe(0);
     expect(await prisma.event.count({ where: { id: eventId } })).toBe(1);
-    expect((await app.inject({ method: "GET", url: "/api/public/invitations/" + token })).statusCode).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: "/api/public/invitations/" + token,
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
 
-    const withReply = await invite(true);
-    const opened = await invite();
-    await prisma.invitation.update({ where: { id: opened.id }, data: { openCount: 1, firstOpenedAt: new Date() } });
-    const withMessage = await invite();
-    const message = await prisma.guestMessage.create({ data: { invitationId: withMessage.id, message: "Synthetic wish" } });
+  it("leaves both records intact when an invitation writer holds its lock", async () => {
+    const { id } = await invite(true);
+    const connection = new Client({
+      connectionString: process.env.DATABASE_URL,
+    });
+    await connection.connect();
     try {
-      for (const invitation of [withReply, opened, withMessage]) {
-        const result = await app.inject({
-          method: "DELETE", url: "/api/admin/invitations/" + invitation.id, headers: owner,
+      await connection.query("BEGIN");
+      await connection.query(
+        "SELECT id FROM invitations WHERE id=$1 FOR UPDATE",
+        [id],
+      );
+      for (const url of [
+        base + "/" + eventId,
+        "/api/admin/invitations/" + id,
+      ]) {
+        const response = await app.inject({
+          method: "DELETE",
+          url,
+          headers: owner,
         });
-        expect(result.statusCode).toBe(409);
-        expect(result.json().error.code).toBe("INVITATION_HAS_HISTORY");
-        expect(await prisma.invitation.count({ where: { id: invitation.id } })).toBe(1);
+        expect(response.statusCode).toBe(409);
+        expect(response.json().error.code).toBe("CONFLICT");
       }
+      expect(
+        await prisma.invitationEvent.count({
+          where: { invitationId: id, eventId },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.rSVP.count({
+          where: { invitationId: id, status: "ACCEPTED" },
+        }),
+      ).toBe(1);
     } finally {
-      await prisma.guestMessage.delete({ where: { id: message.id } });
+      await connection.query("ROLLBACK");
+      await connection.end();
     }
   });
 
-  it("preserves historical references present only in a frozen catering snapshot", async () => {
+  it("purges target entries from a catering snapshot and keeps other rows and the snapshot version", async () => {
     const { id } = await invite();
-    await prisma.invitationEvent.deleteMany({ where: { invitationId: id } });
+    const retained = await invite();
+    const other = await prisma.event.create({ data: fields() });
+    events.push(other.id);
+    const retainedRow = {
+      invitationId: retained.id,
+      eventId: other.id,
+      rsvpExpected: 3,
+    };
     const snapshot = await prisma.cateringSnapshot.create({
       data: {
         version: randomInt(1_000_000_001, 2_000_000_000),
@@ -279,21 +617,53 @@ describe("OWNER event management with real PostgreSQL", () => {
         capturedAt: new Date(),
         capturedById: ownerId,
         payload: {
-          scope: { eventId, includeArchived: false },
-          events: [{ id: eventId, name: original.name }],
-          rows: [{ invitationId: id, eventId }],
+          scope: { eventId: null, includeArchived: false },
+          events: [
+            { id: eventId, name: original.name },
+            { id: other.id, name: other.name },
+          ],
+          rows: [
+            { invitationId: id, eventId: other.id },
+            { invitationId: retained.id, eventId },
+            retainedRow,
+          ],
         },
       },
     });
     try {
-      const eventDelete = await app.inject({ method: "DELETE", url: base + "/" + eventId, headers: owner });
-      expect(eventDelete.statusCode).toBe(409);
-      expect(eventDelete.json().error.code).toBe("EVENT_HAS_CATERING_SNAPSHOT");
-      const invitationDelete = await app.inject({ method: "DELETE", url: "/api/admin/invitations/" + id, headers: owner });
-      expect(invitationDelete.statusCode).toBe(409);
-      expect(invitationDelete.json().error.code).toBe("INVITATION_HAS_HISTORY");
+      expect(
+        (
+          await app.inject({
+            method: "DELETE",
+            url: "/api/admin/invitations/" + id,
+            headers: owner,
+          })
+        ).statusCode,
+      ).toBe(204);
+      expect(
+        (
+          await app.inject({
+            method: "DELETE",
+            url: base + "/" + eventId,
+            headers: owner,
+          })
+        ).statusCode,
+      ).toBe(204);
+      expect(
+        await prisma.cateringSnapshot.findUnique({
+          where: { version: snapshot.version },
+        }),
+      ).toMatchObject({
+        operationId: snapshot.operationId,
+        payload: {
+          events: [{ id: other.id, name: other.name }],
+          rows: [retainedRow],
+        },
+      });
     } finally {
-      await prisma.cateringSnapshot.delete({ where: { version: snapshot.version } });
+      await prisma.cateringSnapshot.delete({
+        where: { version: snapshot.version },
+      });
     }
   });
 

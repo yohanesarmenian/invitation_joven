@@ -380,13 +380,10 @@ export function EventManagement({
                 name={event.name}
                 csrfToken={csrf}
                 disabled={busy || blocked || dirty}
-                blockedReason={Object.values(event.usage).some((count) => count > 0)
-                  ? event.isActive
-                    ? "Acara terkait undangan, RSVP, atau kehadiran. Gunakan opsi nonaktif."
-                    : "Acara nonaktif ini tetap disimpan karena memiliki data terkait."
-                  : undefined}
                 onDeleted={() => {
-                  const remaining = items.filter((item) => item.id !== event.id);
+                  const remaining = items.filter(
+                    (item) => item.id !== event.id,
+                  );
                   setItems(remaining);
                   if (requested.current === event.id) {
                     requested.current = null;
@@ -395,7 +392,9 @@ export function EventManagement({
                   }
                   setTone("success");
                   setMessage("Acara sudah dihapus.");
-                  requestAnimationFrame(() => document.getElementById("event-catalog-title")?.focus());
+                  requestAnimationFrame(() =>
+                    document.getElementById("event-catalog-title")?.focus(),
+                  );
                 }}
               />
             </li>

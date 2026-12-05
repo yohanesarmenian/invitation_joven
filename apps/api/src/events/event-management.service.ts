@@ -1,7 +1,8 @@
 import { Inject, Injectable, ConflictException } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
 import { PrismaService } from "../database/prisma.service.js";
-import { hasCateringSnapshotReference } from "../reports/catering-snapshot-reference.js";
+import { isAdminDeletionConflict } from "../database/admin-deletion-conflict.js";
+import { readRsvpHistories } from "../invitations/rsvp-history.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { notFound, validationError } from "../auth/auth-errors.js";
 import {
@@ -168,43 +169,33 @@ export class EventManagementService {
       map(await this.prisma.event.create({ data: fields, include })),
     );
   }
-  async remove(id: string): Promise<void> {
+  async remove(id: string, adminUserId: string): Promise<void> {
     if (!UUID.test(id)) validationError();
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM events WHERE id=${id}::uuid FOR UPDATE`;
-        const row = await tx.event.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            content: { select: { eventId: true } },
-            _count: {
-              select: {
-                ...include._count.select,
-                contentAssets: true,
-                receptionActions: true,
-              },
-            },
-          },
+        const [result] = await tx.$queryRaw<
+          { invitationIds: string[] | null }[]
+        >`SELECT public.delete_admin_event(${id}::uuid) AS "invitationIds"`;
+        if (!result?.invitationIds) notFound();
+
+        if (result.invitationIds.length === 0) return;
+        const rsvps = await readRsvpHistories(tx, result.invitationIds);
+        await tx.rsvpChangeEvent.createMany({
+          data: rsvps.map((rsvp) => ({
+            rsvpId: rsvp.id,
+            invitationId: rsvp.invitationId,
+            revision: rsvp.version,
+            action: "EVENT_REMOVED",
+            actorCategory: "ADMIN",
+            actorRole: "OWNER",
+            actorAdminUserId: adminUserId,
+            updatedValues: rsvp.values,
+            changes: [],
+          })),
         });
-        if (!row) notFound();
-        const usage = row._count;
-        if (
-          usage.invitationEvents ||
-          usage.rsvpEventSelections ||
-          usage.checkinRecords ||
-          usage.receptionActions
-        ) {
-          refuse("EVENT_HAS_HISTORY");
-        }
-        if (row.content || usage.contentAssets) refuse("EVENT_HAS_MATERIALS");
-        if (await hasCateringSnapshotReference(tx, { events: [{ id: row.id }] }))
-          refuse("EVENT_HAS_CATERING_SNAPSHOT");
-        await tx.event.delete({ where: { id } });
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003")
-        refuse("EVENT_HAS_HISTORY");
+      if (isAdminDeletionConflict(error)) refuse("CONFLICT");
       throw error;
     }
   }

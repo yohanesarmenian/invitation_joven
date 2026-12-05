@@ -9,15 +9,9 @@ import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 
-const blockedMessages: Record<string, string> = {
-  INVITATION_HAS_HISTORY:
-    "Undangan ini memiliki riwayat. Gunakan Arsipkan undangan untuk mempertahankan datanya.",
-  EVENT_HAS_HISTORY:
-    "Acara ini masih terkait dengan undangan, RSVP, atau riwayat kehadiran. Gunakan opsi nonaktif untuk mempertahankan datanya.",
-  EVENT_HAS_MATERIALS:
-    "Acara ini masih memiliki materi atau berkas tersimpan. Gunakan opsi nonaktif untuk mempertahankan datanya.",
-  EVENT_HAS_CATERING_SNAPSHOT:
-    "Acara ini tercatat dalam snapshot katering. Gunakan opsi nonaktif untuk mempertahankan datanya.",
+const failureMessages: Record<string, string> = {
+  CONFLICT:
+    "Data sedang diperbarui. Coba hapus lagi setelah perubahan selesai.",
   NOT_FOUND:
     "Data sudah tidak tersedia. Muat ulang halaman untuk memperbarui daftar.",
   FORBIDDEN: "Hanya pemilik yang dapat menghapus data ini.",
@@ -29,7 +23,6 @@ export function DeleteAdminRecord({
   name,
   csrfToken,
   disabled,
-  blockedReason,
   onDeleted,
 }: {
   kind: "invitation" | "event";
@@ -37,7 +30,6 @@ export function DeleteAdminRecord({
   name: string;
   csrfToken: string;
   disabled?: boolean;
-  blockedReason?: string;
   onDeleted?: () => void;
 }) {
   const hydrated = useHydrated();
@@ -53,8 +45,7 @@ export function DeleteAdminRecord({
   const descriptionId = "delete-description-" + id;
 
   async function remove() {
-    if (request.current || disabled || blockedReason || isSignoutPending())
-      return;
+    if (request.current || disabled || isSignoutPending()) return;
     request.current = true;
     setPending(true);
     setMessage("");
@@ -102,9 +93,9 @@ export function DeleteAdminRecord({
           return;
         }
       }
-      if (code && blockedMessages[code]) {
-        setMessage(blockedMessages[code]);
-        setReload(true);
+      if (code && failureMessages[code]) {
+        setMessage(failureMessages[code]);
+        setReload(code === "NOT_FOUND");
         return;
       }
     } catch {
@@ -122,22 +113,18 @@ export function DeleteAdminRecord({
 
   return (
     <div className="record-delete">
-      {blockedReason ? (
-        <p className="hint">{blockedReason}</p>
-      ) : (
-        <button
-          className="danger-secondary"
-          type="button"
-          aria-label={kind === "event" ? label + " " + name : label}
-          disabled={!hydrated || signingOut || disabled || pending || reload}
-          onClick={() => {
-            setMessage("");
-            setConfirming(true);
-          }}
-        >
-          {label}
-        </button>
-      )}
+      <button
+        className="danger-secondary"
+        type="button"
+        aria-label={kind === "event" ? label + " " + name : label}
+        disabled={!hydrated || signingOut || disabled || pending || reload}
+        onClick={() => {
+          setMessage("");
+          setConfirming(true);
+        }}
+      >
+        {label}
+      </button>
       {message && <ActionFeedback tone="warning">{message}</ActionFeedback>}
       {reload && (
         <button
@@ -155,7 +142,7 @@ export function DeleteAdminRecord({
           heading={label}
           id={headingId}
           pending={pending}
-          confirmDisabled={signingOut || disabled || Boolean(blockedReason)}
+          confirmDisabled={signingOut || disabled}
           onCancel={() => setConfirming(false)}
           onConfirm={() => void remove()}
         >
@@ -164,14 +151,16 @@ export function DeleteAdminRecord({
           </p>
           <p>
             {kind === "invitation"
-              ? "Tautan berhenti berfungsi. Daftar tamu dan pilihan sesi undangan ini ikut terhapus."
-              : "Acara ini hilang dari daftar acara dan pilihan sesi."}
+              ? "Tautan undangan berhenti berfungsi. Daftar tamu, RSVP, ucapan, dan riwayat undangan ini ikut terhapus."
+              : "Pilihan sesi, riwayat, dan materi acara ini ikut terhapus. Undangan dan sesi lain tetap ada."}
           </p>
-          <p>
-            {pending
-              ? "Sedang memeriksa data terkait dan menghapus…"
-              : "Sistem memeriksa ulang data terkait sebelum menghapus."}
-          </p>
+          {kind === "event" && (
+            <p>
+              Jika tamu hanya mengonfirmasi kehadiran untuk sesi ini, RSVP
+              kembali ke Belum menjawab.
+            </p>
+          )}
+          {pending && <p>Sedang menghapus…</p>}
         </ConfirmationDialog>
       )}
     </div>

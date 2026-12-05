@@ -1386,7 +1386,7 @@
             }
           }
         },
-        "summary": "Permanently delete an invitation without history",
+        "summary": "Permanently delete an invitation and its related history",
         "tags": [
           "Admin"
         ]

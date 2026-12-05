@@ -16,7 +16,6 @@ export function InvitationActions({
   csrfToken,
   invitationId,
   invitationName,
-  hasGuestHistory,
   publicTokenVersion,
   status,
 }: {
@@ -24,7 +23,6 @@ export function InvitationActions({
   csrfToken: string;
   invitationId: string;
   invitationName: string;
-  hasGuestHistory: boolean;
   publicTokenVersion: number;
   status: "ACTIVE" | "ARCHIVED";
 }) {
@@ -198,11 +196,6 @@ export function InvitationActions({
         name={invitationName}
         csrfToken={csrf}
         disabled={pending !== null}
-        blockedReason={hasGuestHistory
-          ? active
-            ? "Undangan ini memiliki riwayat. Arsipkan untuk menutup akses tamu."
-            : "Riwayat undangan yang sudah diarsipkan tetap disimpan."
-          : undefined}
       />
       {publicUrl && (
         <div className="public-url-control">

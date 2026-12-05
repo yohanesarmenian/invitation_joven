@@ -93,7 +93,9 @@ export class AdminMutationController {
 
   @Delete(":invitationId")
   @HttpCode(204)
-  @ApiOperation({ summary: "Permanently delete an invitation without history" })
+  @ApiOperation({
+    summary: "Permanently delete an invitation and its related history",
+  })
   @ApiParam({ name: "invitationId", format: "uuid", type: String })
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
@@ -101,7 +103,9 @@ export class AdminMutationController {
   @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
   @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
   @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
-  async deleteInvitation(@Param("invitationId") invitationId: string): Promise<void> {
+  async deleteInvitation(
+    @Param("invitationId") invitationId: string,
+  ): Promise<void> {
     await this.adminMutationService.deleteInvitation(invitationId);
   }
 

@@ -30,6 +30,7 @@ type CurrentRow = HouseholdSession & {
   createdAt: Date;
 };
 type Baseline = {
+  deletedScope?: boolean;
   scope: { eventId: string | null; includeArchived: boolean };
   events: EventLabel[];
   rows: HouseholdSession[];
@@ -326,8 +327,10 @@ export class CateringService {
       where: { operationId: input.operationId },
     });
     if (existing) {
-      const original = baseline(existing).scope;
+      const stored = baseline(existing);
+      const original = stored.scope;
       if (
+        stored.deletedScope ||
         existing.capturedById !== ownerId ||
         existing.version !== input.expectedVersion + 1 ||
         original.eventId !== scope.eventId ||

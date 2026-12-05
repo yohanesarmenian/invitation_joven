@@ -49,6 +49,7 @@ const reportLabels: Record<string, string> = {
   INITIAL_SUBMISSION: "Jawaban pertama",
   GUEST_UPDATE: "Perubahan oleh tamu",
   OWNER_OVERRIDE: "Perubahan oleh pemilik",
+  EVENT_REMOVED: "Sesi dihapus oleh pemilik",
   ON_SITE_RSVP: "RSVP di lokasi",
 };
 
