@@ -350,7 +350,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(71);
+    expect(routes).toHaveLength(73);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -391,6 +391,8 @@ describe("admin read HTTP integration", () => {
     );
     expect(routeNames).toEqual([
       "DELETE /api/admin/event-content/:eventId/assets/:assetId",
+      "DELETE /api/admin/event-management/:eventId",
+      "DELETE /api/admin/invitations/:invitationId",
       "DELETE /api/admin/invitees/:inviteeId",
       "GET /api/admin/auth/me",
       "GET /api/admin/checkin/events",
@@ -509,6 +511,8 @@ describe("admin read HTTP integration", () => {
       unsafeRoutes.map((route) => `${route.method} ${route.path}`),
     ).toEqual([
       "DELETE /api/admin/event-content/:eventId/assets/:assetId",
+      "DELETE /api/admin/event-management/:eventId",
+      "DELETE /api/admin/invitations/:invitationId",
       "DELETE /api/admin/invitees/:inviteeId",
       "PATCH /api/admin/invitations/:invitationId",
       "PATCH /api/admin/invitees/:inviteeId",
@@ -620,6 +624,7 @@ describe("admin read HTTP integration", () => {
     const event = await createEvent({ displayOrder: 1 });
     for (const session of [staff, forcedOwner]) {
       for (const [method, url] of [
+        ["DELETE", `/api/admin/event-management/${event.id}`],
         ["GET", "/api/admin/event-management"],
         ["POST", "/api/admin/event-management"],
         ["PUT", `/api/admin/event-management/${event.id}`],

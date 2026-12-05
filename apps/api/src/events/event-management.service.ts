@@ -1,6 +1,7 @@
 import { Inject, Injectable, ConflictException } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
 import { PrismaService } from "../database/prisma.service.js";
+import { hasCateringSnapshotReference } from "../reports/catering-snapshot-reference.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { notFound, validationError } from "../auth/auth-errors.js";
 import {
@@ -167,6 +168,47 @@ export class EventManagementService {
       map(await this.prisma.event.create({ data: fields, include })),
     );
   }
+  async remove(id: string): Promise<void> {
+    if (!UUID.test(id)) validationError();
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM events WHERE id=${id}::uuid FOR UPDATE`;
+        const row = await tx.event.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            content: { select: { eventId: true } },
+            _count: {
+              select: {
+                ...include._count.select,
+                contentAssets: true,
+                receptionActions: true,
+              },
+            },
+          },
+        });
+        if (!row) notFound();
+        const usage = row._count;
+        if (
+          usage.invitationEvents ||
+          usage.rsvpEventSelections ||
+          usage.checkinRecords ||
+          usage.receptionActions
+        ) {
+          refuse("EVENT_HAS_HISTORY");
+        }
+        if (row.content || usage.contentAssets) refuse("EVENT_HAS_MATERIALS");
+        if (await hasCateringSnapshotReference(tx, { events: [{ id: row.id }] }))
+          refuse("EVENT_HAS_CATERING_SNAPSHOT");
+        await tx.event.delete({ where: { id } });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003")
+        refuse("EVENT_HAS_HISTORY");
+      throw error;
+    }
+  }
+
   async save(id: string, body: unknown): Promise<ManagedEventDto> {
     if (!UUID.test(id)) validationError();
     const { fields, expectedVersion } = parseEvent(body, true);

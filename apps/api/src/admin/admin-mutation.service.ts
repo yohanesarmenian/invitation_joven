@@ -4,7 +4,7 @@ import {
   isSupportedInvitationSessionCount,
   MAX_INVITATION_SESSIONS,
 } from "../invitations/eligibility-policy.js";
-import { Inject, Injectable } from "@nestjs/common";
+import { ConflictException, Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
   InvitationStatus,
@@ -14,6 +14,7 @@ import {
 } from "../generated/prisma/client.js";
 import { conflict, notFound, validationError } from "../auth/auth-errors.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { hasCateringSnapshotReference } from "../reports/catering-snapshot-reference.js";
 import {
   PublicRsvpService,
   type SubmitAdminRsvpOverrideCommand,
@@ -817,6 +818,55 @@ export class AdminMutationService {
     });
 
     return this.adminReadService.getInvitationDetail(invitationId);
+  }
+
+  async deleteInvitation(invitationId: string): Promise<void> {
+    assertUuid(invitationId);
+    const refuse = () => {
+      throw new ConflictException({
+        code: "INVITATION_HAS_HISTORY",
+        message: "Invitation has related history",
+        details: null,
+      });
+    };
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const invitation = await this.lockInvitation(tx, invitationId);
+        const hasHistory = await tx.invitation.findFirst({
+          where: {
+            id: invitationId,
+            OR: [
+              { rsvp: { isNot: null } },
+              { guestMessages: { some: {} } },
+              { checkinPasses: { some: {} } },
+              { checkinRecords: { some: {} } },
+              { walkinRegistration: { isNot: null } },
+              { receptionActions: { some: {} } },
+            ],
+          },
+          select: { id: true },
+        });
+        if (
+          invitation.openCount > 0 ||
+          invitation.firstOpenedAt ||
+          invitation.lastOpenedAt ||
+          hasHistory ||
+          (await hasCateringSnapshotReference(tx, {
+            rows: [{ invitationId: invitation.id }],
+          }))
+        ) {
+          refuse();
+        }
+
+        // These rows are the unused invitation's setup. History is never cascaded.
+        await tx.invitee.deleteMany({ where: { invitationId } });
+        await tx.invitationEvent.deleteMany({ where: { invitationId } });
+        await tx.invitation.delete({ where: { id: invitationId } });
+      });
+    } catch (error) {
+      if (isPrismaKnownErrorCode(error, "P2003")) refuse();
+      throw error;
+    }
   }
 
   async archiveInvitation(

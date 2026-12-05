@@ -161,7 +161,7 @@ describe("OWNER event management with real PostgreSQL", () => {
     }
     await app?.close();
   });
-  it("requires OWNER and CSRF; preserves catalog read shape; provides no delete", async () => {
+  it("requires OWNER and CSRF and preserves catalog read shape", async () => {
     expect((await app.inject({ method: "GET", url: base })).statusCode).toBe(
       401,
     );
@@ -200,15 +200,6 @@ describe("OWNER event management with real PostgreSQL", () => {
         })
       ).statusCode,
     ).toBe(403);
-    expect(
-      (
-        await app.inject({
-          method: "DELETE",
-          url: `${base}/${eventId}`,
-          headers: owner,
-        })
-      ).statusCode,
-    ).toBe(404);
     const list = await app.inject({ method: "GET", url: base, headers: owner });
     expect(list.statusCode).toBe(200);
     expect(list.headers["cache-control"]).toBe("no-store");
@@ -226,6 +217,86 @@ describe("OWNER event management with real PostgreSQL", () => {
       catalog.events.find((r: { id: string }) => r.id === eventId),
     ).not.toHaveProperty("version");
   });
+  it("permanently deletes only unused events after OWNER and CSRF checks", async () => {
+    const url = base + "/" + eventId;
+    for (const headers of [staff, guestManager, { cookie: owner.cookie, origin }]) {
+      expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(403);
+    }
+    expect((await app.inject({ method: "DELETE", url, headers: owner })).statusCode).toBe(204);
+    expect(await prisma.event.count({ where: { id: eventId } })).toBe(0);
+    expect((await app.inject({ method: "DELETE", url, headers: owner })).statusCode).toBe(404);
+  });
+
+  it("preserves archived invitations and stored event content on delete attempts", async () => {
+    const { id } = await invite();
+    await prisma.invitation.update({ where: { id }, data: { status: "ARCHIVED" } });
+    const remove = () => app.inject({ method: "DELETE", url: base + "/" + eventId, headers: owner });
+    expect((await remove()).json().error.code).toBe("EVENT_HAS_HISTORY");
+    await prisma.invitationEvent.deleteMany({ where: { invitationId: id } });
+    await prisma.eventContent.create({ data: { eventId, draft: {} } });
+    expect((await remove()).json().error.code).toBe("EVENT_HAS_MATERIALS");
+    expect(await prisma.eventContent.count({ where: { eventId } })).toBe(1);
+    expect(await prisma.event.count({ where: { id: eventId } })).toBe(1);
+  });
+
+  it("deletes unused invitations with their setup, preserving an invitation with a reply or an open", async () => {
+    const { id, token } = await invite();
+    const url = "/api/admin/invitations/" + id;
+    await prisma.invitee.create({ data: { invitationId: id, displayOrder: 0, fullName: "Synthetic guest", category: "ADULT" } });
+    expect((await app.inject({ method: "DELETE", url, headers: staff })).statusCode).toBe(403);
+    expect((await app.inject({ method: "DELETE", url, headers: owner })).statusCode).toBe(204);
+    expect(await prisma.invitee.count({ where: { invitationId: id } })).toBe(0);
+    expect(await prisma.invitationEvent.count({ where: { invitationId: id } })).toBe(0);
+    expect(await prisma.event.count({ where: { id: eventId } })).toBe(1);
+    expect((await app.inject({ method: "GET", url: "/api/public/invitations/" + token })).statusCode).toBe(404);
+
+    const withReply = await invite(true);
+    const opened = await invite();
+    await prisma.invitation.update({ where: { id: opened.id }, data: { openCount: 1, firstOpenedAt: new Date() } });
+    const withMessage = await invite();
+    const message = await prisma.guestMessage.create({ data: { invitationId: withMessage.id, message: "Synthetic wish" } });
+    try {
+      for (const invitation of [withReply, opened, withMessage]) {
+        const result = await app.inject({
+          method: "DELETE", url: "/api/admin/invitations/" + invitation.id, headers: owner,
+        });
+        expect(result.statusCode).toBe(409);
+        expect(result.json().error.code).toBe("INVITATION_HAS_HISTORY");
+        expect(await prisma.invitation.count({ where: { id: invitation.id } })).toBe(1);
+      }
+    } finally {
+      await prisma.guestMessage.delete({ where: { id: message.id } });
+    }
+  });
+
+  it("preserves historical references present only in a frozen catering snapshot", async () => {
+    const { id } = await invite();
+    await prisma.invitationEvent.deleteMany({ where: { invitationId: id } });
+    const snapshot = await prisma.cateringSnapshot.create({
+      data: {
+        version: randomInt(1_000_000_001, 2_000_000_000),
+        operationId: randomUUID(),
+        capturedAt: new Date(),
+        capturedById: ownerId,
+        payload: {
+          scope: { eventId, includeArchived: false },
+          events: [{ id: eventId, name: original.name }],
+          rows: [{ invitationId: id, eventId }],
+        },
+      },
+    });
+    try {
+      const eventDelete = await app.inject({ method: "DELETE", url: base + "/" + eventId, headers: owner });
+      expect(eventDelete.statusCode).toBe(409);
+      expect(eventDelete.json().error.code).toBe("EVENT_HAS_CATERING_SNAPSHOT");
+      const invitationDelete = await app.inject({ method: "DELETE", url: "/api/admin/invitations/" + id, headers: owner });
+      expect(invitationDelete.statusCode).toBe(409);
+      expect(invitationDelete.json().error.code).toBe("INVITATION_HAS_HISTORY");
+    } finally {
+      await prisma.cateringSnapshot.delete({ where: { version: snapshot.version } });
+    }
+  });
+
   it("creates and persists all fields, nullable dates, inactive state and unique constraints", async () => {
     const body = {
       ...fields(),
@@ -669,6 +740,29 @@ describe("OWNER event management with real PostgreSQL", () => {
     );
     return { client, pid };
   }
+  it("does not freeze a catering snapshot when a concurrent deletion wins the event lock", async () => {
+    const { client, pid } = await blocker();
+    const operationId = randomUUID();
+    let freeze;
+    try {
+      await client.query("DELETE FROM events WHERE id=$1", [eventId]);
+      freeze = app.inject({
+        method: "POST",
+        url: "/api/admin/reports/catering/snapshots",
+        headers: owner,
+        payload: { eventId, includeArchived: false, operationId, expectedVersion: 0 },
+      }).then((response) => response);
+      await blockedBy(pid);
+      await client.query("COMMIT");
+      expect((await freeze).statusCode).toBe(404);
+      expect(await prisma.cateringSnapshot.count({ where: { operationId } })).toBe(0);
+    } finally {
+      await client.query("ROLLBACK");
+      await client.end();
+      await freeze;
+      await prisma.cateringSnapshot.deleteMany({ where: { operationId } });
+    }
+  });
   it("invitation creation waits for event update and rechecks active state after lock release", async () => {
     const { client, pid } = await blocker();
     let pending;

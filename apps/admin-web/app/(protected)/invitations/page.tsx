@@ -62,6 +62,9 @@ export default async function InvitationsPage({
               Undangan berhasil dibuat.
             </p>
           )}
+          {params.deleted === "1" && (
+            <p className="notice" role="status">Undangan sudah dihapus.</p>
+          )}
           <Suspense
             key={"results-" + queryString(query)}
             fallback={<p role="status">Memuat undangan…</p>}
