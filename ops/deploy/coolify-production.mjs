@@ -137,24 +137,39 @@ export function assertCompose(raw) {
   return document;
 }
 
-export function coolifyClient(token, { fetchImpl = fetch } = {}) {
+export function coolifyClient(
+  token,
+  { fetchImpl = fetch, onReadFailure } = {},
+) {
   if (!token || /[\r\n]/.test(token))
     throw new DeploymentError("Coolify API authority is missing.");
+  const appPath = `/applications/${target.applicationUuid}`;
+  const readEndpoints = new Map([
+    ["/version", "/version"],
+    [appPath, "/applications/{applicationUuid}"],
+    [`${appPath}/envs`, "/applications/{applicationUuid}/envs"],
+    [`${appPath}/storages`, "/applications/{applicationUuid}/storages"],
+    [
+      `/deployments/applications/${target.applicationUuid}?skip=0&take=20`,
+      "/deployments/applications/{applicationUuid}",
+    ],
+    [
+      `${appPath}/logs?service_name=migrate&lines=100&show_timestamps=true`,
+      "/applications/{applicationUuid}/logs",
+    ],
+  ]);
   return async (path, { method = "GET", body, text = false } = {}) => {
-    const appPath = `/applications/${target.applicationUuid}`;
+    // Use the same allowlist for authorization and the sanitized route label.
+    const endpoint =
+      method === "GET" &&
+      (readEndpoints.get(path) ??
+        (/^\/deployments\/[a-zA-Z0-9]{8,64}$/.test(path)
+          ? "/deployments/{deploymentUuid}"
+          : undefined));
     const allowed =
-      method === "GET"
-        ? path === "/version" ||
-          path === appPath ||
-          path === `${appPath}/envs` ||
-          path === `${appPath}/storages` ||
-          path ===
-            `/deployments/applications/${target.applicationUuid}?skip=0&take=20` ||
-          path ===
-            `${appPath}/logs?service_name=migrate&lines=100&show_timestamps=true` ||
-          /^\/deployments\/[a-zA-Z0-9]{8,64}$/.test(path)
-        : (method === "PATCH" && path === `${appPath}/envs/bulk`) ||
-          (method === "POST" && path === `${appPath}/start`);
+      endpoint ||
+      (method === "PATCH" && path === `${appPath}/envs/bulk`) ||
+      (method === "POST" && path === `${appPath}/start`);
     if (!allowed)
       throw new DeploymentError(
         "Coolify operation is outside the production release allowlist.",
@@ -188,21 +203,20 @@ export function coolifyClient(token, { fetchImpl = fetch } = {}) {
       !isDeepStrictEqual(body, { force: false, instant_deploy: false })
     )
       throw new DeploymentError("Unexpected deployment request options.");
+    const signal = AbortSignal.timeout(30_000);
+    let response;
     try {
-      const response = await fetchImpl(
-        `${target.coolifyOrigin}/api/v1${path}`,
-        {
-          method,
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/json",
-            "Content-Type": "application/json",
-          },
-          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-          redirect: "error",
-          signal: AbortSignal.timeout(30_000),
+      response = await fetchImpl(`${target.coolifyOrigin}/api/v1${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
         },
-      );
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        redirect: "error",
+        signal,
+      });
       if (method === "POST" && response.status === 429)
         throw new QueueFullError(
           "Coolify rejected the start because its deployment queue is full.",
@@ -211,10 +225,27 @@ export function coolifyClient(token, { fetchImpl = fetch } = {}) {
       return text ? await response.text() : await response.json();
     } catch (error) {
       if (error instanceof QueueFullError) throw error;
+      if (endpoint) {
+        let kind = "TRANSPORT_ERROR";
+        if (response?.ok === false) kind = "HTTP_ERROR";
+        else if (
+          signal.aborted ||
+          (error instanceof DOMException && error.name === "TimeoutError")
+        )
+          kind = "TIMEOUT";
+        else if (response?.ok && !text && error instanceof SyntaxError)
+          kind = "INVALID_RESPONSE";
+        const status = response?.status;
+        const http =
+          Number.isInteger(status) && status >= 100 && status <= 599
+            ? status
+            : "none";
+        const message = `COOLIFY_READ_FAILED method=GET endpoint=/api/v1${endpoint} http=${http} kind=${kind}`;
+        onReadFailure?.(message);
+        throw new DeploymentError(message);
+      }
       throw new DeploymentError(
-        method === "GET"
-          ? "Coolify read failed; sensitive details omitted."
-          : "Coolify mutation outcome requires reconciliation; sensitive details omitted.",
+        "Coolify mutation outcome requires reconciliation; sensitive details omitted.",
       );
     }
   };
