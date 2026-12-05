@@ -40,6 +40,7 @@ export function parseInvitationQuery(
     "secondEventId",
     "opening",
     "created",
+    "deleted",
   ];
   if (
     Object.entries(params).some(
@@ -86,6 +87,7 @@ export function parseInvitationQuery(
     typeof params.search === "string" ? params.search.trim() : undefined;
   if (search && [...search].length > 100) return null;
   if (params.created !== undefined && params.created !== "1") return null;
+  if (params.deleted !== undefined && params.deleted !== "1") return null;
   const { eligibility, opening, eventId, secondEventId } = params;
   if (
     eligibility !== undefined &&

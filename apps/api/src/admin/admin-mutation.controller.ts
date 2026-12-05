@@ -22,6 +22,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -88,6 +89,20 @@ export class AdminMutationController {
     @Body() body: UpdateAdminInvitationRequestDto,
   ): Promise<AdminInvitationDetailResponseDto> {
     return this.adminMutationService.updateInvitation(invitationId, body);
+  }
+
+  @Delete(":invitationId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Permanently delete an invitation without history" })
+  @ApiParam({ name: "invitationId", format: "uuid", type: String })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  async deleteInvitation(@Param("invitationId") invitationId: string): Promise<void> {
+    await this.adminMutationService.deleteInvitation(invitationId);
   }
 
   @Post(":invitationId/archive")

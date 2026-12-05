@@ -294,10 +294,20 @@ export class CateringService {
       } catch (error) {
         if (
           attempt > 0 ||
-          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-          !["P2002", "P2034"].includes(error.code)
-        )
+          !(error instanceof Prisma.PrismaClientKnownRequestError)
+        ) {
           throw error;
+        }
+        // Raw row locks surface serialization failures through adapter metadata.
+        const adapter = error.meta?.driverAdapterError as
+          | { cause?: { kind?: string } }
+          | undefined;
+        if (
+          !["P2002", "P2034"].includes(error.code) &&
+          adapter?.cause?.kind !== "TransactionWriteConflict"
+        ) {
+          throw error;
+        }
       }
     }
   }
@@ -346,6 +356,21 @@ export class CateringService {
     const { events, rows } = await this.capture(tx, scope);
     if (!events.length)
       conflict("Configure a wedding session before freezing catering numbers.");
+    // A concurrent delete must see this snapshot after it acquires its write lock.
+    // Lock invitations before events, matching the invitation mutation order.
+    const invitationIds = [...new Set(rows.map((row) => row.invitationId))];
+    if (invitationIds.length > 0) {
+      await tx.$queryRaw`
+        SELECT id FROM invitations
+        WHERE id IN (${Prisma.join(invitationIds.map((id) => Prisma.sql`${id}::uuid`))})
+        ORDER BY id FOR KEY SHARE
+      `;
+    }
+    await tx.$queryRaw`
+      SELECT id FROM events
+      WHERE id IN (${Prisma.join(events.map(({ id }) => Prisma.sql`${id}::uuid`))})
+      ORDER BY id FOR KEY SHARE
+    `;
     const view: Baseline = {
       scope,
       events,

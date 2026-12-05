@@ -11,6 +11,7 @@ import {
   wibMinuteTimestamp,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
+import { DeleteAdminRecord } from "./delete-admin-record";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { EventFacts, EventReadiness } from "./event-overview";
@@ -336,7 +337,7 @@ export function EventManagement({
         </button>
       </div>
       <section aria-labelledby="event-catalog-title">
-        <h2 id="event-catalog-title">Daftar acara</h2>
+        <h2 id="event-catalog-title" tabIndex={-1}>Daftar acara</h2>
         {catalogLoaded && !items.length ? (
           <p>Belum ada acara tersimpan. Pilih Acara baru untuk membuat sesi.</p>
         ) : null}
@@ -373,6 +374,30 @@ export function EventManagement({
                 <span aria-hidden="true">Atur sesi</span>
                 <span className="sr-only">Atur {event.name}</span>
               </button>
+              <DeleteAdminRecord
+                kind="event"
+                id={event.id}
+                name={event.name}
+                csrfToken={csrf}
+                disabled={busy || blocked || dirty}
+                blockedReason={Object.values(event.usage).some((count) => count > 0)
+                  ? event.isActive
+                    ? "Acara terkait undangan, RSVP, atau kehadiran. Gunakan opsi nonaktif."
+                    : "Acara nonaktif ini tetap disimpan karena memiliki data terkait."
+                  : undefined}
+                onDeleted={() => {
+                  const remaining = items.filter((item) => item.id !== event.id);
+                  setItems(remaining);
+                  if (requested.current === event.id) {
+                    requested.current = null;
+                    replaceEventSelection("/events", undefined);
+                    loadRow(null, remaining);
+                  }
+                  setTone("success");
+                  setMessage("Acara sudah dihapus.");
+                  requestAnimationFrame(() => document.getElementById("event-catalog-title")?.focus());
+                }}
+              />
             </li>
           ))}
         </ul>

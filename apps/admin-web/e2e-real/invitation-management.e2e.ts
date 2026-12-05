@@ -712,6 +712,9 @@ test("streamed invitation detail reaches the current fragment without remounting
     });
     await signIn(page, fixture);
     const path = `/invitations/${household.id}`;
+    const row = page.getByRole("row").filter({
+      has: page.getByRole("link", { name: household.name, exact: true }),
+    });
     const eligibility = page.getByRole("heading", { name: "Acara yang dapat dihadiri" });
     const sharing = page.getByRole("heading", { name: "Bagikan undangan", exact: true });
     async function expectReached(heading: typeof eligibility) {
@@ -734,7 +737,7 @@ test("streamed invitation detail reaches the current fragment without remounting
           { times: 1 },
         );
       }
-      await page.getByRole("link", { name: "Periksa akses sesi" }).click();
+      await row.getByRole("link", { name: "Periksa akses sesi" }).click();
       if (width === 375) {
         await requested.promise;
         await expect(eligibility).toHaveCount(0);
@@ -745,7 +748,7 @@ test("streamed invitation detail reaches the current fragment without remounting
       );
       await expectReached(eligibility);
       await page.goBack();
-      await page
+      await row
         .getByRole("link", { name: "Pesan pribadi", exact: true })
         .click();
       await expect(page).toHaveURL(`${origins.admin}${path}#sharing`);
@@ -780,5 +783,66 @@ test("streamed invitation detail reaches the current fragment without remounting
   } finally {
     release.resolve();
     await fixture.cleanup();
+  }
+});
+
+test("OWNER confirms deletion of unused records and sees a late dependency refusal", async ({ page }) => {
+  const fixture = await createWorkflowFixture();
+  const eventIds: string[] = [];
+  const invitationId = randomUUID();
+  try {
+    const spare = await fixture.prisma.event.create({
+      data: { name: "Unused QA event", slug: "unused-" + randomUUID(), displayOrder: fixture.event.displayOrder + 1 },
+    });
+    eventIds.push(spare.id);
+    const late = await fixture.prisma.event.create({
+      data: { name: "Late dependency QA event", slug: "late-" + randomUUID(), displayOrder: fixture.event.displayOrder + 2 },
+    });
+    eventIds.push(late.id);
+    await fixture.prisma.invitation.create({
+      data: {
+        id: invitationId,
+        displayName: "Unused QA household",
+        publicTokenHash: randomUUID(),
+        invitationEvents: { create: { eventId: fixture.event.id } },
+        invitees: { create: { fullName: "Synthetic adult", category: "ADULT", displayOrder: 0 } },
+      },
+    });
+    await signIn(page, fixture);
+    await page.goto("/invitations/" + invitationId);
+    const deleteInvitation = page.getByRole("button", { name: "Hapus undangan", exact: true });
+    await deleteInvitation.click();
+    const invitationDialog = page.getByRole("dialog", { name: "Hapus undangan" });
+    await expect(invitationDialog).toContainText("Unused QA household");
+    await expect(invitationDialog.getByRole("button", { name: "Batal" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(invitationDialog).toHaveCount(0);
+    await expect(deleteInvitation).toBeFocused();
+    expect(await fixture.prisma.invitation.count({ where: { id: invitationId } })).toBe(1);
+    await deleteInvitation.click();
+    await invitationDialog.getByRole("button", { name: "Hapus undangan permanen" }).click();
+    await expect(page).toHaveURL(/\/invitations\?deleted=1$/);
+    await expect(page.getByText("Undangan sudah dihapus.", { exact: true })).toBeVisible();
+    expect(await fixture.prisma.invitee.count({ where: { invitationId } })).toBe(0);
+
+    await page.goto("/events");
+    const eventCard = (name: string) => page.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name, exact: true }),
+    });
+    await eventCard(late.name).getByRole("button", { name: "Hapus acara" }).click();
+    const eventDialog = page.getByRole("dialog", { name: "Hapus acara" });
+    await expect(eventDialog).toContainText(late.name);
+    await fixture.prisma.eventContent.create({ data: { eventId: late.id, draft: {} } });
+    await eventDialog.getByRole("button", { name: "Hapus acara permanen" }).click();
+    await expect(eventCard(late.name).getByText(/masih memiliki materi/)).toBeVisible();
+    expect(await fixture.prisma.eventContent.count({ where: { eventId: late.id } })).toBe(1);
+    await eventCard(spare.name).getByRole("button", { name: "Hapus acara" }).click();
+    await expect(eventDialog).toContainText(spare.name);
+    await eventDialog.getByRole("button", { name: "Hapus acara permanen" }).click();
+    await expect(eventCard(spare.name)).toHaveCount(0);
+    await expect(page.getByText("Acara sudah dihapus.", { exact: true })).toBeVisible();
+    expect(await fixture.prisma.event.count({ where: { id: spare.id } })).toBe(0);
+  } finally {
+    await fixture.cleanup({ additionalInvitationIds: [invitationId], additionalEventIds: eventIds });
   }
 });

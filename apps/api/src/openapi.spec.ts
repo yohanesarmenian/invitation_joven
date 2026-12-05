@@ -51,7 +51,7 @@ describe("OpenAPI contract", () => {
     expect(path?.delete).toBeUndefined();
   });
 
-  it("documents OWNER event creation, versioned edits and usage without a delete operation", () => {
+  it("documents OWNER event creation, versioned edits and guarded deletion", () => {
     const document = createOpenApiDocument(app);
     const list = document.paths["/api/admin/event-management"];
     const item = document.paths["/api/admin/event-management/{eventId}"];
@@ -64,7 +64,10 @@ describe("OpenAPI contract", () => {
       "content.application/json.schema.$ref",
       "#/components/schemas/SaveEventDto",
     );
-    expect(item?.delete).toBeUndefined();
+    for (const resource of [item, document.paths["/api/admin/invitations/{invitationId}"]]) {
+      for (const status of ["204", "400", "401", "403", "404", "409"])
+        expect(resource?.delete?.responses).toHaveProperty(status);
+    }
     expect(document.components?.schemas?.SaveEventDto).toHaveProperty(
       "properties.expectedVersion.minimum",
       1,

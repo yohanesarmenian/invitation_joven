@@ -1,4 +1,5 @@
 "use client";
+import { DeleteAdminRecord } from "./delete-admin-record";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { useRef, useState } from "react";
@@ -14,12 +15,16 @@ export function InvitationActions({
   archivedAt,
   csrfToken,
   invitationId,
+  invitationName,
+  hasGuestHistory,
   publicTokenVersion,
   status,
 }: {
   archivedAt: string | null;
   csrfToken: string;
   invitationId: string;
+  invitationName: string;
+  hasGuestHistory: boolean;
   publicTokenVersion: number;
   status: "ACTIVE" | "ARCHIVED";
 }) {
@@ -150,7 +155,7 @@ export function InvitationActions({
   return (
     <section className="detail-section lifecycle-section">
       <div className="section-heading">
-        <h2>Kelola tautan dan arsip</h2>
+        <h2>Tautan, arsip, dan penghapusan</h2>
         <p>Tautan publik bersifat pribadi. Tampilkan atau ganti hanya jika diperlukan.</p>
       </div>
       {archivedAt && (
@@ -187,6 +192,18 @@ export function InvitationActions({
           Arsipkan undangan
         </button>
       </div>
+      <DeleteAdminRecord
+        kind="invitation"
+        id={invitationId}
+        name={invitationName}
+        csrfToken={csrf}
+        disabled={pending !== null}
+        blockedReason={hasGuestHistory
+          ? active
+            ? "Undangan ini memiliki riwayat. Arsipkan untuk menutup akses tamu."
+            : "Riwayat undangan yang sudah diarsipkan tetap disimpan."
+          : undefined}
+      />
       {publicUrl && (
         <div className="public-url-control">
           <label htmlFor="publicUrl">Tautan publik saat ini</label>

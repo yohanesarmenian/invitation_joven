@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -18,6 +19,7 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiNoContentResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import { AdminRoles } from "../auth/admin-roles.decorator.js";
@@ -58,6 +60,14 @@ export class EventManagementController {
   create(@Body() body: unknown) {
     return this.events.create(body);
   }
+  @Delete(":eventId")
+  @HttpCode(204)
+  @ApiParam({ name: "eventId", format: "uuid", type: String })
+  @ApiNoContentResponse()
+  async remove(@Param("eventId") id: string): Promise<void> {
+    await this.events.remove(id);
+  }
+
   @Put(":eventId")
   @Header("Cache-Control", "no-store")
   @ApiParam({ name: "eventId", format: "uuid", type: String })
