@@ -154,7 +154,11 @@ async function executeRelease(
         "CI authority changed after publication. Publish a fresh verified release before deployment.",
       );
   };
-  const api = coolifyClient(env.COOLIFY_API_TOKEN);
+  const api = coolifyClient(env.COOLIFY_API_TOKEN, {
+    // Planning already prints DeploymentError messages at the CLI boundary.
+    onReadFailure:
+      action === "deploy" ? (message) => console.error(message) : undefined,
+  });
   const inspect = (reference, app) =>
     inspectImage({ reference, app, repository });
   const comparePrevious = async (previous, next) => {

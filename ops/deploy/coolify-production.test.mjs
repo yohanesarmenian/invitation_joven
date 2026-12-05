@@ -854,6 +854,98 @@ test("Coolify HTTP adapter enforces reviewed endpoints and never exposes token, 
   assert.throws(() => coolifyClient(""), /authority is missing/);
 });
 
+test("Coolify GET failures report only the reviewed route template and HTTP status", async () => {
+  const app = "/applications/" + target.applicationUuid;
+  const routes = [
+    ["/version", "/version"],
+    [app, "/applications/{applicationUuid}"],
+    [app + "/envs", "/applications/{applicationUuid}/envs"],
+    [app + "/storages", "/applications/{applicationUuid}/storages"],
+    [
+      "/deployments/applications/" + target.applicationUuid + "?skip=0&take=20",
+      "/deployments/applications/{applicationUuid}",
+    ],
+    [
+      app + "/logs?service_name=migrate&lines=100&show_timestamps=true",
+      "/applications/{applicationUuid}/logs",
+    ],
+    ["/deployments/privateDeployment123", "/deployments/{deploymentUuid}"],
+  ];
+  for (const [path, template] of routes) {
+    const reported = [];
+    const client = coolifyClient(secret, {
+      onReadFailure: (message) => reported.push(message),
+      fetchImpl: async (url, init) => {
+        assert.equal(url, target.coolifyOrigin + "/api/v1" + path);
+        assert.equal(init.headers.Authorization, "Bearer " + secret);
+        return new Response("synthetic-response-body-password", {
+          status: 503,
+          statusText: "synthetic-status-text",
+          headers: { "x-private": "synthetic-response-header" },
+        });
+      },
+    });
+    const expected =
+      "COOLIFY_READ_FAILED method=GET endpoint=/api/v1" +
+      template +
+      " http=503 kind=HTTP_ERROR";
+    await assert.rejects(client(path), { message: expected });
+    assert.deepEqual(reported, [expected]);
+  }
+});
+
+test("Coolify GET distinguishes missing responses, invalid JSON and failed body reads", async () => {
+  const failures = [
+    [
+      "TIMEOUT",
+      "none",
+      async () => {
+        throw new DOMException("synthetic-private-timeout", "TimeoutError");
+      },
+    ],
+    [
+      "TRANSPORT_ERROR",
+      "none",
+      async () => {
+        throw new TypeError("synthetic-private-transport");
+      },
+    ],
+    [
+      "INVALID_RESPONSE",
+      "200",
+      async () => new Response("synthetic-private-json"),
+    ],
+    [
+      "TRANSPORT_ERROR",
+      "200",
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new Error("synthetic-private-stream"));
+            },
+          }),
+        ),
+    ],
+  ];
+  for (const [kind, status, fetchImpl] of failures) {
+    const reported = [];
+    const client = coolifyClient(secret, {
+      fetchImpl,
+      onReadFailure: (message) => reported.push(message),
+    });
+    const expected =
+      "COOLIFY_READ_FAILED method=GET endpoint=/api/v1/deployments/{deploymentUuid} http=" +
+      status +
+      " kind=" +
+      kind;
+    await assert.rejects(client("/deployments/privateDeployment123"), {
+      message: expected,
+    });
+    assert.deepEqual(reported, [expected]);
+  }
+});
+
 test("read-only availability checks use fixed HTTPS pages and prove the Admin API still requires auth", async () => {
   const calls = [];
   await checkPublicAvailability(async (url, init) => {
@@ -1345,10 +1437,60 @@ test("a lost start acknowledgement can reconcile a delayed queue record without 
   );
 });
 
+test("a failed Coolify GET after the rollout was queued records a safe reason without repeating any request", async () => {
+  const f = await planned();
+  const reported = [];
+  const requests = [];
+  const deploymentPath = "/deployments/" + f.record().deployment_uuid;
+  const api = coolifyClient(secret, {
+    onReadFailure: (message) => reported.push(message),
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      const path = parsed.pathname.replace(/^\/api\/v1/, "") + parsed.search;
+      requests.push({ method: init.method, path });
+      if (path === deploymentPath)
+        return new Response("synthetic-private-release-data", {
+          status: 502,
+          headers: { "x-private": "synthetic-private-header" },
+        });
+      const value = await f.api(
+        path,
+        init.body ? { method: init.method, body: JSON.parse(init.body) } : {},
+      );
+      return path === "/version" ? new Response(value) : Response.json(value);
+    },
+  });
+  await assert.rejects(f.deploy({ api }), /http=502 kind=HTTP_ERROR/);
+  const outcome = f.receipts.at(-1);
+  assert.equal(outcome.stage, "DEPLOY_QUEUED");
+  assert.equal(outcome.status, "RECONCILIATION_REQUIRED");
+  assert.equal(outcome.deploymentUuid, f.record().deployment_uuid);
+  assert.equal(
+    outcome.reason,
+    "COOLIFY_READ_FAILED method=GET endpoint=/api/v1/deployments/{deploymentUuid} http=502 kind=HTTP_ERROR",
+  );
+  assert.deepEqual(reported, [outcome.reason]);
+  assert.deepEqual(
+    requests
+      .filter(({ method }) => method !== "GET")
+      .map(({ method }) => method),
+    ["PATCH", "POST"],
+  );
+  assert.equal(
+    requests.filter(({ path }) => path === deploymentPath).length,
+    1,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(outcome),
+    /synthetic-private|synthetic-coolify-authority/,
+  );
+});
+
 test("v4.7.10 queue-full rejects the start without searching for a different deployment", async () => {
   const f = await planned();
   const requests = [];
   const api = coolifyClient(secret, {
+    onReadFailure: () => assert.fail("A rejected POST is not a GET failure"),
     fetchImpl: async (url, init) => {
       const parsed = new URL(url);
       const path = parsed.pathname.replace(/^\/api\/v1/, "") + parsed.search;
