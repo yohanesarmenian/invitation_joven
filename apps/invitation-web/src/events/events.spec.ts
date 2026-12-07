@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { calendarFile, type CalendarEvent } from "./calendar";
+import {
+  calendarFile,
+  googleCalendarUrl,
+  type CalendarEvent,
+} from "./calendar";
 import { nextEvent, remainingMinutes } from "./countdown";
 const event: CalendarEvent = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -30,6 +34,31 @@ describe("eligible event enhancements", () => {
     expect(calendarFile({ ...event, startsAt: "invalid" })).toBeNull();
     for (const endsAt of [null, "2027-01-08T00:00:00Z", "invalid"])
       expect(calendarFile({ ...event, endsAt })).not.toContain("DTEND");
+  });
+  it("builds a Google Calendar fallback link from the same UTC instants and text", () => {
+    const url = new URL(googleCalendarUrl(event)!);
+    expect(url.origin + url.pathname).toBe(
+      "https://calendar.google.com/calendar/render",
+    );
+    expect(url.searchParams.get("action")).toBe("TEMPLATE");
+    expect(url.searchParams.get("dates")).toBe(
+      "20270109T010000Z/20270109T020000Z",
+    );
+    expect(url.searchParams.get("text")).toBe(`${event.name} — Jo & Venta`);
+    expect(url.searchParams.get("location")).toBe(
+      "Synthetic venue, Synthetic address",
+    );
+    expect(url.href).not.toContain("/i/");
+  });
+  it("ends the Google Calendar event at its start when the end is unusable, and hides undated links", () => {
+    expect(googleCalendarUrl({ ...event, startsAt: null })).toBeNull();
+    expect(googleCalendarUrl({ ...event, startsAt: "invalid" })).toBeNull();
+    for (const endsAt of [null, "2027-01-08T00:00:00Z", "invalid"])
+      expect(
+        new URL(googleCalendarUrl({ ...event, endsAt })!).searchParams.get(
+          "dates",
+        ),
+      ).toBe("20270109T010000Z/20270109T010000Z");
   });
   it("chooses the next eligible instant without reordering events and never counts below zero", () => {
     const items = [

@@ -32,6 +32,13 @@ function fold(value: string): string {
   lines.push(line);
   return lines.join("\r\n");
 }
+const summary = (event: CalendarEvent) => `${event.name} — Jo & Venta`;
+const locationOf = (event: CalendarEvent) =>
+  [event.venueName, event.address].filter(Boolean).join(", ");
+const hasUsableEnd = (event: CalendarEvent) =>
+  !!event.endsAt &&
+  Number.isFinite(Date.parse(event.endsAt)) &&
+  Date.parse(event.endsAt) > Date.parse(event.startsAt!);
 export function calendarFile(
   event: CalendarEvent,
   generatedAt = new Date(),
@@ -48,15 +55,24 @@ export function calendarFile(
     `DTSTAMP:${stamp(generatedAt.toISOString())}`,
     `DTSTART:${stamp(event.startsAt)}`,
   ];
-  if (
-    event.endsAt &&
-    Number.isFinite(Date.parse(event.endsAt)) &&
-    Date.parse(event.endsAt) > Date.parse(event.startsAt)
-  )
-    lines.push(`DTEND:${stamp(event.endsAt)}`);
-  lines.push(`SUMMARY:${escapeText(`${event.name} — Jo & Venta`)}`);
-  const location = [event.venueName, event.address].filter(Boolean).join(", ");
+  if (hasUsableEnd(event)) lines.push(`DTEND:${stamp(event.endsAt!)}`);
+  lines.push(`SUMMARY:${escapeText(summary(event))}`);
+  const location = locationOf(event);
   if (location) lines.push(`LOCATION:${escapeText(location)}`);
   lines.push("END:VEVENT", "END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";
+}
+// Fallback for in-app browsers (WhatsApp, Instagram) that silently block blob downloads.
+export function googleCalendarUrl(event: CalendarEvent): string | null {
+  if (!event.startsAt || !Number.isFinite(Date.parse(event.startsAt)))
+    return null;
+  const start = stamp(event.startsAt);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: summary(event),
+    dates: `${start}/${hasUsableEnd(event) ? stamp(event.endsAt!) : start}`,
+  });
+  const location = locationOf(event);
+  if (location) params.set("location", location);
+  return `https://calendar.google.com/calendar/render?${params}`;
 }

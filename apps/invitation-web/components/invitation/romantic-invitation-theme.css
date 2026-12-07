@@ -739,6 +739,17 @@
   color: var(--romantic-accent);
 }
 
+/* Stays mounted while empty so the status region is announced when filled. */
+.calendar-fallback:not(:empty) {
+  flex-basis: 100%;
+  color: var(--romantic-muted);
+}
+
+.calendar-fallback a {
+  text-decoration: underline;
+  color: var(--romantic-accent);
+}
+
 .dress-code-section {
   max-width: 640px;
   padding-block: 40px 64px;

@@ -106,6 +106,8 @@ export async function retrievePublicInvitation(
           publicCredential,
         },
       },
+      // A hung API must surface error.tsx instead of blocking the page forever.
+      signal: AbortSignal.timeout(8_000),
     })
     .catch(() => {
       throw new PublicInvitationRetrievalError();
