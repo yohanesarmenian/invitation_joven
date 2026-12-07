@@ -14,6 +14,36 @@ const TEST_MALFORMED_CREDENTIAL = "C".repeat(43);
 
 const MOCK_API_BASE_URL = MOCK_API_ORIGIN;
 
+// The invitation must not insert an intermediate entry when opened from a message.
+test("Back returns directly to the source of a valid shared invitation", async ({
+  page,
+  baseURL,
+}) => {
+  const source = "https://messages.example.test/chat";
+  const url = new URL(SUCCESS_PATH, baseURL!).href;
+  await page.route(source, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<a href="' + url + '">Buka tautan pernikahan</a>',
+    }),
+  );
+  await page.goto(source);
+  await page.getByRole("link", { name: "Buka tautan pernikahan" }).click();
+  await advanceToContent(page);
+  await expect(page).toHaveURL(url);
+  await page.goBack();
+  await expect(page).toHaveURL(source);
+  await expect(
+    page.getByRole("link", { name: "Buka tautan pernikahan" }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(url);
+  await expect(
+    page.getByRole("heading", { name: "Undangan tidak tersedia" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".invitation-opening-flow")).toBeVisible();
+});
+
 const SUCCESS_PATH = `/i/${TEST_PUBLIC_CREDENTIAL}`;
 const UNAVAILABLE_PATH = `/i/${TEST_UNAVAILABLE_CREDENTIAL}`;
 const MALFORMED_PATH = `/i/${TEST_MALFORMED_CREDENTIAL}`;
