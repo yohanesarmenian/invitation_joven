@@ -1,11 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { calendarFile, type CalendarEvent } from "../../src/events/calendar";
+import {
+  calendarFile,
+  googleCalendarUrl,
+  type CalendarEvent,
+} from "../../src/events/calendar";
 import { nextEvent } from "../../src/events/countdown";
 export function EventCalendar({ event }: { event: CalendarEvent }) {
-  const [message, setMessage] = useState("");
-  if (!event.startsAt || !Number.isFinite(Date.parse(event.startsAt)))
-    return null;
+  const [requested, setRequested] = useState(false);
+  const fallbackUrl = googleCalendarUrl(event);
+  if (!fallbackUrl) return null;
   function download() {
     const content = calendarFile(event);
     if (!content) return;
@@ -17,9 +21,8 @@ export function EventCalendar({ event }: { event: CalendarEvent }) {
     link.download = "wedding-event.ics";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage(
-      "Berkas kalender telah diunduh. Silakan buka di aplikasi kalender Anda.",
-    );
+    // The page cannot know whether the download succeeded, so never claim it did.
+    setRequested(true);
   }
   return (
     <>
@@ -30,8 +33,16 @@ export function EventCalendar({ event }: { event: CalendarEvent }) {
       >
         Tambahkan ke Kalender
       </button>
-      <span className="visually-hidden" role="status">
-        {message}
+      <span className="calendar-fallback" role="status">
+        {requested ? (
+          <>
+            Berkas kalender sedang diunduh. Jika berkas tidak muncul,{" "}
+            <a href={fallbackUrl} target="_blank" rel="noopener noreferrer">
+              tambahkan lewat Google Calendar
+            </a>
+            .
+          </>
+        ) : null}
       </span>
     </>
   );

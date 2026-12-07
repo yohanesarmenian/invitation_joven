@@ -14,7 +14,8 @@ export async function retrievePublishedVenue(
       params: { path: { publicCredential } },
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(20_000),
+      // Venue is optional content awaited with the page render; keep it within the RSVP budget.
+      signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok || !isPublicVenueResponse(data))
       return { parking: [], rundown: [] };
