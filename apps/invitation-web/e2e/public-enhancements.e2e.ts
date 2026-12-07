@@ -27,6 +27,17 @@ test("calendar downloads the eligible event instant without invitation or QR cre
   expect(content.includes("A".repeat(43))).toBe(false);
   expect(content.includes("qrPayload")).toBe(false);
   expect(content.includes("URL:")).toBe(false);
+  // A blob download cannot be confirmed (in-app webviews often block it), so offer a fallback.
+  await expect(event.getByRole("status")).toContainText(
+    "Jika berkas tidak muncul",
+  );
+  const fallback = event.getByRole("link", { name: /Google Calendar/ });
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveAttribute(
+    "href",
+    /^https:\/\/calendar\.google\.com\/calendar\/render\?.*dates=20270109T010000Z/,
+  );
+  await expect(fallback).not.toHaveAttribute("href", /AAAA/);
   await expect(page.getByText("Parking guide deferred")).toHaveCount(0);
 });
 

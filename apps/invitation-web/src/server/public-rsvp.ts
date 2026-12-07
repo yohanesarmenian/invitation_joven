@@ -57,6 +57,8 @@ async function requestRsvp<T extends { checkinPass: unknown }>(
     const request = {
       cache: "no-store" as const,
       params: { path: { publicCredential } },
+      // A timeout lands in the network branch, which already treats a submit as uncertain.
+      signal: AbortSignal.timeout(8_000),
     };
     const result =
       body === undefined

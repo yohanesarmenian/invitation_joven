@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   INVITATION_API_BASE_URL,
   InvitationApiConfigurationError,
@@ -508,4 +508,29 @@ describe("public invitation payload validation", () => {
       ).rejects.toThrow(PublicInvitationRetrievalError);
     },
   );
+});
+
+describe("public invitation retrieval timeout", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("aborts a hung API request after 8 seconds and fails retrieval", async () => {
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(
+        AbortSignal.abort(new DOMException("timed out", "TimeoutError")),
+      );
+    // Hangs forever unless the request carries the (already fired) timeout signal.
+    const fetch = (input: Request) =>
+      new Promise<Response>((_, reject) => {
+        if (input.signal.aborted) reject(input.signal.reason);
+      });
+
+    await expect(
+      retrievePublicInvitation(MIXED_CASE_CREDENTIAL, {
+        env: VALID_ENV,
+        fetch,
+      }),
+    ).rejects.toThrow(PublicInvitationRetrievalError);
+    expect(timeout).toHaveBeenCalledWith(8_000);
+  });
 });

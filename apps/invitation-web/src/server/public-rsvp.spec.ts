@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { retrievePublicRsvp, submitPublicRsvp } from "./public-rsvp";
 import {
   acceptedRsvp,
@@ -212,6 +212,36 @@ describe("generated public RSVP networking", () => {
           }),
       });
       expect(result.status).toBe("error");
+    },
+  );
+});
+
+describe("public RSVP request timeout", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(["GET", "PUT"])(
+    "maps a hung %s to a network error after 8 seconds",
+    async (method) => {
+      const timeout = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockReturnValue(
+          AbortSignal.abort(new DOMException("timed out", "TimeoutError")),
+        );
+      // Hangs forever unless the request carries the (already fired) timeout signal.
+      const fetch = (input: Request) =>
+        new Promise<Response>((_, reject) => {
+          if (input.signal.aborted) reject(input.signal.reason);
+        });
+      const result =
+        method === "GET"
+          ? await retrievePublicRsvp(credential, { env, fetch })
+          : await submitPublicRsvp(credential, request, { env, fetch });
+
+      expect(result).toEqual({
+        status: "error",
+        error: { kind: "network", httpStatus: null, code: null },
+      });
+      expect(timeout).toHaveBeenCalledWith(8_000);
     },
   );
 });
