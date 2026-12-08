@@ -6,6 +6,7 @@ import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
 import { MessageModerationActions } from "./message-moderation-actions";
 import { Button } from "./ui/button";
+import { Table } from "./ui/table";
 
 export function MessageReadError({
   forbidden,
@@ -140,74 +141,69 @@ export function MessageList({
             muncul di galeri. Pesan tersembunyi dan pesan lama yang privat tetap
             di luar galeri. Waktu dalam WIB.
           </p>
-          <div
-            className="invitation-table-scroll"
-            role="region"
-            aria-label="Tabel pesan tamu"
-            aria-describedby="message-table-help"
-            tabIndex={0}
+          <Table
+            containerClassName="mt-4"
+            containerProps={{
+              role: "region",
+              "aria-label": "Tabel pesan tamu",
+              "aria-describedby": "message-table-help",
+              tabIndex: 0,
+            }}
+            className="invitation-table message-table"
           >
-            <table className="invitation-table message-table">
-              <caption className="sr-only">
-                Pesan tamu, undangan terkait, dan pilihan moderasi
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Penerima undangan</th>
-                  <th scope="col">Nama pada ucapan</th>
-                  <th scope="col">Pesan</th>
-                  <th scope="col">Visibilitas</th>
-                  <th scope="col">Dibuat</th>
-                  <th scope="col">Moderasi</th>
+            <caption className="sr-only">
+              Pesan tamu, undangan terkait, dan pilihan moderasi
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Penerima undangan</th>
+                <th scope="col">Nama pada ucapan</th>
+                <th scope="col">Pesan</th>
+                <th scope="col">Visibilitas</th>
+                <th scope="col">Dibuat</th>
+                <th scope="col">Moderasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <th scope="row">
+                    <Link
+                      href={`/invitations/${item.invitation.id}`}
+                      prefetch={false}
+                    >
+                      {item.invitation.displayName}
+                    </Link>
+                    <span className="greeting-name">{item.invitation.id}</span>
+                  </th>
+                  <td>{signature(item)}</td>
+                  <td>
+                    <p className="guest-message-text">{item.message}</p>
+                  </td>
+                  <td>
+                    <span className="status-label">
+                      {item.isHidden ? "Disembunyikan" : "Tidak disembunyikan"}
+                    </span>
+                    {item.nameMode === null && (
+                      <span className="greeting-name">Pesan lama · privat</span>
+                    )}
+                  </td>
+                  <td>
+                    <DateValue value={item.createdAt} />
+                  </td>
+                  <td>
+                    <MessageModerationActions
+                      csrfToken={csrfToken}
+                      isHidden={item.isHidden}
+                      legacy={item.nameMode === null}
+                      messageId={item.id}
+                      refreshHref={refreshHref}
+                    />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <th scope="row">
-                      <Link
-                        href={`/invitations/${item.invitation.id}`}
-                        prefetch={false}
-                      >
-                        {item.invitation.displayName}
-                      </Link>
-                      <span className="greeting-name">
-                        {item.invitation.id}
-                      </span>
-                    </th>
-                    <td>{signature(item)}</td>
-                    <td>
-                      <p className="guest-message-text">{item.message}</p>
-                    </td>
-                    <td>
-                      <span className="status-label">
-                        {item.isHidden
-                          ? "Disembunyikan"
-                          : "Tidak disembunyikan"}
-                      </span>
-                      {item.nameMode === null && (
-                        <span className="greeting-name">
-                          Pesan lama · privat
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <DateValue value={item.createdAt} />
-                    </td>
-                    <td>
-                      <MessageModerationActions
-                        csrfToken={csrfToken}
-                        isHidden={item.isHidden}
-                        legacy={item.nameMode === null}
-                        messageId={item.id}
-                        refreshHref={refreshHref}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
       <nav

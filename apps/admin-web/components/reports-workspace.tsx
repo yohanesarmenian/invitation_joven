@@ -5,6 +5,7 @@ import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
+import { Table } from "./ui/table";
 const rsvpStatusLabels = {
   PENDING: "Belum menjawab",
   ACCEPTED: "Hadir",
@@ -201,39 +202,37 @@ export function ReportsWorkspace() {
               mencakup catatan digital. Catatan di buku tamu fisik tidak
               termasuk.
             </p>
-            <div className="report-table-scroll">
-              <table>
-                <caption>Kehadiran per sesi</caption>
-                <thead>
-                  <tr>
-                    {[
-                      "Sesi",
-                      "Perkiraan jumlah tamu",
-                      "Tamu tercatat hadir",
-                      "Perkiraan jumlah undangan hadir",
-                      "Undangan tercatat hadir",
-                      "Tanpa catatan kehadiran digital",
-                    ].map((label) => (
-                      <th key={label} scope="col">
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.events.map((e) => (
-                    <tr key={e.id}>
-                      <th scope="row">{e.name}</th>
-                      <td>{e.expectedAttendeeCount}</td>
-                      <td>{e.actualAttendeeCount}</td>
-                      <td>{e.expectedHouseholds}</td>
-                      <td>{e.checkedInHouseholds}</td>
-                      <td>{e.notArrivedHouseholds}</td>
-                    </tr>
+            <Table className="report-table">
+              <caption>Kehadiran per sesi</caption>
+              <thead>
+                <tr>
+                  {[
+                    "Sesi",
+                    "Perkiraan jumlah tamu",
+                    "Tamu tercatat hadir",
+                    "Perkiraan jumlah undangan hadir",
+                    "Undangan tercatat hadir",
+                    "Tanpa catatan kehadiran digital",
+                  ].map((label) => (
+                    <th key={label} scope="col">
+                      {label}
+                    </th>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.events.map((e) => (
+                  <tr key={e.id}>
+                    <th scope="row">{e.name}</th>
+                    <td>{e.expectedAttendeeCount}</td>
+                    <td>{e.actualAttendeeCount}</td>
+                    <td>{e.expectedHouseholds}</td>
+                    <td>{e.checkedInHouseholds}</td>
+                    <td>{e.notArrivedHouseholds}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
             {summary.events.length === 0 && (
               <p>Tidak ada sesi yang sesuai dengan filter ini.</p>
             )}
@@ -266,80 +265,78 @@ export function ReportsWorkspace() {
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang sesuai dengan filter ini.</p>
             ) : (
-              <div className="report-table-scroll">
-                <table>
-                  <caption>
-                    {kind === "RSVP"
-                      ? "Satu baris per undangan"
-                      : "Satu baris per undangan dan sesi"}
-                  </caption>
-                  <thead>
-                    <tr>
-                      {[
-                        "Undangan",
-                        "RSVP",
-                        "Jumlah tamu dalam RSVP",
-                        "Catatan makanan",
-                        ...(kind === "RSVP"
-                          ? []
-                          : ["Sesi", "Perkiraan jumlah tamu"]),
-                        ...(kind === "CHECKIN"
-                          ? [
-                              "Jumlah tamu tercatat hadir",
-                              "Waktu pencatatan kehadiran (WIB)",
-                              "Metode / petugas",
-                            ]
-                          : []),
-                      ].map((label) => (
-                        <th scope="col" key={label}>
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.items.map((r) => (
-                      <tr key={`${r.invitationId}-${r.eventId ?? "rsvp"}`}>
-                        <th scope="row">
-                          {r.displayName}
-                          {r.invitationStatus === "ARCHIVED"
-                            ? " (diarsipkan)"
-                            : ""}
-                        </th>
-                        <td>{rsvpStatusLabels[r.rsvpStatus]}</td>
-                        <td>{r.rsvpHouseholdSize}</td>
-                        <td>{r.dietaryNotes ?? "—"}</td>
-                        {kind !== "RSVP" && (
-                          <>
-                            <td>{r.eventName ?? "—"}</td>
-                            <td>{r.expectedAttendeeCount ?? "—"}</td>
-                          </>
-                        )}
-                        {kind === "CHECKIN" && (
-                          <>
-                            <td>{r.actualAttendeeCount ?? "—"}</td>
-                            <td>
-                              {r.checkedInAt
-                                ? new Intl.DateTimeFormat("id-ID", {
-                                    timeZone: "Asia/Jakarta",
-                                    dateStyle: "short",
-                                    timeStyle: "short",
-                                  }).format(new Date(r.checkedInAt))
-                                : "—"}
-                            </td>
-                            <td>
-                              {r.method === "MANUAL"
-                                ? "Manual"
-                                : (r.method ?? "—")}{" "}
-                              {r.operatorEmail ?? ""}
-                            </td>
-                          </>
-                        )}
-                      </tr>
+              <Table className="report-table">
+                <caption>
+                  {kind === "RSVP"
+                    ? "Satu baris per undangan"
+                    : "Satu baris per undangan dan sesi"}
+                </caption>
+                <thead>
+                  <tr>
+                    {[
+                      "Undangan",
+                      "RSVP",
+                      "Jumlah tamu dalam RSVP",
+                      "Catatan makanan",
+                      ...(kind === "RSVP"
+                        ? []
+                        : ["Sesi", "Perkiraan jumlah tamu"]),
+                      ...(kind === "CHECKIN"
+                        ? [
+                            "Jumlah tamu tercatat hadir",
+                            "Waktu pencatatan kehadiran (WIB)",
+                            "Metode / petugas",
+                          ]
+                        : []),
+                    ].map((label) => (
+                      <th scope="col" key={label}>
+                        {label}
+                      </th>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.items.map((r) => (
+                    <tr key={`${r.invitationId}-${r.eventId ?? "rsvp"}`}>
+                      <th scope="row">
+                        {r.displayName}
+                        {r.invitationStatus === "ARCHIVED"
+                          ? " (diarsipkan)"
+                          : ""}
+                      </th>
+                      <td>{rsvpStatusLabels[r.rsvpStatus]}</td>
+                      <td>{r.rsvpHouseholdSize}</td>
+                      <td>{r.dietaryNotes ?? "—"}</td>
+                      {kind !== "RSVP" && (
+                        <>
+                          <td>{r.eventName ?? "—"}</td>
+                          <td>{r.expectedAttendeeCount ?? "—"}</td>
+                        </>
+                      )}
+                      {kind === "CHECKIN" && (
+                        <>
+                          <td>{r.actualAttendeeCount ?? "—"}</td>
+                          <td>
+                            {r.checkedInAt
+                              ? new Intl.DateTimeFormat("id-ID", {
+                                  timeZone: "Asia/Jakarta",
+                                  dateStyle: "short",
+                                  timeStyle: "short",
+                                }).format(new Date(r.checkedInAt))
+                              : "—"}
+                          </td>
+                          <td>
+                            {r.method === "MANUAL"
+                              ? "Manual"
+                              : (r.method ?? "—")}{" "}
+                            {r.operatorEmail ?? ""}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
             )}
             <p>
               Halaman {rows.page.number} dari{" "}

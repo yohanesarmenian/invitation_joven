@@ -19,6 +19,7 @@ import { RsvpPolicySettings } from "./rsvp-policy-settings";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
+import { Table } from "./ui/table";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -338,35 +339,33 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   hanya mengisi buku tamu fisik tidak terhitung.
                 </p>
                 <HouseholdTotals data={live.totals} />
-                <div className="report-table-scroll">
-                  <table>
-                    <caption>Jumlah tamu terkini per sesi</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Sesi</th>
-                        <th scope="col">Perkiraan tamu dari RSVP</th>
-                        <th scope="col">Riwayat penyesuaian kapasitas</th>
-                        <th scope="col">Total setelah penyesuaian</th>
-                        <th scope="col">Tamu tercatat hadir</th>
-                        <th scope="col">Undangan dengan sebagian tamu hadir</th>
-                        <th scope="col">Tamu yang datang langsung</th>
+                <Table className="report-table">
+                  <caption>Jumlah tamu terkini per sesi</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Sesi</th>
+                      <th scope="col">Perkiraan tamu dari RSVP</th>
+                      <th scope="col">Riwayat penyesuaian kapasitas</th>
+                      <th scope="col">Total setelah penyesuaian</th>
+                      <th scope="col">Tamu tercatat hadir</th>
+                      <th scope="col">Undangan dengan sebagian tamu hadir</th>
+                      <th scope="col">Tamu yang datang langsung</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {live.totals.events.map((event) => (
+                      <tr key={event.id}>
+                        <th scope="row">{event.name}</th>
+                        <td>{event.rsvpExpected}</td>
+                        <td>{event.capacityAdjustment}</td>
+                        <td>{event.expected}</td>
+                        <td>{event.actual}</td>
+                        <td>{event.partialHouseholds}</td>
+                        <td>{event.walkinActual}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {live.totals.events.map((event) => (
-                        <tr key={event.id}>
-                          <th scope="row">{event.name}</th>
-                          <td>{event.rsvpExpected}</td>
-                          <td>{event.capacityAdjustment}</td>
-                          <td>{event.expected}</td>
-                          <td>{event.actual}</td>
-                          <td>{event.partialHouseholds}</td>
-                          <td>{event.walkinActual}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </Table>
                 <p>
                   {snapshots?.length
                     ? `Versi resmi terbaru: V${snapshots[0]!.version}.`
@@ -436,91 +435,87 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                     Perbandingan diperbarui pada {stamp(selected.generatedAt)}.
                   </p>
                 )}
-                <div className="report-table-scroll">
-                  <table>
-                    <caption>
-                      {view === "FROZEN"
-                        ? "Jumlah tamu pada versi resmi"
-                        : "Perkiraan tamu per sesi saat disimpan dan saat ini"}
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Sesi</th>
-                        <th scope="col">Perkiraan saat disimpan</th>
+                <Table className="report-table">
+                  <caption>
+                    {view === "FROZEN"
+                      ? "Jumlah tamu pada versi resmi"
+                      : "Perkiraan tamu per sesi saat disimpan dan saat ini"}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Sesi</th>
+                      <th scope="col">Perkiraan saat disimpan</th>
+                      {view === "CHANGES" && (
+                        <>
+                          <th scope="col">Perkiraan saat ini</th>
+                          <th scope="col">Selisih jumlah tamu</th>
+                        </>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selected.frozen.events.map((event, index) => (
+                      <tr key={event.id}>
+                        <th scope="row">{event.name}</th>
+                        <td>{event.expected}</td>
                         {view === "CHANGES" && (
                           <>
-                            <th scope="col">Perkiraan saat ini</th>
-                            <th scope="col">Selisih jumlah tamu</th>
+                            <td>{selected.live.events[index]?.expected}</td>
+                            <td>
+                              {(selected.live.events[index]?.expected ?? 0) -
+                                event.expected}
+                            </td>
                           </>
                         )}
                       </tr>
-                    </thead>
-                    <tbody>
-                      {selected.frozen.events.map((event, index) => (
-                        <tr key={event.id}>
-                          <th scope="row">{event.name}</th>
-                          <td>{event.expected}</td>
-                          {view === "CHANGES" && (
-                            <>
-                              <td>{selected.live.events[index]?.expected}</td>
-                              <td>
-                                {(selected.live.events[index]?.expected ?? 0) -
-                                  event.expected}
-                              </td>
-                            </>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </Table>
                 {view === "CHANGES" &&
                   (selected.changes.length ? (
-                    <div className="report-table-scroll">
-                      <table>
-                        <caption>Perubahan per undangan dan sesi</caption>
-                        <thead>
-                          <tr>
-                            <th scope="col">Undangan</th>
-                            <th scope="col">Sesi</th>
-                            <th scope="col">Status RSVP</th>
-                            <th scope="col">Perkiraan jumlah tamu</th>
-                            <th scope="col">Perubahan dan bukti pendukung</th>
+                    <Table className="report-table">
+                      <caption>Perubahan per undangan dan sesi</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Undangan</th>
+                          <th scope="col">Sesi</th>
+                          <th scope="col">Status RSVP</th>
+                          <th scope="col">Perkiraan jumlah tamu</th>
+                          <th scope="col">Perubahan dan bukti pendukung</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selected.changes.map((row) => (
+                          <tr key={row.invitationId + "/" + row.eventId}>
+                            <th scope="row">
+                              <Link href={`/invitations/${row.invitationId}`}>
+                                Lihat undangan {row.invitationId.slice(0, 8)}
+                              </Link>
+                            </th>
+                            <td>
+                              {
+                                selected.frozen.events.find(
+                                  (event) => event.id === row.eventId,
+                                )?.name
+                              }
+                            </td>
+                            <td>
+                              {statusText(row.previousStatus)} →{" "}
+                              {statusText(row.currentStatus)}
+                            </td>
+                            <td>
+                              {row.frozenExpected} → {row.currentExpected} (
+                              {row.netChange > 0 ? "+" : ""}
+                              {row.netChange})
+                            </td>
+                            <td>
+                              {row.changes.map(reportLabel).join(", ")}.{" "}
+                              {row.evidence.map(reportLabel).join(", ")}.
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          {selected.changes.map((row) => (
-                            <tr key={row.invitationId + "/" + row.eventId}>
-                              <th scope="row">
-                                <Link href={`/invitations/${row.invitationId}`}>
-                                  Lihat undangan {row.invitationId.slice(0, 8)}
-                                </Link>
-                              </th>
-                              <td>
-                                {
-                                  selected.frozen.events.find(
-                                    (event) => event.id === row.eventId,
-                                  )?.name
-                                }
-                              </td>
-                              <td>
-                                {statusText(row.previousStatus)} →{" "}
-                                {statusText(row.currentStatus)}
-                              </td>
-                              <td>
-                                {row.frozenExpected} → {row.currentExpected} (
-                                {row.netChange > 0 ? "+" : ""}
-                                {row.netChange})
-                              </td>
-                              <td>
-                                {row.changes.map(reportLabel).join(", ")}.{" "}
-                                {row.evidence.map(reportLabel).join(", ")}.
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                        ))}
+                      </tbody>
+                    </Table>
                   ) : (
                     <p>Belum ada perubahan untuk filter yang disimpan.</p>
                   ))}
