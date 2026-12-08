@@ -17,6 +17,8 @@ import {
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -193,7 +195,7 @@ export function EditInvitationForm({
         <div className="create-grid">
           <div className="field">
             <label htmlFor="displayName">Nama tampilan (wajib)</label>
-            <input
+            <Input
               id="displayName"
               required
               value={fields.displayName}
@@ -204,7 +206,7 @@ export function EditInvitationForm({
           </div>
           <div className="field">
             <label htmlFor="greetingName">Nama sapaan</label>
-            <input
+            <Input
               id="greetingName"
               value={fields.greetingName}
               onChange={(event) => field("greetingName", event.target.value)}
@@ -214,7 +216,7 @@ export function EditInvitationForm({
             <label htmlFor="children">
               Jumlah maksimal anak tambahan (wajib)
             </label>
-            <input
+            <Input
               id="children"
               min={0}
               required
@@ -238,7 +240,7 @@ export function EditInvitationForm({
           />
         </div>
         <label className="checkbox-label">
-          <input
+          <Input
             checked={fields.allowPlusOne}
             onChange={(event) => field("allowPlusOne", event.target.checked)}
             type="checkbox"
@@ -247,7 +249,7 @@ export function EditInvitationForm({
         </label>
         <div className="field">
           <label htmlFor="notes">Catatan internal</label>
-          <textarea
+          <Textarea
             aria-describedby="notes-help"
             id="notes"
             rows={4}
