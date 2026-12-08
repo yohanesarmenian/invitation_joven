@@ -89,23 +89,19 @@
   list-style: none;
   padding: 0;
 }
-.report-table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-}
-.report-table-scroll table {
+.report-table {
   width: 100%;
   min-width: 700px;
   border-collapse: collapse;
 }
-.report-table-scroll th,
-.report-table-scroll td {
+.report-table th,
+.report-table td {
   text-align: left;
   border-bottom: 1px solid var(--admin-slate);
   padding: 0.7rem;
   vertical-align: top;
 }
-.report-table-scroll caption {
+.report-table caption {
   text-align: left;
   font-weight: 600;
   padding: 0.7rem 0;
@@ -714,11 +710,6 @@ button:disabled {
   color: #536078;
   font-size: 0.875rem;
 }
-.invitation-table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-  margin-top: 1rem;
-}
 .invitation-table {
   width: 100%;
   min-width: 780px;
@@ -949,10 +940,6 @@ button:disabled {
 .detail-list dd {
   margin: 0;
   overflow-wrap: anywhere;
-}
-.detail-table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
 }
 .detail-table {
   width: 100%;

@@ -19,6 +19,7 @@ import { fileProblem, importTemplate } from "../src/imports/template";
 import { ImportPreview } from "./import-preview";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
+import { Table } from "./ui/table";
 
 const sessionKey = (name: string) =>
   name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
@@ -217,7 +218,7 @@ export function GuestImport({
         </p>
         <details>
           <summary>Lihat contoh dan pilihan sesi</summary>
-          <table className="guest-list-example">
+          <Table className="guest-list-example">
             <caption>Contoh undangan untuk keluarga dan perorangan</caption>
             <thead>
               <tr>
@@ -247,7 +248,7 @@ export function GuestImport({
                 <td>{sessionOptions[0] ?? "Nama sesi"}</td>
               </tr>
             </tbody>
-          </table>
+          </Table>
           <p>
             Pilihan sesi: {sessionOptions.join(", ") || "Belum tersedia"}
             {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika hanya

@@ -11,6 +11,7 @@ import { InvitationFilters } from "./invitation-filters";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationResultsHeading } from "./invitation-results-heading";
 import { Button } from "./ui/button";
+import { Table } from "./ui/table";
 
 export function InvitationReadError({
   forbidden,
@@ -186,189 +187,183 @@ export function InvitationList({
             Waktu ditampilkan dalam WIB (UTC+07:00). Pilih undangan untuk
             mengelola tamu, tautan, dan pengaturannya.
           </p>
-          <div
-            className="invitation-table-scroll"
-            role="region"
-            aria-label="Tabel undangan"
-            aria-describedby="table-help"
-            tabIndex={0}
+          <Table
+            containerClassName="mt-4"
+            containerProps={{
+              role: "region",
+              "aria-label": "Tabel undangan",
+              "aria-describedby": "table-help",
+              tabIndex: 0,
+            }}
+            className="invitation-table invitation-table--responsive"
+            role="table"
           >
-            <table
-              className="invitation-table invitation-table--responsive"
-              role="table"
-            >
-              <caption className="sr-only">
-                Status undangan, RSVP, dan riwayat pembukaan
-              </caption>
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th scope="col" role="columnheader">
-                    Undangan
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Status
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Sesi yang dapat dihadiri
-                  </th>
-                  <th scope="col" role="columnheader">
-                    RSVP
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Tamu terdaftar
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Riwayat pembukaan
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Bagikan
-                  </th>
-                </tr>
-              </thead>
-              <tbody role="rowgroup">
-                {items.map((item) => (
-                  <tr key={item.id} className="invitation-row" role="row">
-                    <th
-                      scope="row"
-                      role="rowheader"
-                      className="invitation-identity"
+            <caption className="sr-only">
+              Status undangan, RSVP, dan riwayat pembukaan
+            </caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Undangan
+                </th>
+                <th scope="col" role="columnheader">
+                  Status
+                </th>
+                <th scope="col" role="columnheader">
+                  Sesi yang dapat dihadiri
+                </th>
+                <th scope="col" role="columnheader">
+                  RSVP
+                </th>
+                <th scope="col" role="columnheader">
+                  Tamu terdaftar
+                </th>
+                <th scope="col" role="columnheader">
+                  Riwayat pembukaan
+                </th>
+                <th scope="col" role="columnheader">
+                  Bagikan
+                </th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {items.map((item) => (
+                <tr key={item.id} className="invitation-row" role="row">
+                  <th
+                    scope="row"
+                    role="rowheader"
+                    className="invitation-identity"
+                  >
+                    <Link
+                      className="invitation-identity-link"
+                      href={`/invitations/${item.id}`}
+                      prefetch={false}
                     >
-                      <Link
-                        className="invitation-identity-link"
-                        href={`/invitations/${item.id}`}
-                        prefetch={false}
-                      >
-                        <span className="invitation-name">
-                          {item.displayName}
-                        </span>
-                        {/* One link keeps the existing guest-name selector and tab stop. */}
-                        <span className="invitation-manage" aria-hidden="true">
-                          Kelola undangan <span>↗</span>
-                        </span>
-                      </Link>
-                      {item.greetingName && (
-                        <span className="greeting-name">
-                          {item.greetingName}
-                        </span>
-                      )}
-                    </th>
-                    <td
-                      role="cell"
-                      className="invitation-status-cell"
-                      data-label="Status"
-                    >
-                      <span className="status-label" data-status={item.status}>
-                        {item.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
+                      <span className="invitation-name">
+                        {item.displayName}
                       </span>
-                    </td>
-                    <td
-                      role="cell"
-                      className="invitation-eligibility-cell"
-                      data-label="Sesi yang dapat dihadiri"
+                      {/* One link keeps the existing guest-name selector and tab stop. */}
+                      <span className="invitation-manage" aria-hidden="true">
+                        Kelola undangan <span>↗</span>
+                      </span>
+                    </Link>
+                    {item.greetingName && (
+                      <span className="greeting-name">{item.greetingName}</span>
+                    )}
+                  </th>
+                  <td
+                    role="cell"
+                    className="invitation-status-cell"
+                    data-label="Status"
+                  >
+                    <span className="status-label" data-status={item.status}>
+                      {item.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
+                    </span>
+                  </td>
+                  <td
+                    role="cell"
+                    className="invitation-eligibility-cell"
+                    data-label="Sesi yang dapat dihadiri"
+                  >
+                    <InvitationSessionLabels
+                      sessions={item.eligibleEvents}
+                      empty="Tidak ada sesi yang dapat dihadiri"
+                    />
+                    {(!item.eligibleEvents.length ||
+                      item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS) && (
+                      <div className="invitation-eligibility-warning">
+                        {item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS && (
+                          <span>
+                            Undangan lama ini mencakup lebih dari dua sesi.
+                          </span>
+                        )}
+                        <Link
+                          href={`/invitations/${item.id}#eligible-events-title`}
+                          prefetch={false}
+                        >
+                          {item.status === "ACTIVE"
+                            ? "Periksa akses sesi"
+                            : "Lihat akses sesi"}
+                        </Link>
+                      </div>
+                    )}
+                  </td>
+                  <td
+                    role="cell"
+                    className="invitation-rsvp-cell"
+                    data-label="RSVP"
+                  >
+                    <span
+                      className="invitation-rsvp"
+                      data-rsvp-status={item.rsvpStatus}
                     >
-                      <InvitationSessionLabels
-                        sessions={item.eligibleEvents}
-                        empty="Tidak ada sesi yang dapat dihadiri"
+                      {item.rsvpStatus === "PENDING"
+                        ? "Belum menjawab"
+                        : item.rsvpStatus === "ACCEPTED"
+                          ? "Hadir"
+                          : "Tidak hadir"}
+                    </span>
+                  </td>
+                  <td
+                    role="cell"
+                    className="invitation-invitees-cell"
+                    data-label="Tamu terdaftar"
+                  >
+                    {item.inviteeCount}
+                  </td>
+                  <td
+                    role="cell"
+                    className="invitation-activity-cell"
+                    data-label="Riwayat pembukaan"
+                  >
+                    <span>
+                      {item.openCount === 0
+                        ? "Belum dibuka"
+                        : `${item.openCount} kali dibuka`}
+                    </span>
+                    <details className="invitation-row-history">
+                      <summary>Riwayat dan batas waktu</summary>
+                      <p className="hint">
+                        Pembukaan dihitung saat tautan dikunjungi.
+                      </p>
+                      <dl>
+                        <dt>Terakhir dibuka</dt>
+                        <dd>
+                          <DateValue
+                            value={item.lastOpenedAt}
+                            empty="Belum dibuka"
+                          />
+                        </dd>
+                        <dt>Batas waktu RSVP</dt>
+                        <dd>
+                          <DateValue
+                            value={item.rsvpDeadlineAt}
+                            empty="Bawaan pernikahan"
+                          />
+                        </dd>
+                      </dl>
+                    </details>
+                  </td>
+                  <td
+                    role="cell"
+                    data-label="Bagikan"
+                    className="invitation-sharing-cell"
+                  >
+                    {item.status !== "ACTIVE" ? (
+                      <span>Tidak tersedia untuk undangan yang diarsipkan</span>
+                    ) : data.publicInvitationOrigin ? (
+                      <InvitationRowSharing
+                        invitationId={item.id}
+                        publicInvitationOrigin={data.publicInvitationOrigin}
                       />
-                      {(!item.eligibleEvents.length ||
-                        item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS) && (
-                        <div className="invitation-eligibility-warning">
-                          {item.eligibleEvents.length >
-                            MAX_ELIGIBLE_SESSIONS && (
-                            <span>
-                              Undangan lama ini mencakup lebih dari dua sesi.
-                            </span>
-                          )}
-                          <Link
-                            href={`/invitations/${item.id}#eligible-events-title`}
-                            prefetch={false}
-                          >
-                            {item.status === "ACTIVE"
-                              ? "Periksa akses sesi"
-                              : "Lihat akses sesi"}
-                          </Link>
-                        </div>
-                      )}
-                    </td>
-                    <td
-                      role="cell"
-                      className="invitation-rsvp-cell"
-                      data-label="RSVP"
-                    >
-                      <span
-                        className="invitation-rsvp"
-                        data-rsvp-status={item.rsvpStatus}
-                      >
-                        {item.rsvpStatus === "PENDING"
-                          ? "Belum menjawab"
-                          : item.rsvpStatus === "ACCEPTED"
-                            ? "Hadir"
-                            : "Tidak hadir"}
-                      </span>
-                    </td>
-                    <td
-                      role="cell"
-                      className="invitation-invitees-cell"
-                      data-label="Tamu terdaftar"
-                    >
-                      {item.inviteeCount}
-                    </td>
-                    <td
-                      role="cell"
-                      className="invitation-activity-cell"
-                      data-label="Riwayat pembukaan"
-                    >
-                      <span>
-                        {item.openCount === 0
-                          ? "Belum dibuka"
-                          : `${item.openCount} kali dibuka`}
-                      </span>
-                      <details className="invitation-row-history">
-                        <summary>Riwayat dan batas waktu</summary>
-                        <p className="hint">
-                          Pembukaan dihitung saat tautan dikunjungi.
-                        </p>
-                        <dl>
-                          <dt>Terakhir dibuka</dt>
-                          <dd>
-                            <DateValue
-                              value={item.lastOpenedAt}
-                              empty="Belum dibuka"
-                            />
-                          </dd>
-                          <dt>Batas waktu RSVP</dt>
-                          <dd>
-                            <DateValue
-                              value={item.rsvpDeadlineAt}
-                              empty="Bawaan pernikahan"
-                            />
-                          </dd>
-                        </dl>
-                      </details>
-                    </td>
-                    <td
-                      role="cell"
-                      data-label="Bagikan"
-                      className="invitation-sharing-cell"
-                    >
-                      {item.status !== "ACTIVE" ? (
-                        <span>
-                          Tidak tersedia untuk undangan yang diarsipkan
-                        </span>
-                      ) : data.publicInvitationOrigin ? (
-                        <InvitationRowSharing
-                          invitationId={item.id}
-                          publicInvitationOrigin={data.publicInvitationOrigin}
-                        />
-                      ) : (
-                        <span>Undangan tidak dapat dibagikan</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    ) : (
+                      <span>Undangan tidak dapat dibagikan</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
       <nav

@@ -1,6 +1,7 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
 import Link from "next/link";
 import { Button } from "./ui/button";
+import { Table } from "./ui/table";
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
@@ -97,7 +98,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           <p>Jumlah tamu yang mengonfirmasi hadir melalui undangan aktif.</p>
         </div>
         {data.expectedByEvent.length ? (
-          <table className="attendance-table">
+          <Table className="attendance-table">
             <caption className="sr-only">Perkiraan kehadiran per acara</caption>
             <thead>
               <tr>
@@ -113,7 +114,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         ) : (
           <div className="dashboard-empty">
             <p>Belum ada tamu yang mengonfirmasi hadir.</p>

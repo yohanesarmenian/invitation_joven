@@ -6,6 +6,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getRsvps } from "../src/rsvps/server-rsvps";
 import { rsvpListHref, type RsvpQuery } from "../src/rsvps/query";
 import { Button } from "./ui/button";
+import { Table } from "./ui/table";
 
 export function RsvpReadError({
   forbidden,
@@ -110,60 +111,61 @@ export function RsvpList({
             Waktu ditampilkan dalam WIB (UTC+07:00). Pada layar kecil, geser
             tabel ke samping.
           </p>
-          <div
-            className="invitation-table-scroll"
-            role="region"
-            aria-label="Tabel RSVP"
-            aria-describedby="rsvp-table-help"
-            tabIndex={0}
+          <Table
+            containerClassName="mt-4"
+            containerProps={{
+              role: "region",
+              "aria-label": "Tabel RSVP",
+              "aria-describedby": "rsvp-table-help",
+              tabIndex: 0,
+            }}
+            className="invitation-table"
           >
-            <table className="invitation-table">
-              <caption className="sr-only">
-                Tanggapan dan kehadiran tamu per undangan
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Undangan</th>
-                  <th scope="col">RSVP</th>
-                  <th scope="col">Jumlah tamu</th>
-                  <th scope="col">Acara yang dihadiri</th>
-                  <th scope="col">Dikirim oleh</th>
-                  <th scope="col">Dibuat</th>
-                  <th scope="col">Diperbarui</th>
+            <caption className="sr-only">
+              Tanggapan dan kehadiran tamu per undangan
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Undangan</th>
+                <th scope="col">RSVP</th>
+                <th scope="col">Jumlah tamu</th>
+                <th scope="col">Acara yang dihadiri</th>
+                <th scope="col">Dikirim oleh</th>
+                <th scope="col">Dibuat</th>
+                <th scope="col">Diperbarui</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <th scope="row">
+                    <Link href={`/rsvps/${item.id}`} prefetch={false}>
+                      {item.invitation.displayName}
+                    </Link>
+                    <span className="greeting-name">
+                      {item.invitation.status === "ACTIVE"
+                        ? "Undangan aktif"
+                        : "Undangan diarsipkan"}
+                    </span>
+                  </th>
+                  <td>
+                    <span className="status-label">
+                      {statusLabel(item.status)}
+                    </span>
+                  </td>
+                  <td>{item.attendeeCount}</td>
+                  <td>{item.attendingEventCount}</td>
+                  <td>{item.submittedByAdmin ? "OWNER" : "Tamu"}</td>
+                  <td>
+                    <DateValue value={item.createdAt} />
+                  </td>
+                  <td>
+                    <DateValue value={item.updatedAt} />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <th scope="row">
-                      <Link href={`/rsvps/${item.id}`} prefetch={false}>
-                        {item.invitation.displayName}
-                      </Link>
-                      <span className="greeting-name">
-                        {item.invitation.status === "ACTIVE"
-                          ? "Undangan aktif"
-                          : "Undangan diarsipkan"}
-                      </span>
-                    </th>
-                    <td>
-                      <span className="status-label">
-                        {statusLabel(item.status)}
-                      </span>
-                    </td>
-                    <td>{item.attendeeCount}</td>
-                    <td>{item.attendingEventCount}</td>
-                    <td>{item.submittedByAdmin ? "OWNER" : "Tamu"}</td>
-                    <td>
-                      <DateValue value={item.createdAt} />
-                    </td>
-                    <td>
-                      <DateValue value={item.updatedAt} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
       <nav className="invitation-pagination" aria-label="Navigasi halaman RSVP">
