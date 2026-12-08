@@ -30,7 +30,7 @@ async function editor(page: Page) {
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toHaveClass(/action-feedback--info/);
+  ).toHaveAttribute("data-variant", "info");
 }
 test("real draft/upload/preview/publish/hide survives reload and controls guest media access", async ({
   page,
@@ -70,7 +70,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toHaveClass(/action-feedback--success/);
+  ).toHaveAttribute("data-variant", "success");
   const publicContext = await browser.newContext({
     baseURL: origins.invitation,
   });
@@ -238,7 +238,7 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toHaveClass(/action-feedback--warning/);
+  ).toHaveAttribute("data-variant", "warning");
   await expect(
     page.getByRole("button", { name: "Simpan draf", exact: true }),
   ).toBeDisabled();
@@ -413,8 +413,9 @@ test("event material feedback stays informational while pending and reports reje
       .getByRole("button", { name: "Simpan draf", exact: true })
       .click();
     await received;
-    await expect(workspace.getByRole("status")).toHaveClass(
-      /action-feedback--info/,
+    await expect(workspace.getByRole("status")).toHaveAttribute(
+      "data-variant",
+      "info",
     );
     await expect(workspace.getByRole("status")).toHaveText(
       "Memperbarui materi acara…",
@@ -422,8 +423,9 @@ test("event material feedback stays informational while pending and reports reje
   } finally {
     release();
   }
-  await expect(workspace.getByRole("status")).toHaveClass(
-    /action-feedback--success/,
+  await expect(workspace.getByRole("status")).toHaveAttribute(
+    "data-variant",
+    "success",
   );
   await page.unroute(path);
   await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
@@ -434,8 +436,9 @@ test("event material feedback stays informational while pending and reports reje
   await page
     .getByRole("button", { name: "Unggah berkas pendukung", exact: true })
     .click();
-  await expect(workspace.getByRole("alert")).toHaveClass(
-    /action-feedback--error/,
+  await expect(workspace.getByRole("alert")).toHaveAttribute(
+    "data-variant",
+    "error",
   );
   await expect(workspace.getByRole("alert")).toContainText(
     "Pilih berkas PNG, JPEG, WebP, atau PDF",
@@ -453,8 +456,9 @@ test("event material feedback stays informational while pending and reports reje
     .getByLabel("Judul panduan parkir", { exact: true })
     .fill("Preserve rejected material draft");
   await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
-  await expect(workspace.getByRole("alert")).toHaveClass(
-    /action-feedback--error/,
+  await expect(workspace.getByRole("alert")).toHaveAttribute(
+    "data-variant",
+    "error",
   );
   await expect(
     page.getByLabel("Judul panduan parkir", { exact: true }),
