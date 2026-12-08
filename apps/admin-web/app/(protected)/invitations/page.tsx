@@ -10,6 +10,7 @@ import {
   type SearchParams,
 } from "../../../src/invitations/query";
 import { InvitationResults } from "../../../components/invitation-list";
+import { Button } from "../../../components/ui/button";
 export const metadata = { title: "Undangan" };
 
 export default async function InvitationsPage({
@@ -36,20 +37,16 @@ export default async function InvitationsPage({
           <h1>Undangan</h1>
         </div>
         <div className="invitation-actions">
-          <Link
-            className="invitation-secondary"
-            href="/invitations/import"
-            prefetch={false}
-          >
-            Impor daftar tamu
-          </Link>
-          <Link
-            className="invitation-primary"
-            href="/invitations/new"
-            prefetch={false}
-          >
-            Buat undangan
-          </Link>
+          <Button asChild variant="secondary">
+            <Link href="/invitations/import" prefetch={false}>
+              Impor daftar tamu
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/invitations/new" prefetch={false}>
+              Buat undangan
+            </Link>
+          </Button>
         </div>
       </header>
       {!query ? (
@@ -68,7 +65,9 @@ export default async function InvitationsPage({
             </p>
           )}
           {params.deleted === "1" && (
-            <p className="notice" role="status">Undangan sudah dihapus.</p>
+            <p className="notice" role="status">
+              Undangan sudah dihapus.
+            </p>
           )}
           <Suspense
             key={"results-" + queryString(query)}

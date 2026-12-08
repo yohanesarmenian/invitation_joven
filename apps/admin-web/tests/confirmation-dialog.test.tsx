@@ -19,6 +19,10 @@ const render = (destructive?: boolean) =>
   );
 
 it("marks the confirm action as destructive only when asked", () => {
-  expect(render(true)).toMatch(/<button class="danger-primary"[^>]*>Hapus undangan permanen<\/button>/);
-  expect(render()).not.toContain("danger-primary");
+  expect(render(true)).toMatch(
+    /data-variant="destructive"[^>]*>Hapus undangan permanen<\/button>/,
+  );
+  expect(render()).toMatch(
+    /data-variant="default"[^>]*>Hapus undangan permanen<\/button>/,
+  );
 });

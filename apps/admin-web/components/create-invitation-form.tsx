@@ -28,6 +28,7 @@ import {
   WeddingSessionDetails,
   WeddingSessionOption,
 } from "./wedding-session-option";
+import { Button } from "./ui/button";
 
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
@@ -221,25 +222,27 @@ export function CreateInvitationForm({
           <p className="eyebrow">Siap dibagikan</p>
           <h2 id="created-title">Undangan berhasil dibuat</h2>
           <p role="status">
-            Satu undangan sudah tersimpan. Salin tautannya untuk dikirim kepada tamu.
+            Satu undangan sudah tersimpan. Salin tautannya untuk dikirim kepada
+            tamu.
           </p>
         </div>
         <InvitationShareLink publicUrl={created.publicUrl} />
         <div className="invitation-actions">
-          <Link
-            className="invitation-secondary"
-            href={"/invitations/" + created.invitationId}
-            prefetch={false}
-          >
-            Kelola undangan ini
-          </Link>
-          <button
-            className="invitation-secondary"
+          <Button asChild variant="secondary">
+            <Link
+              href={"/invitations/" + created.invitationId}
+              prefetch={false}
+            >
+              Kelola undangan ini
+            </Link>
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => window.location.reload()}
           >
             Buat undangan lain
-          </button>
+          </Button>
           <Link href="/invitations" prefetch={false}>
             Kembali ke undangan
           </Link>
@@ -279,20 +282,23 @@ export function CreateInvitationForm({
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {recovery && (
           <div className="create-recovery">
-            <a
-              className="dashboard-retry"
-              href={recovery === "list" ? "/invitations" : "/invitations/new"}
-              target={recovery === "list" ? "_blank" : undefined}
-              rel="noopener noreferrer"
-            >
-              {recovery === "list"
-                ? "Periksa daftar undangan"
-                : "Muat ulang acara dan sesi"}
-            </a>
+            <Button asChild variant="secondary">
+              <a
+                href={recovery === "list" ? "/invitations" : "/invitations/new"}
+                target={recovery === "list" ? "_blank" : undefined}
+                rel="noopener noreferrer"
+              >
+                {recovery === "list"
+                  ? "Periksa daftar undangan"
+                  : "Muat ulang acara dan sesi"}
+              </a>
+            </Button>
             {recovery === "list" && (
               <>
                 <p>
-                  Jangan kirim ulang draf ini. Permintaan sebelumnya mungkin masih diproses. Periksa daftar undangan dan data tamu terlebih dahulu.
+                  Jangan kirim ulang draf ini. Permintaan sebelumnya mungkin
+                  masih diproses. Periksa daftar undangan dan data tamu terlebih
+                  dahulu.
                 </p>
                 <label className="checkbox-label">
                   <input
@@ -300,10 +306,11 @@ export function CreateInvitationForm({
                     checked={reviewed}
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
-                  Saya sudah memeriksa daftar dan ingin membuat undangan terpisah.
+                  Saya sudah memeriksa daftar dan ingin membuat undangan
+                  terpisah.
                 </label>
-                <button
-                  className="invitation-secondary"
+                <Button
+                  variant="secondary"
                   type="button"
                   disabled={!reviewed}
                   onClick={() => {
@@ -312,7 +319,7 @@ export function CreateInvitationForm({
                   }}
                 >
                   Mulai undangan terpisah
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -336,7 +343,9 @@ export function CreateInvitationForm({
           <legend>Sesi pernikahan</legend>
           {step(1, "Sesi")}
           <p className="hint" id="create-session-limit">
-            Pilih satu atau dua sesi yang boleh dihadiri tamu. Untuk mengganti sesi saat dua sesi sudah dipilih, batalkan salah satu pilihan terlebih dahulu.
+            Pilih satu atau dua sesi yang boleh dihadiri tamu. Untuk mengganti
+            sesi saat dua sesi sudah dipilih, batalkan salah satu pilihan
+            terlebih dahulu.
           </p>
           <p className="wedding-session-count" role="status">
             {selectedSessions.length} dari {MAX_ELIGIBLE_SESSIONS} dipilih
@@ -382,7 +391,9 @@ export function CreateInvitationForm({
             {step(first, "Tamu")}
             <h2>Siapa yang Anda undang?</h2>
             <p className="hint">
-              Tambahkan satu baris untuk setiap tamu yang menggunakan tautan ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi nama keluarga di bawah.
+              Tambahkan satu baris untuk setiap tamu yang menggunakan tautan
+              ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi
+              nama keluarga di bawah.
             </p>
             {error("invitees")}
             {fields.invitees.map((row, index) => (
@@ -456,9 +467,9 @@ export function CreateInvitationForm({
                   </div>
                 </details>
                 {fields.invitees.length > 1 && (
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="invitation-secondary"
                     disabled={fields.invitees.length === 1}
                     onClick={() => {
                       setKeys((current) =>
@@ -476,13 +487,13 @@ export function CreateInvitationForm({
                     }}
                   >
                     Hapus tamu {index + 1}
-                  </button>
+                  </Button>
                 )}
               </fieldset>
             ))}
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="invitation-secondary"
               onClick={() => {
                 setKeys((current) => [...current, nextKey.current++]);
                 const index = fields.invitees.length;
@@ -496,7 +507,7 @@ export function CreateInvitationForm({
               }}
             >
               Tambah tamu
-            </button>
+            </Button>
             <details className="create-household">
               <summary>Nama keluarga (opsional)</summary>
               <div className="field">
@@ -511,7 +522,8 @@ export function CreateInvitationForm({
                   aria-describedby={`displayName-help${errors.displayName ? " displayName-error" : ""}`}
                 />
                 <p id="displayName-help" className="hint">
-                  Kosongkan untuk menggunakan nama tamu pertama. Untuk undangan keluarga, isi nama keluarga di sini.
+                  Kosongkan untuk menggunakan nama tamu pertama. Untuk undangan
+                  keluarga, isi nama keluarga di sini.
                 </p>
                 {error("displayName")}
               </div>
@@ -526,9 +538,7 @@ export function CreateInvitationForm({
             {step(first + 1, "Undangan")}
             <h2>Detail undangan</h2>
             <details>
-              <summary>
-                Sapaan, pendamping, anak, dan batas waktu RSVP
-              </summary>
+              <summary>Sapaan, pendamping, anak, dan batas waktu RSVP</summary>
               <div className="field">
                 <label htmlFor="greetingName">Nama sapaan</label>
                 <input
@@ -537,7 +547,8 @@ export function CreateInvitationForm({
                   onChange={(e) => field("greetingName", e.target.value)}
                 />
                 <p className="hint">
-                  Sapaan yang ditampilkan kepada tamu. Kosongkan untuk menggunakan nama undangan atau keluarga.
+                  Sapaan yang ditampilkan kepada tamu. Kosongkan untuk
+                  menggunakan nama undangan atau keluarga.
                 </p>
               </div>
               <label className="checkbox-label">
@@ -550,7 +561,9 @@ export function CreateInvitationForm({
               </label>
               <div className="create-grid">
                 <div className="field">
-                  <label htmlFor="children">Jumlah maksimal anak tambahan</label>
+                  <label htmlFor="children">
+                    Jumlah maksimal anak tambahan
+                  </label>
                   <input
                     id="children"
                     type="number"
@@ -562,14 +575,17 @@ export function CreateInvitationForm({
                   />
                   {error("children")}
                   <p className="hint">
-                    Anak tambahan di luar tamu anak yang sudah dicantumkan di atas.
+                    Anak tambahan di luar tamu anak yang sudah dicantumkan di
+                    atas.
                   </p>
                 </div>
               </div>
               <fieldset className="create-deadline">
                 <legend>Batas waktu RSVP · Asia/Jakarta / WIB</legend>
                 <p className="hint" id="deadline-help">
-                  Kosongkan kedua kolom jika tidak ada batas waktu khusus. Jika diisi, RSVP ditutup pada tanggal dan menit yang dipilih dalam WIB (UTC+07:00).
+                  Kosongkan kedua kolom jika tidak ada batas waktu khusus. Jika
+                  diisi, RSVP ditutup pada tanggal dan menit yang dipilih dalam
+                  WIB (UTC+07:00).
                 </p>
                 <div className="create-grid">
                   <div className="field">
@@ -668,7 +684,9 @@ export function CreateInvitationForm({
               <div>
                 <dt>Pendamping</dt>
                 <dd>
-                  {fields.allowPlusOne ? "Satu pendamping diizinkan" : "Tidak disertakan"}
+                  {fields.allowPlusOne
+                    ? "Satu pendamping diizinkan"
+                    : "Tidak disertakan"}
                 </dd>
               </div>
               <div>
@@ -704,7 +722,9 @@ export function CreateInvitationForm({
               </div>
             </dl>
             <p className="hint">
-              Satu undangan akan dibuat untuk tamu terdaftar dan kuota tambahan di atas. Nama keluarga atau sapaan tidak menambah kuota. Bagikan tautan setelah undangan berhasil disimpan.
+              Satu undangan akan dibuat untuk tamu terdaftar dan kuota tambahan
+              di atas. Nama keluarga atau sapaan tidak menambah kuota. Bagikan
+              tautan setelah undangan berhasil disimpan.
             </p>
           </section>
           <p role="status" aria-live="polite">

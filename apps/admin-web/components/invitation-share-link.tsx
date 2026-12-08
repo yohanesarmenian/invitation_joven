@@ -5,6 +5,7 @@ import {
   safeInvitationUrl,
   whatsappInvitationUrl,
 } from "../src/invitations/create-workflow";
+import { Button } from "./ui/button";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
@@ -12,7 +13,8 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   if (!safeInvitationUrl(publicUrl))
     return (
       <p role="alert">
-        Tautan belum dapat diverifikasi. Buka detail undangan dan muat tautan terbaru sebelum membagikannya.
+        Tautan belum dapat diverifikasi. Buka detail undangan dan muat tautan
+        terbaru sebelum membagikannya.
       </p>
     );
   async function copy() {
@@ -39,36 +41,39 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         spellCheck={false}
       />
       <p className="hint">
-        Siapa pun yang memiliki tautan ini dapat membuka undangan keluarga. Bagikan hanya kepada tamu yang dituju.
+        Siapa pun yang memiliki tautan ini dapat membuka undangan keluarga.
+        Bagikan hanya kepada tamu yang dituju.
       </p>
       <div className="invitation-actions">
         <button type="button" onClick={copy}>
           Salin tautan
         </button>
-        <a
-          className="invitation-secondary"
-          href={whatsappInvitationUrl(publicUrl)!}
-          onClick={() => {
-            setTone("info");
-            setMessage(
-              "WhatsApp sudah dibuka. Periksa pesan sebelum mengirim.",
-            );
-          }}
-          target="_blank"
-          rel="noopener noreferrer"
-          referrerPolicy="no-referrer"
-        >
-          Bagikan melalui WhatsApp
-        </a>
-        <a
-          className="invitation-secondary"
-          href={publicUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          referrerPolicy="no-referrer"
-        >
-          Buka undangan
-        </a>
+        <Button asChild variant="secondary">
+          <a
+            href={whatsappInvitationUrl(publicUrl)!}
+            onClick={() => {
+              setTone("info");
+              setMessage(
+                "WhatsApp sudah dibuka. Periksa pesan sebelum mengirim.",
+              );
+            }}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+          >
+            Bagikan melalui WhatsApp
+          </a>
+        </Button>
+        <Button asChild variant="secondary">
+          <a
+            href={publicUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+          >
+            Buka undangan
+          </a>
+        </Button>
       </div>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
     </div>

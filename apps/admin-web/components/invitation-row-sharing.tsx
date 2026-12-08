@@ -11,6 +11,7 @@ import {
 } from "../src/invitations/create-workflow";
 import { loadPublicUrl } from "../src/invitations/lifecycle";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
+import { Button } from "./ui/button";
 
 // The clipboard is shared across rows. Keep copy operations in user-visible order.
 let copyInFlight: AbortController | null = null;
@@ -187,29 +188,35 @@ export function InvitationRowSharing({
     }
   }
 
+  // Per-row actions stay compact and secondary so the page's primary action keeps the emphasis.
+  const rowAction = "w-fit max-w-full justify-start px-2.5 py-2 text-start";
+
   return (
     <div
       className={copyOnly ? "invitation-copy-link" : "invitation-row-sharing"}
     >
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        className={copyOnly ? undefined : rowAction}
         disabled={!hydrated || signingOut}
         aria-disabled={pending}
-        className={copyOnly ? "invitation-secondary" : undefined}
         onClick={() => void share("copy")}
       >
         Salin tautan
-      </button>
+      </Button>
       {!copyOnly && (
         <>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            className={rowAction}
             disabled={!hydrated || signingOut}
             aria-disabled={pending}
             onClick={() => void share("whatsapp")}
           >
             Siapkan WhatsApp
-          </button>
+          </Button>
           <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
             Pesan pribadi
           </Link>
@@ -229,14 +236,16 @@ export function InvitationRowSharing({
         </label>
       )}
       {prepared?.action === "whatsapp" && (
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          className={rowAction}
           disabled={!hydrated || signingOut}
           aria-disabled={pending}
           onClick={() => void share("handoff")}
         >
           Buka WhatsApp
-        </button>
+        </Button>
       )}
       {prepared && (
         <button
