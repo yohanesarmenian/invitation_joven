@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
@@ -8,6 +8,7 @@ import {
   UNCERTAIN_MESSAGE_MODERATION,
   type ModerateMessageResult,
 } from "../src/messages/moderation";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { Button } from "./ui/button";
 
 function messageForResult(result: ModerateMessageResult) {
@@ -50,7 +51,8 @@ export function MessageModerationActions({
   const [token, setToken] = useState(csrfToken);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const dialogId = useId();
   const noticeRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
   const targetHidden = !isHidden;
@@ -67,7 +69,7 @@ export function MessageModerationActions({
     );
     pendingRef.current = false;
     setPending(false);
-    dialogRef.current?.close();
+    setOpen(false);
     setMessage(messageForResult(result));
     setTimeout(() => noticeRef.current?.focus(), 0);
     if (result.kind === "csrf") setToken(result.csrfToken);
@@ -80,7 +82,7 @@ export function MessageModerationActions({
       <button
         type="button"
         className="message-action"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => setOpen(true)}
         disabled={
           !hydrated || pending || message === UNCERTAIN_MESSAGE_MODERATION
         }
@@ -100,9 +102,16 @@ export function MessageModerationActions({
           <a href={refreshHref}>Muat ulang daftar pesan</a>
         </Button>
       )}
-      <dialog ref={dialogRef} aria-label={action}>
-        <form method="dialog" className="confirm-dialog">
-          <h3>{action}</h3>
+      {open && (
+        <ConfirmationDialog
+          id={`${dialogId}-title`}
+          describedBy={`${dialogId}-description`}
+          heading={action}
+          confirmLabel={action}
+          pending={pending}
+          onCancel={() => setOpen(false)}
+          onConfirm={() => void confirm()}
+        >
           <p>
             {legacy
               ? "Pesan lama ini tetap privat, apa pun status moderasinya."
@@ -110,20 +119,8 @@ export function MessageModerationActions({
                 ? "Pesan akan disembunyikan dari galeri dan tetap tersembunyi meski tamu mengeditnya."
                 : "Setelah tanda sembunyi dihapus, pesan dapat muncul di galeri jika undangan asalnya aktif."}
           </p>
-          <div className="invitation-actions">
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => void confirm()}
-            >
-              {pending ? "Menyimpan…" : action}
-            </button>
-            <Button variant="secondary" type="submit">
-              Batal
-            </Button>
-          </div>
-        </form>
-      </dialog>
+        </ConfirmationDialog>
+      )}
     </div>
   );
 }
