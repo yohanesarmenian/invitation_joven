@@ -194,6 +194,8 @@ it("shell has four exact destinations, current semantics, safe account and exist
   expect(html).toContain("Keluar");
   expect(html).not.toContain("test-csrf");
   expect(html).toContain('aria-expanded="false"');
+  // E2E target the mobile sheet trigger through this attribute, even before hydration.
+  expect(html).toContain('aria-controls="primary-navigation"');
 });
 it.each([
   ["/", "/", true],

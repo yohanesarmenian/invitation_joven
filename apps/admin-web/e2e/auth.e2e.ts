@@ -444,15 +444,22 @@ test("mobile logout failure stays visible after the menu closes", async ({
   );
   const toggle = page.locator("button[aria-controls='primary-navigation']");
   await toggle.click();
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
-  const status = page
-    .getByRole("complementary", { name: "Ruang kerja admin" })
-    .getByRole("status")
-    .filter({ hasText: "Proses keluar belum terkonfirmasi" });
-  await expect(status).toBeVisible();
-  await toggle.click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await menu.getByRole("button", { name: "Keluar", exact: true }).click();
+  await expect(
+    menu
+      .getByRole("status")
+      .filter({ hasText: "Proses keluar belum terkonfirmasi" }),
+  ).toBeVisible();
+  // The menu is a modal sheet: close it from inside, then the sidebar keeps the failure.
+  await menu.getByRole("button", { name: "Tutup navigasi" }).click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(status).toBeVisible();
+  await expect(
+    page
+      .getByRole("complementary", { name: "Ruang kerja admin" })
+      .getByRole("status")
+      .filter({ hasText: "Proses keluar belum terkonfirmasi" }),
+  ).toBeVisible();
 });
 
 for (const width of [320, 375, 412, 768, 1280]) {

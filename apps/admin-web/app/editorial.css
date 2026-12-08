@@ -102,7 +102,8 @@ legend + * {
 :focus-visible {
   outline-color: #926b21;
 }
-.admin-sidebar :focus-visible {
+.admin-sidebar :focus-visible,
+.navigation-sheet :focus-visible {
   outline-color: var(--admin-coral);
 }
 
@@ -1070,9 +1071,6 @@ legend + * {
   .admin-account .identity {
     display: none;
   }
-  .navigation {
-    display: contents;
-  }
   .navigation-toggle {
     grid-column: 2;
     grid-row: 1;
@@ -1106,10 +1104,7 @@ legend + * {
     align-items: center;
   }
   /* Keep logout progress and failures visible even after the menu closes. */
-  .admin-sidebar:not(:has(.primary-navigation.is-open)):not(
-      :has(.logout [role="status"]:not(:empty))
-    )
-    .admin-account {
+  .admin-sidebar:not(:has(.logout [role="status"]:not(:empty))) .admin-account {
     display: none;
   }
   .admin-account .logout {
