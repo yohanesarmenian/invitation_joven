@@ -1,27 +1,21 @@
-# Master status, 8 December 2026
+# Master status, 9 December 2026
 
-This section summarizes `master` at `ffe3174` (PR #41 through #145, merged 19 October to 8 December 2026). Sections below it are historical records of earlier slices; where they disagree with this section, this section wins.
+This section summarizes `master` through PR #148 (PR #41 onward, merged 19 October to 9 December 2026). Sections below it are historical records of earlier slices; where they disagree with this section, this section wins.
 
 ## Delivered on master
 
 - **Production delivery.** Releases go `master` → CI → published GHCR images → OWNER-approved Coolify deploy (#42–#45, #51–#53, #57, #59, #65, #78–#80, #82, #85, #91, #110, #117, #128, #145). Encrypted local backups are scheduled through Coolify (#104). Procedure and recovery controls: [PRODUCTION-AUTOMATION.md](PRODUCTION-AUTOMATION.md). This closes the Q02 remote-CI and Q03 container-runtime gates in the ledger below.
-- **Digital attendance closed.** Arrivals use a physical guestbook (#83). Check-in credentials are no longer issued, legacy check-in/reception endpoints return HTTP 410, admin `/checkin` and `/reception` only show a closed notice (OWNER is sent to the Dashboard), and historical records stay read-only. The C01–C04 and C06 check-in evidence below is historical.
+- **Digital attendance closed.** Arrivals use a physical guestbook (#83). Check-in credentials are no longer issued, legacy check-in/reception endpoints return HTTP 410, admin `/checkin` and `/reception` only show a closed notice (OWNER is sent to the Dashboard), and historical records stay read-only. The unrouted check-in/reception admin components, `src/checkin/*`, `src/reception/client.ts` and `@zxing/browser` are removed (#146). The C01–C04 and C06 check-in evidence below is historical.
 - **RSVP.** Confirmation history (#60), controlled changes and catering snapshots (#64), one global `WeddingRsvpPolicy` (initial deadline, late edits, final edit deadline) with per-invitation overrides, RSVP queues and sharing (#86), filtered RSVP Excel export (#100), family RSVP clarity (#112).
 - **Guest import.** Excel workbook (#84), then a one-sheet guest list with household preview (#111). Imported invitations inherit the wedding RSVP policy unless a legacy-template row sets its own deadline.
-- **Admin.** Single-wedding redesign (#54), session/eligibility, invitation and event management UX (#75–#77), Indonesian daily-operations copy (#103), list filters and invitation detail sharing (#113, #114), guarded and permanent deletion of invitations, events and guest messages (#115, #116, #142), audit fixes (#96, #121, #124).
-- **Admin shadcn/ui migration.** Foundation and editorial tokens (#125), then Button, Input/Textarea/NativeSelect, Alert, Card, Table, Badge, AlertDialog behind `ConfirmationDialog`, and Label (#127, #129, #131–#135, #139–#141, #144). Pending: mobile navigation as a Sheet and the invitee add/edit form as a Dialog (`invitee-event-management.tsx` still uses a native `<dialog>`).
+- **Admin.** Single-wedding redesign (#54), session/eligibility, invitation and event management UX (#75–#77), Indonesian daily-operations copy (#103), list filters and invitation detail sharing (#113, #114), guarded and permanent deletion of invitations, events and guest messages (#115, #116, #142), audit fixes (#96, #121, #124). Groom/bride guest side (#148): `GROOM`/`BRIDE`/`SHARED` ("Pihak Pria"/"Pihak Wanita"/"Bersama"), empty means "Belum ditentukan"; set on create/edit and import, shown as a badge, filterable on invitations and RSVPs, summarized per side in reports, without access restriction and not exposed publicly.
+- **Admin shadcn/ui migration.** Foundation and editorial tokens (#125), then Button, Input/Textarea/NativeSelect, Alert, Card, Table, Badge, AlertDialog behind `ConfirmationDialog`, and Label (#127, #129, #131–#135, #139–#141, #144), then every remaining native button, the invitee add/edit form as a Dialog and mobile navigation as a Sheet (#147).
 - **Invitation.** Romantic cinematic redesign and opening (#55, #56, #89, #90, #92–#94), Indonesian-first copy (#74), RSVP hero/sticky shortcuts (#67, #68, #70), Momen Istimewa schedule (#107), published guest wishes (#108), botanical stationery (#109), session retirement (#87), bounded API waits, calendar fallback and one-tap calendar (#119, #138), focus/copy polish (#120, #122, #126).
 - **Security.** Private API/admin no-store caching and upload hardening (#95, #97), dependency advisories (#98, #99, #105), admin response headers and login throttling (#106, #123), atomic session revocation (#136).
 
 ## Closed by OWNER, 8 December 2026
 
 Not implemented and not planned: GM-01..GM-05, AD-04 and the Reception part of QA-03 (digital attendance is closed); R-02, R-03, R-04 and QA-02 (the global `WeddingRsvpPolicy` replaces per-session RSVP windows).
-
-## In progress on separate branches (not merged)
-
-- Remove the unrouted check-in/reception admin components (`checkin-workspace`, `checkin-camera`, `reception-workspace`, `reception-assistance`).
-- Move the remaining native admin buttons to the shadcn Button, plus the Dialog (invitee form) and Sheet (mobile navigation).
-- Groom/bride guest side: `GROOM`/`BRIDE`/`SHARED`, empty means "Belum ditentukan"; label, filter, import column and per-side report, without access restriction.
 
 ## Still open
 

@@ -1,13 +1,13 @@
 # Implementation Roadmap
 
-## Status on master, 8 December 2026
+## Status on master, 9 December 2026
 
-Current state, PR by PR, is in [IMPLEMENTATION-PROGRESS.md](IMPLEMENTATION-PROGRESS.md) ("Master status, 8 December 2026"). In short:
+Current state, PR by PR, is in [IMPLEMENTATION-PROGRESS.md](IMPLEMENTATION-PROGRESS.md) ("Master status, 9 December 2026"). In short:
 
 - Phases 0–9 and 11 are delivered on `master`; Phase 12 is delivered apart from the open items below. Production releases run `master` → CI → published images → OWNER-approved Coolify deploy; see [PRODUCTION-AUTOMATION.md](PRODUCTION-AUTOMATION.md).
 - Phase 10 was delivered, then retired on 28 November 2026 (#83): arrivals use a physical guestbook, check-in endpoints return HTTP 410 and admin `/checkin`/`/reception` only show a closed notice.
-- Admin-web is moving to shadcn/ui components. Button, Input, Alert, Card, Table, Badge, AlertDialog and Label are merged; the mobile-navigation Sheet and invitee-form Dialog are pending.
-- In progress on separate branches: removing the unrouted check-in/reception components, moving the remaining admin buttons to shadcn Button/Dialog/Sheet, and a groom/bride guest side (`GROOM`/`BRIDE`/`SHARED`, empty = "Belum ditentukan") for labels, filters, import and reports, without access restriction.
+- Admin-web uses shadcn/ui components throughout: every admin button is the shadcn Button, the invitee form is a Dialog and mobile navigation is a Sheet (#147). The unrouted check-in/reception components are removed (#146).
+- Groom/bride guest side (#148): `GROOM`/`BRIDE`/`SHARED`, empty = "Belum ditentukan", for labels, filters, import and reports, without access restriction.
 - Closed by OWNER on 8 December 2026: GM-01..GM-05, AD-04, the Reception part of QA-03, R-02..R-04 and QA-02.
 - Still open: ADM-06 wedding home page, UX-00/UX-02, G-02..G-04, AD-01..AD-03, QA-01, REL-01/REL-02, and OWNER decisions on the default RSVP cutoff date, late-edit policy, physical-device/screen-reader QA and final venue/footer copy.
 
