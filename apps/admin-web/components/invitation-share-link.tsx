@@ -47,9 +47,9 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         Bagikan hanya kepada tamu yang dituju.
       </p>
       <div className="invitation-actions">
-        <button type="button" onClick={copy}>
+        <Button type="button" onClick={copy}>
           Salin tautan
-        </button>
+        </Button>
         <Button asChild variant="secondary">
           <a
             href={whatsappInvitationUrl(publicUrl)!}

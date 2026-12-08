@@ -16,6 +16,7 @@ import {
 } from "../src/forms/wib-date-time";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { publishedMaterialVisibility } from "./event-overview";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
@@ -385,7 +386,8 @@ export function EventContentWorkspace({
         ))}
       </NativeSelect>
       {eventId || retryTarget ? (
-        <button
+        <Button
+          variant="secondary"
           type="button"
           disabled={busy}
           onClick={() => {
@@ -394,7 +396,7 @@ export function EventContentWorkspace({
           }}
         >
           Muat ulang materi
-        </button>
+        </Button>
       ) : null}
       {eventId && !disabled ? (
         <p>
@@ -643,7 +645,8 @@ export function EventContentWorkspace({
                         }}
                       />
                     </Label>
-                    <button
+                    <Button
+                      variant="destructive-outline"
                       type="button"
                       onClick={() =>
                         change({
@@ -658,10 +661,11 @@ export function EventContentWorkspace({
                       }
                     >
                       Hapus kegiatan {index + 1}
-                    </button>
+                    </Button>
                   </fieldset>
                 ))}
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   disabled={body.rundown.items.length >= 30}
                   onClick={() =>
@@ -683,12 +687,12 @@ export function EventContentWorkspace({
                   }
                 >
                   Tambah kegiatan
-                </button>
+                </Button>
               </>
             ) : null}
           </fieldset>
           <div className="form-actions">
-            <button
+            <Button
               type="button"
               disabled={disabled || !dirty}
               onClick={() =>
@@ -705,35 +709,38 @@ export function EventContentWorkspace({
               }
             >
               Simpan draf
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               disabled={disabled || Boolean(invalidTime)}
               onClick={() => setPreview("draft")}
             >
               Pratinjau draf
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               disabled={disabled || !snapshot.published}
               onClick={() => setPreview("published")}
             >
               Pratinjau versi terbit
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={disabled || dirty}
               onClick={() => setConfirm("publish")}
             >
               Terbitkan draf tersimpan
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="destructive-outline"
               type="button"
               disabled={disabled || dirty || !snapshot.published}
               onClick={() => setConfirm("hide")}
             >
               Sembunyikan materi terbit
-            </button>
+            </Button>
           </div>
           <fieldset disabled={disabled}>
             <legend>Berkas pendukung</legend>
@@ -753,7 +760,7 @@ export function EventContentWorkspace({
                 }}
               />
             </Label>
-            <button
+            <Button
               type="button"
               disabled={!file || snapshot.assets.length >= 8}
               onClick={() => {
@@ -776,7 +783,7 @@ export function EventContentWorkspace({
               }}
             >
               Unggah berkas pendukung
-            </button>
+            </Button>
             <ul>
               {snapshot.assets.map((asset, index) => (
                 <li key={asset.id}>
@@ -794,7 +801,8 @@ export function EventContentWorkspace({
                   {asset.usedByPublished
                     ? " · Digunakan dalam versi terbit"
                     : ""}
-                  <button
+                  <Button
+                    variant="destructive-outline"
                     type="button"
                     disabled={
                       dirty || asset.usedByDraft || asset.usedByPublished
@@ -802,7 +810,7 @@ export function EventContentWorkspace({
                     onClick={() => setConfirm({ deleteId: asset.id })}
                   >
                     Hapus berkas {index + 1}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

@@ -250,8 +250,10 @@ export function InvitationRowSharing({
         </Button>
       )}
       {prepared && (
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          className={rowAction}
           disabled={pending}
           onClick={() => {
             setPrepared(undefined);
@@ -259,7 +261,7 @@ export function InvitationRowSharing({
           }}
         >
           Tutup tautan
-        </button>
+        </Button>
       )}
       {feedback && (
         <ActionFeedback tone={feedback.tone}>{feedback.message}</ActionFeedback>

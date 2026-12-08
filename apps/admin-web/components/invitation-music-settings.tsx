@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
+import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
@@ -243,7 +244,8 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       )}
       {busy && !draft && <p role="status">Memuat pengaturan…</p>}
       {(requiresReload || (!draft && !busy)) && (
-        <button
+        <Button
+          variant="secondary"
           type="button"
           disabled={busy}
           onClick={() => {
@@ -254,7 +256,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
           }}
         >
           Muat ulang pengaturan
-        </button>
+        </Button>
       )}
       {draft && (
         <form onSubmit={save} aria-busy={busy}>
@@ -322,11 +324,15 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               <span aria-hidden="true">{draft.volume}%</span>
             </div>
             <div className="form-actions">
-              <button type="button" disabled={!previewSource} onClick={preview}>
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={!previewSource}
+                onClick={preview}
+              >
                 {playing ? "Jeda pratinjau" : "Putar pratinjau"}
-              </button>
-              <button
-                className="primary-button"
+              </Button>
+              <Button
                 type="submit"
                 disabled={
                   requiresReload ||
@@ -334,7 +340,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 }
               >
                 {busy ? "Menyimpan…" : "Simpan pengaturan"}
-              </button>
+              </Button>
             </div>
             {draft.track === "uploaded" && !previewSource && (
               <p>Pilih file MP3 untuk memakai musik sendiri.</p>

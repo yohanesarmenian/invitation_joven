@@ -14,6 +14,7 @@ import {
   parseMessageQuery,
   type MessageQuery,
 } from "../src/messages/query";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Label } from "./ui/label";
@@ -94,9 +95,9 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
         {error}
       </p>
       <div className="invitation-actions">
-        <button disabled={pending}>
+        <Button disabled={pending}>
           {pending ? "Memuat…" : "Terapkan filter"}
-        </button>
+        </Button>
         <Link
           href={
             query.invitationId

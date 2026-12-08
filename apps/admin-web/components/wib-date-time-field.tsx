@@ -7,6 +7,7 @@ import {
   wibMinuteError,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
@@ -68,7 +69,8 @@ export function WibDateTimeField({
           {message}
         </p>
       )}
-      <button
+      <Button
+        variant="ghost"
         type="button"
         disabled={disabled || clearDisabled}
         onClick={() => {
@@ -78,7 +80,7 @@ export function WibDateTimeField({
         }}
       >
         {clearLabel}
-      </button>
+      </Button>
     </div>
   );
 }

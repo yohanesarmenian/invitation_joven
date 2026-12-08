@@ -416,7 +416,8 @@ function OverrideEditor({
             waktu tamu. Aturan RSVP lainnya tetap berlaku.
           </p>
         </div>
-        <button
+        <Button
+          variant={expanded ? "secondary" : "default"}
           disabled={locked || pending}
           onClick={() => {
             if (!expanded) onOpen();
@@ -425,7 +426,7 @@ function OverrideEditor({
           type="button"
         >
           {expanded ? "Tutup perubahan" : "Ubah RSVP"}
-        </button>
+        </Button>
       </div>
       {invitation.status !== "ACTIVE" && (
         <p className="hint">
@@ -642,9 +643,9 @@ function OverrideEditor({
             {pending ? "Mengirim perubahan RSVP…" : ""}
           </p>
           <div className="form-actions">
-            <button disabled={locked || pending} type="submit">
+            <Button disabled={locked || pending} type="submit">
               Periksa perubahan
-            </button>
+            </Button>
             {/* The notice above already offers the reload once a conflict needs it. */}
             {!reload && (
               <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
