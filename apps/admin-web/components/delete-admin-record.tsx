@@ -138,6 +138,7 @@ export function DeleteAdminRecord({
       {confirming && (
         <ConfirmationDialog
           confirmLabel={label + " permanen"}
+          destructive
           describedBy={descriptionId}
           heading={label}
           id={headingId}

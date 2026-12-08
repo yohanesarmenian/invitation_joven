@@ -1,3 +1,4 @@
+import { SessionUnavailable } from "../../../../../components/session-unavailable";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -60,7 +61,9 @@ export default async function EditInvitationPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await getServerSession();
-  if (session.kind !== "authenticated") return null;
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   const { id } = await params;
   return (
     <>

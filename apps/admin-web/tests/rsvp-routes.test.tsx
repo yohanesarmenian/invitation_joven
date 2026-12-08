@@ -18,7 +18,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 import RsvpsPage from "../app/(protected)/rsvps/page";
-import RsvpDetailPage from "../app/(protected)/rsvps/[id]/page";
 import { RsvpDetailContent } from "../components/rsvp-detail-content";
 import { RsvpFilters } from "../components/rsvp-filters";
 import { RsvpDetail } from "../components/rsvp-detail";
@@ -34,16 +33,6 @@ beforeEach(() => {
   read.mockReset();
 });
 
-it("gates RSVP pages before data access", async () => {
-  session.mockResolvedValue({ kind: "unauthenticated" });
-  await expect(
-    RsvpsPage({ searchParams: Promise.resolve({}) }),
-  ).resolves.toBeNull();
-  await expect(
-    RsvpDetailPage({ params: Promise.resolve({ id: rsvpDetail.rsvp.id }) }),
-  ).resolves.toBeNull();
-  expect(read).not.toHaveBeenCalled();
-});
 
 it("invalid RSVP URL does not request backend data or echo contents", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });

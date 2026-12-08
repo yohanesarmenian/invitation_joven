@@ -121,12 +121,13 @@ export function EditInvitationForm({
       prepared.body,
       token.current,
     );
-    setPending(false);
-    busy.current = false;
+    // Success keeps the form locked until the detail page replaces it.
     if (result.kind === "updated") {
       window.location.replace(`/invitations/${invitation.id}?updated=1`);
       return;
     }
+    setPending(false);
+    busy.current = false;
     if (result.kind === "session-ended") {
       window.location.replace(SESSION_ENDED_PATH);
       return;

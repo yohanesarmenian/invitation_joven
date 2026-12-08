@@ -157,7 +157,7 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   const button = page.getByRole("button", {
-    name: "Arsipkan undangan",
+    name: "Ganti tautan publik",
     exact: true,
   });
   await button.hover();

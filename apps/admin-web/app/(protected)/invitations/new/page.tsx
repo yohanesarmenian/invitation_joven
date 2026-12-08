@@ -1,3 +1,4 @@
+import { SessionUnavailable } from "../../../../components/session-unavailable";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -24,7 +25,9 @@ export const metadata = { title: "Buat undangan" };
 
 export default async function NewInvitationPage() {
   const session = await getServerSession();
-  if (session.kind !== "authenticated") return null;
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   return (
     <>
       <header className="dashboard-heading">
