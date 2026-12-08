@@ -6,7 +6,11 @@ import type {
   AdminChangePasswordCommand,
   AdminLoginCommand,
 } from "./dto/admin-auth.dto.js";
-import { LoginThrottleService, ADMIN_AUTH_CLOCK, type AdminAuthClock } from "./login-throttle.service.js";
+import {
+  LoginThrottleService,
+  ADMIN_AUTH_CLOCK,
+  type AdminAuthClock,
+} from "./login-throttle.service.js";
 import { AdminPasswordService } from "./password.service.js";
 import { AdminSessionService } from "./admin-session.service.js";
 import { AdminSessionTokenService } from "./session-token.service.js";
@@ -85,7 +89,9 @@ export class AdminAuthService {
     }
 
     const now = this.currentTime();
-    const expiresAt = new Date(now.getTime() + this.sessionService.getAbsoluteSessionMs());
+    const expiresAt = new Date(
+      now.getTime() + this.sessionService.getAbsoluteSessionMs(),
+    );
     const tokens = this.tokenService.generateSessionTokens();
 
     await this.prisma.$transaction(async (tx) => {
@@ -159,15 +165,17 @@ export class AdminAuthService {
       command.newPassword,
     );
 
-    await this.prisma.adminUser.update({
-      data: {
-        mustChangePassword: false,
-        passwordHash,
-      },
-      where: { id: user.id },
-    });
-    await this.sessionService.revokeSessionsForUser(user.id, {
-      exceptSessionId: currentSessionId,
-    });
+    await this.prisma.$transaction([
+      this.prisma.adminUser.update({
+        data: {
+          mustChangePassword: false,
+          passwordHash,
+        },
+        where: { id: user.id },
+      }),
+      this.sessionService.revokeSessionsForUser(user.id, {
+        exceptSessionId: currentSessionId,
+      }),
+    ]);
   }
 }
