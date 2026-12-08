@@ -20,9 +20,10 @@ Browser admin mengakses `/api/admin/**` pada origin admin yang sama; Next mem-pr
 
 `.github/workflows/ci.yml` berjalan pada pull request, push `master`, dan manual dispatch:
 
-1. Job `validate`: Prisma/schema/migration pada PostgreSQL CI, generated-contract drift, lint/typecheck/unit/integration, build, browser publik/admin, perjalanan tamu + kamera sintetis + identitas undangan, serta impor CSV/XLSX.
-2. Job `containers`: `pnpm deploy:containers` membangun image produksi satu per satu, menjalankan migration dan tiga aplikasi pada PostgreSQL sintetis terpisah, memeriksa health/proxy/runtime, lalu menghapus stack QA miliknya.
-3. Job `ready`: gagal jika salah satu job tidak sukses, termasuk gagal/cancel/skip. Gunakan check ini sebagai required status pada `master` setelah muncul pada run pertama.
+1. Job `validate` memeriksa Prisma, migrasi pada PostgreSQL CI, kontrak API, lint, tipe, unit test, integration test, dan build. Tes browser Admin, perjalanan tamu, kamera sintetis, identitas undangan, dan impor CSV/XLSX memakai runner ini.
+2. Job `public-browser` berjalan paralel pada runner terpisah. Job ini membangun Invitation Web dan menjalankan tiga suite dengan API sintetis untuk build produksi, regresi publik, dan konten venue.
+3. Job `containers`: `pnpm deploy:containers` membangun image produksi satu per satu, menjalankan migration dan tiga aplikasi pada PostgreSQL sintetis terpisah, memeriksa health/proxy/runtime, lalu menghapus stack QA miliknya.
+4. Job `ready` hanya lulus jika `validate`, `public-browser`, dan `containers` semuanya sukses. Gunakan check ini sebagai required status pada `master` setelah muncul pada run pertama.
 
 CI tidak memakai kredensial produksi. Screenshot/trace/video sensitif tidak diunggah. `permissions` default hanya `contents: read`; promosi memiliki job terpisah dengan `contents: write` dan `actions: read`.
 
