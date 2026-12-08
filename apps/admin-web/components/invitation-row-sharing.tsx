@@ -12,6 +12,7 @@ import {
 import { loadPublicUrl } from "../src/invitations/lifecycle";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 // The clipboard is shared across rows. Keep copy operations in user-visible order.
 let copyInFlight: AbortController | null = null;
@@ -226,7 +227,7 @@ export function InvitationRowSharing({
       {prepared?.action === "copy" && (
         <label>
           Tautan terbaru
-          <input
+          <Input
             readOnly
             value={prepared.link}
             onFocus={(event) => event.currentTarget.select()}

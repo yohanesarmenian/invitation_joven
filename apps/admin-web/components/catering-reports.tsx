@@ -17,6 +17,7 @@ import { currentSession } from "../src/auth/browser-client";
 import { ActionFeedback } from "./action-feedback";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
 import { Button } from "./ui/button";
+import { NativeSelect } from "./ui/native-select";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -304,7 +305,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
               </p>
               <label>
                 Sesi{" "}
-                <select
+                <NativeSelect
                   value={eventId}
                   onChange={(event) => setEventId(event.currentTarget.value)}
                 >
@@ -314,7 +315,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                       {event.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <label className="checkbox-label">
                 <input
@@ -395,7 +396,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           <>
             <label>
               Versi resmi{" "}
-              <select
+              <NativeSelect
                 value={version}
                 onChange={(event) =>
                   setVersion(Number(event.currentTarget.value))
@@ -409,7 +410,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                     V{snapshot.version} · {stamp(snapshot.capturedAt)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             {compareError && (
               <ActionFeedback tone="error">

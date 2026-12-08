@@ -21,6 +21,8 @@ import {
 } from "../src/invitations/personal-message";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
+import { NativeSelect } from "./ui/native-select";
+import { Textarea } from "./ui/textarea";
 
 type Draft = {
   wording: string;
@@ -236,7 +238,7 @@ export function PersonalInviteMessage({
       <div className="invitation-sharing-controls">
         <div>
           <label htmlFor="personal-message-language">Bahasa pesan</label>
-          <select
+          <NativeSelect
             id="personal-message-language"
             value={language}
             disabled={busy}
@@ -250,7 +252,7 @@ export function PersonalInviteMessage({
             <option value="en" lang="en">
               English
             </option>
-          </select>
+          </NativeSelect>
         </div>
         <Button
           ref={prepare}
@@ -266,7 +268,7 @@ export function PersonalInviteMessage({
         <div className="invitation-message-editor">
           <div>
             <label htmlFor="personal-message-wording">Isi pesan</label>
-            <textarea
+            <Textarea
               ref={wordingInput}
               id="personal-message-wording"
               lang={draft.language}
@@ -286,7 +288,7 @@ export function PersonalInviteMessage({
           </div>
           <div>
             <label htmlFor="personal-message">Pratinjau pesan</label>
-            <textarea
+            <Textarea
               ref={preview}
               id="personal-message"
               lang={draft.language}

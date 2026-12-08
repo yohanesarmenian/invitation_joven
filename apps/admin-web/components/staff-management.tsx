@@ -8,6 +8,8 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 import * as api from "../src/staff/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
 
 type Action = {
   id: string;
@@ -169,7 +171,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           }}
         >
           <label htmlFor="staff-email">Email staf</label>
-          <input
+          <Input
             id="staff-email"
             type="email"
             maxLength={254}
@@ -184,7 +186,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           </button>
           <label>
             Peran penerima tamu
-            <select
+            <NativeSelect
               aria-label="Peran penerima tamu"
               value={staffRole}
               disabled={pending || uncertain}
@@ -194,7 +196,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             >
               <option value="GUEST_MANAGER">Pengelola tamu</option>
               <option value="CHECKIN_STAFF">Petugas penerima tamu (peran lama)</option>
-            </select>
+            </NativeSelect>
           </label>
         </form>
       </section>
@@ -202,7 +204,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
         <h2>Daftar akun</h2>
         <label>
           Status
-          <select
+          <NativeSelect
             value={status}
             disabled={pending}
             onChange={(e) => {
@@ -216,7 +218,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             <option value="">Semua status</option>
             <option value="ACTIVE">Aktif</option>
             <option value="DISABLED">Dinonaktifkan</option>
-          </select>
+          </NativeSelect>
         </label>
         <button disabled={pending} onClick={refresh}>
           Muat ulang daftar staf

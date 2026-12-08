@@ -29,6 +29,9 @@ import {
   WeddingSessionOption,
 } from "./wedding-session-option";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
+import { Textarea } from "./ui/textarea";
 
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
@@ -403,7 +406,7 @@ export function CreateInvitationForm({
                   <label htmlFor={"invitee-" + index}>
                     Nama lengkap (wajib)
                   </label>
-                  <input
+                  <Input
                     id={"invitee-" + index}
                     required
                     autoComplete="off"
@@ -427,7 +430,7 @@ export function CreateInvitationForm({
                   <div className="create-grid">
                     <div className="field">
                       <label htmlFor={"category-" + index}>Kategori</label>
-                      <select
+                      <NativeSelect
                         id={"category-" + index}
                         value={row.category}
                         onChange={(e) => {
@@ -444,12 +447,12 @@ export function CreateInvitationForm({
                       >
                         <option value="ADULT">Dewasa</option>
                         <option value="CHILD">Anak</option>
-                      </select>
+                      </NativeSelect>
                       {error("category-" + index)}
                     </div>
                     <div className="field">
                       <label htmlFor={"label-" + index}>Label (opsional)</label>
-                      <input
+                      <Input
                         id={"label-" + index}
                         value={row.label ?? ""}
                         onChange={(e) =>
@@ -514,7 +517,7 @@ export function CreateInvitationForm({
                 <label htmlFor="displayName">
                   Nama undangan / keluarga (opsional)
                 </label>
-                <input
+                <Input
                   id="displayName"
                   value={fields.displayName}
                   onChange={(e) => field("displayName", e.target.value)}
@@ -541,7 +544,7 @@ export function CreateInvitationForm({
               <summary>Sapaan, pendamping, anak, dan batas waktu RSVP</summary>
               <div className="field">
                 <label htmlFor="greetingName">Nama sapaan</label>
-                <input
+                <Input
                   id="greetingName"
                   value={fields.greetingName ?? ""}
                   onChange={(e) => field("greetingName", e.target.value)}
@@ -564,7 +567,7 @@ export function CreateInvitationForm({
                   <label htmlFor="children">
                     Jumlah maksimal anak tambahan
                   </label>
-                  <input
+                  <Input
                     id="children"
                     type="number"
                     min={0}
@@ -590,7 +593,7 @@ export function CreateInvitationForm({
                 <div className="create-grid">
                   <div className="field">
                     <label htmlFor="deadline">Tanggal batas RSVP (WIB)</label>
-                    <input
+                    <Input
                       id="deadline"
                       type="date"
                       value={deadlineDate}
@@ -601,7 +604,7 @@ export function CreateInvitationForm({
                   </div>
                   <div className="field">
                     <label htmlFor="deadline-time">Jam batas RSVP (WIB)</label>
-                    <input
+                    <Input
                       id="deadline-time"
                       type="time"
                       step={60}
@@ -616,7 +619,7 @@ export function CreateInvitationForm({
               </fieldset>
               <div className="field">
                 <label htmlFor="notes">Catatan internal</label>
-                <textarea
+                <Textarea
                   id="notes"
                   rows={3}
                   value={fields.notes ?? ""}

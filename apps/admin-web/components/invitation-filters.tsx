@@ -17,6 +17,8 @@ import {
   queryString,
   type InvitationQuery,
 } from "../src/invitations/query";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
 type EventOption = { id: string; name: string; isActive: boolean };
 type FilterDraft = Record<
   Exclude<keyof InvitationQuery, "page" | "pageSize">,
@@ -132,7 +134,7 @@ export function InvitationFilters({
     >
       <div className="filter-search">
         <label htmlFor="search">Cari undangan</label>
-        <input
+        <Input
           {...field("search")}
           placeholder="Nama keluarga, sapaan, atau tamu"
           aria-describedby={error ? "search-error" : undefined}
@@ -140,12 +142,12 @@ export function InvitationFilters({
       </div>
       <div>
         <label htmlFor="rsvpStatus">Status RSVP</label>
-        <select {...field("rsvpStatus")}>
+        <NativeSelect {...field("rsvpStatus")}>
           <option value="">Semua RSVP</option>
           <option value="PENDING">Belum menjawab</option>
           <option value="ACCEPTED">Hadir</option>
           <option value="DECLINED">Tidak hadir</option>
-        </select>
+        </NativeSelect>
       </div>
       <ListSort
         invitations
@@ -165,47 +167,47 @@ export function InvitationFilters({
         <div className="list-more-fields">
           <div>
             <label htmlFor="status">Status undangan</label>
-            <select {...field("status")}>
+            <NativeSelect {...field("status")}>
               <option value="">Semua status</option>
               <option value="ACTIVE">Aktif</option>
               <option value="ARCHIVED">Diarsipkan</option>
-            </select>
+            </NativeSelect>
           </div>
           <div>
             <label htmlFor="opening">Riwayat pembukaan</label>
-            <select {...field("opening")}>
+            <NativeSelect {...field("opening")}>
               <option value="">Semua riwayat pembukaan</option>
               <option value="opened">Sudah dibuka</option>
               <option value="unopened">Belum dibuka</option>
-            </select>
+            </NativeSelect>
           </div>
           <fieldset className="invitation-eligibility-filters">
             <legend>Sesi yang dapat dihadiri</legend>
             <div>
               <label htmlFor="eligibility">Kriteria sesi</label>
-              <select {...field("eligibility")}>
+              <NativeSelect {...field("eligibility")}>
                 <option value="">Semua pilihan sesi</option>
                 <option value="includes">Mencakup sesi terpilih</option>
                 <option value="exact">Hanya sesi terpilih</option>
                 <option value="none">Tidak ada sesi yang dapat dihadiri</option>
                 <option value="legacy">Lebih dari dua sesi</option>
-              </select>
+              </NativeSelect>
             </div>
             {needsEvents && (
               <>
                 <div>
                   <label htmlFor="eventId">Sesi</label>
-                  <select {...field("eventId")} required>
+                  <NativeSelect {...field("eventId")} required>
                     <option value="">Pilih sesi</option>
                     {eventOptions(query.eventId)}
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div>
                   <label htmlFor="secondEventId">Sesi kedua (opsional)</label>
-                  <select {...field("secondEventId")}>
+                  <NativeSelect {...field("secondEventId")}>
                     <option value="">Satu sesi saja</option>
                     {eventOptions(query.secondEventId)}
-                  </select>
+                  </NativeSelect>
                 </div>
               </>
             )}

@@ -27,6 +27,8 @@ import {
   type ReplaceInvitationEventsResult,
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
@@ -474,7 +476,7 @@ export function InviteeEventManagement({
             <fieldset disabled={pending === "invitee" || locked}>
               <div className="field">
                 <label htmlFor="invitee-fullName">Nama lengkap (wajib)</label>
-                <input
+                <Input
                   id="invitee-fullName"
                   required
                   value={dialog.fields.fullName}
@@ -489,7 +491,7 @@ export function InviteeEventManagement({
               </div>
               <div className="field">
                 <label htmlFor="invitee-category">Kategori</label>
-                <select
+                <NativeSelect
                   id="invitee-category"
                   value={dialog.fields.category}
                   onChange={(event) =>
@@ -498,11 +500,11 @@ export function InviteeEventManagement({
                 >
                   <option value="ADULT">Dewasa</option>
                   <option value="CHILD">Anak</option>
-                </select>
+                </NativeSelect>
               </div>
               <div className="field">
                 <label htmlFor="invitee-label">Label</label>
-                <input
+                <Input
                   id="invitee-label"
                   value={dialog.fields.label}
                   onChange={(event) => setField("label", event.target.value)}
