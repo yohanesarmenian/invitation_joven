@@ -604,21 +604,35 @@ async function verifyLateSourceRollout({
 async function verifyInterruptedRollout(api, history, sourceSha) {
   const latest = history[0];
   const record = await api(`/deployments/${latest.deployment_uuid}`);
-  if (
-    !["failed", "cancelled", "cancelled-by-user"].includes(latest.status) ||
-    record.status !== latest.status ||
-    record.deployment_uuid !== latest.deployment_uuid ||
-    String(record.application_id) !== String(latest.application_id) ||
-    (record.commit !== sourceSha && !failedBeforeCheckout(latest, record)) ||
-    record.pull_request_id !== 0 ||
-    record.is_api !== true ||
-    record.is_mcp === true ||
-    record.restart_only === true ||
-    record.rollback === true ||
-    record.deploy_started_at !== null
-  )
+  // Fixed codes only: record values stay out of logs and summaries.
+  const failures = [
+    [
+      "NOT_FAILED_OR_CANCELLED",
+      !["failed", "cancelled", "cancelled-by-user"].includes(latest.status) ||
+        record.status !== latest.status,
+    ],
+    [
+      "RECORD_IDENTITY_MISMATCH",
+      record.deployment_uuid !== latest.deployment_uuid ||
+        String(record.application_id) !== String(latest.application_id),
+    ],
+    [
+      "COMMIT_MISMATCH",
+      record.commit !== sourceSha && !failedBeforeCheckout(latest, record),
+    ],
+    ["PULL_REQUEST_DEPLOYMENT", record.pull_request_id !== 0],
+    ["NOT_API_DEPLOYMENT", record.is_api !== true || record.is_mcp === true],
+    [
+      "RESTART_OR_ROLLBACK",
+      record.restart_only === true || record.rollback === true,
+    ],
+    ["DEPLOY_STARTED", record.deploy_started_at !== null],
+  ]
+    .filter(([, failed]) => failed)
+    .map(([code]) => code);
+  if (failures.length)
     throw new DeploymentError(
-      "Coolify cannot prove the interrupted rollout stopped before container changes.",
+      `Coolify cannot prove the interrupted rollout stopped before container changes. Failed checks: ${failures.join(", ")}.`,
     );
 }
 
