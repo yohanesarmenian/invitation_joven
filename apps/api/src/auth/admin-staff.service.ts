@@ -21,6 +21,9 @@ import type {
   UpdateAdminStaffCommand,
 } from "./dto/admin-staff.dto.js";
 
+const UUID_PATTERN =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
 type StaffRecord = {
   id: string;
   email: string;
@@ -150,6 +153,11 @@ export class AdminStaffService {
   }
 
   private async findStaffOrThrow(staffId: string): Promise<{ id: string }> {
+    // Postgres rejects non-UUID literals with a 500; answer 400 like other admin routes.
+    if (!UUID_PATTERN.test(staffId)) {
+      validationError();
+    }
+
     const staff = await this.prisma.adminUser.findUnique({
       select: { id: true, role: true },
       where: { id: staffId },

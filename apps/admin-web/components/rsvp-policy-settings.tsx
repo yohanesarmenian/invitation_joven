@@ -14,6 +14,16 @@ import {
   saveRsvpPolicy,
   type RsvpPolicy,
 } from "../src/reports/client";
+import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { currentSession } from "../src/auth/browser-client";
+
+const saveFailures: Record<string, string> = {
+  CONFLICT:
+    "Pengaturan RSVP telah diubah di tempat lain. Muat ulang pengaturan sebelum menyimpan lagi.",
+  VALIDATION_ERROR:
+    "Pengaturan RSVP ditolak. Periksa kembali batas waktu yang diisi.",
+  FORBIDDEN,
+};
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -29,6 +39,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
   const [reload, setReload] = useState(0);
+  const [csrf, setCsrf] = useState(csrfToken);
   const initialInput = useRef<HTMLInputElement>(null);
   const finalInput = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
@@ -42,6 +53,8 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         setLate(result.data.allowLateEdits);
         setInitialEdit(undefined);
         setFinalEdit(undefined);
+      } else if (result.code === "UNAUTHENTICATED") {
+        window.location.replace(SESSION_ENDED_PATH);
       } else {
         setFeedback(
           "Pengaturan RSVP gagal dimuat. Muat ulang pengaturan untuk mencoba lagi.",
@@ -100,8 +113,26 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         allowLateEdits: late,
         expectedVersion: policy.version,
       },
-      csrfToken,
+      csrf,
     );
+    if (result.kind === "error" && result.code === "UNAUTHENTICATED") {
+      window.location.replace(SESSION_ENDED_PATH);
+      return;
+    }
+    if (result.kind === "error" && result.code === "CSRF_INVALID") {
+      const session = await currentSession();
+      if (session.kind === "unauthenticated") {
+        window.location.replace(SESSION_ENDED_PATH);
+        return;
+      }
+      if (session.kind === "authenticated") {
+        setCsrf(session.auth.csrfToken);
+        locked.current = false;
+        setPending(false);
+        setFeedback("Sesi diperbarui. Simpan pengaturan RSVP sekali lagi.");
+        return;
+      }
+    }
     locked.current = false;
     setPending(false);
     if (result.kind === "ok") {
@@ -112,7 +143,8 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       setFeedback("Pengaturan RSVP tersimpan.");
     } else {
       setFeedback(
-        "Penyimpanan belum dapat dipastikan. Muat ulang dan periksa pengaturan yang tersimpan sebelum mencoba lagi.",
+        saveFailures[result.code] ??
+          "Penyimpanan belum dapat dipastikan. Muat ulang dan periksa pengaturan yang tersimpan sebelum mencoba lagi.",
       );
     }
   }

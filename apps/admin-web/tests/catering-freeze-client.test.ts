@@ -101,6 +101,7 @@ describe("freeze response classification", () => {
       respond(status, code);
       await expect(freezeCatering(request, "test-csrf")).resolves.toEqual({
         kind: "rejected",
+        code,
       });
     },
   );

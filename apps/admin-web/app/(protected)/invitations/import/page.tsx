@@ -1,3 +1,4 @@
+import { SessionUnavailable } from "../../../../components/session-unavailable";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
@@ -12,7 +13,9 @@ export const metadata = { title: "Impor undangan" };
 
 export default async function ImportPage() {
   const session = await getServerSession();
-  if (session.kind !== "authenticated") return null;
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   const [events, deadlineHint] = await Promise.all([
     getEvents(),
     getImportDeadlineHint(),

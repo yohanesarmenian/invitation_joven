@@ -182,7 +182,7 @@ export function InvitationActions({
           Ganti tautan publik
         </button>
         <button
-          className="danger-secondary"
+          className="invitation-secondary"
           disabled={!active || pending !== null}
           onClick={() => setDialog("archive")}
           type="button"

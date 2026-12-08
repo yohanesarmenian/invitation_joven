@@ -91,7 +91,9 @@ async function run<T>(
         response.status === 401
           ? "UNAUTHENTICATED"
           : response.status === 403
-            ? "FORBIDDEN"
+            ? errorCode(error) === "CSRF_INVALID"
+              ? "CSRF_INVALID"
+              : "FORBIDDEN"
             : (errorCode(error) ?? "NETWORK_ERROR"),
     };
   } catch {
@@ -259,7 +261,7 @@ export const cateringSnapshots = () =>
 
 type FreezeResult =
   | { kind: "ok"; data: CateringSnapshot }
-  | { kind: "rejected" }
+  | { kind: "rejected"; code: string }
   | { kind: "version-conflict"; latestVersion: number }
   | { kind: "uncertain" };
 
@@ -291,14 +293,14 @@ export async function freezeCatering(
     const code = errorCode(responseError);
     switch (response.status) {
       case 400:
-        if (code === "VALIDATION_ERROR") return { kind: "rejected" };
+        if (code === "VALIDATION_ERROR") return { kind: "rejected", code };
         break;
       case 401:
-        if (code === "UNAUTHENTICATED") return { kind: "rejected" };
+        if (code === "UNAUTHENTICATED") return { kind: "rejected", code };
         break;
       case 403:
         if (code === "FORBIDDEN" || code === "CSRF_INVALID")
-          return { kind: "rejected" };
+          return { kind: "rejected", code };
         break;
       case 409: {
         if (code !== "CATERING_SNAPSHOT_VERSION_CONFLICT") break;

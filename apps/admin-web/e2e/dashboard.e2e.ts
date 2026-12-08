@@ -54,7 +54,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
     "page",
   );
   await expect(
-    page.getByRole("link", { name: "Lihat undangan yang belum dijawab" }),
+    page.getByRole("link", { name: "Tinjau yang belum menjawab" }),
   ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
 });
 test("zero and empty attendance remain valid data", async ({ page }) => {
@@ -139,6 +139,8 @@ for (const width of [320, 375, 412, 768, 1280])
       fullPage: true,
       caret: "initial",
     });
+    if (width <= 760)
+      await page.locator("button[aria-controls='primary-navigation']").click();
     await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await expect(page).toHaveURL("http://localhost:3001/login");
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoginThrottleService } from "./login-throttle.service.js";
+import { LoginThrottleService, loginClientAddress } from "./login-throttle.service.js";
 
 describe("LoginThrottleService", () => {
   let currentTime = new Date("2026-09-30T00:00:00.000Z");
@@ -68,6 +68,49 @@ describe("LoginThrottleService", () => {
     ).rejects.toThrow("storage unavailable");
     await expect(throttle.withAttempt(email, async () => true)).resolves.toBe(
       true,
+    );
+  });
+
+  it("rejects one client after twenty failures spread across emails", () => {
+    const throttle = service();
+
+    for (let i = 0; i < 20; i += 1) {
+      throttle.recordFailure(`spray-${i}@example.com`, "203.0.113.7");
+    }
+
+    expect(() =>
+      throttle.assertAllowed("owner@example.com", "203.0.113.7"),
+    ).toThrow(expect.objectContaining({ name: "HttpException" }));
+    expect(() =>
+      throttle.assertAllowed("owner@example.com", "198.51.100.2"),
+    ).not.toThrow();
+  });
+
+  it("successful login does not clear the client failure bucket", () => {
+    const throttle = service();
+
+    for (let i = 0; i < 20; i += 1) {
+      throttle.recordFailure(`spray-${i}@example.com`, "203.0.113.7");
+    }
+    throttle.recordSuccess("owner@example.com");
+
+    expect(() =>
+      throttle.assertAllowed("owner@example.com", "203.0.113.7"),
+    ).toThrow();
+  });
+});
+
+describe("loginClientAddress", () => {
+  it("uses the entry appended by the nearest proxy, not a client-supplied one", () => {
+    expect(
+      loginClientAddress({ "x-forwarded-for": "10.9.9.9, 203.0.113.7" }, "172.18.0.4"),
+    ).toBe("203.0.113.7");
+  });
+
+  it("falls back to the socket address without a forwarded header", () => {
+    expect(loginClientAddress({}, "172.18.0.4")).toBe("172.18.0.4");
+    expect(loginClientAddress({ "x-forwarded-for": " " }, "172.18.0.4")).toBe(
+      "172.18.0.4",
     );
   });
 });

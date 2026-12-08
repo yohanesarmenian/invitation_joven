@@ -14,6 +14,7 @@ import {
   isUuid,
 } from "./contract";
 import { rsvpQueryString, type RsvpQuery } from "./query";
+import { logReadFailure } from "../server-read-log";
 
 export type ReadResult<T> =
   | { kind: "ready"; data: T }
@@ -79,7 +80,8 @@ export async function getRsvpEvents(): Promise<
           },
         }
       : read;
-  } catch {
+  } catch (error) {
+    logReadFailure("getRsvpEvents", error);
     return { kind: "unavailable" };
   }
 }
@@ -99,7 +101,8 @@ export async function getRsvps(
     )
       return { kind: "unavailable" };
     return read;
-  } catch {
+  } catch (error) {
+    logReadFailure("getRsvps", error);
     return { kind: "unavailable" };
   }
 }
@@ -113,7 +116,8 @@ export async function getRsvpDetail(
       `/api/admin/rsvps/${encodeURIComponent(rsvpId)}` as "/api/admin/rsvps/{rsvpId}";
     const { data, response } = await (await clientForRead()).GET(path);
     return result(response.status, data, isRsvpDetail);
-  } catch {
+  } catch (error) {
+    logReadFailure("getRsvpDetail", error);
     return { kind: "unavailable" };
   }
 }

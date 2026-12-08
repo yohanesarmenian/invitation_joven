@@ -117,8 +117,14 @@ export function mapAdminChangePasswordRequest(
     validationError();
   }
 
-  return {
+  const command = {
     currentPassword: validateAdminPassword(body.currentPassword),
     newPassword: validateAdminPassword(body.newPassword),
   };
+
+  if (command.newPassword === command.currentPassword) {
+    validationError();
+  }
+
+  return command;
 }

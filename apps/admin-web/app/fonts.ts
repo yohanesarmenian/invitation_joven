@@ -11,5 +11,8 @@ export const interfaceFont = TikTok_Sans({
   weight: ["400", "500", "600"],
   subsets: ["latin"],
   display: "swap",
+  // Next has no fallback metrics for TikTok Sans and logs an error when asked to derive them.
+  adjustFontFallback: false,
+  fallback: ["Arial", "Helvetica", "sans-serif"],
   variable: "--font-interface",
 });
