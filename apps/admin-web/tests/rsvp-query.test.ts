@@ -46,6 +46,14 @@ it.each([
   { pageSize: "101" },
   { page: "0" },
   { unknown: "1" },
+  { side: "wanita" },
 ])("rejects unsupported query %#", (params) => {
   expect(parseRsvpQuery(params)).toBeNull();
+});
+
+it("filters RSVPs by side, including unassigned", () => {
+  expect(parseRsvpQuery({ side: "BRIDE" })?.side).toBe("BRIDE");
+  const query = parseRsvpQuery({ side: "UNASSIGNED" })!;
+  expect(rsvpListHref(query, 1)).toContain("side=UNASSIGNED");
+  expect(parseRsvpQuery({ side: "" })?.side).toBeUndefined();
 });

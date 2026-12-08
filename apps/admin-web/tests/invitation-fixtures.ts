@@ -31,6 +31,7 @@ export const item: AdminInvitationListResponse["items"][number] = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   displayName: "Sample household",
   greetingName: "Dear sample guests",
+  side: "GROOM",
   status: "ACTIVE",
   rsvpStatus: "ACCEPTED",
   inviteeCount: 3,
@@ -67,6 +68,7 @@ export const body: CreateAdminInvitationRequest = {
   maxAdditionalChildren: 0,
   rsvpDeadlineAt: null,
   notes: null,
+  side: null,
   eventIds: [events[0]!.id],
   invitees: [{ fullName: "Sample guest", category: "ADULT", label: null }],
 };
@@ -75,6 +77,7 @@ export const detail: AdminInvitationDetailResponse = {
     id: item.id,
     displayName: item.displayName,
     greetingName: item.greetingName,
+    side: item.side,
     status: "ACTIVE",
     allowPlusOne: false,
     maxAdditionalChildren: 0,

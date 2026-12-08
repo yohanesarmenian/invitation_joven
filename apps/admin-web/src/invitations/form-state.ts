@@ -68,6 +68,7 @@ export function prepareInvitation(
       maxAdditionalChildren,
       rsvpDeadlineAt,
       notes: nullable(fields.notes),
+      side: fields.side ?? null,
       eventIds: fields.eventIds,
       invitees: fields.invitees.map((row) => ({
         fullName: row.fullName.trim(),

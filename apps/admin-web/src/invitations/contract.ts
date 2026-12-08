@@ -7,6 +7,7 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 
 import { isInvitationOrigin } from "./create-workflow";
+import { isNullableSide } from "./side";
 
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -132,6 +133,7 @@ export function isInvitationDetail(
     typeof i.displayName === "string" &&
     (i.greetingName === null || typeof i.greetingName === "string") &&
     (i.status === "ACTIVE" || i.status === "ARCHIVED") &&
+    isNullableSide(i.side) &&
     typeof i.allowPlusOne === "boolean" &&
     count(i.maxAdditionalChildren) &&
     nullableDate(i.rsvpDeadlineAt) &&

@@ -1,4 +1,5 @@
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
+import { isSideFilter, type InvitationSide } from "../invitations/side";
 
 export const rsvpSortFields = ["createdAt", "updatedAt", "status"] as const;
 export const rsvpStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
@@ -11,6 +12,7 @@ export type RsvpQuery = {
   status?: (typeof rsvpStatuses)[number];
   eventId?: AdminEventsResponse["events"][number]["id"];
   search?: string;
+  side?: InvitationSide | "UNASSIGNED";
 };
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -27,6 +29,7 @@ export function parseRsvpQuery(params: SearchParams): RsvpQuery | null {
     "status",
     "eventId",
     "search",
+    "side",
   ];
   if (
     Object.entries(params).some(
@@ -78,6 +81,9 @@ export function parseRsvpQuery(params: SearchParams): RsvpQuery | null {
     typeof params.search === "string" ? params.search.trim() : undefined;
   if (search && [...search].length > 100) return null;
 
+  const side = params.side || undefined;
+  if (side !== undefined && !isSideFilter(side)) return null;
+
   return {
     page,
     pageSize,
@@ -86,6 +92,7 @@ export function parseRsvpQuery(params: SearchParams): RsvpQuery | null {
     status: status as RsvpQuery["status"],
     eventId,
     search: search || undefined,
+    side,
   };
 }
 
