@@ -120,11 +120,17 @@ test("complete workflow, actual download and multipart wire request, exact selec
   await page.getByText("Tamu (2) — baris 2", { exact: true }).click();
   await expect(page.getByText("Example Adult · ADULT · Parent")).toBeVisible();
   await expect(page.getByText("Example Child · CHILD")).toBeVisible();
-  await expect(page.getByLabel("Pilih baris 5", { exact: true })).toBeDisabled();
-  await expect(page.getByLabel("Pilih baris 8", { exact: true })).toBeDisabled();
+  await expect(
+    page.getByLabel("Pilih baris 5", { exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByLabel("Pilih baris 8", { exact: true }),
+  ).toBeDisabled();
   await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
   await page.getByLabel("Pilih baris 5", { exact: true }).check();
-  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").uncheck();
+  await page
+    .getByLabel("Saya sudah memeriksa peringatan pada baris 5")
+    .uncheck();
   await expect(
     page.getByLabel("Pilih baris 5", { exact: true }),
   ).not.toBeChecked();
@@ -137,7 +143,7 @@ test("complete workflow, actual download and multipart wire request, exact selec
     await json(route, receipt);
   });
   await page.getByRole("button", { name: "Periksa impor" }).click();
-  await expect(page.getByRole("dialog")).toContainText(
+  await expect(page.getByRole("alertdialog")).toContainText(
     "2 keluarga dipilih. 1 baris dengan peringatan telah diperiksa.",
   );
   await page
@@ -146,6 +152,8 @@ test("complete workflow, actual download and multipart wire request, exact selec
   await expect(
     page.getByRole("heading", { name: "Impor selesai" }),
   ).toBeVisible();
+  // The outcome keeps focus; closing the dialog must not pull it back to the trigger.
+  await expect(page.locator(".import-outcome")).toBeFocused();
   expect(posts).toHaveLength(1);
   expect(JSON.parse(posts[0]!)).toEqual({
     previewId: preview.previewId,
@@ -258,7 +266,11 @@ for (const operation of ["validate", "commit"] as const)
       await validate(page);
       await confirm(page);
     }
-    await expect(page.getByText(/Sesi sudah diperbarui\. Pengunggahan atau impor tidak diulang\./)).toBeVisible();
+    await expect(
+      page.getByText(
+        /Sesi sudah diperbarui\. Pengunggahan atau impor tidak diulang\./,
+      ),
+    ).toBeVisible();
     expect(posts).toBe(1);
     expect(reads).toBe(1);
     if (operation === "validate") {
@@ -290,7 +302,11 @@ test("CSRF rejection during uncertain recovery retains original request and froz
   await validate(page);
   await confirm(page);
   await page.getByRole("button", { name: "Periksa hasil impor" }).click();
-  await expect(page.getByText(/Sesi sudah diperbarui\. Pengunggahan atau impor tidak diulang\./)).toBeVisible();
+  await expect(
+    page.getByText(
+      /Sesi sudah diperbarui\. Pengunggahan atau impor tidak diulang\./,
+    ),
+  ).toBeVisible();
   await expect(page.locator('input[type="file"]')).toBeDisabled();
   expect(bodies).toHaveLength(2);
   await page.getByRole("button", { name: "Periksa hasil impor" }).click();
@@ -444,12 +460,12 @@ for (const width of [320, 375, 412, 768, 1280])
       fullPage: true,
       caret: "initial",
     });
-    await page
-      .getByText("Format CSV dan XLSX lama", { exact: true })
-      .click();
+    await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
     await noOverflow(page);
     await validate(page);
-    await page.getByLabel("Saya sudah memeriksa peringatan pada baris 5").check();
+    await page
+      .getByLabel("Saya sudah memeriksa peringatan pada baris 5")
+      .check();
     await page.getByLabel("Pilih baris 5", { exact: true }).check();
     await noOverflow(page);
     await page.screenshot({
@@ -459,10 +475,10 @@ for (const width of [320, 375, 412, 768, 1280])
     });
     await page.getByRole("button", { name: "Periksa impor" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
     expect(
       await page
-        .getByRole("dialog")
+        .getByRole("alertdialog")
         .evaluate((el) => el.contains(document.activeElement)),
     ).toBe(true);
     await noOverflow(page);
@@ -508,7 +524,9 @@ test("malformed and unavailable previews remain explicit revalidation failures",
         : json(route, { ...preview, rows: [{}] }, 201),
     );
     await page.locator('input[type="file"]').setInputFiles(fixture);
-    await page.getByRole("button", { name: /^Periksa (?:ulang )?berkas$/ }).click();
+    await page
+      .getByRole("button", { name: /^Periksa (?:ulang )?berkas$/ })
+      .click();
     await expect(page.locator(".import-outcome [role=alert]")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Pratinjau keluarga" }),

@@ -50,7 +50,8 @@ export function ConfirmationDialog({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          opener.current?.focus();
+          // Callers may already have moved focus to an outcome notice; only restore it if it was lost.
+          if (document.activeElement === document.body) opener.current?.focus();
         }}
       >
         <AlertDialogTitle id={id}>{heading}</AlertDialogTitle>
