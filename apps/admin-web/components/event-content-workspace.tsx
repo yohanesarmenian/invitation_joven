@@ -15,6 +15,9 @@ import {
 } from "../src/forms/wib-date-time";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { publishedMaterialVisibility } from "./event-overview";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
+import { Textarea } from "./ui/textarea";
 
 type Rundown = NonNullable<api.Body["rundown"]>;
 type EditableItem = Rundown["items"][number] & { timeEdit?: WibMinuteEdit };
@@ -363,7 +366,7 @@ export function EventContentWorkspace({
         Semua waktu menggunakan WIB (Asia/Jakarta).
       </p>
       <label htmlFor="materials-event">Acara</label>
-      <select
+      <NativeSelect
         id="materials-event"
         value={eventId}
         disabled={catalogLoading || busy || dirty || blocked || file !== null}
@@ -386,7 +389,7 @@ export function EventContentWorkspace({
               : ""}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {eventId || retryTarget ? (
         <button
           type="button"
@@ -460,7 +463,7 @@ export function EventContentWorkspace({
               <>
                 <label>
                   Judul panduan parkir
-                  <input
+                  <Input
                     value={body.parking.title}
                     maxLength={120}
                     onChange={(e) =>
@@ -473,7 +476,7 @@ export function EventContentWorkspace({
                 </label>
                 <label>
                   Petunjuk parkir (satu per baris)
-                  <textarea
+                  <Textarea
                     value={body.parking.instructions.join("\n")}
                     onChange={(e) =>
                       change({
@@ -487,7 +490,7 @@ export function EventContentWorkspace({
                   />
                 </label>
                 <label htmlFor="parking-map">Peta parkir</label>
-                <select
+                <NativeSelect
                   id="parking-map"
                   value={body.parking.mapAssetId ?? ""}
                   onChange={(e) =>
@@ -508,10 +511,10 @@ export function EventContentWorkspace({
                         Gambar {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
                       </option>
                     ))}
-                </select>
+                </NativeSelect>
                 <label>
                   Deskripsi peta
-                  <input
+                  <Input
                     value={body.parking.mapAlt}
                     maxLength={300}
                     onChange={(e) =>
@@ -523,7 +526,7 @@ export function EventContentWorkspace({
                   />
                 </label>
                 <label htmlFor="parking-pdf">PDF panduan parkir</label>
-                <select
+                <NativeSelect
                   id="parking-pdf"
                   value={body.parking.pdfAssetId ?? ""}
                   onChange={(e) =>
@@ -544,10 +547,10 @@ export function EventContentWorkspace({
                         PDF {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
                       </option>
                     ))}
-                </select>
+                </NativeSelect>
                 <label>
                   Tautan Google Maps untuk parkir
-                  <input
+                  <Input
                     type="url"
                     value={body.parking.googleMapsUrl ?? ""}
                     maxLength={2048}
@@ -584,7 +587,7 @@ export function EventContentWorkspace({
               <>
                 <label>
                   Judul susunan acara
-                  <input
+                  <Input
                     value={body.rundown.title}
                     maxLength={120}
                     onChange={(e) =>
@@ -615,7 +618,7 @@ export function EventContentWorkspace({
                     />
                     <label>
                       Judul kegiatan {index + 1}
-                      <input
+                      <Input
                         value={item.title}
                         maxLength={120}
                         onChange={(e) => {
@@ -630,7 +633,7 @@ export function EventContentWorkspace({
                     </label>
                     <label>
                       Deskripsi kegiatan {index + 1}
-                      <textarea
+                      <Textarea
                         value={item.description}
                         maxLength={500}
                         onChange={(e) => {

@@ -2,6 +2,7 @@
 import { useSyncExternalStore, useRef, useState, type FormEvent } from "react";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 import { changeOwnPassword } from "../src/auth/browser-client";
+import { Input } from "./ui/input";
 
 function validPassword(value: string): boolean {
   const length = [...value].length;
@@ -82,7 +83,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
     >
       <div className="field">
         <label htmlFor="current-password">Kata sandi saat ini</label>
-        <input
+        <Input
           id="current-password"
           name="currentPassword"
           type={revealed ? "text" : "password"}
@@ -95,7 +96,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       </div>
       <div className="field">
         <label htmlFor="new-password">Kata sandi baru</label>
-        <input
+        <Input
           aria-describedby="password-requirements"
           id="new-password"
           name="newPassword"
@@ -109,7 +110,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       </div>
       <div className="field">
         <label htmlFor="confirm-password">Ulangi kata sandi baru</label>
-        <input
+        <Input
           id="confirm-password"
           type={revealed ? "text" : "password"}
           autoComplete="new-password"

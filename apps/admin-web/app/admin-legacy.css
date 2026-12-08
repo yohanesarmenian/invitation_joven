@@ -43,12 +43,6 @@
 }
 .reception-workspace :is(input:not([type="checkbox"]), select, textarea) {
   width: 100%;
-  min-height: 44px;
-  padding: 0.65rem;
-  border: 1px solid var(--admin-slate);
-  border-radius: 0.4rem;
-  background: white;
-  color: var(--admin-navy);
 }
 .reception-workspace button {
   min-height: 44px;
@@ -109,12 +103,6 @@
 .checkin-workspace input,
 .checkin-workspace select {
   width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--admin-slate);
-  border-radius: 0.4rem;
-  padding: 0.65rem;
-  background: white;
-  color: var(--admin-navy);
 }
 .checkin-workspace button {
   min-height: 44px;
@@ -724,19 +712,9 @@ button:disabled {
 .invitation-create textarea {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
-  padding: 0.65rem;
-  border: 1px solid #6d7b8f;
-  border-radius: 0.4rem;
-  background: white;
-  color: var(--admin-navy);
-  font: inherit;
 }
 .invitation-create input {
   min-width: 0;
-}
-.invitation-create textarea {
-  resize: vertical;
 }
 .invitation-actions,
 .invitation-pagination,
@@ -1084,12 +1062,7 @@ button:disabled {
 .public-url-control textarea {
   width: 100%;
   min-height: 88px;
-  border: 1px solid #6d7b8f;
-  border-radius: 0.4rem;
-  padding: 0.65rem;
-  font: inherit;
   overflow-wrap: anywhere;
-  resize: vertical;
 }
 .rsvp-override-form {
   display: grid;
@@ -1107,11 +1080,6 @@ button:disabled {
 .rsvp-override-form textarea {
   width: 100%;
   min-height: 96px;
-  border: 1px solid #6d7b8f;
-  border-radius: 0.4rem;
-  padding: 0.65rem;
-  font: inherit;
-  resize: vertical;
 }
 .override-grid,
 .event-override-row {
@@ -1130,11 +1098,6 @@ button:disabled {
 .override-grid input,
 .event-override-row input[type="number"] {
   width: 100%;
-  min-height: 44px;
-  border: 1px solid #6d7b8f;
-  border-radius: 0.4rem;
-  padding: 0.55rem;
-  font: inherit;
 }
 .dialog-backdrop {
   position: fixed;
@@ -1162,13 +1125,6 @@ button:disabled {
 }
 .invitation-dialog-form select {
   width: 100%;
-  min-height: 48px;
-  padding: 0.65rem;
-  border: 1px solid #6d7b8f;
-  border-radius: 0.4rem;
-  background: white;
-  color: var(--admin-navy);
-  font: inherit;
 }
 .event-state {
   display: block;
@@ -1417,9 +1373,6 @@ button:disabled {
   width: 100%;
   max-width: 40rem;
 }
-.event-content-workspace textarea {
-  min-height: 6rem;
-}
 .event-content-workspace button,
 .event-content-workspace a {
   min-height: 44px;
@@ -1471,17 +1424,6 @@ button:disabled {
   border: 1px solid #d5dbe5;
   border-radius: 0.4rem;
   padding: 1rem;
-}
-.event-content-workspace input:not([type="checkbox"]),
-.event-content-workspace select,
-.event-content-workspace textarea {
-  border: 1px solid #b8c1d6;
-  border-radius: 0.35rem;
-  background: #fff;
-  color: inherit;
-  padding: 0.65rem;
-  font: inherit;
-  min-height: 44px;
 }
 .event-content-workspace label:has(> input[type="checkbox"]) {
   display: flex;

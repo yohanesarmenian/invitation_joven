@@ -15,6 +15,9 @@ import { DeleteAdminRecord } from "./delete-admin-record";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { EventFacts, EventReadiness } from "./event-overview";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
+import { Textarea } from "./ui/textarea";
 
 type ScheduleField = "startsAt" | "endsAt";
 const empty = (): api.EventFields => ({
@@ -402,7 +405,7 @@ export function EventManagement({
         </ul>
       </section>
       <label htmlFor="managed-event-picker">Acara yang akan diubah</label>
-      <select
+      <NativeSelect
         id="managed-event-picker"
         disabled={busy || blocked}
         value={saved?.id ?? ""}
@@ -420,7 +423,7 @@ export function EventManagement({
             {r.isActive ? "" : " (tidak aktif)"}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {saved ? (
         <section className="panel event-summary">
           <h2>{saved.name}</h2>
@@ -614,7 +617,7 @@ export function EventManagement({
                 ) : null}
                 <label>
                   Nama acara
-                  <input
+                  <Input
                     required
                     maxLength={200}
                     value={draft.name}
@@ -623,7 +626,7 @@ export function EventManagement({
                 </label>
                 <label>
                   Kode acara (slug)
-                  <input
+                  <Input
                     required
                     maxLength={80}
                     pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -634,7 +637,7 @@ export function EventManagement({
                 </label>
                 <label>
                   Deskripsi
-                  <textarea
+                  <Textarea
                     maxLength={2000}
                     value={draft.description ?? ""}
                     onChange={(e) =>
@@ -678,7 +681,7 @@ export function EventManagement({
                 <legend>Lokasi acara</legend>
                 <label>
                   Nama tempat
-                  <input
+                  <Input
                     maxLength={300}
                     value={draft.venueName ?? ""}
                     onChange={(e) =>
@@ -688,7 +691,7 @@ export function EventManagement({
                 </label>
                 <label>
                   Alamat
-                  <textarea
+                  <Textarea
                     maxLength={2000}
                     value={draft.address ?? ""}
                     onChange={(e) => change("address", e.target.value || null)}
@@ -696,7 +699,7 @@ export function EventManagement({
                 </label>
                 <label>
                   Tautan Google Maps
-                  <input
+                  <Input
                     type="url"
                     maxLength={2048}
                     value={draft.googleMapsUrl ?? ""}
@@ -731,7 +734,7 @@ export function EventManagement({
                 ) : null}
                 <label>
                   Urutan tampilan
-                  <input
+                  <Input
                     type="number"
                     required
                     min={0}

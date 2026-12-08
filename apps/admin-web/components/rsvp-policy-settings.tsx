@@ -16,6 +16,7 @@ import {
 } from "../src/reports/client";
 import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
+import { Input } from "./ui/input";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
@@ -164,7 +165,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
               <legend>Batas waktu RSVP daring</legend>
               <label>
                 Batas waktu RSVP awal (WIB)
-                <input
+                <Input
                   type="datetime-local"
                   step={60}
                   ref={initialInput}
@@ -195,7 +196,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                 <>
                   <label>
                     Batas akhir perubahan RSVP (WIB)
-                    <input
+                    <Input
                       type="datetime-local"
                       step={60}
                       ref={finalInput}

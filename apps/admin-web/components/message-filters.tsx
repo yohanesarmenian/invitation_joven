@@ -14,6 +14,8 @@ import {
   parseMessageQuery,
   type MessageQuery,
 } from "../src/messages/query";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
 
 export function MessageFilters({ query }: { query: MessageQuery }) {
   const router = useRouter();
@@ -56,22 +58,22 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
       />
       <div>
         <label htmlFor="hidden">Status moderasi</label>
-        <select id="hidden" name="hidden" defaultValue={query.hidden}>
+        <NativeSelect id="hidden" name="hidden" defaultValue={query.hidden}>
           <option value="all">Semua pesan</option>
           <option value="visible">Tidak disembunyikan</option>
           <option value="hidden">Hanya yang disembunyikan</option>
-        </select>
+        </NativeSelect>
       </div>
       <div>
         <label htmlFor="sortOrder">Urutan</label>
-        <select id="sortOrder" name="sortOrder" defaultValue={query.sortOrder}>
+        <NativeSelect id="sortOrder" name="sortOrder" defaultValue={query.sortOrder}>
           <option value="desc">Terbaru dahulu</option>
           <option value="asc">Terlama dahulu</option>
-        </select>
+        </NativeSelect>
       </div>
       <div>
         <label htmlFor="pageSize">Per halaman</label>
-        <input
+        <Input
           id="pageSize"
           name="pageSize"
           type="number"
