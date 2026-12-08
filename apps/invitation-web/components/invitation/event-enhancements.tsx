@@ -1,43 +1,45 @@
 "use client";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
-  calendarFile,
-  calendarFileName,
   googleCalendarUrl,
   type CalendarEvent,
 } from "../../src/events/calendar";
 import { nextEvent } from "../../src/events/countdown";
+const noSubscription = () => () => {};
+const isAndroid = () => /Android/i.test(navigator.userAgent);
 export function EventCalendar({ event }: { event: CalendarEvent }) {
   const [requested, setRequested] = useState(false);
+  const pathname = usePathname();
+  // Android calendar apps do not import .ics files, so Google Calendar is the one-tap path there.
+  const android = useSyncExternalStore(noSubscription, isAndroid, () => false);
   const fallbackUrl = googleCalendarUrl(event);
-  if (!fallbackUrl) return null;
-  function download() {
-    const content = calendarFile(event);
-    if (!content) return;
-    const url = URL.createObjectURL(
-        new Blob([content], { type: "text/calendar;charset=utf-8" }),
-      ),
-      link = document.createElement("a");
-    link.href = url;
-    link.download = calendarFileName(event);
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    // The page cannot know whether the download succeeded, so never claim it did.
-    setRequested(true);
-  }
-  return (
-    <>
-      <button
-        type="button"
+  if (!fallbackUrl || !pathname) return null;
+  if (android)
+    return (
+      <a
         className="map-link calendar-button"
-        onClick={download}
+        href={fallbackUrl}
+        target="_blank"
+        rel="noopener noreferrer"
       >
         Tambahkan ke kalender
-      </button>
+      </a>
+    );
+  return (
+    <>
+      <a
+        className="map-link calendar-button"
+        href={`${pathname}/calendar/${encodeURIComponent(event.id)}`}
+        // The page cannot know whether the calendar opened, so never claim it did.
+        onClick={() => setRequested(true)}
+      >
+        Tambahkan ke kalender
+      </a>
       <span className="calendar-fallback" role="status">
         {requested ? (
           <>
-            Berkas kalender sedang diunduh. Jika berkas tidak muncul,{" "}
+            Jika kalender tidak terbuka,{" "}
             <a href={fallbackUrl} target="_blank" rel="noopener noreferrer">
               tambahkan lewat Google Calendar
             </a>
