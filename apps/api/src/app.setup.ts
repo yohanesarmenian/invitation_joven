@@ -1,6 +1,7 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import multipart from "@fastify/multipart";
 import { ApiExceptionFilter } from "./common/api-exception.filter.js";
+import { registerPublicLinkThrottle } from "./invitations/public-link-throttle.js";
 import { AppLogger } from "./logging/app-logger.js";
 import { registerRequestLogging } from "./logging/request-logging.js";
 
@@ -39,6 +40,7 @@ export function configureApp(app: NestFastifyApplication) {
     }
     done();
   });
+  registerPublicLinkThrottle(app);
   app.useGlobalFilters(new ApiExceptionFilter());
   app.enableShutdownHooks();
 }
