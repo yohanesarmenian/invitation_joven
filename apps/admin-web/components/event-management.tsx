@@ -18,6 +18,7 @@ import { EventFacts, EventReadiness } from "./event-overview";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 type ScheduleField = "startsAt" | "endsAt";
 const empty = (): api.EventFields => ({
@@ -404,7 +405,7 @@ export function EventManagement({
           ))}
         </ul>
       </section>
-      <label htmlFor="managed-event-picker">Acara yang akan diubah</label>
+      <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
       <NativeSelect
         id="managed-event-picker"
         disabled={busy || blocked}
@@ -615,7 +616,7 @@ export function EventManagement({
                     undangan, RSVP, atau catatan kehadiran.
                   </p>
                 ) : null}
-                <label>
+                <Label>
                   Nama acara
                   <Input
                     required
@@ -623,8 +624,8 @@ export function EventManagement({
                     value={draft.name}
                     onChange={(e) => change("name", e.target.value)}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   Kode acara (slug)
                   <Input
                     required
@@ -634,8 +635,8 @@ export function EventManagement({
                     value={draft.slug}
                     onChange={(e) => change("slug", e.target.value)}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   Deskripsi
                   <Textarea
                     maxLength={2000}
@@ -644,7 +645,7 @@ export function EventManagement({
                       change("description", e.target.value || null)
                     }
                   />
-                </label>
+                </Label>
               </fieldset>
               <fieldset>
                 <legend>Jadwal · WIB (Asia/Jakarta)</legend>
@@ -679,7 +680,7 @@ export function EventManagement({
               </fieldset>
               <fieldset>
                 <legend>Lokasi acara</legend>
-                <label>
+                <Label>
                   Nama tempat
                   <Input
                     maxLength={300}
@@ -688,16 +689,16 @@ export function EventManagement({
                       change("venueName", e.target.value || null)
                     }
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   Alamat
                   <Textarea
                     maxLength={2000}
                     value={draft.address ?? ""}
                     onChange={(e) => change("address", e.target.value || null)}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   Tautan Google Maps
                   <Input
                     type="url"
@@ -711,7 +712,7 @@ export function EventManagement({
                       change("googleMapsUrl", e.target.value || null)
                     }
                   />
-                </label>
+                </Label>
                 {fieldErrors.googleMapsUrl ? (
                   <p id="event-maps-error" className="field-error">
                     {fieldErrors.googleMapsUrl}
@@ -732,7 +733,7 @@ export function EventManagement({
                     tersedia.
                   </p>
                 ) : null}
-                <label>
+                <Label>
                   Urutan tampilan
                   <Input
                     type="number"
@@ -745,15 +746,15 @@ export function EventManagement({
                       change("displayOrder", Number(e.target.value))
                     }
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   <input
                     type="checkbox"
                     checked={draft.isActive}
                     onChange={(e) => change("isActive", e.target.checked)}
                   />
                   Acara aktif
-                </label>
+                </Label>
               </fieldset>
               <button type="submit" disabled={!dirty}>
                 {busy ? "Menyimpan…" : "Simpan acara"}

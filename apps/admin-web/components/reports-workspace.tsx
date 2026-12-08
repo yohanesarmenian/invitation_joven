@@ -6,6 +6,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
 import { Table } from "./ui/table";
+import { Label } from "./ui/label";
 const rsvpStatusLabels = {
   PENDING: "Belum menjawab",
   ACCEPTED: "Hadir",
@@ -135,7 +136,7 @@ export function ReportsWorkspace() {
           Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering
           memakai filternya sendiri.
         </p>
-        <label>
+        <Label>
           Sertakan undangan yang diarsipkan
           <input
             type="checkbox"
@@ -146,8 +147,8 @@ export function ReportsWorkspace() {
               setArchived(e.target.checked);
             }}
           />
-        </label>
-        <label>
+        </Label>
+        <Label>
           Sesi acara
           <NativeSelect
             value={eventId}
@@ -165,7 +166,7 @@ export function ReportsWorkspace() {
               </option>
             ))}
           </NativeSelect>
-        </label>
+        </Label>
         <button
           disabled={loading || exporting}
           onClick={() => {
@@ -245,7 +246,7 @@ export function ReportsWorkspace() {
           </Card>
           <Card variant="paper">
             <h2>Rincian per undangan</h2>
-            <label>
+            <Label>
               Jenis laporan
               <NativeSelect
                 value={kind}
@@ -261,7 +262,7 @@ export function ReportsWorkspace() {
                   Tanpa catatan kehadiran digital
                 </option>
               </NativeSelect>
-            </label>
+            </Label>
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang sesuai dengan filter ini.</p>
             ) : (

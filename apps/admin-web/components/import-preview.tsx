@@ -1,4 +1,5 @@
 import type { ImportState, ImportAction } from "../src/imports/state";
+import { Label } from "./ui/label";
 
 const previewTime = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
@@ -277,7 +278,7 @@ export function ImportPreview({
                     baru tanpa menggabungkan atau memperbarui data sebelumnya.
                   </p>
                 )}
-                <label className="checkbox-label">
+                <Label className="checkbox-label">
                   <input
                     type="checkbox"
                     checked={state.acknowledged.includes(row.rowNumber)}
@@ -292,10 +293,10 @@ export function ImportPreview({
                     }
                   />
                   Saya sudah memeriksa peringatan pada baris {row.rowNumber}
-                </label>
+                </Label>
               </div>
             )}
-            <label className="checkbox-label">
+            <Label className="checkbox-label">
               <input
                 type="checkbox"
                 checked={state.selected.includes(row.rowNumber)}
@@ -317,7 +318,7 @@ export function ImportPreview({
               {simple
                 ? `Sertakan undangan · baris ${row.rowNumber}`
                 : `Pilih baris ${row.rowNumber}`}
-            </label>
+            </Label>
           </li>
         ))}
       </ol>

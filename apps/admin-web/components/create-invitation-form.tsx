@@ -32,6 +32,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
@@ -303,7 +304,7 @@ export function CreateInvitationForm({
                   masih diproses. Periksa daftar undangan dan data tamu terlebih
                   dahulu.
                 </p>
-                <label className="checkbox-label">
+                <Label className="checkbox-label">
                   <input
                     type="checkbox"
                     checked={reviewed}
@@ -311,7 +312,7 @@ export function CreateInvitationForm({
                   />
                   Saya sudah memeriksa daftar dan ingin membuat undangan
                   terpisah.
-                </label>
+                </Label>
                 <Button
                   variant="secondary"
                   type="button"
@@ -403,9 +404,9 @@ export function CreateInvitationForm({
               <fieldset key={keys[index]} className="invitee-row">
                 <legend>Tamu {index + 1}</legend>
                 <div className="field">
-                  <label htmlFor={"invitee-" + index}>
+                  <Label htmlFor={"invitee-" + index}>
                     Nama lengkap (wajib)
-                  </label>
+                  </Label>
                   <Input
                     id={"invitee-" + index}
                     required
@@ -429,7 +430,7 @@ export function CreateInvitationForm({
                   <summary>Pilihan tamu (bawaan: dewasa)</summary>
                   <div className="create-grid">
                     <div className="field">
-                      <label htmlFor={"category-" + index}>Kategori</label>
+                      <Label htmlFor={"category-" + index}>Kategori</Label>
                       <NativeSelect
                         id={"category-" + index}
                         value={row.category}
@@ -451,7 +452,7 @@ export function CreateInvitationForm({
                       {error("category-" + index)}
                     </div>
                     <div className="field">
-                      <label htmlFor={"label-" + index}>Label (opsional)</label>
+                      <Label htmlFor={"label-" + index}>Label (opsional)</Label>
                       <Input
                         id={"label-" + index}
                         value={row.label ?? ""}
@@ -514,9 +515,9 @@ export function CreateInvitationForm({
             <details className="create-household">
               <summary>Nama keluarga (opsional)</summary>
               <div className="field">
-                <label htmlFor="displayName">
+                <Label htmlFor="displayName">
                   Nama undangan / keluarga (opsional)
-                </label>
+                </Label>
                 <Input
                   id="displayName"
                   value={fields.displayName}
@@ -543,7 +544,7 @@ export function CreateInvitationForm({
             <details>
               <summary>Sapaan, pendamping, anak, dan batas waktu RSVP</summary>
               <div className="field">
-                <label htmlFor="greetingName">Nama sapaan</label>
+                <Label htmlFor="greetingName">Nama sapaan</Label>
                 <Input
                   id="greetingName"
                   value={fields.greetingName ?? ""}
@@ -554,19 +555,19 @@ export function CreateInvitationForm({
                   menggunakan nama undangan atau keluarga.
                 </p>
               </div>
-              <label className="checkbox-label">
+              <Label className="checkbox-label">
                 <input
                   type="checkbox"
                   checked={fields.allowPlusOne}
                   onChange={(e) => field("allowPlusOne", e.target.checked)}
                 />
                 Izinkan satu pendamping
-              </label>
+              </Label>
               <div className="create-grid">
                 <div className="field">
-                  <label htmlFor="children">
+                  <Label htmlFor="children">
                     Jumlah maksimal anak tambahan
-                  </label>
+                  </Label>
                   <Input
                     id="children"
                     type="number"
@@ -592,7 +593,7 @@ export function CreateInvitationForm({
                 </p>
                 <div className="create-grid">
                   <div className="field">
-                    <label htmlFor="deadline">Tanggal batas RSVP (WIB)</label>
+                    <Label htmlFor="deadline">Tanggal batas RSVP (WIB)</Label>
                     <Input
                       id="deadline"
                       type="date"
@@ -603,7 +604,7 @@ export function CreateInvitationForm({
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="deadline-time">Jam batas RSVP (WIB)</label>
+                    <Label htmlFor="deadline-time">Jam batas RSVP (WIB)</Label>
                     <Input
                       id="deadline-time"
                       type="time"
@@ -618,7 +619,7 @@ export function CreateInvitationForm({
                 {error("deadline")}
               </fieldset>
               <div className="field">
-                <label htmlFor="notes">Catatan internal</label>
+                <Label htmlFor="notes">Catatan internal</Label>
                 <Textarea
                   id="notes"
                   rows={3}

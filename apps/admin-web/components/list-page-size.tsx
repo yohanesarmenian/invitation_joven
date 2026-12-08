@@ -1,6 +1,7 @@
 import type { InvitationQuery } from "../src/invitations/query";
 import type { RsvpQuery } from "../src/rsvps/query";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 export function ListPageSize({
   action,
@@ -17,7 +18,7 @@ export function ListPageSize({
         ) : null,
       )}
       <input type="hidden" name="page" value="1" />
-      <label htmlFor="pageSize">Per halaman</label>
+      <Label htmlFor="pageSize">Per halaman</Label>
       <Input
         id="pageSize"
         name="pageSize"

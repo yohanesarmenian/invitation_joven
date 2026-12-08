@@ -6,6 +6,7 @@ import { createSoundtrackPlayback } from "../../../packages/shared-types/src/sou
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
+import { Label } from "./ui/label";
 
 type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
@@ -259,7 +260,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         <form onSubmit={save} aria-busy={busy}>
           <fieldset disabled={busy} className="invitation-music-fields">
             <legend>Pengaturan untuk semua undangan</legend>
-            <label>
+            <Label>
               <input
                 type="checkbox"
                 checked={draft.enabled}
@@ -268,8 +269,8 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 }
               />
               Aktifkan musik undangan
-            </label>
-            <label>
+            </Label>
+            <Label>
               Pilihan musik
               <NativeSelect
                 value={draft.track}
@@ -288,8 +289,8 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 <option value="default">Piano & strings bawaan</option>
                 <option value="uploaded">MP3 sendiri</option>
               </NativeSelect>
-            </label>
-            <label>
+            </Label>
+            <Label>
               Unggah MP3
               <input
                 type="file"
@@ -298,12 +299,12 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 aria-describedby="invitation-music-upload-hint"
                 onChange={(event) => selectFile(event.currentTarget.files?.[0])}
               />
-            </label>
+            </Label>
             <p id="invitation-music-upload-hint">
               Maksimal 5 MB. File baru menggantikan MP3 yang tersimpan saat
               pengaturan disimpan.
             </p>
-            <label htmlFor="invitation-music-volume">Volume awal</label>
+            <Label htmlFor="invitation-music-volume">Volume awal</Label>
             <div className="invitation-music-volume">
               <input
                 id="invitation-music-volume"

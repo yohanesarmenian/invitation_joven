@@ -5,6 +5,7 @@ import { SESSION_ENDED, validateLogin } from "../src/auth/auth-state";
 import { signIn } from "../src/auth/browser-client";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 export function LoginForm({
   sessionEnded = false,
   initialNotice,
@@ -74,7 +75,7 @@ export function LoginForm({
         </p>
       )}
       <div className="field">
-        <label htmlFor="email">Email</label>
+        <Label htmlFor="email">Email</Label>
         <Input
           ref={emailInput}
           id="email"
@@ -93,7 +94,7 @@ export function LoginForm({
         )}
       </div>
       <div className="field">
-        <label htmlFor="password">Kata sandi</label>
+        <Label htmlFor="password">Kata sandi</Label>
         <Input
           ref={passwordInput}
           id="password"

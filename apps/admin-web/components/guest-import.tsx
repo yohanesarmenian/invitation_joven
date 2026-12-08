@@ -21,6 +21,7 @@ import { ImportPreview } from "./import-preview";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Table } from "./ui/table";
+import { Label } from "./ui/label";
 
 const sessionKey = (name: string) =>
   name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
@@ -330,9 +331,9 @@ export function GuestImport({
       </Card>
       <Card aria-labelledby="file-title">
         <h2 id="file-title">2. Pilih dan periksa berkas</h2>
-        <label htmlFor="import-file">
+        <Label htmlFor="import-file">
           {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
-        </label>
+        </Label>
         <input
           ref={input}
           id="import-file"

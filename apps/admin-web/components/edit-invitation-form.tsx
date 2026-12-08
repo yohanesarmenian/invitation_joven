@@ -19,6 +19,7 @@ import { WibDateTimeField } from "./wib-date-time-field";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -194,7 +195,7 @@ export function EditInvitationForm({
         </p>
         <div className="create-grid">
           <div className="field">
-            <label htmlFor="displayName">Nama tampilan (wajib)</label>
+            <Label htmlFor="displayName">Nama tampilan (wajib)</Label>
             <Input
               id="displayName"
               required
@@ -205,7 +206,7 @@ export function EditInvitationForm({
             {error("displayName")}
           </div>
           <div className="field">
-            <label htmlFor="greetingName">Nama sapaan</label>
+            <Label htmlFor="greetingName">Nama sapaan</Label>
             <Input
               id="greetingName"
               value={fields.greetingName}
@@ -213,9 +214,9 @@ export function EditInvitationForm({
             />
           </div>
           <div className="field">
-            <label htmlFor="children">
+            <Label htmlFor="children">
               Jumlah maksimal anak tambahan (wajib)
-            </label>
+            </Label>
             <Input
               id="children"
               min={0}
@@ -239,16 +240,16 @@ export function EditInvitationForm({
             help="Asia/Jakarta (UTC+07:00). Clear the explicit deadline to use the wedding default in Reports."
           />
         </div>
-        <label className="checkbox-label">
+        <Label className="checkbox-label">
           <Input
             checked={fields.allowPlusOne}
             onChange={(event) => field("allowPlusOne", event.target.checked)}
             type="checkbox"
           />
           Izinkan satu pendamping
-        </label>
+        </Label>
         <div className="field">
-          <label htmlFor="notes">Catatan internal</label>
+          <Label htmlFor="notes">Catatan internal</Label>
           <Textarea
             aria-describedby="notes-help"
             id="notes"
