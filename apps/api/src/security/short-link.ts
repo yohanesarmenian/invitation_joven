@@ -1,11 +1,17 @@
 import { createHash } from "node:crypto";
 import type { DerivedCredential } from "./credential.types.js";
 
-// Mirrored in apps/invitation-web and apps/admin-web; keep the regexes in sync.
-export const LEGACY_PUBLIC_CREDENTIAL_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const SHORT_SEGMENT_PATTERN =
-  /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]{0,8})([0-9a-z]{8})$/;
-const SHORT_SEGMENT_MAX_LENGTH = 64;
+// The web apps use packages/shared-types/src/public-link.ts; a test there compares
+// it with PUBLIC_LINK_SEGMENT_PATTERN as published in openapi.json.
+const SHORT_SEGMENT =
+  "(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}";
+const LEGACY_SEGMENT = "[A-Za-z0-9_-]{43}";
+export const PUBLIC_LINK_SEGMENT_PATTERN = `^(?:${SHORT_SEGMENT}|${LEGACY_SEGMENT})$`;
+export const LEGACY_PUBLIC_CREDENTIAL_PATTERN = new RegExp(
+  `^${LEGACY_SEGMENT}$`,
+);
+const SHORT_SEGMENT_PATTERN = new RegExp(`^${SHORT_SEGMENT}$`);
+export const SHORT_SEGMENT_MAX_LENGTH = 64;
 const SLUG_MAX_LENGTH = 40;
 export const SHORT_LINK_REFERENCE_CODE = /^HJ-0*([1-9][0-9]{0,8})$/;
 const TAG_MODULUS = 36 ** 8;
@@ -45,11 +51,16 @@ export function formatShortSegment(input: {
 export function parseShortSegment(
   segment: string,
 ): { referenceCode: string; tag: string } | null {
-  if (segment.length > SHORT_SEGMENT_MAX_LENGTH) return null;
-  const match = SHORT_SEGMENT_PATTERN.exec(segment);
-  if (!match) return null;
+  if (
+    segment.length > SHORT_SEGMENT_MAX_LENGTH ||
+    !SHORT_SEGMENT_PATTERN.test(segment)
+  ) {
+    return null;
+  }
+  // The slug never contains the last "-"; what follows is `<ref><8-char tag>`.
+  const code = segment.slice(segment.lastIndexOf("-") + 1);
   return {
-    referenceCode: `HJ-${match[1]!.padStart(6, "0")}`,
-    tag: match[2]!,
+    referenceCode: `HJ-${code.slice(0, -8).padStart(6, "0")}`,
+    tag: code.slice(-8),
   };
 }
