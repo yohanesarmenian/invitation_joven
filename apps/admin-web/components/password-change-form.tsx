@@ -2,6 +2,7 @@
 import { useSyncExternalStore, useRef, useState, type FormEvent } from "react";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 import { changeOwnPassword } from "../src/auth/browser-client";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
@@ -142,9 +143,9 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         {pending && <p role="status">Mengubah kata sandi…</p>}
       </div>
       <noscript>Aktifkan JavaScript untuk mengubah kata sandi dengan aman.</noscript>
-      <button type="submit" disabled={pending || !hydrated}>
+      <Button type="submit" disabled={pending || !hydrated}>
         {pending ? "Mengubah kata sandi…" : "Ubah kata sandi"}
-      </button>
+      </Button>
     </form>
   );
 }

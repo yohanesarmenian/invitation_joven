@@ -15,6 +15,7 @@ import { DeleteAdminRecord } from "./delete-admin-record";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { EventFacts, EventReadiness } from "./event-overview";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
@@ -329,16 +330,21 @@ export function EventManagement({
         Jadwal acara menggunakan WIB.
       </p>
       <div className="event-workspace-actions">
-        <button
+        <Button
           type="button"
           disabled={busy || blocked}
           onClick={() => select(null, true)}
         >
           Acara baru
-        </button>
-        <button type="button" disabled={busy} onClick={() => void reload()}>
+        </Button>
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={() => void reload()}
+        >
           Muat ulang data acara
-        </button>
+        </Button>
       </div>
       <section aria-labelledby="event-catalog-title">
         <h2 id="event-catalog-title" tabIndex={-1}>Daftar acara</h2>
@@ -370,14 +376,15 @@ export function EventManagement({
                   masih aktif sebelum menonaktifkan acara.
                 </p>
               ) : null}
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={busy || blocked}
                 onClick={() => select(event, true)}
               >
                 <span aria-hidden="true">Atur sesi</span>
                 <span className="sr-only">Atur {event.name}</span>
-              </button>
+              </Button>
               <DeleteAdminRecord
                 kind="event"
                 id={event.id}
@@ -756,9 +763,9 @@ export function EventManagement({
                   Acara aktif
                 </Label>
               </fieldset>
-              <button type="submit" disabled={!dirty}>
+              <Button type="submit" disabled={!dirty}>
                 {busy ? "Menyimpan…" : "Simpan acara"}
-              </button>
+              </Button>
             </fieldset>
           </>
         ) : null}
