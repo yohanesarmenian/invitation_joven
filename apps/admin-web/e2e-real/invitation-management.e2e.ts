@@ -437,7 +437,7 @@ test("applied eligibility controls follow the real query through delayed navigat
     for (const control of await form.locator("input, select").all()) {
       await expect(control).toBeDisabled();
     }
-    await expect(form.locator("input, select")).toHaveCount(8);
+    await expect(form.locator("input, select")).toHaveCount(9);
     await expect(form.getByRole("status")).toContainText(
       "Filter sedang diterapkan",
     );
