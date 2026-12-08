@@ -161,7 +161,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
   try {
     await guest.goto(publicUrl);
     await guest
-      .getByRole("button", { name: "Buka Undangan", exact: true })
+      .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
     await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",
@@ -176,13 +176,13 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       await fits(guest, width);
       await guest
         .getByRole("button", {
-          name: /^(Kirim RSVP|Simpan Perubahan)$/,
+          name: /^(Kirim RSVP|Simpan perubahan)$/,
           exact: true,
         })
         .scrollIntoViewIfNeeded();
       await expect(
         guest.getByRole("button", {
-          name: /^(Kirim RSVP|Simpan Perubahan)$/,
+          name: /^(Kirim RSVP|Simpan perubahan)$/,
           exact: true,
         }),
       ).toBeInViewport();
@@ -201,7 +201,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     );
     await guest
       .getByRole("button", {
-        name: /^(Kirim RSVP|Simpan Perubahan)$/,
+        name: /^(Kirim RSVP|Simpan perubahan)$/,
         exact: true,
       })
       .click();
@@ -223,7 +223,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     expect(stored.eventSelections[0]!.eventId).toBe(fixture.event.id);
     await guest.reload();
     await guest
-      .getByRole("button", { name: "Buka Undangan", exact: true })
+      .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
     await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",

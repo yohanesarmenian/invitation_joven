@@ -81,7 +81,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
         media.push(request.url());
     });
     await guestPage.goto(guestUrl);
-    const open = guestPage.getByRole("button", { name: "Buka Undangan" });
+    const open = guestPage.getByRole("button", { name: "Buka undangan" });
     await expect(open).toBeEnabled();
     expect(media).toHaveLength(0);
     await open.click();

@@ -181,7 +181,7 @@ test("six viewport navigation uses the real invitation and hides retired attenda
       await guest.setViewportSize({ width, height: 900 });
       await guest.goto(`${origins.invitation}/i/${household.publicCredential}`);
       await guest
-        .getByRole("button", { name: "Buka Undangan", exact: true })
+        .getByRole("button", { name: "Buka undangan", exact: true })
         .click();
       await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
         "data-stage",

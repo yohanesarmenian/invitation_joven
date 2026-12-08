@@ -61,7 +61,7 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     await capture("03-schedule.png");
     await page
       .locator(".invitation-sticky-rsvp")
-      .getByRole("link", { name: "Konfirmasi Kehadiran" })
+      .getByRole("link", { name: "Konfirmasi kehadiran" })
       .click();
     await expect(
       page.getByRole("heading", {

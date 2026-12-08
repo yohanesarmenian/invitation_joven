@@ -261,7 +261,7 @@ test("floating RSVP waits for scrolling and moves keyboard focus only on activat
 }) => {
   await page.goto(SUCCESS_PATH);
   const content = page.locator(".invitation-opening-content");
-  const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
+  const rsvp = page.getByRole("link", { name: "Konfirmasi kehadiran" });
   const heading = page.getByRole("heading", {
     name: "Konfirmasi Kehadiran & Informasi Makanan",
   });
@@ -308,7 +308,7 @@ test.describe("touch RSVP navigation", () => {
     await page
       .locator("#couple-title")
       .evaluate((element) => element.scrollIntoView());
-    const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
+    const rsvp = page.getByRole("link", { name: "Konfirmasi kehadiran" });
     const heading = page.getByRole("heading", {
       name: "Konfirmasi Kehadiran & Informasi Makanan",
     });
