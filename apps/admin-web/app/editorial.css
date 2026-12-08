@@ -963,8 +963,7 @@ legend + * {
   align-items: center;
   min-height: 44px;
 }
-.checkin-workspace,
-.checkin-inputs > * {
+.checkin-workspace {
   min-width: 0;
 }
 .checkin-workspace h2 {
@@ -981,21 +980,6 @@ legend + * {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.checkin-policy {
-  border-left: 3px solid var(--editorial-gold);
-  padding-left: 12px;
-  font-size: 0.875rem;
-  margin-bottom: 0;
-}
-.checkin-result {
-  scroll-margin-block: 24px;
-}
-.checkin-result form {
-  max-width: 28rem;
-}
-.checkin-result [role="status"]:empty {
-  display: none;
 }
 .invitation-create .create-deadline {
   min-width: 0;

@@ -5,7 +5,6 @@ import { mockInvitations } from "./mock-invitations";
 import { mockMessages } from "./mock-messages";
 import { mockRsvps } from "./mock-rsvps";
 import { mockImports } from "./mock-imports";
-import { mockCheckin } from "./mock-checkin";
 import { mockStaff } from "./mock-staff";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 type TestSession = {
@@ -114,7 +113,6 @@ createServer(async (request, response) => {
     .find((value) => value.startsWith("admin_session="))
     ?.slice("admin_session=".length);
   const session = cookie ? sessions.get(cookie) : undefined;
-  if (await mockCheckin(request, response, session)) return;
   if (await mockStaff(request, response, session)) return;
   if (await mockImports(request, response, session)) return;
   if (await mockMessages(request, response, session)) {
