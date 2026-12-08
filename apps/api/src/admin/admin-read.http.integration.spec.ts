@@ -16,6 +16,7 @@ import { getDatabaseUrl } from "../database/database-url.js";
 import {
   AdminRole,
   CheckinPassStatus,
+  InvitationSide,
   InviteeCategory,
   InvitationStatus,
   PrismaClient,
@@ -209,6 +210,7 @@ async function createInvitation(
     openCount?: number;
     publicTokenVersion?: number;
     rsvp?: RSVPStatus;
+    side?: InvitationSide;
     status?: InvitationStatus;
   },
 ) {
@@ -236,6 +238,7 @@ async function createInvitation(
       openCount: input.openCount ?? 0,
       publicTokenHash: credentialService.hashCredential(publicCredential),
       publicTokenVersion: version,
+      side: input.side ?? null,
       status: input.status ?? InvitationStatus.ACTIVE,
     },
   });
@@ -913,6 +916,59 @@ describe("admin read HTTP integration", () => {
     for (const response of [invalidPage, invalidSort, tooLongSearch]) {
       expect(response.statusCode).toBe(400);
       expect(response.json()).toMatchObject({
+        error: { code: "VALIDATION_ERROR" },
+      });
+    }
+  });
+
+  it("filters invitations by side, including unassigned, and returns the side on list and detail", async () => {
+    const session = await createOwnerAndSession();
+    const groom = await createInvitation(credentialService, {
+      displayName: "Groom Family",
+      side: InvitationSide.GROOM,
+    });
+    await createInvitation(credentialService, {
+      displayName: "Bride Family",
+      side: InvitationSide.BRIDE,
+    });
+    const shared = await createInvitation(credentialService, {
+      displayName: "Shared Friends",
+      side: InvitationSide.SHARED,
+    });
+    const unassigned = await createInvitation(credentialService, {
+      displayName: "Unsorted Family",
+    });
+    const get = (url: string) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: { cookie: session.cookie },
+          method: "GET",
+          url,
+        });
+    const ids = async (side: string) =>
+      (await get(`/api/admin/invitations?side=${side}`))
+        .json()
+        .items.map((item: { id: string }) => item.id);
+
+    expect(await ids("GROOM")).toEqual([groom.invitation.id]);
+    expect(await ids("SHARED")).toEqual([shared.invitation.id]);
+    expect(await ids("UNASSIGNED")).toEqual([unassigned.invitation.id]);
+    expect(
+      (await get("/api/admin/invitations?pageSize=100"))
+        .json()
+        .items.map((item: { side: string | null }) => item.side)
+        .sort(),
+    ).toEqual(["BRIDE", "GROOM", "SHARED", null]);
+    expect(
+      (await get(`/api/admin/invitations/${groom.invitation.id}`)).json()
+        .invitation.side,
+    ).toBe("GROOM");
+    for (const side of ["groom", "NONE"]) {
+      const invalid = await get(`/api/admin/invitations?side=${side}`);
+      expect(invalid.statusCode, side).toBe(400);
+      expect(invalid.json()).toMatchObject({
         error: { code: "VALIDATION_ERROR" },
       });
     }

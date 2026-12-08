@@ -94,6 +94,7 @@ type RawRow = {
   errors?: GuestImportIssueDto[];
   invitees?: NonNullable<GuestImportPreviewRowDto["parsed"]>["invitees"];
   rowNumber: number;
+  side?: "GROOM" | "BRIDE" | "SHARED";
 };
 
 type ParsedImportRow = {
@@ -1538,6 +1539,7 @@ export class GuestImportService {
             maxAdditionalChildren,
             notes,
             rsvpDeadlineAt: rsvpDeadline.at?.toISOString() ?? null,
+            side: rawRow.side ?? null,
           }),
         };
         row.parsed = {
@@ -1554,6 +1556,7 @@ export class GuestImportService {
           rsvpDeadlineAt:
             row.normalized.input.rsvpDeadlineAt?.toISOString() ?? null,
           rsvpDeadlineLocal: rsvpDeadline.local,
+          ...(rawRow.side ? { side: rawRow.side } : {}),
         };
       } catch {
         row.errors.push(

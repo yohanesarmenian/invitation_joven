@@ -1270,7 +1270,10 @@ describe("OpenAPI contract", () => {
     expect(JSON.stringify(schemas.GuestImportParsedRowDto)).not.toContain(
       "notes",
     );
-    expect(JSON.stringify(schemas.GuestImportParsedRowDto)).not.toContain("id");
+    // Match the quoted key: "side" contains the letters id.
+    expect(JSON.stringify(schemas.GuestImportParsedRowDto)).not.toContain(
+      '"id"',
+    );
     expect(JSON.stringify(schemas.GuestImportParsedRowDto)).not.toContain(
       "publicTokenHash",
     );

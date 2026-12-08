@@ -471,6 +471,44 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(await counts()).toEqual(before);
   });
 
+  it("imports the optional Pihak column from the simple CSV and rejects unknown values", async () => {
+    const session = await createOwnerAndSession();
+    const csv =
+      "Nama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n" +
+      "Keluarga Arif,Arif,Import ceremony,,,,,Pihak Pria\r\n" +
+      "Keluarga Tono,Tono,Import ceremony,,,,,tetangga\r\n" +
+      "Keluarga Wati,Wati,Import ceremony,,,,,";
+    const preview = await upload(app, session, Buffer.from(csv), "tamu.csv");
+    expect(preview.statusCode).toBe(201);
+    const { rows, previewId } = preview.json();
+    expect(rows.map((r: { status: string }) => r.status)).toEqual([
+      "VALID",
+      "ERROR",
+      "VALID",
+    ]);
+    expect(rows[0].parsed.side).toBe("GROOM");
+    expect(rows[1].errors[0]).toMatchObject({
+      column: "Pihak",
+      code: "INVALID_VALUE",
+    });
+    expect(rows[2].parsed).not.toHaveProperty("side");
+    const commit = await commitImport(app, session, {
+      previewId,
+      includeRowNumbers: [2, 4],
+      acknowledgedWarningRowNumbers: [],
+    });
+    expect(commit.statusCode).toBe(200);
+    const created = await prisma.invitation.findMany({
+      orderBy: { displayName: "asc" },
+      select: { displayName: true, side: true },
+      where: { displayName: { in: ["Keluarga Arif", "Keluarga Wati"] } },
+    });
+    expect(created).toEqual([
+      { displayName: "Keluarga Arif", side: "GROOM" },
+      { displayName: "Keluarga Wati", side: null },
+    ]);
+  });
+
   it("distinguishes a single event named Kedua sesi from the shortcut in the preview", async () => {
     const session = await createOwnerAndSession();
     await createEvent({ displayOrder: 2, slug: "reception" });

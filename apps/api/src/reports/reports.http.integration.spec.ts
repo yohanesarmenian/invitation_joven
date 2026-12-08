@@ -590,6 +590,46 @@ describe("OWNER reporting with PostgreSQL", () => {
       notArrivedHouseholds: 1,
     });
   });
+  it("totals invitations, RSVP states, and attending headcount per side", async () => {
+    const [acceptedA, acceptedB, , , declined] = ids;
+    const setSide = (id: string, side: "GROOM" | "BRIDE" | null) =>
+      prisma.invitation.update({ where: { id }, data: { side } });
+    await setSide(acceptedA!, "GROOM");
+    await setSide(acceptedB!, "BRIDE");
+    await setSide(declined!, "BRIDE");
+    try {
+      const result = await get(`/api/admin/reports/summary?eventId=${eventId}`);
+      const zero = { pending: 0, accepted: 0, declined: 0 };
+      expect(result.json().sides).toEqual([
+        {
+          ...zero,
+          side: "GROOM",
+          invitations: 1,
+          accepted: 1,
+          attendingHeadcount: 3,
+        },
+        {
+          ...zero,
+          side: "BRIDE",
+          invitations: 2,
+          accepted: 1,
+          declined: 1,
+          attendingHeadcount: 3,
+        },
+        { ...zero, side: "SHARED", invitations: 0, attendingHeadcount: 0 },
+        {
+          ...zero,
+          side: null,
+          invitations: 1,
+          pending: 1,
+          attendingHeadcount: 0,
+        },
+      ]);
+    } finally {
+      for (const id of [acceptedA!, acceptedB!, declined!])
+        await setSide(id, null);
+    }
+  });
   it("omits inactive events from default attendance detail and CSV but keeps historical access", async () => {
     const path = "/api/admin/reports";
     const query = "kind=NOT_ARRIVED";

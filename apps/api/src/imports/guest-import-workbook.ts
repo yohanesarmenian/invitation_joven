@@ -59,6 +59,7 @@ export type WorkbookRow = {
   rowNumber: number;
   errors?: GuestImportIssueDto[];
   invitees?: GuestImportParsedInviteeDto[];
+  side?: "GROOM" | "BRIDE" | "SHARED";
 };
 
 export function workbookError(message: string): never {

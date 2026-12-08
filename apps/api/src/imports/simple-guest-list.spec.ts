@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import {
   createSimpleWorkbook,
+  readSimpleSheet,
   simpleGuestRows,
   simpleHeaders,
 } from "./simple-guest-list.js";
@@ -13,9 +14,9 @@ const events = ["Sakramen", "Resepsi"].map((name) => ({
   startsAt: null,
   venueName: null,
 }));
-function parse(data: string[][]) {
+function parse(data: string[][], headers = simpleHeaders.slice(0, 3)) {
   return simpleGuestRows(
-    [simpleHeaders.slice(0, 3), ...data].map((cells, i) => ({
+    [headers, ...data].map((cells, i) => ({
       cells,
       rowNumber: i + 1,
     })),
@@ -83,5 +84,65 @@ describe("simple guest list", () => {
     expect(
       parse([["Rina", "Rina", "Sesi lain"]])[0]?.errors?.length,
     ).toBeGreaterThan(0);
+  });
+  it("reads the optional Pihak column case-insensitively per household", () => {
+    const rows = parse(
+      [
+        ["Keluarga Bima", "Bima", "Resepsi", "", "", "", "", "pria"],
+        ["", "Sari", "", "", "", "", "", "Pria"],
+        ["Rina", "Rina", "Resepsi", "", "", "", "", "BRIDE"],
+        ["Ayu", "Ayu", "Resepsi", "", "", "", "", "Pihak Wanita"],
+        ["Dodi", "Dodi", "Resepsi", "", "", "", "", "bersama"],
+        ["Eka", "Eka", "Resepsi", "", "", "", "", ""],
+      ],
+      simpleHeaders,
+    );
+    expect(rows.map((r) => r.side)).toEqual([
+      "GROOM",
+      "BRIDE",
+      "BRIDE",
+      "SHARED",
+      undefined,
+    ]);
+    expect(rows.every((r) => r.errors?.length === 0)).toBe(true);
+  });
+  it("flags an unknown Pihak value and a member that changes Pihak", () => {
+    const rows = parse(
+      [
+        ["Rina", "Rina", "Resepsi", "", "", "", "", "tetangga"],
+        ["Keluarga Bima", "Bima", "Resepsi", "", "", "", "", "Pria"],
+        ["", "Sari", "", "", "", "", "", "Wanita"],
+      ],
+      simpleHeaders,
+    );
+    expect(rows[0]?.errors?.[0]).toMatchObject({
+      column: "Pihak",
+      message: "Pilih Pria, Wanita, atau Bersama.",
+    });
+    expect(rows[0]?.side).toBeUndefined();
+    expect(rows[1]?.side).toBe("GROOM");
+    expect(rows[1]?.errors?.[0]?.message).toContain("Baris tamu 4");
+  });
+  it("reads the Pihak column from Excel and still accepts templates without it", async () => {
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(
+      (await createSimpleWorkbook(events)) as unknown as Parameters<
+        typeof book.xlsx.load
+      >[0],
+    );
+    const sheet = book.getWorksheet("Daftar tamu")!;
+    expect(sheet.getCell("H2").dataValidation.formulae).toEqual([
+      '"Pria,Wanita,Bersama"',
+    ]);
+    sheet.getRow(2).values = ["Rina", "Rina", "Resepsi"];
+    sheet.getCell("H2").value = "Wanita";
+    expect(readSimpleSheet(book, events)[1]?.cells[7]).toBe("Wanita");
+    // Simulate a pre-Pihak template: ExcelJS keeps spliced cells as empty slots.
+    sheet.spliceColumns(8, 1);
+    for (const row of [sheet.getRow(1), sheet.getRow(2)])
+      (row as unknown as { _cells: unknown[] })._cells.length = 7;
+    const legacy = readSimpleSheet(book, events);
+    expect(legacy[0]?.cells).toEqual(simpleHeaders.slice(0, 7));
+    expect(legacy[1]?.cells).toHaveLength(7);
   });
 });
