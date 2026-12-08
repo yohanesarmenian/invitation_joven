@@ -2,6 +2,7 @@ import "server-only";
 import { createInvitationApiClient } from "../../../../packages/api-client/src/index";
 import {
   getInvitationApiBaseUrl,
+  guestAddressHeaders,
   type RetrievePublicInvitationOptions,
 } from "./public-invitation";
 import {
@@ -97,7 +98,7 @@ function parseRequest(value: unknown): WishRequest | null {
     : buildWishRequest(draft, value.expectedRevision, value.submissionId);
 }
 
-function request(
+async function request(
   publicCredential: string,
   options: RetrievePublicInvitationOptions,
   body?: WishRequest,
@@ -109,6 +110,7 @@ function request(
   const path = "/api/public/invitations/{publicCredential}/wishes";
   const init = {
     params: { path: { publicCredential } },
+    headers: await guestAddressHeaders(),
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(8000),

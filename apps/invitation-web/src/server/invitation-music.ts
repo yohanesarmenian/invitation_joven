@@ -1,5 +1,8 @@
 import "server-only";
-import { getInvitationApiBaseUrl } from "./public-invitation";
+import {
+  getInvitationApiBaseUrl,
+  guestAddressHeaders,
+} from "./public-invitation";
 
 export const musicApiPath = (credential: string) =>
   `/api/public/invitations/${encodeURIComponent(credential)}/music`;
@@ -17,6 +20,7 @@ export async function retrieveInvitationMusic(credential: string) {
     const response = await fetch(
       new URL(musicApiPath(credential), getInvitationApiBaseUrl()),
       {
+        headers: await guestAddressHeaders(),
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.timeout(1_500),

@@ -1,7 +1,10 @@
 import "server-only";
 import { createInvitationApiClient } from "../../../../packages/api-client/src/index";
 import { isPublicVenueResponse, venueFromApi } from "../content/venue-api";
-import { getInvitationApiBaseUrl } from "./public-invitation";
+import {
+  getInvitationApiBaseUrl,
+  guestAddressHeaders,
+} from "./public-invitation";
 import type { VenueContent } from "../content/venue-content";
 export async function retrievePublishedVenue(
   publicCredential: string,
@@ -12,6 +15,7 @@ export async function retrievePublishedVenue(
       baseUrl: getInvitationApiBaseUrl(),
     }).GET("/api/public/invitations/{publicCredential}/venue-content", {
       params: { path: { publicCredential } },
+      headers: await guestAddressHeaders(),
       cache: "no-store",
       redirect: "error",
       // Venue is optional content awaited with the page render; keep it within the RSVP budget.

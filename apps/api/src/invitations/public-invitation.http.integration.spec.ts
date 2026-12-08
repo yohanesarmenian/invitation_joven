@@ -429,6 +429,32 @@ describe("GET /api/public/invitations/:publicCredential", () => {
     expect(response.json().invitation.greetingName).toBe("Slice 4 Guests");
   });
 
+  it("answers 429 to a client after 30 failed links without blocking other clients", async () => {
+    const fixture = await createFixture();
+    const get = (url: string, address: string) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: "GET",
+          url,
+          headers: { "x-forwarded-for": address },
+        });
+    for (let i = 1; i <= 30; i++) {
+      const guess = await get(
+        `/api/public/invitations/guess-${i}zzzzzzzz`,
+        "198.51.100.66",
+      );
+      expect(guess.statusCode).toBe(404);
+    }
+    const valid = `/api/public/invitations/${fixture.credential}`;
+
+    const blocked = await get(valid, "198.51.100.66");
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().error.code).toBe("TOO_MANY_REQUESTS");
+    expect((await get(valid, "198.51.100.67")).statusCode).toBe(200);
+  });
+
   it("treats malformed, unknown, stale, and archived credentials as the same 404 classification", async () => {
     const staleFixture = await createFixture({ tokenVersion: 2 });
     const archivedFixture = await createFixture({
