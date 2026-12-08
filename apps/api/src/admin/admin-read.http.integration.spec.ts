@@ -24,6 +24,7 @@ import {
   RSVPStatus,
 } from "../generated/prisma/client.js";
 import { CredentialService } from "../security/credential.service.js";
+import { deriveShortTag, formatShortSegment } from "../security/short-link.js";
 import { AdminPasswordService } from "../auth/password.service.js";
 import { AdminSessionTokenService } from "../auth/session-token.service.js";
 
@@ -1479,7 +1480,11 @@ describe("admin read HTTP integration", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       publicTokenVersion: 1,
-      publicUrl: `${PUBLIC_ORIGIN}/i/${active.publicCredential}`,
+      publicUrl: `${PUBLIC_ORIGIN}/i/${formatShortSegment({
+        name: afterPublicUrl.greetingName ?? afterPublicUrl.displayName,
+        referenceCode: afterPublicUrl.referenceCode,
+        tag: deriveShortTag(active.publicCredential),
+      })}`,
     });
     expect(afterPublicUrl.openCount).toBe(4);
     expect(afterPublicUrl.firstOpenedAt).toBeNull();

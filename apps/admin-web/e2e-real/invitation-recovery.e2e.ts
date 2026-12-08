@@ -130,7 +130,9 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     .inputValue();
   expect(
     new URL(publicUrl).origin === "http://localhost:3100" &&
-      /^\/i\/[\w-]{43}$/.test(new URL(publicUrl).pathname),
+      /^\/i\/(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}$/.test(
+        new URL(publicUrl).pathname,
+      ),
   ).toBe(true);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Salin tautan", exact: true }).click();
