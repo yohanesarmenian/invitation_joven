@@ -4,9 +4,9 @@ import { Inject, Injectable } from "@nestjs/common";
 import { conflict, notFound, validationError } from "../auth/auth-errors.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { InvitationStatus } from "../generated/prisma/client.js";
-import { validatePublicCredential } from "../invitations/public-invitation.service.js";
+import { isInvitationNotAvailableError } from "../invitations/invitation-not-available.error.js";
+import { resolvePublicLookupHash } from "../invitations/public-credential-resolver.js";
 import { CredentialService } from "../security/credential.service.js";
-import type { DerivedCredential } from "../security/credential.types.js";
 import { verifyMusicDecodes } from "./mp3-upload.js";
 import {
   InvitationMusicTrack,
@@ -58,13 +58,14 @@ export class InvitationMusicService {
   ) {}
 
   async requireActiveInvitation(credential: string) {
-    let validated: DerivedCredential;
-    try {
-      validated = validatePublicCredential(credential);
-    } catch {
-      notFound();
-    }
-    const publicTokenHash = this.credentials.hashCredential(validated);
+    const publicTokenHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentials,
+      credential,
+    ).catch((error: unknown) => {
+      if (isInvitationNotAvailableError(error)) notFound();
+      throw error;
+    });
     const invitation = await this.prisma.invitation.findUnique({
       where: { publicTokenHash },
       select: { status: true },

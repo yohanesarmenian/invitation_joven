@@ -21,6 +21,7 @@ import {
   type SubmitAdminRsvpOverrideCommand,
 } from "../invitations/public-rsvp.service.js";
 import { CredentialService } from "../security/credential.service.js";
+import type { DerivedCredential } from "../security/credential.types.js";
 import { AdminReadService } from "./admin-read.service.js";
 import {
   adminGuestMessageSelect,
@@ -140,6 +141,9 @@ type LockedInvitationRow = {
   lastOpenedAt: Date | null;
   publicTokenHash: string;
   publicTokenVersion: number;
+  referenceCode: string;
+  displayName: string;
+  greetingName: string | null;
   status: InvitationStatus;
   updatedAt: Date;
 };
@@ -703,8 +707,9 @@ function isPrismaKnownErrorCode(error: unknown, code: string): boolean {
 export type CreatedAdminInvitationGraph = {
   createdInviteeCount: number;
   id: string;
-  publicCredential: string;
+  publicCredential: DerivedCredential;
   publicTokenVersion: number;
+  referenceCode: string;
 };
 
 export async function assertActiveEventIds(
@@ -744,7 +749,7 @@ export async function createAdminInvitationGraph(
   });
   const publicTokenHash = credentialService.hashCredential(publicCredential);
 
-  await tx.invitation.create({
+  const { referenceCode } = await tx.invitation.create({
     data: {
       allowPlusOne: input.allowPlusOne,
       displayName: input.displayName,
@@ -758,6 +763,7 @@ export async function createAdminInvitationGraph(
       side: input.side,
       status: InvitationStatus.ACTIVE,
     },
+    select: { referenceCode: true },
   });
   await tx.invitationEvent.createMany({
     data: input.eventIds.map((eventId) => ({
@@ -780,6 +786,7 @@ export async function createAdminInvitationGraph(
     id,
     publicCredential,
     publicTokenVersion,
+    referenceCode,
   };
 }
 
@@ -802,7 +809,7 @@ export class AdminMutationService {
   ): Promise<CreateAdminInvitationResponseDto> {
     const input = normalizeAdminCreateInvitationInput(body);
     // A configuration error must fail before a household can be committed.
-    const publicOrigin = this.publicBaseUrlService.getBaseOrigin();
+    this.publicBaseUrlService.getBaseOrigin();
     const created = await this.prisma.$transaction((tx) =>
       createAdminInvitationGraph(tx, this.credentialService, input),
     );
@@ -812,7 +819,11 @@ export class AdminMutationService {
     return {
       invitation: detail.invitation,
       publicTokenVersion: created.publicTokenVersion,
-      publicUrl: `${publicOrigin}/i/${created.publicCredential}`,
+      publicUrl: this.publicBaseUrlService.buildInvitationUrl({
+        credential: created.publicCredential,
+        referenceCode: created.referenceCode,
+        name: input.greetingName ?? input.displayName,
+      }),
     };
   }
 
@@ -948,15 +959,18 @@ export class AdminMutationService {
 
       return {
         credential,
+        invitation,
         publicTokenVersion: nextVersion,
       };
     });
 
     return {
       publicTokenVersion: result.publicTokenVersion,
-      publicUrl: this.publicBaseUrlService.buildInvitationUrl(
-        result.credential,
-      ),
+      publicUrl: this.publicBaseUrlService.buildInvitationUrl({
+        credential: result.credential,
+        referenceCode: result.invitation.referenceCode,
+        name: result.invitation.greetingName ?? result.invitation.displayName,
+      }),
     };
   }
 
@@ -1286,6 +1300,9 @@ export class AdminMutationService {
         "open_count" AS "openCount",
         "public_token_hash" AS "publicTokenHash",
         "public_token_version" AS "publicTokenVersion",
+        "reference_code" AS "referenceCode",
+        "display_name" AS "displayName",
+        "greeting_name" AS "greetingName",
         "status"::text AS "status",
         "updated_at" AS "updatedAt"
       FROM "invitations"

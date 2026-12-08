@@ -1,5 +1,8 @@
 import { isMusicTrack, musicApiPath } from "@/src/server/invitation-music";
-import { getInvitationApiBaseUrl } from "@/src/server/public-invitation";
+import {
+  getInvitationApiBaseUrl,
+  isPublicLinkSegment,
+} from "@/src/server/public-invitation";
 
 const replyHeaders = {
   "Cache-Control": "no-store",
@@ -14,7 +17,7 @@ export async function GET(
   { params }: { params: Promise<{ publicCredential: string; track: string }> },
 ) {
   const { publicCredential, track } = await params;
-  if (/^[A-Za-z0-9_-]{43}$/.test(publicCredential) && isMusicTrack(track)) {
+  if (isPublicLinkSegment(publicCredential) && isMusicTrack(track)) {
     try {
       const range = request.headers.get("range");
       const upstream = await fetch(

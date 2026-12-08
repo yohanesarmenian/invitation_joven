@@ -30,7 +30,40 @@ import { EventContentModule } from "./event-content/event-content.module.js";
 })
 class OpenApiTestModule {}
 
+const PUBLIC_LINK_SCHEMA = {
+  maxLength: 64,
+  minLength: 9,
+  pattern:
+    "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
+  type: "string",
+};
+
 describe("OpenAPI contract", () => {
+  it("documents one guest-link segment schema on every public invitation route", () => {
+    const document = createOpenApiDocument(app);
+    const params = Object.entries(document.paths)
+      .filter(([path]) =>
+        path.startsWith("/api/public/invitations/{publicCredential}"),
+      )
+      .flatMap(([, item]) =>
+        Object.values(
+          item as Record<
+            string,
+            { parameters?: Array<{ name?: string; schema?: unknown }> }
+          >,
+        ).flatMap((operation) => operation.parameters ?? []),
+      )
+      .filter((param) => param.name === "publicCredential");
+    expect(params.length).toBeGreaterThan(0);
+    for (const param of params) {
+      expect(param.schema).toEqual(PUBLIC_LINK_SCHEMA);
+    }
+    const pattern = new RegExp(PUBLIC_LINK_SCHEMA.pattern);
+    expect(pattern.test("yohanes-armenian-putra-42k3f9xq2m")).toBe(true);
+    expect(pattern.test("A".repeat(43))).toBe(true);
+    expect(pattern.test("Yohanes-42k3f9xq2m")).toBe(false);
+  });
+
   it("documents invitation-scoped wish reads and revision-checked writes", () => {
     const path =
       createOpenApiDocument(app).paths[
@@ -269,12 +302,7 @@ describe("OpenAPI contract", () => {
         in: "path",
         name: "publicCredential",
         required: true,
-        schema: expect.objectContaining({
-          maxLength: 43,
-          minLength: 43,
-          pattern: "^[A-Za-z0-9_-]{43}$",
-          type: "string",
-        }),
+        schema: PUBLIC_LINK_SCHEMA,
       }),
     );
     expect(getOperation?.responses).toHaveProperty("200");

@@ -33,6 +33,7 @@ import type {
 import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import { validationError } from "../auth/auth-errors.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
+import { PUBLIC_LINK_PARAM } from "../invitations/public-link-param.js";
 import { AdminRole } from "../generated/prisma/client.js";
 import {
   AdminInvitationMusicDto,
@@ -188,10 +189,7 @@ export class AdminInvitationMusicController {
 }
 
 @ApiTags("Invitation music")
-@ApiParam({
-  name: "publicCredential",
-  schema: { type: "string", minLength: 43, maxLength: 43 },
-})
+@ApiParam(PUBLIC_LINK_PARAM)
 @Controller("api/public/invitations/:publicCredential/music")
 export class PublicInvitationMusicController {
   constructor(

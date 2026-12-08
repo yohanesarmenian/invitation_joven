@@ -15,6 +15,28 @@ it("keeps custom wording and other URLs while stripping any pasted invite bearer
   ).toBe("Please RSVP (). Map: https://maps.example.test/venue");
 });
 
+it("strips pasted named short links but leaves partial link text alone", () => {
+  const origin = "https://invite.example.test";
+  expect(
+    withoutInvitationLinks(
+      `Buka ${origin}/i/yohanes-armenian-putra-42k3f9xq2m ya. ${origin}/i/yohanes saja.`,
+      origin,
+    ),
+  ).toBe(`Buka  ya. ${origin}/i/yohanes saja.`);
+  expect(withoutInvitationLinks(`${origin}/i/42k3f9xq2mX`, origin)).toBe(
+    `${origin}/i/42k3f9xq2mX`,
+  );
+});
+
+it("strips named short links whatever the origin's letter case", () => {
+  expect(
+    withoutInvitationLinks(
+      "Buka Https://Invite.Example.test/i/budi-42k3f9xq2m ya",
+      "https://invite.example.test",
+    ),
+  ).toBe("Buka  ya");
+});
+
 it("offers Indonesian wording without changing the supplied WIB times or link", () => {
   const text = personalMessage(
     {

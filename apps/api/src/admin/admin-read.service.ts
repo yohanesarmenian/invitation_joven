@@ -1006,9 +1006,12 @@ export class AdminReadService {
     const invitation = await this.prisma.invitation.findUnique({
       where: { id: invitationId },
       select: {
+        displayName: true,
+        greetingName: true,
         id: true,
         publicTokenHash: true,
         publicTokenVersion: true,
+        referenceCode: true,
         status: true,
       },
     });
@@ -1034,7 +1037,11 @@ export class AdminReadService {
 
     return {
       publicTokenVersion: invitation.publicTokenVersion,
-      publicUrl: this.publicBaseUrlService.buildInvitationUrl(credential),
+      publicUrl: this.publicBaseUrlService.buildInvitationUrl({
+        credential,
+        referenceCode: invitation.referenceCode,
+        name: invitation.greetingName ?? invitation.displayName,
+      }),
     };
   }
 
