@@ -486,6 +486,9 @@ test("validates progressive choice and incomplete family before a request", asyn
   await send.click();
   await expect(alert).toContainText("Silakan pilih apakah Anda dapat hadir.");
   await expect(alert).toBeFocused();
+  // Repeating the same mistake must move focus back so it is announced again.
+  await send.click();
+  await expect(alert).toBeFocused();
   await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveAttribute(
     "aria-describedby",
     /error/,
@@ -711,6 +714,64 @@ test("temporary server failure requires reload before an explicit new edit", asy
   expect(
     (await submissions(request)).map((body) => body.expectedVersion),
   ).toEqual([7, 7]);
+});
+
+test("an uncertain save warns that reloading replaces the draft", async ({
+  page,
+  request,
+}) => {
+  await configure(request, {
+    rsvp: accepted,
+    failure: { status: 500, code: "INTERNAL_SERVER_ERROR", method: "PATCH" },
+  });
+  await open(page);
+  await editSaved(page);
+  await page
+    .getByRole("button", { name: "Simpan Perubahan", exact: true })
+    .click();
+  await expect(
+    page.locator(".public-rsvp-form").getByRole("alert"),
+  ).toContainText("Draf Anda akan diganti dengan jawaban yang tersimpan.");
+});
+
+test("a failed edit reload keeps the edit intent when retried", async ({
+  page,
+  request,
+}) => {
+  await configure(request, { rsvp: accepted });
+  await open(page);
+  await configure(request, {
+    readFailure: { status: 500, code: "INTERNAL_SERVER_ERROR" },
+  });
+  await page
+    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .click();
+  await expect(
+    page.locator(".public-rsvp-form").getByRole("alert"),
+  ).toContainText("Jawaban RSVP belum bisa dimuat");
+  await configure(request, {});
+  await page.getByRole("button", { name: "Muat Ulang RSVP" }).click();
+  await expect(
+    page.getByRole("button", { name: "Simpan Perubahan", exact: true }),
+  ).toBeVisible();
+  expect(await submissions(request)).toHaveLength(0);
+});
+
+test("edit reload that is no longer editable does not ask to review before sending", async ({
+  page,
+  request,
+}) => {
+  await configure(request, { rsvp: accepted });
+  await open(page);
+  await configure(request, { editBlockedReason: "DEADLINE_PASSED" });
+  await page
+    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .click();
+  const status = page
+    .locator(".rsvp-confirmation")
+    .locator(".rsvp-notice-success");
+  await expect(status).toHaveText("Jawaban RSVP terbaru sudah dimuat.");
+  await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);
 });
 
 test("a lost save response recovers the committed result through GET without another mutation", async ({

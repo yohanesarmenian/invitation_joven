@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import {
   calendarFile,
+  calendarFileName,
   googleCalendarUrl,
   type CalendarEvent,
 } from "../../src/events/calendar";
@@ -18,7 +19,7 @@ export function EventCalendar({ event }: { event: CalendarEvent }) {
       ),
       link = document.createElement("a");
     link.href = url;
-    link.download = "wedding-event.ics";
+    link.download = calendarFileName(event);
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     // The page cannot know whether the download succeeded, so never claim it did.

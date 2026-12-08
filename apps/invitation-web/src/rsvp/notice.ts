@@ -124,7 +124,7 @@ export function rsvpFailureNotice(failure: RsvpFailure): RsvpNotice {
     tone: "error",
     title: "Penyimpanan RSVP belum terverifikasi",
     message:
-      "Kami belum dapat memastikan apakah jawaban Anda tersimpan. Muat ulang RSVP sebelum mengirim jawaban lagi.",
+      "Kami belum dapat memastikan apakah jawaban Anda tersimpan. Muat ulang RSVP sebelum mengirim jawaban lagi. Draf Anda akan diganti dengan jawaban yang tersimpan.",
     recovery: "reload",
   };
 }

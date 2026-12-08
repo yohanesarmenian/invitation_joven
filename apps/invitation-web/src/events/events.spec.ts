@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calendarFile,
+  calendarFileName,
   googleCalendarUrl,
   type CalendarEvent,
 } from "./calendar";
@@ -59,6 +60,13 @@ describe("eligible event enhancements", () => {
           "dates",
         ),
       ).toBe("20270109T010000Z/20270109T010000Z");
+  });
+  it("names each calendar file after its event so downloads do not collide", () => {
+    expect(calendarFileName(event)).toBe("ceremony-jo-venta-begin-attack.ics");
+    expect(calendarFileName({ ...event, name: "Resepsi" })).toBe("resepsi.ics");
+    expect(calendarFileName({ ...event, name: "結婚式" })).toBe(
+      "wedding-event.ics",
+    );
   });
   it("chooses the next eligible instant without reordering events and never counts below zero", () => {
     const items = [

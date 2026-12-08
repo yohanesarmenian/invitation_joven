@@ -1347,6 +1347,11 @@
   font: var(--type-support);
 }
 
+/* Keep the page behind the photo viewer still (iOS scrolls it otherwise). */
+html:has(.gallery-dialog[open]) {
+  overflow: hidden;
+}
+
 .gallery-dialog {
   width: min(94vw, 1100px);
   max-height: calc(100dvh - 24px);
