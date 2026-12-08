@@ -28,6 +28,15 @@ it("strips pasted named short links but leaves partial link text alone", () => {
   );
 });
 
+it("strips named short links whatever the origin's letter case", () => {
+  expect(
+    withoutInvitationLinks(
+      "Buka Https://Invite.Example.test/i/budi-42k3f9xq2m ya",
+      "https://invite.example.test",
+    ),
+  ).toBe("Buka  ya");
+});
+
 it("offers Indonesian wording without changing the supplied WIB times or link", () => {
   const text = personalMessage(
     {
