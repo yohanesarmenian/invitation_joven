@@ -1,5 +1,6 @@
 "use client";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
@@ -76,7 +77,6 @@ export function EventContentWorkspace({
   const nextActivityKey = useRef(0);
   const rundownFields = useRef<HTMLFieldSetElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null),
-    dialog = useRef<HTMLDialogElement>(null),
     lock = useRef(false),
     generation = useRef(0),
     stopped = useRef(false);
@@ -221,13 +221,6 @@ export function EventContentWorkspace({
       );
     },
   );
-  useEffect(() => {
-    const node = dialog.current;
-    if (confirm && node) {
-      node.showModal();
-      return () => node.close();
-    }
-  }, [confirm]);
   async function load(target: string) {
     if (lock.current || stopped.current) return;
     lock.current = true;
@@ -844,14 +837,45 @@ export function EventContentWorkspace({
         </>
       ) : null}
       {confirm ? (
-        <dialog
-          ref={dialog}
+        <ConfirmationDialog
+          id="material-confirm-title"
+          describedBy="material-confirm-description"
+          heading={
+            typeof confirm === "object"
+              ? confirm.deleteId === "reload"
+                ? "Muat ulang materi"
+                : "Hapus berkas"
+              : confirm === "publish"
+                ? "Terbitkan draf tersimpan"
+                : "Sembunyikan materi terbit"
+          }
+          confirmLabel="Konfirmasi tindakan"
+          destructive={
+            typeof confirm === "object" && confirm.deleteId !== "reload"
+          }
+          pending={busy}
           onCancel={() => setConfirm(null)}
-          role="alertdialog"
-          aria-label="Konfirmasi tindakan pada materi"
-          aria-describedby="material-confirm-description"
+          onConfirm={() => {
+            if (typeof confirm === "object" && confirm.deleteId === "reload") {
+              void load(retryTarget || eventId);
+              return;
+            }
+            if (!snapshot) return;
+            void mutate(() =>
+              confirm === "publish"
+                ? api.publish(snapshot.eventId, snapshot.version, csrf)
+                : confirm === "hide"
+                  ? api.hide(snapshot.eventId, snapshot.version, csrf)
+                  : api.remove(
+                      snapshot.eventId,
+                      (confirm as { deleteId: string }).deleteId,
+                      snapshot.version,
+                      csrf,
+                    ),
+            );
+          }}
         >
-          <p id="material-confirm-description">
+          <p>
             {typeof confirm === "object" && confirm.deleteId === "reload"
               ? "Buang perubahan yang belum disimpan dan muat ulang materi tersimpan? Permintaan sebelumnya mungkin masih diproses."
               : confirm === "publish"
@@ -860,42 +884,7 @@ export function EventContentWorkspace({
                   ? "Sembunyikan materi yang sudah diterbitkan? Draf dan berkas akan tetap tersimpan."
                   : "Hapus berkas yang tidak digunakan ini secara permanen?"}
           </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              if (
-                typeof confirm === "object" &&
-                confirm.deleteId === "reload"
-              ) {
-                void load(retryTarget || eventId);
-                return;
-              }
-              if (!snapshot) return;
-              void mutate(() =>
-                confirm === "publish"
-                  ? api.publish(snapshot.eventId, snapshot.version, csrf)
-                  : confirm === "hide"
-                    ? api.hide(snapshot.eventId, snapshot.version, csrf)
-                    : api.remove(
-                        snapshot.eventId,
-                        (confirm as { deleteId: string }).deleteId,
-                        snapshot.version,
-                        csrf,
-                      ),
-              );
-            }}
-          >
-            Konfirmasi tindakan
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirm(null)}
-          >
-            Batal
-          </button>
-        </dialog>
+        </ConfirmationDialog>
       ) : null}
     </section>
   );
