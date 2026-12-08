@@ -236,18 +236,15 @@ async function expectLegendsInside(page: Page) {
 test("invitation form legends sit inside their bordered boxes", async ({
   page,
 }) => {
-  await login(page, "owner@example.com");
-  await page.goto("/invitations");
-  const href = await page
-    .locator("main a[href^='/invitations/']")
-    .evaluateAll((links) =>
-      links
-        .map((link) => link.getAttribute("href") ?? "")
-        .find((path) => /^\/invitations\/[0-9a-f-]{36}$/.test(path)),
-    );
+  await login(page, "list-owner@example.com");
   await page.goto("/invitations/new");
   await expectLegendsInside(page);
-  await page.goto(`${href}/edit`);
+  await page.goto("/invitations");
+  await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await page.getByRole("link", { name: "Ubah undangan" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ubah undangan", exact: true }),
+  ).toBeVisible();
   await expectLegendsInside(page);
 });
 
