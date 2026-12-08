@@ -7,6 +7,7 @@ import { getRsvps } from "../src/rsvps/server-rsvps";
 import { rsvpListHref, type RsvpQuery } from "../src/rsvps/query";
 import { Button } from "./ui/button";
 import { Table } from "./ui/table";
+import { Badge } from "./ui/badge";
 
 export function RsvpReadError({
   forbidden,
@@ -149,9 +150,7 @@ export function RsvpList({
                     </span>
                   </th>
                   <td>
-                    <span className="status-label">
-                      {statusLabel(item.status)}
-                    </span>
+                    <Badge>{statusLabel(item.status)}</Badge>
                   </td>
                   <td>{item.attendeeCount}</td>
                   <td>{item.attendingEventCount}</td>
