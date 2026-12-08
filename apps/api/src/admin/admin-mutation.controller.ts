@@ -293,4 +293,19 @@ export class AdminMessageMutationController {
       body,
     );
   }
+
+  @Delete(":messageId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Permanently delete admin guest message" })
+  @ApiParam({ name: "messageId", format: "uuid", type: String })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  async deleteGuestMessage(
+    @Param("messageId") messageId: string,
+  ): Promise<void> {
+    await this.adminMutationService.deleteGuestMessage(messageId);
+  }
 }

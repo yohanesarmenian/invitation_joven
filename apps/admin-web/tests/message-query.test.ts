@@ -39,6 +39,12 @@ it("preserves supported filters and scoped invitation id", () => {
   expect(messageListHref(query!, 3)).toContain("page=3");
 });
 
+it("accepts the post-delete notice flag without keeping it in links", () => {
+  const query = parseMessageQuery({ deleted: "1", hidden: "hidden" });
+  expect(query).toMatchObject({ hidden: "hidden" });
+  expect(messageListHref(query!, 1)).not.toContain("deleted");
+});
+
 it.each([
   { hidden: "maybe" },
   { invitationId: "not-a-uuid" },
