@@ -12,6 +12,7 @@ import {
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 export function InvitationActions({
   archivedAt,
@@ -204,7 +205,7 @@ export function InvitationActions({
       />
       {publicUrl && (
         <div className="public-url-control">
-          <label htmlFor="publicUrl">Tautan publik saat ini</label>
+          <Label htmlFor="publicUrl">Tautan publik saat ini</Label>
           <Textarea id="publicUrl" readOnly rows={3} value={publicUrl} />
           <p className="hint">Versi token saat ini: {version}</p>
           <Button

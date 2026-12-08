@@ -20,6 +20,7 @@ import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
 import { Table } from "./ui/table";
+import { Label } from "./ui/label";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -304,7 +305,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                 Filter ini terpisah dari filter laporan RSVP di bawah, karena
                 juga menentukan cakupan versi resmi berikutnya.
               </p>
-              <label>
+              <Label>
                 Sesi{" "}
                 <NativeSelect
                   value={eventId}
@@ -317,15 +318,15 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                     </option>
                   ))}
                 </NativeSelect>
-              </label>
-              <label className="checkbox-label">
+              </Label>
+              <Label className="checkbox-label">
                 <input
                   type="checkbox"
                   checked={archived}
                   onChange={(event) => setArchived(event.currentTarget.checked)}
                 />{" "}
                 Sertakan undangan yang diarsipkan dalam laporan katering
-              </label>
+              </Label>
             </fieldset>
             {liveMatches && (
               <>
@@ -393,7 +394,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           </>
         ) : (
           <>
-            <label>
+            <Label>
               Versi resmi{" "}
               <NativeSelect
                 value={version}
@@ -410,7 +411,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   </option>
                 ))}
               </NativeSelect>
-            </label>
+            </Label>
             {compareError && (
               <ActionFeedback tone="error">
                 Perbandingan gagal dimuat. Muat ulang laporan untuk mencoba

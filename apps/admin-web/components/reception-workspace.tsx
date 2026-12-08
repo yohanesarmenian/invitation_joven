@@ -19,6 +19,7 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
 import { Card } from "./ui/card";
+import { Label } from "./ui/label";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
@@ -346,7 +347,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
   }
   return (
     <div className="reception-workspace">
-      <label>
+      <Label>
         Acara pernikahan
         <NativeSelect
           value={eventId}
@@ -367,7 +368,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
             </option>
           ))}
         </NativeSelect>
-      </label>
+      </Label>
       <nav aria-label="Reception actions">
         {[
           ["scan", "Scan QR"],
@@ -452,7 +453,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
               void find();
             }}
           >
-            <label>
+            <Label>
               Guest name or invitation reference
               <Input
                 maxLength={100}
@@ -462,7 +463,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                 onChange={(event) => setQuery(event.target.value)}
                 required
               />
-            </label>
+            </Label>
             <button disabled={blocked || !eventId || !!confirm}>
               Find registered guests
             </button>
@@ -491,7 +492,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
               void read(() => api.identify(payload, eventId, csrf));
             }}
           >
-            <label>
+            <Label>
               Guest check-in QR code
               <Input
                 type="password"
@@ -504,7 +505,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                 disabled={blocked || !!confirm}
                 required
               />
-            </label>
+            </Label>
             <button disabled={blocked || !eventId || !!confirm}>
               Validate guest QR
             </button>
@@ -609,7 +610,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                       them all as arrived.
                     </p>
                     {h.invitees.map((person) => (
-                      <label key={person.id}>
+                      <Label key={person.id}>
                         <input
                           type="checkbox"
                           checked={named.includes(person.id)}
@@ -622,20 +623,20 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                           }
                         />
                         {person.fullName}
-                      </label>
+                      </Label>
                     ))}
                     {h.allowPlusOne ? (
-                      <label>
+                      <Label>
                         <input
                           type="checkbox"
                           checked={plusOne}
                           onChange={(e) => setPlusOne(e.target.checked)}
                         />
                         One plus-one guest
-                      </label>
+                      </Label>
                     ) : null}
                     {h.maxAdditionalChildren > 0 ? (
-                      <label>
+                      <Label>
                         Anak tambahan
                         <Input
                           type="number"
@@ -644,9 +645,9 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                           value={children}
                           onChange={(e) => setChildren(e.target.valueAsNumber)}
                         />
-                      </label>
+                      </Label>
                     ) : null}
-                    <label>
+                    <Label>
                       Expected attendance confirmed by guest
                       <Input
                         type="number"
@@ -656,9 +657,9 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                         onChange={(e) => setExpected(e.target.valueAsNumber)}
                         required
                       />
-                    </label>
+                    </Label>
                     <p>Selected guest allowance: {selectedCount}</p>
-                    <label>
+                    <Label>
                       Verification / changed-plans reason
                       <Textarea
                         minLength={3}
@@ -667,11 +668,11 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                         onChange={(e) => setReason(e.target.value)}
                         required
                       />
-                    </label>
+                    </Label>
                   </>
                 ) : null}
                 {!qr ? (
-                  <label>
+                  <Label>
                     Guest verification
                     <NativeSelect
                       value={verification}
@@ -686,9 +687,9 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                         Household details verified with guest
                       </option>
                     </NativeSelect>
-                  </label>
+                  </Label>
                 ) : null}
-                <label>
+                <Label>
                   Guests arriving now
                   <Input
                     type="number"
@@ -698,7 +699,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                     onChange={(e) => setArriving(e.target.valueAsNumber)}
                     required
                   />
-                </label>
+                </Label>
                 <button>
                   {onSite
                     ? "Confirm RSVP & Check-in"

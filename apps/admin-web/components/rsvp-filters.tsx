@@ -13,6 +13,7 @@ import {
 } from "../src/rsvps/query";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
+import { Label } from "./ui/label";
 
 export function RsvpFilters({
   events,
@@ -57,7 +58,7 @@ export function RsvpFilters({
       aria-label="Cari dan filter RSVP"
     >
       <div className="filter-search">
-        <label htmlFor="search">Cari RSVP</label>
+        <Label htmlFor="search">Cari RSVP</Label>
         <Input
           id="search"
           name="search"
@@ -69,7 +70,7 @@ export function RsvpFilters({
         />
       </div>
       <div>
-        <label htmlFor="eventId">Acara</label>
+        <Label htmlFor="eventId">Acara</Label>
         <NativeSelect
           disabled={!hydrated || pending}
           id="eventId"

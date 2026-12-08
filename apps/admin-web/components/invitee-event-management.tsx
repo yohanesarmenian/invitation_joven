@@ -30,6 +30,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Table } from "./ui/table";
+import { Label } from "./ui/label";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
@@ -474,7 +475,7 @@ export function InviteeEventManagement({
             {noticeBlock}
             <fieldset disabled={pending === "invitee" || locked}>
               <div className="field">
-                <label htmlFor="invitee-fullName">Nama lengkap (wajib)</label>
+                <Label htmlFor="invitee-fullName">Nama lengkap (wajib)</Label>
                 <Input
                   id="invitee-fullName"
                   required
@@ -489,7 +490,7 @@ export function InviteeEventManagement({
                 )}
               </div>
               <div className="field">
-                <label htmlFor="invitee-category">Kategori</label>
+                <Label htmlFor="invitee-category">Kategori</Label>
                 <NativeSelect
                   id="invitee-category"
                   value={dialog.fields.category}
@@ -502,7 +503,7 @@ export function InviteeEventManagement({
                 </NativeSelect>
               </div>
               <div className="field">
-                <label htmlFor="invitee-label">Label</label>
+                <Label htmlFor="invitee-label">Label</Label>
                 <Input
                   id="invitee-label"
                   value={dialog.fields.label}
