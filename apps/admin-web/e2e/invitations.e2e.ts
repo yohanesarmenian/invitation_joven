@@ -60,17 +60,19 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
     }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Diarsipkan");
-  await expect(page.getByRole("table").getByText("Hadir", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("table").getByText("Hadir", { exact: true }).first(),
+  ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Tidak hadir");
-  await page
-    .getByLabel("Cari undangan", { exact: true })
-    .fill("  Household  ");
+  await page.getByLabel("Cari undangan", { exact: true }).fill("  Household  ");
   await page.getByText("Filter lainnya", { exact: true }).click();
   await page
     .getByLabel("Status undangan", { exact: true })
     .selectOption("ACTIVE");
   await page.getByLabel("Status RSVP", { exact: true }).selectOption("PENDING");
-  await page.getByLabel("Urutkan", { exact: true }).selectOption("displayName:asc");
+  await page
+    .getByLabel("Urutkan", { exact: true })
+    .selectOption("displayName:asc");
   await page.getByRole("button", { name: "Terapkan filter" }).click();
   await expect(page).toHaveURL(/search=Household/);
   await page.getByLabel("Per halaman").fill("2");
@@ -82,16 +84,16 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   expect(new URL(page.url()).searchParams.get("status")).toBe("ACTIVE");
   expect(new URL(page.url()).searchParams.get("rsvpStatus")).toBe("PENDING");
   await page.reload();
-  await expect(
-    page.getByLabel("Cari undangan", { exact: true }),
-  ).toHaveValue("Household");
+  await expect(page.getByLabel("Cari undangan", { exact: true })).toHaveValue(
+    "Household",
+  );
   await page.goBack();
   await expect(page).toHaveURL(/page=1/);
   await page.getByRole("link", { name: "Atur ulang semua" }).click();
   await expect(page).toHaveURL(/\/invitations$/);
-  await expect(
-    page.getByLabel("Status undangan", { exact: true }),
-  ).toHaveValue("");
+  await expect(page.getByLabel("Status undangan", { exact: true })).toHaveValue(
+    "",
+  );
 });
 test("sharing keeps delayed responses on their row and uses an honest clipboard fallback", async ({
   page,
@@ -107,7 +109,9 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
   });
   await login(page, "sharing-owner@example.com");
   await page.goto("/invitations");
-  const results = page.getByRole("region", { name: "Hasil pencarian undangan" });
+  const results = page.getByRole("region", {
+    name: "Hasil pencarian undangan",
+  });
   const first = results.getByRole("row").filter({ hasText: "Household 01" });
   const second = results.getByRole("row").filter({ hasText: "Household 03" });
   const firstId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
@@ -361,7 +365,9 @@ test("eligibility form rejects duplicate event selections and restores URL state
   await expect(apply).toBeEnabled();
   await page.getByText("Filter lainnya", { exact: true }).click();
   await page.getByLabel("Kriteria sesi", { exact: true }).selectOption("exact");
-  await page.getByRole("combobox", { name: "Sesi", exact: true }).selectOption(events[0]!.id);
+  await page
+    .getByRole("combobox", { name: "Sesi", exact: true })
+    .selectOption(events[0]!.id);
   const second = page.getByLabel("Sesi kedua (opsional)");
   await second.selectOption(events[0]!.id);
   await apply.click();
@@ -378,7 +384,9 @@ test("eligibility form rejects duplicate event selections and restores URL state
     page.getByRole("region", { name: "Hasil pencarian undangan" }),
   ).toContainText("6 undangan sesuai pencarian");
   await page.goBack();
-  await expect(page.getByLabel("Kriteria sesi", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Kriteria sesi", { exact: true })).toHaveValue(
+    "",
+  );
   await page.goForward();
   await expect(second).toHaveValue(events[1]!.id);
 });
@@ -419,7 +427,9 @@ test("valid beyond-final page preserves truthful totals and recovery", async ({
   await expect(
     page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
   ).toContainText("Halaman 99 dari 2");
-  await page.getByRole("link", { name: "Halaman pertama", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Halaman pertama", exact: true })
+    .click();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
 });
 for (const [email, title] of [
@@ -616,9 +626,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
 }) => {
   await form(page, "create-success@example.com");
   await expect(page.getByLabel("Reception", { exact: true })).toHaveCount(0);
-  await page
-    .getByLabel("Nama sapaan", { exact: true })
-    .fill("  Dear guests ");
+  await page.getByLabel("Nama sapaan", { exact: true }).fill("  Dear guests ");
   await page
     .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("2");
@@ -663,11 +671,12 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await expect(
     page.getByRole("button", { name: "Membuat…", exact: true }),
   ).toBeDisabled();
+  await expect(page.getByText("Membuat undangan. Mohon tunggu…")).toBeVisible();
   await expect(
-    page.getByText("Membuat undangan. Mohon tunggu…"),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
+    page.getByRole("heading", {
+      name: "Undangan berhasil dibuat",
+      exact: true,
+    }),
   ).toBeVisible();
   const publicUrl = await page
     .getByLabel("Tautan undangan publik")
@@ -833,30 +842,49 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     .getByRole("button", { name: "Hapus" });
   await checkConfirmationKeyboard(page, deleteGuest, "Hapus tamu");
   await deleteGuest.click();
+  await expect(
+    page
+      .getByRole("alertdialog", { name: "Hapus tamu" })
+      .getByRole("button", { name: "Hapus tamu" }),
+  ).toHaveAttribute("data-variant", "destructive");
   await page
-    .getByRole("dialog", { name: "Hapus tamu" })
+    .getByRole("alertdialog", { name: "Hapus tamu" })
     .getByRole("button", { name: "Hapus tamu" })
     .click();
   await expect(
-    page
-      .getByRole("alert")
-      .filter({ hasText: "tercantum dalam RSVP" }),
+    page.getByRole("alert").filter({ hasText: "tercantum dalam RSVP" }),
   ).toBeVisible();
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
   // A rejected delete closes the modal so its feedback is reachable.
-  await page.route("**/api/admin/invitees/*", (route) =>
-    route.request().method() === "DELETE"
-      ? route.fulfill({ status: 403, json: { error: { code: "FORBIDDEN", message: "x" } } })
-      : route.continue(),
-  );
+  let rejectDelete!: () => void;
+  const deleteHeld = new Promise<void>((resolve) => {
+    rejectDelete = resolve;
+  });
+  await page.route("**/api/admin/invitees/*", async (route) => {
+    if (route.request().method() !== "DELETE") return route.continue();
+    await deleteHeld;
+    await route.fulfill({
+      status: 403,
+      json: { error: { code: "FORBIDDEN", message: "x" } },
+    });
+  });
   await deleteGuest.click();
-  await page
-    .getByRole("dialog", { name: "Hapus tamu" })
-    .getByRole("button", { name: "Hapus tamu" })
-    .click();
-  await expect(page.getByRole("dialog", { name: "Hapus tamu" })).toHaveCount(0);
-  await expect(page.getByRole("alert").filter({ hasText: "akses" })).toBeVisible();
+  const deleteDialog = page.getByRole("alertdialog", { name: "Hapus tamu" });
+  await deleteDialog.getByRole("button", { name: "Hapus tamu" }).click();
+  // Escape must not dismiss the modal while the request is in flight.
+  await expect(
+    deleteDialog.getByRole("button", { name: "Memproses…" }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(deleteDialog).toBeVisible();
+  rejectDelete();
+  await expect(
+    page.getByRole("alertdialog", { name: "Hapus tamu" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "akses" }),
+  ).toBeVisible();
   await page.unroute("**/api/admin/invitees/*");
 
   await page
@@ -864,7 +892,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     .getByRole("button", { name: "Hapus" })
     .click();
   await page
-    .getByRole("dialog", { name: "Hapus tamu" })
+    .getByRole("alertdialog", { name: "Hapus tamu" })
     .getByRole("button", { name: "Hapus tamu" })
     .click();
   await expect(page).toHaveURL(/inviteeDeleted=1/);
@@ -881,7 +909,9 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await page.getByRole("checkbox", { name: /Reception/ }).uncheck();
   await page.getByRole("button", { name: "Simpan akses sesi" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Pilihan sesi bertentangan dengan RSVP tersimpan." }),
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Pilihan sesi bertentangan dengan RSVP tersimpan." }),
   ).toBeVisible();
   expect(eventPayload).toEqual({ eventIds: [events[1]!.id] });
   await expect(
@@ -1002,7 +1032,7 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await page.getByRole("button", { name: "Ganti tautan publik" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Ganti tautan publik" }),
+    page.getByRole("alertdialog", { name: "Ganti tautan publik" }),
   ).toBeVisible();
   let regeneratePosts = 0;
   await page.route("**/api/admin/invitations/*/regenerate-token", (route) => {
@@ -1030,8 +1060,10 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
   await checkConfirmationKeyboard(page, archive, "Arsipkan undangan");
   await archive.click();
   await expect(
-    page.getByRole("dialog", { name: "Arsipkan undangan" }),
-  ).toBeVisible();
+    page
+      .getByRole("alertdialog", { name: "Arsipkan undangan" })
+      .getByRole("button", { name: "Arsipkan undangan" }),
+  ).toHaveAttribute("data-variant", "default");
   await page
     .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .last()
@@ -1065,9 +1097,7 @@ test("client validation focuses errors without POST, dynamic remove retains rows
   expect(posts).toBe(0);
   await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
   await page.locator("#invitee-1").fill("Keep guest");
-  await page
-    .getByRole("button", { name: "Hapus tamu 1", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Hapus tamu 1", exact: true }).click();
   await expect(page.locator("#invitee-0")).toHaveValue("Keep guest");
 });
 for (const [status, code, copy] of [
@@ -1226,9 +1256,14 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     await login(page);
     await page.goto("/invitations");
-    const apply = page.getByRole("button", { name: "Terapkan filter", exact: true });
+    const apply = page.getByRole("button", {
+      name: "Terapkan filter",
+      exact: true,
+    });
     await expect(apply).toBeEnabled();
-    const additional = page.locator("summary").filter({ hasText: /^Filter lainnya$/ });
+    const additional = page
+      .locator("summary")
+      .filter({ hasText: /^Filter lainnya$/ });
     await expect(
       page.getByLabel("Status undangan", { exact: true }),
     ).toBeHidden();
