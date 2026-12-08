@@ -1,4 +1,3 @@
-import { LogoutButton } from "./logout-button";
 import { AdminNavigation } from "./admin-navigation";
 export function AdminShell({
   email,
@@ -21,13 +20,7 @@ export function AdminShell({
           </p>
           <p className="brand-couple">Jo &amp; Venta</p>
         </div>
-        <AdminNavigation />
-        <div className="admin-account">
-          <p className="identity">
-            <span>Akun pemilik</span> {email}
-          </p>
-          <LogoutButton csrfToken={csrfToken} />
-        </div>
+        <AdminNavigation email={email} csrfToken={csrfToken} />
       </aside>
       <main id="main-content" className="admin-main" tabIndex={-1}>
         {children}

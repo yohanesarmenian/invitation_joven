@@ -967,30 +967,6 @@ button:disabled {
 .event-override-row input[type="number"] {
   width: 100%;
 }
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: #17243799;
-}
-.confirm-dialog {
-  width: min(100%, 32rem);
-  max-width: 420px;
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  background: white;
-  border: 1px solid #dce0e7;
-  border-radius: 0.625rem;
-  padding: 1.5rem;
-  box-shadow: 0 24px 80px #11182740;
-}
-.confirm-dialog h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.25rem;
-}
 .invitation-dialog-form select {
   width: 100%;
 }
@@ -1093,9 +1069,6 @@ button:disabled {
   .primary-navigation {
     display: none;
     margin-top: 1rem;
-  }
-  .primary-navigation.is-open {
-    display: block;
   }
   .admin-account {
     padding-top: 1.25rem;

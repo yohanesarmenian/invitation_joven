@@ -31,6 +31,7 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Table } from "./ui/table";
 import { Label } from "./ui/label";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
@@ -125,6 +126,8 @@ export function InviteeEventManagement({
   const token = useRef(csrfToken);
   const notice = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  // The dialog has no Radix Trigger; remember the opener to restore focus on close.
+  const opener = useRef<HTMLElement | null>(null);
   const busy = useRef(false);
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(false);
@@ -177,10 +180,12 @@ export function InviteeEventManagement({
     return false;
   }
   function openCreate() {
+    opener.current = document.activeElement as HTMLElement | null;
     setErrors({});
     setDialog({ mode: "create", fields: emptyFields });
   }
   function openEdit(invitee: Invitee) {
+    opener.current = document.activeElement as HTMLElement | null;
     setErrors({});
     setDialog({
       mode: "edit",
@@ -463,76 +468,101 @@ export function InviteeEventManagement({
         </div>
       </section>
       {dialog && (
-        <div className="dialog-backdrop" role="presentation">
-          <form
-            aria-label={dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}
-            className="confirm-dialog invitation-dialog-form"
-            noValidate
-            onSubmit={submitInvitee}
-            ref={form}
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && pending === null) setDialog(null);
+          }}
+        >
+          <DialogContent
+            aria-describedby={undefined}
+            onEscapeKeyDown={(event) => {
+              if (pending !== null) event.preventDefault();
+            }}
+            // A stray click outside must not discard typed guest data.
+            onInteractOutside={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (document.activeElement === document.body)
+                opener.current?.focus();
+            }}
           >
-            <h2>{dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}</h2>
-            {noticeBlock}
-            <fieldset disabled={pending === "invitee" || locked}>
-              <div className="field">
-                <Label htmlFor="invitee-fullName">Nama lengkap (wajib)</Label>
-                <Input
-                  id="invitee-fullName"
-                  required
-                  value={dialog.fields.fullName}
-                  onChange={(event) => setField("fullName", event.target.value)}
-                  {...errorProps("fullName")}
-                />
-                {errors.fullName && (
-                  <p className="field-error" id="fullName-error">
-                    {errors.fullName}
-                  </p>
-                )}
-              </div>
-              <div className="field">
-                <Label htmlFor="invitee-category">Kategori</Label>
-                <NativeSelect
-                  id="invitee-category"
-                  value={dialog.fields.category}
-                  onChange={(event) =>
-                    setField("category", event.target.value as Category)
-                  }
+            <form
+              aria-label={
+                dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"
+              }
+              className="invitation-dialog-form"
+              noValidate
+              onSubmit={submitInvitee}
+              ref={form}
+            >
+              <DialogTitle>
+                {dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}
+              </DialogTitle>
+              {noticeBlock}
+              <fieldset disabled={pending === "invitee" || locked}>
+                <div className="field">
+                  <Label htmlFor="invitee-fullName">Nama lengkap (wajib)</Label>
+                  <Input
+                    id="invitee-fullName"
+                    required
+                    value={dialog.fields.fullName}
+                    onChange={(event) =>
+                      setField("fullName", event.target.value)
+                    }
+                    {...errorProps("fullName")}
+                  />
+                  {errors.fullName && (
+                    <p className="field-error" id="fullName-error">
+                      {errors.fullName}
+                    </p>
+                  )}
+                </div>
+                <div className="field">
+                  <Label htmlFor="invitee-category">Kategori</Label>
+                  <NativeSelect
+                    id="invitee-category"
+                    value={dialog.fields.category}
+                    onChange={(event) =>
+                      setField("category", event.target.value as Category)
+                    }
+                  >
+                    <option value="ADULT">Dewasa</option>
+                    <option value="CHILD">Anak</option>
+                  </NativeSelect>
+                </div>
+                <div className="field">
+                  <Label htmlFor="invitee-label">Label</Label>
+                  <Input
+                    id="invitee-label"
+                    value={dialog.fields.label}
+                    onChange={(event) => setField("label", event.target.value)}
+                  />
+                </div>
+              </fieldset>
+              <p role="status" aria-live="polite">
+                {pending === "invitee" ? "Menyimpan data tamu…" : ""}
+              </p>
+              <div className="dialog-actions">
+                <Button disabled={locked || pending !== null} type="submit">
+                  {pending === "invitee"
+                    ? "Menyimpan…"
+                    : dialog.mode === "create"
+                      ? "Tambah tamu"
+                      : "Simpan tamu"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={pending !== null}
+                  onClick={() => setDialog(null)}
+                  type="button"
                 >
-                  <option value="ADULT">Dewasa</option>
-                  <option value="CHILD">Anak</option>
-                </NativeSelect>
+                  Batal
+                </Button>
               </div>
-              <div className="field">
-                <Label htmlFor="invitee-label">Label</Label>
-                <Input
-                  id="invitee-label"
-                  value={dialog.fields.label}
-                  onChange={(event) => setField("label", event.target.value)}
-                />
-              </div>
-            </fieldset>
-            <p role="status" aria-live="polite">
-              {pending === "invitee" ? "Menyimpan data tamu…" : ""}
-            </p>
-            <div className="dialog-actions">
-              <Button disabled={locked || pending !== null} type="submit">
-                {pending === "invitee"
-                  ? "Menyimpan…"
-                  : dialog.mode === "create"
-                    ? "Tambah tamu"
-                    : "Simpan tamu"}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={pending !== null}
-                onClick={() => setDialog(null)}
-                type="button"
-              >
-                Batal
-              </Button>
-            </div>
-          </form>
-        </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
       {deleteTarget && (
         <ConfirmationDialog

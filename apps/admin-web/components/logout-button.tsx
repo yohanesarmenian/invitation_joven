@@ -11,6 +11,10 @@ const serverHydrated = () => false;
 const sidebarButton =
   "border-[#9ba4b8] text-white hover:not-disabled:bg-[#294257] [@media(max-width:760px)]:px-3 [@media(max-width:760px)]:py-2 [@media(max-width:760px)]:text-[0.75rem]";
 export function LogoutButton({ csrfToken }: { csrfToken: string }) {
+  return <LogoutControls state={useLogout(csrfToken)} />;
+}
+// Shared so the admin shell can render one sign-out state in both the sidebar and the mobile sheet.
+export function useLogout(csrfToken: string) {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     clientHydrated,
@@ -55,6 +59,13 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
     setPending(false);
     locked.current = false;
   }
+  return { hydrated, pending, message, reload, logout };
+}
+export function LogoutControls({
+  state: { hydrated, pending, message, reload, logout },
+}: {
+  state: ReturnType<typeof useLogout>;
+}) {
   return (
     <div className="logout">
       <Button
