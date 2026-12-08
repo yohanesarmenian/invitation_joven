@@ -13,7 +13,7 @@ import { PrismaService } from "../database/prisma.service.js";
 import { CredentialService } from "../security/credential.service.js";
 import type { CredentialLookupHash } from "../security/credential.types.js";
 import { InvitationNotAvailableError } from "./invitation-not-available.error.js";
-import { validatePublicCredential } from "./public-invitation.service.js";
+import { resolvePublicLookupHash } from "./public-credential-resolver.js";
 import {
   readRsvpPolicy,
   rsvpEditBlockedReason,
@@ -653,8 +653,11 @@ export class PublicRsvpService {
   async submitPublicRsvp(
     command: SubmitPublicRsvpCommand,
   ): Promise<PublicRsvpMutationResult> {
-    const credential = validatePublicCredential(command.publicCredential);
-    const lookupHash = this.credentialService.hashCredential(credential);
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      command.publicCredential,
+    );
 
     const result = await this.prisma.$transaction((tx) =>
       this.submitPublicRsvpInTransaction(tx, lookupHash, command),
@@ -666,8 +669,11 @@ export class PublicRsvpService {
   async editPublicRsvpDietary(
     command: EditPublicRsvpDietaryCommand,
   ): Promise<PublicRsvpMutationResult> {
-    const credential = validatePublicCredential(command.publicCredential);
-    const lookupHash = this.credentialService.hashCredential(credential);
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      command.publicCredential,
+    );
     return toPublicMutationResult(
       await this.prisma.$transaction((tx) =>
         this.submitPublicRsvpInTransaction(tx, lookupHash, command),
@@ -702,8 +708,11 @@ export class PublicRsvpService {
   async retrievePublicRsvp(
     publicCredential: string,
   ): Promise<PublicRsvpReadResult> {
-    const credential = validatePublicCredential(publicCredential);
-    const lookupHash = this.credentialService.hashCredential(credential);
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      publicCredential,
+    );
 
     return this.prisma.$transaction(async (tx) => {
       const invitation = await lockInvitationForRsvp(tx, lookupHash);

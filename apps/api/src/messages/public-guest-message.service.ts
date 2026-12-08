@@ -3,7 +3,7 @@ import { ConflictException, Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { InvitationNotAvailableError } from "../invitations/invitation-not-available.error.js";
-import { validatePublicCredential } from "../invitations/public-invitation.service.js";
+import { resolvePublicLookupHash } from "../invitations/public-credential-resolver.js";
 import { CredentialService } from "../security/credential.service.js";
 import type { CredentialLookupHash } from "../security/credential.types.js";
 
@@ -112,8 +112,11 @@ export class PublicGuestMessageService {
   async submitPublicGuestMessage(
     command: SubmitPublicGuestMessageCommand,
   ): Promise<PublicGuestMessageResult> {
-    const credential = validatePublicCredential(command.publicCredential);
-    const lookupHash = this.credentialService.hashCredential(credential);
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      command.publicCredential,
+    );
 
     const message = await this.prisma.$transaction(async (tx) => {
       const invitation = await lockActiveInvitation(tx, lookupHash);
@@ -165,8 +168,10 @@ export class PublicGuestMessageService {
   }
 
   async readWishes(publicCredential: string): Promise<PublicWishesDto> {
-    const lookupHash = this.credentialService.hashCredential(
-      validatePublicCredential(publicCredential),
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      publicCredential,
     );
     return this.prisma.$transaction(
       async (tx) => {
@@ -185,8 +190,10 @@ export class PublicGuestMessageService {
     publicCredential: string,
     input: SavePublicWishDto,
   ): Promise<PublicWishesDto> {
-    const lookupHash = this.credentialService.hashCredential(
-      validatePublicCredential(publicCredential),
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      publicCredential,
     );
     // Hash normalized client input, excluding mutable invitation data and moderation.
     const requestHash = createHash("sha256")
@@ -277,8 +284,11 @@ export class PublicGuestMessageService {
     publicCredential: string,
     submissionId: string,
   ): Promise<PublicGuestMessageResult> {
-    const credential = validatePublicCredential(publicCredential);
-    const lookupHash = this.credentialService.hashCredential(credential);
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialService,
+      publicCredential,
+    );
     const [row] = await this.prisma.$queryRaw<CreatedGuestMessageRow[]>`
       SELECT m."created_at" AS "createdAt"
       FROM "guest_messages" m
