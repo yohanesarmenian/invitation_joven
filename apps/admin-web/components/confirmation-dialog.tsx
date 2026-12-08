@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { Button } from "./ui/button";
 
 export function ConfirmationDialog({
   children,
@@ -44,22 +45,22 @@ export function ConfirmationDialog({
       <h2 id={id}>{heading}</h2>
       <div id={describedBy}>{children}</div>
       <div className="dialog-actions">
-        <button
-          className="invitation-secondary"
+        <Button
+          variant="secondary"
           disabled={pending}
           onClick={onCancel}
           type="button"
         >
           Batal
-        </button>
-        <button
-          className={destructive ? "danger-primary" : undefined}
+        </Button>
+        <Button
+          variant={destructive ? "destructive" : "default"}
           disabled={pending || confirmDisabled}
           onClick={onConfirm}
           type="button"
         >
           {pending ? "Memproses…" : confirmLabel}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

@@ -5,6 +5,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
 import { MessageModerationActions } from "./message-moderation-actions";
+import { Button } from "./ui/button";
 
 export function MessageReadError({
   forbidden,
@@ -31,9 +32,9 @@ export function MessageReadError({
             ? "Akun Anda tidak memiliki akses ke informasi ini."
             : "Coba lagi. Belum ada perubahan yang disimpan."}
       </p>
-      <a className="dashboard-retry" href={href}>
-        Coba lagi
-      </a>
+      <Button asChild variant="secondary">
+        <a href={href}>Coba lagi</a>
+      </Button>
     </section>
   );
 }

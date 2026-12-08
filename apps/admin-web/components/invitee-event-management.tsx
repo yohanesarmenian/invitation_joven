@@ -26,6 +26,7 @@ import {
   type InviteeMutationResult,
   type ReplaceInvitationEventsResult,
 } from "../src/invitations/lifecycle";
+import { Button } from "./ui/button";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
@@ -265,9 +266,7 @@ export function InviteeEventManagement({
     setDeleteTarget(null);
     if (handleCommon(result)) return;
     if (result.kind === "conflict") {
-      feedback(
-        "Tamu ini tercantum dalam RSVP dan tidak dapat dihapus.",
-      );
+      feedback("Tamu ini tercantum dalam RSVP dan tidak dapat dihapus.");
       return;
     }
     feedback(mutationMessage(result), result.kind === "uncertain");
@@ -322,9 +321,9 @@ export function InviteeEventManagement({
     <div ref={notice} tabIndex={-1}>
       {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
       {reload && (
-        <a className="dashboard-retry" href={reloadDetail(invitation.id)}>
-          Muat ulang detail terbaru
-        </a>
+        <Button asChild variant="secondary">
+          <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
+        </Button>
       )}
     </div>
   );
@@ -367,22 +366,22 @@ export function InviteeEventManagement({
                   <td>{invitee.label ?? "Tidak ada"}</td>
                   <td>
                     <div className="table-actions">
-                      <button
-                        className="invitation-secondary"
+                      <Button
+                        variant="secondary"
                         disabled={locked || pending !== null}
                         onClick={() => openEdit(invitee)}
                         type="button"
                       >
                         Ubah
-                      </button>
-                      <button
-                        className="danger-secondary"
+                      </Button>
+                      <Button
+                        variant="destructive-outline"
                         disabled={locked || pending !== null}
                         onClick={() => setDeleteTarget(invitee)}
                         type="button"
                       >
                         Hapus
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -400,12 +399,16 @@ export function InviteeEventManagement({
             Acara yang dapat dihadiri
           </h2>
           <p id="edit-session-limit">
-            Pilih maksimal dua sesi. Saat disimpan, pilihan ini menggantikan sesi sebelumnya. Sesi yang sudah tercantum dalam RSVP tidak dapat dihapus.
+            Pilih maksimal dua sesi. Saat disimpan, pilihan ini menggantikan
+            sesi sebelumnya. Sesi yang sudah tercantum dalam RSVP tidak dapat
+            dihapus.
           </p>
         </div>
         {initialEventIds.size > MAX_ELIGIBLE_SESSIONS && (
           <p className="wedding-session-warning">
-            Undangan ini memiliki lebih dari dua sesi. Tamu baru dapat mengonfirmasi hadir setelah pilihan diperbaiki. Periksa pilihan sebelum menyimpan. Tidak ada sesi yang dihapus otomatis.
+            Undangan ini memiliki lebih dari dua sesi. Tamu baru dapat
+            mengonfirmasi hadir setelah pilihan diperbaiki. Periksa pilihan
+            sebelum menyimpan. Tidak ada sesi yang dihapus otomatis.
           </p>
         )}
         <p className="wedding-session-count" role="status">
@@ -439,7 +442,8 @@ export function InviteeEventManagement({
         </div>
         {selectedEvents.size === 0 && (
           <p className="wedding-session-warning">
-            Menyimpan tanpa memilih sesi akan menghapus semua akses sesi yang boleh dihapus.
+            Menyimpan tanpa memilih sesi akan menghapus semua akses sesi yang
+            boleh dihapus.
           </p>
         )}
         <p role="status" aria-live="polite">
@@ -459,9 +463,7 @@ export function InviteeEventManagement({
       {dialog && (
         <div className="dialog-backdrop" role="presentation">
           <form
-            aria-label={
-              dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"
-            }
+            aria-label={dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}
             className="confirm-dialog invitation-dialog-form"
             noValidate
             onSubmit={submitInvitee}
@@ -518,14 +520,14 @@ export function InviteeEventManagement({
                     ? "Tambah tamu"
                     : "Simpan tamu"}
               </button>
-              <button
-                className="invitation-secondary"
+              <Button
+                variant="secondary"
                 disabled={pending !== null}
                 onClick={() => setDialog(null)}
                 type="button"
               >
                 Batal
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -543,7 +545,8 @@ export function InviteeEventManagement({
           onConfirm={confirmDelete}
         >
           <p>
-            Hapus {deleteTarget.fullName}? Tamu yang tercantum dalam RSVP tidak dapat dihapus.
+            Hapus {deleteTarget.fullName}? Tamu yang tercantum dalam RSVP tidak
+            dapat dihapus.
           </p>
         </ConfirmationDialog>
       )}

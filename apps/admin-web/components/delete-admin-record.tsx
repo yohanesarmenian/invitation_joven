@@ -8,6 +8,7 @@ import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
+import { Button } from "./ui/button";
 
 const failureMessages: Record<string, string> = {
   CONFLICT:
@@ -113,8 +114,8 @@ export function DeleteAdminRecord({
 
   return (
     <div className="record-delete">
-      <button
-        className="danger-secondary"
+      <Button
+        variant="destructive-outline"
         type="button"
         aria-label={kind === "event" ? label + " " + name : label}
         disabled={!hydrated || signingOut || disabled || pending || reload}
@@ -124,16 +125,16 @@ export function DeleteAdminRecord({
         }}
       >
         {label}
-      </button>
+      </Button>
       {message && <ActionFeedback tone="warning">{message}</ActionFeedback>}
       {reload && (
-        <button
-          className="invitation-secondary"
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => window.location.reload()}
         >
           Muat ulang halaman
-        </button>
+        </Button>
       )}
       {confirming && (
         <ConfirmationDialog

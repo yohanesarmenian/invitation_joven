@@ -250,9 +250,9 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
-  await expect(page.locator(".dashboard-retry")).toHaveText(
-    "Muat ulang daftar pesan",
-  );
+  await expect(
+    page.getByRole("link", { name: "Muat ulang daftar pesan", exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const reload = page.getByRole("link", { name: "Muat ulang daftar pesan" });
   const row = page.getByRole("row").filter({ has: reload });

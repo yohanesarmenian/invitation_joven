@@ -17,6 +17,7 @@ import {
 } from "../src/imports/state";
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ImportPreview } from "./import-preview";
+import { Button } from "./ui/button";
 
 const sessionKey = (name: string) =>
   name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
@@ -180,20 +181,19 @@ export function GuestImport({
             <Link href="/events">Acara</Link> untuk mengunduh templat Excel.
           </p>
         ) : (
-          <button
+          <Button
             type="button"
-            className="invitation-primary"
             onClick={() => downloadExcel(true)}
             disabled={downloading}
           >
             {downloading
               ? "Menyiapkan templat Excel…"
               : "Unduh Excel sederhana"}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="invitation-secondary"
           disabled={!sessionNames.length}
           onClick={() =>
             download(
@@ -208,7 +208,7 @@ export function GuestImport({
           }
         >
           Unduh CSV sederhana
-        </button>
+        </Button>
         <div aria-live="polite">{downloadError}</div>
         <p>
           Isi satu baris per orang. Tulis nama di undangan untuk memulai
@@ -267,17 +267,17 @@ export function GuestImport({
         </p>
         <details>
           <summary>Format CSV dan XLSX lama</summary>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="invitation-secondary"
             disabled={downloading}
             onClick={() => downloadExcel(false)}
           >
             Unduh templat Excel lama
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
-            className="invitation-secondary"
             onClick={() =>
               download(
                 new Blob([importTemplate(eventSlugs ?? [])], {
@@ -288,7 +288,7 @@ export function GuestImport({
             }
           >
             Unduh templat CSV
-          </button>
+          </Button>
 
           <p>
             Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau
@@ -383,9 +383,9 @@ export function GuestImport({
                 : "Periksa berkas"}
           </button>
           {state.file && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="invitation-secondary"
               disabled={locked || confirming}
               onClick={() => {
                 if (busy.current) return;
@@ -396,7 +396,7 @@ export function GuestImport({
               }}
             >
               Mulai impor baru
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -530,14 +530,14 @@ export function GuestImport({
           <p role="status">Mengonfirmasi impor. Mohon tunggu.</p>
         )}
         <div className="invitation-actions">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="invitation-secondary"
             disabled={state.stage === "COMMITTING"}
             onClick={closeConfirmation}
           >
             Batal
-          </button>
+          </Button>
           <button
             type="button"
             disabled={!canCommit}
