@@ -3,6 +3,16 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 export const adminInvitationStatuses = ["ACTIVE", "ARCHIVED"] as const;
 export type AdminInvitationStatus = (typeof adminInvitationStatuses)[number];
 
+export const adminInvitationSides = ["GROOM", "BRIDE", "SHARED"] as const;
+export type AdminInvitationSide = (typeof adminInvitationSides)[number];
+// UNASSIGNED selects invitations whose side is still null.
+export const adminInvitationSideFilters = [
+  ...adminInvitationSides,
+  "UNASSIGNED",
+] as const;
+export type AdminInvitationSideFilter =
+  (typeof adminInvitationSideFilters)[number];
+
 export const adminRsvpStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
 export type AdminRsvpStatus = (typeof adminRsvpStatuses)[number];
 
@@ -171,6 +181,9 @@ export class AdminInvitationListQueryDto {
   @ApiPropertyOptional({ enum: adminRsvpStatuses, type: String })
   rsvpStatus?: AdminRsvpStatus;
 
+  @ApiPropertyOptional({ enum: adminInvitationSideFilters, type: String })
+  side?: AdminInvitationSideFilter;
+
   @ApiPropertyOptional({ maxLength: 100, type: String })
   search?: string;
 
@@ -202,6 +215,9 @@ export class AdminInvitationListItemDto {
 
   @ApiProperty({ enum: adminInvitationStatuses, type: String })
   status: AdminInvitationStatus;
+
+  @ApiProperty({ enum: adminInvitationSides, nullable: true, type: String })
+  side: AdminInvitationSide | null;
 
   @ApiProperty({ enum: adminRsvpStatuses, type: String })
   rsvpStatus: AdminRsvpStatus;
@@ -273,6 +289,9 @@ export class AdminRsvpListQueryDto {
 
   @ApiPropertyOptional({ format: "uuid", type: String })
   eventId?: string;
+
+  @ApiPropertyOptional({ enum: adminInvitationSideFilters, type: String })
+  side?: AdminInvitationSideFilter;
 
   @ApiPropertyOptional({ maxLength: 100, type: String })
   search?: string;
@@ -619,6 +638,9 @@ export class AdminInvitationDetailDto {
 
   @ApiProperty({ enum: adminInvitationStatuses, type: String })
   status: AdminInvitationStatus;
+
+  @ApiProperty({ enum: adminInvitationSides, nullable: true, type: String })
+  side: AdminInvitationSide | null;
 
   @ApiProperty({ type: Boolean })
   allowPlusOne: boolean;

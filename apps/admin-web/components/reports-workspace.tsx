@@ -8,6 +8,7 @@ import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
 import { Table } from "./ui/table";
 import { Label } from "./ui/label";
+import { sideLabel } from "../src/invitations/side";
 const rsvpStatusLabels = {
   PENDING: "Belum menjawab",
   ACCEPTED: "Hadir",
@@ -245,6 +246,40 @@ export function ReportsWorkspace() {
             >
               Unduh ringkasan per sesi (CSV)
             </Button>
+          </Card>
+          <Card variant="paper">
+            <h2>Ringkasan per pihak</h2>
+            <Table className="report-table">
+              <caption>RSVP per pihak tamu</caption>
+              <thead>
+                <tr>
+                  {[
+                    "Pihak",
+                    "Undangan",
+                    "Hadir",
+                    "Tidak hadir",
+                    "Belum menjawab",
+                    "Jumlah tamu hadir",
+                  ].map((label) => (
+                    <th key={label} scope="col">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {summary.sides.map((s) => (
+                  <tr key={s.side ?? "UNASSIGNED"}>
+                    <th scope="row">{sideLabel(s.side)}</th>
+                    <td>{s.invitations}</td>
+                    <td>{s.accepted}</td>
+                    <td>{s.declined}</td>
+                    <td>{s.pending}</td>
+                    <td>{s.attendingHeadcount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
           </Card>
           <Card variant="paper">
             <h2>Rincian per undangan</h2>

@@ -24,6 +24,7 @@ it("uses exactly the existing active event and defaults optional fields without 
       maxAdditionalChildren: 0,
       rsvpDeadlineAt: null,
       notes: null,
+      side: null,
       eventIds: [single[0]!.id],
       invitees: [{ fullName: "Guest", category: "ADULT", label: null }],
     },

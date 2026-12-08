@@ -101,3 +101,11 @@ it.each([
 ])("rejects impossible date %s", (date) =>
   expect(deadlineToIso(date)).toBeNull(),
 );
+it("sends the chosen side and null when none is chosen", () => {
+  expect(
+    prepareInvitation({ ...fields, side: "BRIDE" }, events).body.side,
+  ).toBe("BRIDE");
+  expect(
+    prepareInvitation({ ...fields, side: undefined }, events).body.side,
+  ).toBeNull();
+});

@@ -49,6 +49,11 @@ it("accepts repaired fields and legitimate error rows without parsed data", () =
   expect(isPreview(preview)).toBe(true);
   expect(isReceipt(receipt)).toBe(true);
 });
+it("accepts a parsed side from the simple guest list", () => {
+  const value = structuredClone(preview);
+  Reflect.set(value.rows[0]!.parsed!, "side", "SHARED");
+  expect(isPreview(value)).toBe(true);
+});
 it.each([
   "displayName",
   "greetingName",
@@ -58,6 +63,7 @@ it.each([
   "rsvpDeadlineAt",
   "invitees",
   "eligibleEventSlugs",
+  "side",
 ])("rejects malformed parsed %s", (key) => {
   const value = structuredClone(preview);
   Reflect.set(value.rows[0]!.parsed!, key, {});

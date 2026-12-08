@@ -13,6 +13,7 @@ import { AdminPasswordService } from "../auth/password.service.js";
 import { AdminSessionTokenService } from "../auth/session-token.service.js";
 import { getDatabaseUrl } from "../database/database-url.js";
 import {
+  InvitationSide,
   InvitationStatus,
   InviteeCategory,
   PrismaClient,
@@ -96,6 +97,7 @@ async function createInvitation(
     eventIds?: string[];
     greetingName?: string | null;
     rsvpDeadlineAt?: Date | null;
+    side?: InvitationSide;
     status?: InvitationStatus;
   } = {},
 ) {
@@ -117,6 +119,7 @@ async function createInvitation(
       publicTokenHash: credentialService.hashCredential(publicCredential),
       publicTokenVersion: 1,
       rsvpDeadlineAt: input.rsvpDeadlineAt ?? null,
+      side: input.side ?? null,
       status: input.status ?? InvitationStatus.ACTIVE,
     },
   });
@@ -476,6 +479,36 @@ describe("admin RSVP HTTP integration", () => {
         })
       ).statusCode,
     ).toBe(400);
+  });
+
+  it("filters RSVPs by the invitation side, including unassigned", async () => {
+    const session = await createOwnerAndSession();
+    const rsvpIds: Record<string, string> = {};
+    for (const side of ["GROOM", "BRIDE", null] as const) {
+      const { invitation } = await createInvitation(credentialService, {
+        side: side ?? undefined,
+      });
+      rsvpIds[side ?? "UNASSIGNED"] = (
+        await prisma.rSVP.create({
+          data: { invitationId: invitation.id, status: RSVPStatus.DECLINED },
+        })
+      ).id;
+    }
+    const list = (side: string) =>
+      app.inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/rsvps?side=${side}`,
+      });
+
+    for (const side of ["GROOM", "BRIDE", "UNASSIGNED"]) {
+      expect(
+        (await list(side)).json().items.map((item: { id: string }) => item.id),
+        side,
+      ).toEqual([rsvpIds[side]]);
+    }
+    expect((await list("SHARED")).json().items).toEqual([]);
+    expect((await list("bride")).statusCode).toBe(400);
   });
 
   it("returns safe RSVP detail and admin attribution", async () => {

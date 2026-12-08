@@ -622,6 +622,75 @@ describe("admin invitation mutations HTTP integration", () => {
     expect(publicLookup.json().invitation.displayName).toBe("Edited Household");
   });
 
+  it("stores, clears, and validates the invitation side without exposing it publicly", async () => {
+    const session = await createOwnerAndSession();
+    const event = await createEvent({ displayOrder: 1 });
+    const inject = (method: "PATCH" | "POST", url: string, payload: object) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method,
+          payload,
+          url,
+        });
+
+    const created = await inject("POST", "/api/admin/invitations", {
+      ...validCreateBody([event.id]),
+      side: "BRIDE",
+    });
+    const unassigned = await inject(
+      "POST",
+      "/api/admin/invitations",
+      validCreateBody([event.id]),
+    );
+    const before = await prisma.invitation.count();
+    const invalidCreate = await inject("POST", "/api/admin/invitations", {
+      ...validCreateBody([event.id]),
+      side: "bride",
+    });
+    const url = `/api/admin/invitations/${created.json().invitation.id}`;
+    const toGroom = await inject("PATCH", url, {
+      expectedUpdatedAt: created.json().invitation.updatedAt,
+      side: "GROOM",
+    });
+    const invalidEdit = await inject("PATCH", url, {
+      expectedUpdatedAt: toGroom.json().invitation.updatedAt,
+      side: "UNASSIGNED",
+    });
+    const cleared = await inject("PATCH", url, {
+      expectedUpdatedAt: toGroom.json().invitation.updatedAt,
+      side: null,
+    });
+    const publicLookup = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${credentialFromPublicUrl(created.json().publicUrl)}`,
+      });
+
+    expect(created.statusCode).toBe(201);
+    expect(created.json().invitation.side).toBe("BRIDE");
+    expect(unassigned.json().invitation.side).toBeNull();
+    expect(invalidCreate.statusCode).toBe(400);
+    expect(await prisma.invitation.count()).toBe(before);
+    expect(toGroom.json().invitation.side).toBe("GROOM");
+    expect(invalidEdit.statusCode).toBe(400);
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().invitation.side).toBeNull();
+    expect(
+      (
+        await prisma.invitation.findUniqueOrThrow({
+          where: { id: created.json().invitation.id },
+        })
+      ).side,
+    ).toBeNull();
+    expect(publicLookup.statusCode).toBe(200);
+    expect(responseKeys(publicLookup.json())).not.toContain("side");
+  });
+
   it("serializes concurrent edits with one success and one conflict", async () => {
     const session = await createOwnerAndSession();
     const { invitation } = await createInvitation(credentialService);

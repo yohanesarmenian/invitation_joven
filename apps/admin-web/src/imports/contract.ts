@@ -2,6 +2,7 @@ import type {
   GuestImportValidateResponse,
   GuestImportCommitResponse,
 } from "@wedding-invitation/api-client/src/index";
+import { isSide } from "../invitations/side";
 
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -37,6 +38,7 @@ function parsed(v: unknown) {
         /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(v.rsvpDeadlineLocal))) &&
     (v.rsvpDeadlineAt === null || instant(v.rsvpDeadlineAt)) &&
     (v.rsvpDeadlineLocal === null) === (v.rsvpDeadlineAt === null) &&
+    (v.side === undefined || isSide(v.side)) &&
     Array.isArray(v.invitees) &&
     v.invitees.every(
       (i) =>

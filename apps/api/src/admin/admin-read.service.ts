@@ -17,6 +17,7 @@ import {
   adminOpeningFilters,
   adminGuestMessageHiddenFilters,
   adminGuestMessageSortFields,
+  adminInvitationSideFilters,
   adminInvitationSortFields,
   adminInvitationStatuses,
   adminRsvpSortFields,
@@ -30,6 +31,7 @@ import {
   type AdminInvitationListResponseDto,
   type AdminInvitationOverviewDto,
   type AdminInvitationPublicUrlResponseDto,
+  type AdminInvitationSideFilter,
   type AdminInvitationStatus,
   type AdminRsvpDetailResponseDto,
   type AdminRsvpListResponseDto,
@@ -131,6 +133,7 @@ const invitationListQueryFields = new Set([
   "eventId",
   "secondEventId",
   "opening",
+  "side",
 ]);
 const adminEventSelect = {
   id: true,
@@ -250,6 +253,25 @@ function parseStatusFilter(value: unknown): AdminInvitationStatus | null {
   }
 
   return value as AdminInvitationStatus;
+}
+
+function parseSideFilter(value: unknown): AdminInvitationSideFilter | null {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  if (
+    Array.isArray(value) ||
+    !adminInvitationSideFilters.includes(value as AdminInvitationSideFilter)
+  ) {
+    validationError();
+  }
+
+  return value as AdminInvitationSideFilter;
+}
+
+function sideWhere(side: AdminInvitationSideFilter) {
+  return { side: side === "UNASSIGNED" ? null : side };
 }
 
 function parseRsvpStatusFilter(value: unknown): AdminRsvpStatus | null {
@@ -489,7 +511,8 @@ export class AdminReadService {
     const search = parseAdminSearch(query);
     const status = parseRsvpStatusFilter(query.status);
     const eventId = parseOptionalUuid(query.eventId);
-    const where = this.buildRsvpListWhere({ eventId, search, status });
+    const side = parseSideFilter(query.side);
+    const where = this.buildRsvpListWhere({ eventId, search, side, status });
     const orderBy: Prisma.RSVPOrderByWithRelationInput[] = [
       { [RSVP_SORT_MAP[sort.sortBy]]: sort.sortOrder },
       { id: "asc" },
@@ -730,9 +753,11 @@ export class AdminReadService {
     const status = parseStatusFilter(query.status);
     const rsvpStatus = parseRsvpStatusFilter(query.rsvpStatus);
     const filters = parseInvitationActivity(query);
+    const side = parseSideFilter(query.side);
     const baseWhere = this.buildInvitationListWhere({
       rsvpStatus,
       search,
+      side,
       status,
     });
     const orderBy: Prisma.InvitationOrderByWithRelationInput[] = [
@@ -787,6 +812,7 @@ export class AdminReadService {
               openCount: true,
               rsvp: { select: { status: true } },
               rsvpDeadlineAt: true,
+              side: true,
               status: true,
               updatedAt: true,
             },
@@ -814,6 +840,7 @@ export class AdminReadService {
         openCount: invitation.openCount,
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
         rsvpStatus: invitation.rsvp?.status ?? RSVPStatus.PENDING,
+        side: invitation.side,
         status: invitation.status,
         updatedAt: toIsoDateRequired(invitation.updatedAt),
       })),
@@ -896,6 +923,7 @@ export class AdminReadService {
               },
             },
             rsvpDeadlineAt: true,
+            side: true,
             status: true,
             updatedAt: true,
           },
@@ -965,6 +993,7 @@ export class AdminReadService {
                 version: invitation.rsvp.version,
               },
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
+        side: invitation.side,
         status: invitation.status,
         updatedAt: toIsoDateRequired(invitation.updatedAt),
       },
@@ -1021,12 +1050,17 @@ export class AdminReadService {
   private buildInvitationListWhere(input: {
     rsvpStatus: AdminRsvpStatus | null;
     search: string | null;
+    side: AdminInvitationSideFilter | null;
     status: AdminInvitationStatus | null;
   }): Prisma.InvitationWhereInput {
     const and: Prisma.InvitationWhereInput[] = [];
 
     if (input.status !== null) {
       and.push({ status: input.status });
+    }
+
+    if (input.side !== null) {
+      and.push(sideWhere(input.side));
     }
 
     if (input.rsvpStatus === RSVPStatus.PENDING) {
@@ -1062,12 +1096,17 @@ export class AdminReadService {
   private buildRsvpListWhere(input: {
     eventId: string | null;
     search: string | null;
+    side: AdminInvitationSideFilter | null;
     status: AdminRsvpStatus | null;
   }): Prisma.RSVPWhereInput {
     const and: Prisma.RSVPWhereInput[] = [];
 
     if (input.status !== null) {
       and.push({ status: input.status });
+    }
+
+    if (input.side !== null) {
+      and.push({ invitation: sideWhere(input.side) });
     }
 
     if (input.eventId !== null) {

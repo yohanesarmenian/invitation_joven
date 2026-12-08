@@ -50,6 +50,7 @@ it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () =
   for (const value of [
     "Sample household",
     "Dear sample guests",
+    "Pihak Pria",
     "Aktif",
     "Hadir",
     ">3<",

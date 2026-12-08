@@ -1,5 +1,6 @@
 import type { ImportState, ImportAction } from "../src/imports/state";
 import { Label } from "./ui/label";
+import { sideLabels } from "../src/invitations/side";
 
 const previewTime = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
@@ -149,6 +150,11 @@ export function ImportPreview({
                   <strong>Sesi untuk seluruh keluarga</strong> ·{" "}
                   {row.parsed.eligibleEventNames?.join(" dan ")}
                 </p>
+                {row.parsed.side && (
+                  <p>
+                    <strong>Pihak</strong> · {sideLabels[row.parsed.side]}
+                  </p>
+                )}
                 {(row.parsed.allowPlusOne ||
                   row.parsed.maxAdditionalChildren > 0) && (
                   <p>

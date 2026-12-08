@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { saveRsvpPolicy } from "../src/reports/client";
+import { isSummary, saveRsvpPolicy } from "../src/reports/client";
 
 const { put } = vi.hoisted(() => ({ put: vi.fn() }));
 vi.mock("@wedding-invitation/api-client/src/index", () => ({
@@ -24,4 +24,23 @@ it.each([
     error: { error: { code } },
   });
   expect(await saveRsvpPolicy(body, "csrf")).toEqual({ kind: "error", code: expected });
+});
+it("accepts per-side totals, including unassigned, and rejects unknown sides", () => {
+  const side = (value: unknown) => ({
+    side: value,
+    invitations: 2,
+    pending: 1,
+    accepted: 1,
+    declined: 0,
+    attendingHeadcount: 3,
+  });
+  const summary = {
+    generatedAt: "2026-12-08T00:00:00.000Z",
+    archived: "exclude",
+    events: [],
+    sides: ["GROOM", "BRIDE", "SHARED", null].map(side),
+  };
+  expect(isSummary(summary)).toBe(true);
+  expect(isSummary({ ...summary, sides: [side("OTHER")] })).toBe(false);
+  expect(isSummary({ ...summary, sides: undefined })).toBe(false);
 });
