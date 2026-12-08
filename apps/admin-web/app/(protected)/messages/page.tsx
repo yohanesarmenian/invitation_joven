@@ -37,6 +37,11 @@ export default async function MessagesPage({
           Kembali ke undangan
         </Link>
       </header>
+      {params.deleted === "1" && (
+        <p className="notice" role="status">
+          Pesan sudah dihapus.
+        </p>
+      )}
       {!query ? (
         <section className="dashboard-error" role="alert">
           <h2>Filter pesan tidak valid</h2>

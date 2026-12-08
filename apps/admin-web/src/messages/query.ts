@@ -24,6 +24,7 @@ export function parseMessageQuery(params: SearchParams): MessageQuery | null {
     "sortOrder",
     "hidden",
     "invitationId",
+    "deleted", // post-delete notice flag; never copied into list links
   ];
   if (
     Object.entries(params).some(

@@ -1216,6 +1216,18 @@ export class AdminMutationService {
     return mapAdminGuestMessageItem(message);
   }
 
+  async deleteGuestMessage(messageId: string): Promise<void> {
+    assertUuid(messageId);
+    // Wish submission replay rows cascade with the message.
+    const result = await this.prisma.guestMessage.deleteMany({
+      where: { id: messageId },
+    });
+
+    if (result.count === 0) {
+      notFound();
+    }
+  }
+
   private inviteeMutationSelect() {
     return {
       category: true,

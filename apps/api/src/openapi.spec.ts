@@ -460,7 +460,11 @@ describe("OpenAPI contract", () => {
     expect(adminMessagePath?.patch?.responses).toHaveProperty("401");
     expect(adminMessagePath?.patch?.responses).toHaveProperty("403");
     expect(adminMessagePath?.patch?.responses).toHaveProperty("404");
-    expect(adminMessagePath?.delete).toBeUndefined();
+    expect(adminMessagePath?.delete?.responses).toHaveProperty("204");
+    expect(adminMessagePath?.delete?.responses).toHaveProperty("400");
+    expect(adminMessagePath?.delete?.responses).toHaveProperty("401");
+    expect(adminMessagePath?.delete?.responses).toHaveProperty("403");
+    expect(adminMessagePath?.delete?.responses).toHaveProperty("404");
     expect(adminGuestImportValidatePath?.post).toBeDefined();
     expect(adminGuestImportValidatePath?.post?.requestBody).toBeDefined();
     expect(adminGuestImportValidatePath?.post?.responses).toHaveProperty("201");
