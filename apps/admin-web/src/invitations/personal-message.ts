@@ -17,7 +17,7 @@ export function withoutInvitationLinks(wording: string, origin: string) {
     .replace(
       new RegExp(
         `${escapedOrigin}/i/${SHORT_LINK_SEGMENT}(?![A-Za-z0-9_-])`,
-        "g",
+        "gi",
       ),
       "",
     );
