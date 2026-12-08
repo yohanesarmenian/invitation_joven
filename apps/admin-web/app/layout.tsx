@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import "./editorial.css";
 import { editorial, interfaceFont } from "./fonts";
 
 export const metadata: Metadata = {
