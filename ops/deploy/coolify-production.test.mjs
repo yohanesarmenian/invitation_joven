@@ -1355,6 +1355,148 @@ test("recovery rejects missing pre-start evidence, mismatched receipts, and subs
   assert.ok(f.calls.every((call) => !call.method));
 });
 
+// Coolify clones master HEAD when the rollout starts, so a merge during an
+// approved rollout leaves a finished record naming a newer commit.
+async function lateSourceRollout(options = {}) {
+  const f = fixture(options.fixture);
+  const old = await planned({}, f);
+  const approvedSha = "c".repeat(40),
+    clonedSha = "d".repeat(40);
+  const approvedManifest = releaseManifest({
+    repository,
+    sha: approvedSha,
+    workflowSha: approvedSha,
+    runId: 455,
+    runAttempt: 1,
+    ciRunId: 122,
+    digests: {
+      api: `sha256:${"7".repeat(64)}`,
+      "admin-web": `sha256:${"8".repeat(64)}`,
+      "invitation-web": `sha256:${"9".repeat(64)}`,
+    },
+  });
+  const approvedPlan = await planDeployment({
+    manifest: approvedManifest,
+    api: f.api,
+    secret,
+    runId: 789,
+    assertAuthority: async () => {},
+    inspect: async () => ({ revision: previous }),
+  });
+  for (const [app, key] of Object.entries(imageKeys))
+    f.envs.find((row) => row.key === key).value = approvedPlan.nextImages[app];
+  options.drift?.(f);
+  const finished = {
+    ...f.record(),
+    deployment_uuid: "latesourcedeployment001",
+    commit: clonedSha,
+    created_at: "2026-11-07T00:30:00Z",
+    configuration_hash: "8".repeat(64),
+    ...options.record,
+  };
+  f.history.unshift(finished);
+  f.app.config_hash = finished.configuration_hash;
+  const outcome = {
+    sourceSha: approvedSha,
+    releaseId: approvedPlan.releaseId,
+    applicationUuid: approvedPlan.applicationUuid,
+    previousImages: approvedPlan.previousImages,
+    nextImages: approvedPlan.nextImages,
+    deploymentUuid: finished.deployment_uuid,
+    stage: "DEPLOY_QUEUED",
+    status: "RECONCILIATION_REQUIRED",
+    reason: "Deployed Git source does not match the approved release.",
+    ...options.outcome,
+  };
+  const plan = () =>
+    planDeployment({
+      manifest,
+      api: f.api,
+      secret,
+      runId: 790,
+      assertAuthority: async () => {},
+      inspect: async (reference, app) => ({
+        revision: reference === previousImages[app] ? previous : approvedSha,
+      }),
+      loadInterruptedRelease: async () => ({
+        plan: { ...approvedPlan, ...options.plan },
+        outcome,
+      }),
+    });
+  const deploy = (plan) => old.deploy({ plan, runId: 790 });
+  return { ...f, approvedPlan, clonedSha, plan, deploy };
+}
+
+test("a finished rollout that cloned a newer master reconciles through the sealed receipt", async () => {
+  const f = await lateSourceRollout();
+  const plan = await f.plan();
+  assert.deepEqual(plan.previousImages, f.approvedPlan.nextImages);
+  // The cloned commit's code never ran: the rollback images set the floor.
+  assert.equal(plan.previousSourceSha, f.approvedPlan.sourceSha);
+  assert.equal(plan.reconciled.sourceSha, f.approvedPlan.sourceSha);
+  assert.equal(plan.interrupted, undefined);
+  assert.ok(f.calls.every((call) => !call.method));
+
+  assert.equal((await f.deploy(plan)).status, "SUCCESS");
+  assert.deepEqual(
+    f.calls.filter((call) => call.method).map((call) => call.method),
+    ["PATCH", "POST"],
+  );
+});
+
+test("a finished newer-source rollout needs the exact receipt, unchanged configuration and fresh migration", async (t) => {
+  for (const [label, options] of [
+    [
+      "other failure reason",
+      {
+        outcome: {
+          reason: "Production configuration drifted during deployment.",
+        },
+      },
+    ],
+    [
+      "other deployment",
+      { outcome: { deploymentUuid: "otherdeployment000001" } },
+    ],
+    ["other stage", { outcome: { stage: "VERIFIED" } }],
+    ["unsealed plan", { plan: { seal: "unverified" } }],
+    [
+      "changed protected configuration",
+      {
+        drift: (f) => {
+          f.envs.find((row) => row.key === "CREDENTIAL_SECRET").value =
+            "changed-after-approval";
+        },
+      },
+    ],
+    ["stale migration", { fixture: { staleMigration: true } }],
+    ["other rollback receipt", { outcome: { previousImages: nextImages } }],
+    [
+      "superseded by another deployment",
+      {
+        drift: (f) =>
+          f.history.unshift({
+            ...f.history[0],
+            deployment_uuid: "operatorchange0000000001",
+          }),
+      },
+    ],
+    [
+      "configuration hash never applied",
+      { record: { configuration_hash: "4".repeat(64) } },
+    ],
+    ["non-API deployment", { record: { is_api: false } }],
+    ["MCP deployment", { record: { is_mcp: true } }],
+    ["rollback deployment", { record: { rollback: true } }],
+  ]) {
+    await t.test(label, async () => {
+      const f = await lateSourceRollout(options);
+      await assert.rejects(f.plan(), /cannot be reconciled/);
+      assert.ok(f.calls.every((call) => !call.method));
+    });
+  }
+});
+
 test("a changed latest deployment blocks a stale plan before writes", async () => {
   const f = await planned();
   f.history.unshift({

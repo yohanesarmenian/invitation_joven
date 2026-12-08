@@ -190,7 +190,7 @@ async function executeRelease(
           });
         } catch {
           throw new DeploymentError(
-            "No verifiable OWNER-approved GitHub outcome for the interrupted rollout.",
+            "No verifiable OWNER-approved GitHub outcome for the latest rollout.",
           );
         }
       },
