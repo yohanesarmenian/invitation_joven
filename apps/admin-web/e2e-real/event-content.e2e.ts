@@ -142,7 +142,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .getByRole("button", { name: "Terbitkan draf tersimpan", exact: true })
       .click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("alertdialog", { name: "Terbitkan draf tersimpan" })
       .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
       .click();
     await expect(page.getByText(/Versi terbit tersimpan/)).toBeVisible();
@@ -189,7 +189,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .getByRole("button", { name: "Sembunyikan materi terbit", exact: true })
       .click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("alertdialog", { name: "Sembunyikan materi terbit" })
       .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
       .click();
     await expect(page.getByText(/Belum diterbitkan/)).toBeVisible();
@@ -273,7 +273,7 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await page
-    .getByRole("alertdialog")
+    .getByRole("alertdialog", { name: "Muat ulang materi" })
     .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
     .click();
   await expect(
@@ -364,7 +364,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
     .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await page
-    .getByRole("alertdialog")
+    .getByRole("alertdialog", { name: "Muat ulang materi" })
     .getByRole("button", { name: "Konfirmasi tindakan" })
     .click();
   try {
