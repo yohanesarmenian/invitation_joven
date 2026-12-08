@@ -540,6 +540,67 @@ function failedBeforeCheckout(latest, record) {
   }
 }
 
+const lateSourceReason =
+  "Deployed Git source does not match the approved release.";
+
+// Coolify clones master HEAD when a rollout starts. A merge during an approved
+// rollout leaves a finished record naming a newer commit than the approved
+// images. Accept it only with that run's sealed plan and exact failure receipt,
+// unchanged protected configuration (including the applied Compose) and a
+// fresh migration success.
+async function verifyLateSourceRollout({
+  api,
+  snapshot,
+  appliedRecord,
+  sourceSha,
+  secret,
+  protectedConfiguration,
+  loadInterruptedRelease,
+}) {
+  const deploymentUuid = snapshot.history[0].deployment_uuid;
+  const evidence = await loadInterruptedRelease(sourceSha, deploymentUuid);
+  const { seal: signature, ...prior } = evidence?.plan ?? {};
+  const outcome = evidence?.outcome;
+  const migration = await api(
+    `/applications/${target.applicationUuid}/logs?service_name=migrate&lines=100&show_timestamps=true`,
+  );
+  if (
+    signature !== seal(prior, secret) ||
+    prior.schemaVersion !== 1 ||
+    prior.applicationUuid !== target.applicationUuid ||
+    prior.serverUuid !== target.serverUuid ||
+    prior.applicationId !== String(appliedRecord.application_id) ||
+    prior.sourceSha !== sourceSha ||
+    prior.protectedConfiguration !== protectedConfiguration ||
+    prior.previousConfigurationHash === snapshot.app.config_hash ||
+    !isDeepStrictEqual(prior.nextImages, snapshot.images) ||
+    !snapshot.history
+      .slice(1)
+      .every(
+        (item, index) =>
+          item.deployment_uuid === prior.previousDeployments?.[index],
+      ) ||
+    outcome?.applicationUuid !== prior.applicationUuid ||
+    outcome?.sourceSha !== sourceSha ||
+    outcome?.releaseId !== prior.releaseId ||
+    outcome?.deploymentUuid !== deploymentUuid ||
+    outcome?.stage !== "DEPLOY_QUEUED" ||
+    outcome?.status !== "RECONCILIATION_REQUIRED" ||
+    outcome?.reason !== lateSourceReason ||
+    !isDeepStrictEqual(outcome.previousImages, prior.previousImages) ||
+    !isDeepStrictEqual(outcome.nextImages, prior.nextImages) ||
+    appliedRecord.is_api !== true ||
+    appliedRecord.is_mcp === true ||
+    appliedRecord.restart_only === true ||
+    appliedRecord.rollback === true ||
+    !migrationSucceeded(migration?.logs, appliedRecord.created_at)
+  )
+    throw new DeploymentError(
+      "The finished rollout cannot be reconciled with an approved release receipt.",
+    );
+  return { sourceSha, deploymentUuid, runId: prior.runId };
+}
+
 async function verifyInterruptedRollout(api, history, sourceSha) {
   const latest = history[0];
   const record = await api(`/deployments/${latest.deployment_uuid}`);
@@ -617,11 +678,28 @@ export async function planDeployment({
     throw new DeploymentError("Applied master revision is not verified.");
   const protectedConfiguration = protectedSeal(snapshot, secret);
   let previousImages = snapshot.images;
-  let interrupted;
-  // Rebuilding the same commit can produce a new trio. A later deployment
-  // record needs recovery evidence even when all OCI revisions still match.
+  let interrupted, reconciled;
+  const latestApplied =
+    applied.deployment_uuid === snapshot.history[0].deployment_uuid;
   if (
-    applied.deployment_uuid !== snapshot.history[0].deployment_uuid ||
+    latestApplied &&
+    loadInterruptedRelease &&
+    new Set(configuredRevisions).size === 1 &&
+    configuredRevisions[0] !== previousSourceSha
+  ) {
+    reconciled = await verifyLateSourceRollout({
+      api,
+      snapshot,
+      appliedRecord,
+      sourceSha: configuredRevisions[0],
+      secret,
+      protectedConfiguration,
+      loadInterruptedRelease,
+    });
+    // Rebuilding the same commit can produce a new trio. A later deployment
+    // record needs recovery evidence even when all OCI revisions still match.
+  } else if (
+    !latestApplied ||
     !configuredRevisions.every((revision) => revision === previousSourceSha)
   ) {
     if (!loadInterruptedRelease || new Set(configuredRevisions).size !== 1)
@@ -682,8 +760,11 @@ export async function planDeployment({
     runId: String(runId),
     applicationId: String(snapshot.history[0].application_id),
     previousImages,
-    previousSourceSha,
+    // Only the cloned commit's Compose ran; the sealed seal proved it unchanged.
+    // The running images, and so the downgrade floor, are the approved source.
+    previousSourceSha: reconciled?.sourceSha ?? previousSourceSha,
     ...(interrupted && { configuredImages: snapshot.images, interrupted }),
+    ...(reconciled && { reconciled }),
     previousConfigurationHash: snapshot.app.config_hash,
     nextImages: Object.fromEntries(
       apps.map((app) => [app, manifest.images[app].reference]),
@@ -705,9 +786,7 @@ export function verifyDeploymentRecord(record, plan) {
     throw new DeploymentError("Unexpected deployment identity or operation.");
   if (record.status !== "finished") return false;
   if (record.commit !== plan.sourceSha)
-    throw new DeploymentError(
-      "Deployed Git source does not match the approved release.",
-    );
+    throw new DeploymentError(lateSourceReason);
   // The successful-deployment handler updates this hash and Application.config_hash
   // from the same internal snapshot (which includes every image environment value).
   // Status can become finished immediately before those hash updates: poll reads.
