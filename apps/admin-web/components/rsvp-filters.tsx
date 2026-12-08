@@ -11,6 +11,8 @@ import {
   rsvpListHref,
   type RsvpQuery,
 } from "../src/rsvps/query";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
 
 export function RsvpFilters({
   events,
@@ -56,7 +58,7 @@ export function RsvpFilters({
     >
       <div className="filter-search">
         <label htmlFor="search">Cari RSVP</label>
-        <input
+        <Input
           id="search"
           name="search"
           defaultValue={query.search ?? ""}
@@ -68,7 +70,7 @@ export function RsvpFilters({
       </div>
       <div>
         <label htmlFor="eventId">Acara</label>
-        <select
+        <NativeSelect
           disabled={!hydrated || pending}
           id="eventId"
           name="eventId"
@@ -85,7 +87,7 @@ export function RsvpFilters({
               {event.isActive ? "" : " (Tidak aktif)"}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <ListSort
         value={sort}

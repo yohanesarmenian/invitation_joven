@@ -7,6 +7,7 @@ import {
   wibMinuteError,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
+import { Input } from "./ui/input";
 
 export function WibDateTimeField({
   id: inputId,
@@ -39,7 +40,7 @@ export function WibDateTimeField({
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input
+      <Input
         id={id}
         ref={input}
         aria-invalid={Boolean(message)}

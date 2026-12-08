@@ -11,6 +11,8 @@ import {
   type Events,
 } from "../src/checkin/contract";
 import { CheckinCamera } from "./checkin-camera";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
 
 type Selection = { candidate: Candidate; qrPayload?: string };
 type State =
@@ -274,7 +276,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
       >
         <p className="create-step">01 / Wedding event</p>
         <label htmlFor="checkin-event">Acara</label>
-        <select
+        <NativeSelect
           id="checkin-event"
           value={eventId}
           disabled={locked || eventLoading}
@@ -291,7 +293,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
               {e.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {eventLoading && <p role="status">Loading events…</p>}
         {eventError && (
           <p role="alert">
@@ -349,7 +351,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
             }}
           >
             <label htmlFor="manual-qr">QR code</label>
-            <input
+            <Input
               id="manual-qr"
               type="text"
               autoComplete="off"
@@ -383,7 +385,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
             }}
           >
             <label htmlFor="household-query">Household name</label>
-            <input
+            <Input
               id="household-query"
               autoComplete="off"
               value={query}
@@ -468,7 +470,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
               }}
             >
               <label htmlFor="actual-count">People arriving now</label>
-              <input
+              <Input
                 id="actual-count"
                 inputMode="numeric"
                 type="number"

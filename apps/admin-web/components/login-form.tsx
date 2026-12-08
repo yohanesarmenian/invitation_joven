@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { SESSION_ENDED, validateLogin } from "../src/auth/auth-state";
 import { signIn } from "../src/auth/browser-client";
 import { useHydrated } from "../src/invitations/use-hydrated";
+import { Input } from "./ui/input";
 export function LoginForm({
   sessionEnded = false,
   initialNotice,
@@ -74,7 +75,7 @@ export function LoginForm({
       )}
       <div className="field">
         <label htmlFor="email">Email</label>
-        <input
+        <Input
           ref={emailInput}
           id="email"
           name="email"
@@ -93,7 +94,7 @@ export function LoginForm({
       </div>
       <div className="field">
         <label htmlFor="password">Kata sandi</label>
-        <input
+        <Input
           ref={passwordInput}
           id="password"
           name="password"
