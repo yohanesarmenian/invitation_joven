@@ -254,7 +254,7 @@ test.describe("public wishes gallery", () => {
       .click();
     const dialog = page.getByRole("dialog");
     const message = dialog.getByRole("textbox", {
-      name: "Ucapanmu",
+      name: "Ucapan Anda",
       exact: true,
     });
     await expect(
@@ -310,7 +310,7 @@ test.describe("public wishes gallery", () => {
     ).toHaveCount(0);
 
     await openInvitation(page, publicCredential);
-    const edit = page.getByRole("button", { name: "Edit ucapan", exact: true });
+    const edit = page.getByRole("button", { name: "Ubah ucapan", exact: true });
     await edit.click();
     await expect(message).toHaveValue(first);
     await expect(
@@ -370,7 +370,7 @@ test.describe("public wishes gallery", () => {
       .click();
     const dialog = page.getByRole("dialog");
     const field = dialog.getByRole("textbox", {
-      name: "Ucapanmu",
+      name: "Ucapan Anda",
       exact: true,
     });
     const draft = "Synthetic unsubmitted wish";
@@ -403,7 +403,7 @@ test.describe("public wishes gallery", () => {
     const dialog = page.getByRole("dialog");
     const content = "Synthetic recovered wish";
     await dialog
-      .getByRole("textbox", { name: "Ucapanmu", exact: true })
+      .getByRole("textbox", { name: "Ucapan Anda", exact: true })
       .fill(content);
     let committed = 0;
     await page.route(
@@ -425,7 +425,7 @@ test.describe("public wishes gallery", () => {
     await expect.poll(() => committed).toBe(1);
     await expect(dialog).toHaveCount(0);
     await expect(
-      page.getByText("Ucapanmu tersimpan.", { exact: true }),
+      page.getByText("Ucapan Anda tersimpan.", { exact: true }),
     ).toBeVisible();
     await openInvitation(page, publicCredential);
     const gallery = page.getByRole("region", {
@@ -434,7 +434,7 @@ test.describe("public wishes gallery", () => {
     });
     await expect(gallery.getByText(content, { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Edit ucapan", exact: true }),
+      page.getByRole("button", { name: "Ubah ucapan", exact: true }),
     ).toBeVisible();
     const rows = runFixtureCli<SmokeMessageState>("message-state");
     expect(rows.messageCount).toBe(1);

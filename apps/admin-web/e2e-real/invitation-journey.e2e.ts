@@ -15,7 +15,7 @@ test.afterAll(async () => {
 async function open(page: Page, credential: string) {
   await page.goto(`${publicOrigin}/i/${credential}`);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -37,7 +37,7 @@ async function accept(page: Page) {
     .fill("Synthetic no seafood");
   await page
     .getByRole("button", {
-      name: /^(Kirim RSVP|Simpan Perubahan)$/,
+      name: /^(Kirim RSVP|Simpan perubahan)$/,
       exact: true,
     })
     .click();
@@ -370,7 +370,7 @@ test("delayed hero readiness follows system reduced motion without bypassing pre
       waitUntil: "domcontentloaded",
     });
     const openButton = page.getByRole("button", {
-      name: "Buka Undangan",
+      name: "Buka undangan",
       exact: true,
     });
     await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
@@ -419,7 +419,7 @@ test("disabled CSS end events and failed observers still leave readable, keyboar
       ".invitation-envelope-layer { transition: none !important; } .invitation-opening-content { animation: none !important; }",
   });
   const openButton = page.getByRole("button", {
-    name: "Buka Undangan",
+    name: "Buka undangan",
     exact: true,
   });
   await expect(openButton).toBeEnabled();
@@ -495,7 +495,7 @@ test("never-loading and completely failed cover images cannot trap the guest", a
         waitUntil: "domcontentloaded",
       });
       await page
-        .getByRole("button", { name: "Buka Undangan", exact: true })
+        .getByRole("button", { name: "Buka undangan", exact: true })
         .click();
       await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
         "data-stage",

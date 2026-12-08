@@ -67,7 +67,7 @@ test("opening keeps the original photo-backed hero and reveals depth only on scr
   );
   const stickyRsvp = page
     .locator(".invitation-sticky-rsvp")
-    .getByRole("link", { name: "Konfirmasi Kehadiran" });
+    .getByRole("link", { name: "Konfirmasi kehadiran" });
   await expect(stickyRsvp).toBeInViewport();
   await stickyRsvp.click();
   await expect(page.locator("#rsvp-title")).toBeFocused();
