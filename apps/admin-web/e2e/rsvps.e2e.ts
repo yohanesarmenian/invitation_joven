@@ -219,9 +219,9 @@ test("OWNER override stale conflict preserves form values and requires reload", 
   await expect(page.getByLabel("Alasan perubahan (wajib)")).toHaveValue(
     "Stale operator note",
   );
-  await expect(page.locator(".dashboard-retry")).toHaveText(
-    "Muat ulang detail RSVP",
-  );
+  await expect(
+    page.getByRole("link", { name: "Muat ulang detail RSVP", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByText("RSVP berhasil diperbarui.", { exact: true }),
   ).toHaveCount(0);
@@ -277,9 +277,9 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
   await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
-  await expect(page.locator(".dashboard-retry")).toHaveText(
-    "Muat ulang detail RSVP",
-  );
+  await expect(
+    page.getByRole("link", { name: "Muat ulang detail RSVP", exact: true }),
+  ).toBeVisible();
   expect(uncertainPuts).toHaveLength(1);
 });
 

@@ -16,6 +16,7 @@ import {
 } from "../src/forms/wib-date-time";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
+import { Button } from "./ui/button";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -33,7 +34,8 @@ function prepare(
 ): { body: UpdateAdminInvitationRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const nullable = (v: string) => v.trim() || null;
-  if (!fields.displayName.trim()) errors.displayName = "Masukkan nama tampilan.";
+  if (!fields.displayName.trim())
+    errors.displayName = "Masukkan nama tampilan.";
   const maxAdditionalChildren = Number(fields.children);
   if (
     !/^\d+$/.test(fields.children) ||
@@ -175,18 +177,18 @@ export function EditInvitationForm({
       <div ref={notice} tabIndex={-1}>
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {conflict && (
-          <a
-            className="dashboard-retry"
-            href={`/invitations/${invitation.id}/edit`}
-          >
-            Muat ulang data terbaru
-          </a>
+          <Button asChild variant="secondary">
+            <a href={`/invitations/${invitation.id}/edit`}>
+              Muat ulang data terbaru
+            </a>
+          </Button>
         )}
       </div>
       <fieldset disabled={pending}>
         <legend>Data undangan yang dapat diubah</legend>
         <p className="hint">
-          Jika undangan diperbarui oleh pengguna lain, Anda akan diminta memeriksa perubahan sebelum menyimpan.
+          Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
+          memeriksa perubahan sebelum menyimpan.
         </p>
         <div className="create-grid">
           <div className="field">

@@ -254,9 +254,14 @@ it("leads with the edit action and reserves danger styling for destructive actio
       invitation={detail.invitation}
     />,
   );
-  expect(html.indexOf("Ubah undangan")).toBeLessThan(html.indexOf("Tamu dan sesi yang dapat dihadiri"));
+  expect(html.indexOf("Ubah undangan")).toBeLessThan(
+    html.indexOf("Tamu dan sesi yang dapat dihadiri"),
+  );
   // Archiving is reversible, so it is a neutral action; only delete reads as danger.
-  expect(html).toMatch(/class="invitation-secondary"[^>]*>Arsipkan undangan/);
+  expect(html).toMatch(/data-variant="secondary"[^>]*>Arsipkan undangan/);
+  expect(html).toMatch(
+    /data-variant="destructive-outline"[^>]*>Ganti tautan publik/,
+  );
 });
 it.each([
   ["not-found", "Undangan tidak ditemukan"],

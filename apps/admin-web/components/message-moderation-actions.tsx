@@ -8,6 +8,7 @@ import {
   UNCERTAIN_MESSAGE_MODERATION,
   type ModerateMessageResult,
 } from "../src/messages/moderation";
+import { Button } from "./ui/button";
 
 function messageForResult(result: ModerateMessageResult) {
   switch (result.kind) {
@@ -95,9 +96,9 @@ export function MessageModerationActions({
         {message}
       </div>
       {message === UNCERTAIN_MESSAGE_MODERATION && (
-        <a className="dashboard-retry" href={refreshHref}>
-          Muat ulang daftar pesan
-        </a>
+        <Button asChild variant="secondary">
+          <a href={refreshHref}>Muat ulang daftar pesan</a>
+        </Button>
       )}
       <dialog ref={dialogRef} aria-label={action}>
         <form method="dialog" className="confirm-dialog">
@@ -117,9 +118,9 @@ export function MessageModerationActions({
             >
               {pending ? "Menyimpan…" : action}
             </button>
-            <button type="submit" className="invitation-secondary">
+            <Button variant="secondary" type="submit">
               Batal
-            </button>
+            </Button>
           </div>
         </form>
       </dialog>

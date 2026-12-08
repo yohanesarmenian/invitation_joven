@@ -10,6 +10,7 @@ import { PersonalInviteMessage } from "./personal-invite-message";
 import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailFragment } from "./invitation-detail-fragment";
+import { Button } from "./ui/button";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EventOption = AdminEventsResponse["events"][number];
@@ -95,13 +96,14 @@ export function InvitationDetail({
               <p>Sapaan untuk tamu: {invitation.greetingName}</p>
             )}
           {invitation.status === "ACTIVE" && (
-            <Link
-              className="invitation-primary"
-              href={`/invitations/${invitation.id}/edit`}
-              prefetch={false}
-            >
-              Ubah undangan
-            </Link>
+            <Button asChild className="mt-3">
+              <Link
+                href={`/invitations/${invitation.id}/edit`}
+                prefetch={false}
+              >
+                Ubah undangan
+              </Link>
+            </Button>
           )}
         </div>
         <DefinitionList

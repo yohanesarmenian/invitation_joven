@@ -14,6 +14,7 @@ import {
   UNCERTAIN_RSVP_OVERRIDE,
   type OverrideRsvpResult,
 } from "../src/rsvps/override";
+import { Button } from "./ui/button";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -172,8 +173,7 @@ export function prepareOverridePayload(input: {
     !Number.isSafeInteger(children) ||
     children < 0
   )
-    errors.attendee =
-      "Jumlah tamu harus bilangan bulat nol atau lebih.";
+    errors.attendee = "Jumlah tamu harus bilangan bulat nol atau lebih.";
 
   const attendees: OverrideAdminRsvpRequest["attendees"] = [
     ...input.selectedNamedIds.map((inviteeId) => ({
@@ -228,8 +228,7 @@ export function prepareOverridePayload(input: {
 }
 
 function resultMessage(result: OverrideRsvpResult) {
-  if (result.kind === "not-found")
-    return "RSVP atau undangan tidak ditemukan.";
+  if (result.kind === "not-found") return "RSVP atau undangan tidak ditemukan.";
   if (result.kind === "validation")
     return "Perubahan ditolak. Periksa tamu, acara, kuota, dan alasan sebelum mengirim kembali.";
   if (result.kind === "rejected") return result.message;
@@ -410,7 +409,8 @@ function OverrideEditor({
         <div>
           <h2>Ubah RSVP sebagai pemilik</h2>
           <p>
-            Ganti tanggapan RSVP yang tersimpan. Pemilik dapat melewati batas waktu tamu. Aturan RSVP lainnya tetap berlaku.
+            Ganti tanggapan RSVP yang tersimpan. Pemilik dapat melewati batas
+            waktu tamu. Aturan RSVP lainnya tetap berlaku.
           </p>
         </div>
         <button
@@ -425,14 +425,16 @@ function OverrideEditor({
         </button>
       </div>
       {invitation.status !== "ACTIVE" && (
-        <p className="hint">RSVP untuk undangan yang diarsipkan tidak dapat diubah.</p>
+        <p className="hint">
+          RSVP untuk undangan yang diarsipkan tidak dapat diubah.
+        </p>
       )}
       <div ref={notice} tabIndex={-1}>
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {reload && (
-          <a className="dashboard-retry" href={reloadDetail(rsvp.id)}>
-            Muat ulang detail RSVP
-          </a>
+          <Button asChild variant="secondary">
+            <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
+          </Button>
         )}
       </div>
       {expanded && (
@@ -444,8 +446,8 @@ function OverrideEditor({
           ref={firstInvalid}
         >
           <p className="hint">
-            Catatan tamu (hanya baca): {rsvp.guestNote ?? "Tidak ada catatan tamu"}
-            .
+            Catatan tamu (hanya baca):{" "}
+            {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
           </p>
           <fieldset disabled={locked || pending}>
             <legend>Status baru</legend>
@@ -552,7 +554,9 @@ function OverrideEditor({
                       <span>
                         {event.name}
                         <span className="event-state">
-                          {event.isActive ? "Acara yang diizinkan" : "Acara tidak aktif"}
+                          {event.isActive
+                            ? "Acara yang diizinkan"
+                            : "Acara tidak aktif"}
                         </span>
                       </span>
                     </label>
@@ -623,7 +627,8 @@ function OverrideEditor({
             />
           </label>
           <p className="hint" id="reason-count">
-            {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan perubahan terbaru oleh pemilik.
+            {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
+            perubahan terbaru oleh pemilik.
           </p>
           {errors.reason && (
             <p className="field-error" id="reason-error" role="alert">
@@ -637,7 +642,10 @@ function OverrideEditor({
             <button disabled={locked || pending} type="submit">
               Periksa perubahan
             </button>
-            <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
+            {/* The notice above already offers the reload once a conflict needs it. */}
+            {!reload && (
+              <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
+            )}
           </div>
         </form>
       )}
@@ -652,7 +660,8 @@ function OverrideEditor({
           onConfirm={submitOverride}
         >
           <p>
-            Tanggapan tersimpan akan diganti. Nama dan alasan Anda akan dicatat. Batas tamu dan sesi tetap berlaku setelah batas waktu RSVP.
+            Tanggapan tersimpan akan diganti. Nama dan alasan Anda akan dicatat.
+            Batas tamu dan sesi tetap berlaku setelah batas waktu RSVP.
           </p>
           <p>Status saat ini: {statusLabel(rsvp.status)}.</p>
         </ConfirmationDialog>
