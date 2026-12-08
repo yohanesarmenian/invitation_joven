@@ -1,5 +1,16 @@
 # Implementation Roadmap
 
+## Status on master, 9 December 2026
+
+Current state, PR by PR, is in [IMPLEMENTATION-PROGRESS.md](IMPLEMENTATION-PROGRESS.md) ("Master status, 9 December 2026"). In short:
+
+- Phases 0–9 and 11 are delivered on `master`; Phase 12 is delivered apart from the open items below. Production releases run `master` → CI → published images → OWNER-approved Coolify deploy; see [PRODUCTION-AUTOMATION.md](PRODUCTION-AUTOMATION.md).
+- Phase 10 was delivered, then retired on 28 November 2026 (#83): arrivals use a physical guestbook, check-in endpoints return HTTP 410 and admin `/checkin`/`/reception` only show a closed notice.
+- Admin-web uses shadcn/ui components throughout: every admin button is the shadcn Button, the invitee form is a Dialog and mobile navigation is a Sheet (#147). The unrouted check-in/reception components are removed (#146).
+- Groom/bride guest side (#148): `GROOM`/`BRIDE`/`SHARED`, empty = "Belum ditentukan", for labels, filters, import and reports, without access restriction.
+- Closed by OWNER on 8 December 2026: GM-01..GM-05, AD-04, the Reception part of QA-03, R-02..R-04 and QA-02.
+- Still open: ADM-06 wedding home page, UX-00/UX-02, G-02..G-04, AD-01..AD-03, QA-01, REL-01/REL-02, and OWNER decisions on the default RSVP cutoff date, late-edit policy, physical-device/screen-reader QA and final venue/footer copy.
+
 ## Authorized local Event management follow-up, 16 October 2026
 
 The separate Event management slice adds OWNER create/edit, version conflicts, reference/check-in protection, and backend-driven public dates/countdown/calendar. It does not introduce Event deletion, theme editing or production deployment. Original phase exclusions below remain historical scope boundaries; current behavior is specified in [EVENT-MANAGEMENT.md](EVENT-MANAGEMENT.md).
@@ -381,6 +392,8 @@ Slice order is a dependency order, not a requirement to keep both tracks strictl
 
 Objective: Implement secure event-aware venue check-in with personal venue-operator accounts, role-based access control, and `CheckinRecord` confirmation.
 
+Status, 8 December 2026: delivered, then retired by OWNER decision on 28 November 2026 (#83). Arrivals use a physical guestbook; the endpoints return HTTP 410 and historical records stay read-only. The slices below are historical.
+
 ### 10A - Discovery (complete)
 
 - Scope: Verify existing pass lifecycle, schema, APIs, auth, and scanner gaps.
@@ -444,6 +457,7 @@ Completion gate: venue staff and OWNER can check households in safely with perso
 
 ## Phase 11 - Reporting
 
+- Status, 8 December 2026: delivered. A filtered RSVP Excel export was added later (#100), so the XLSX exclusion below is historical.
 - Objective: Implement dashboard metrics and CSV export.
 - Prerequisite: RSVP, check-in, import data available.
 - Tasks:
@@ -465,6 +479,7 @@ Completion gate: venue staff and OWNER can check households in safely with perso
 
 ## Phase 12 - QA / Security / Deployment
 
+- Status, 8 December 2026: Docker images, GitHub Actions and the approved Coolify deployment are in place (see `PRODUCTION-AUTOMATION.md`). Physical-device/screen-reader QA, final venue/footer copy and REL-01/REL-02 release acceptance remain open.
 - Objective: Prepare MVP for production use.
 - Prerequisite: feature phases complete.
 - Tasks:
