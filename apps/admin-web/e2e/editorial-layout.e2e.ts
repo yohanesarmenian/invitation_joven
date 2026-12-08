@@ -1,10 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function login(page: Page) {
+async function login(page: Page, email = "create-owner@example.com") {
   await page.goto("/login");
-  await page
-    .getByLabel("Email", { exact: true })
-    .fill("create-owner@example.com");
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page
     .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
@@ -215,4 +213,46 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+// A native legend straddles the fieldset's top border; it must render inside the box.
+async function expectLegendsInside(page: Page) {
+  await expect(page.locator("fieldset:visible").first()).toBeVisible();
+  const outside = await page.evaluate(() =>
+    [...document.querySelectorAll("fieldset > legend")]
+      .filter((legend) => legend.getBoundingClientRect().height > 1)
+      .filter((legend) => {
+        const box = legend.parentElement!;
+        const inner =
+          box.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(box).borderTopWidth);
+        return legend.getBoundingClientRect().top < inner - 0.5;
+      })
+      .map((legend) => legend.textContent),
+  );
+  expect(outside, page.url()).toEqual([]);
+}
+
+test("invitation form legends sit inside their bordered boxes", async ({
+  page,
+}) => {
+  await login(page, "list-owner@example.com");
+  await page.goto("/invitations/new");
+  await expectLegendsInside(page);
+  await page.goto("/invitations");
+  await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await page.getByRole("link", { name: "Ubah undangan" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ubah undangan", exact: true }),
+  ).toBeVisible();
+  await expectLegendsInside(page);
+});
+
+test("RSVP override legends sit inside their bordered boxes", async ({
+  page,
+}) => {
+  await login(page, "rsvp-owner@example.com");
+  await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
+  await page.getByRole("button", { name: "Ubah RSVP" }).click();
+  await expectLegendsInside(page);
 });
