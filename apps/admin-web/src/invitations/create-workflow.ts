@@ -53,6 +53,11 @@ function allowedPublicProtocol(url: URL) {
   );
 }
 
+// Mirrors apps/api/src/security/short-link.ts; keep the regexes in sync.
+export const SHORT_LINK_SEGMENT =
+  "(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}";
+const SHORT_LINK_PATH = new RegExp(`^/i/${SHORT_LINK_SEGMENT}$`);
+
 // Only an authorized server response supplies the bearer link. Never put it in
 // router/query state, local/session storage, diagnostics, or an analytics event.
 export function safeInvitationUrl(value: unknown): value is string {
@@ -65,7 +70,8 @@ export function safeInvitationUrl(value: unknown): value is string {
       !url.password &&
       !url.search &&
       !url.hash &&
-      /^\/i\/[A-Za-z0-9_-]{43}$/.test(url.pathname)
+      (/^\/i\/[A-Za-z0-9_-]{43}$/.test(url.pathname) ||
+        (url.pathname.length <= 3 + 64 && SHORT_LINK_PATH.test(url.pathname)))
     );
   } catch {
     return false;
