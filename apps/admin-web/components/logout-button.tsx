@@ -2,10 +2,14 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { signOut } from "../src/auth/browser-client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { Button } from "./ui/button";
 import { setSignoutPending } from "../src/auth/signout-state";
 const subscribeHydration = () => () => {};
 const clientHydrated = () => true;
 const serverHydrated = () => false;
+// Outlined light-on-navy for the dark sidebar; compact in the mobile header menu.
+const sidebarButton =
+  "border-[#9ba4b8] text-white hover:not-disabled:bg-[#294257] [@media(max-width:760px)]:px-3 [@media(max-width:760px)]:py-2 [@media(max-width:760px)]:text-[0.75rem]";
 export function LogoutButton({ csrfToken }: { csrfToken: string }) {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
@@ -53,20 +57,27 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
   }
   return (
     <div className="logout">
-      <button
+      <Button
+        variant="secondary"
+        className={sidebarButton}
         type="button"
         onClick={logout}
         disabled={!hydrated || pending || reload}
       >
         {pending ? "Sedang keluar…" : "Keluar"}
-      </button>
+      </Button>
       <div role="status" aria-live="polite">
         {pending ? "Sedang keluar…" : message}
       </div>
       {reload && (
-        <button type="button" onClick={() => window.location.reload()}>
+        <Button
+          variant="secondary"
+          className={sidebarButton}
+          type="button"
+          onClick={() => window.location.reload()}
+        >
           Muat ulang halaman
-        </button>
+        </Button>
       )}
     </div>
   );

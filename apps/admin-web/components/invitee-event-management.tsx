@@ -344,13 +344,13 @@ export function InviteeEventManagement({
             <h2>Daftar tamu</h2>
             <p>Tambah, ubah, atau hapus tamu dalam undangan ini.</p>
           </div>
-          <button
+          <Button
             disabled={locked || pending !== null}
             onClick={openCreate}
             type="button"
           >
             Tambah tamu
-          </button>
+          </Button>
         </div>
         <Table className="detail-table invitee-management-table">
           <thead>
@@ -452,13 +452,13 @@ export function InviteeEventManagement({
           {pending === "events" ? "Menyimpan akses sesi…" : ""}
         </p>
         <div className="form-actions">
-          <button
+          <Button
             disabled={locked || pending !== null || overLimit}
             onClick={saveEvents}
             type="button"
           >
             {pending === "events" ? "Menyimpan…" : "Simpan akses sesi"}
-          </button>
+          </Button>
           <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
         </div>
       </section>
@@ -515,13 +515,13 @@ export function InviteeEventManagement({
               {pending === "invitee" ? "Menyimpan data tamu…" : ""}
             </p>
             <div className="dialog-actions">
-              <button disabled={locked || pending !== null} type="submit">
+              <Button disabled={locked || pending !== null} type="submit">
                 {pending === "invitee"
                   ? "Menyimpan…"
                   : dialog.mode === "create"
                     ? "Tambah tamu"
                     : "Simpan tamu"}
-              </button>
+              </Button>
               <Button
                 variant="secondary"
                 disabled={pending !== null}

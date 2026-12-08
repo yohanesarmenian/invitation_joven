@@ -64,7 +64,7 @@ it("keeps login controls disabled until hydration attaches the JSON submit handl
   // A pre-hydration native POST would reach the JSON-only API and show a raw error page.
   const html = renderToStaticMarkup(<LoginForm />);
   expect(html.match(/<input[^>]*disabled=""/g)).toHaveLength(2);
-  expect(html).toMatch(/<button type="submit" disabled=""/);
+  expect(html).toMatch(/<button [^>]*type="submit" disabled=""/);
 });
 it("server renders OWNER shell and content", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });

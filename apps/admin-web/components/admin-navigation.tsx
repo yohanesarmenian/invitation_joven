@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
+import { Button } from "./ui/button";
 
 const groups = [
   {
@@ -102,10 +103,10 @@ export function AdminNavigation() {
         }
       }}
     >
-      <button
+      <Button
         ref={trigger}
         type="button"
-        className="navigation-toggle"
+        className="navigation-toggle hidden justify-between gap-2.5 border-0 bg-transparent p-2 text-[0.75rem] [@media(max-width:760px)]:flex"
         disabled={!hydrated}
         aria-expanded={expanded}
         aria-controls="primary-navigation"
@@ -113,7 +114,7 @@ export function AdminNavigation() {
       >
         <span>{expanded ? "Tutup navigasi" : "Buka navigasi"}</span>
         <span aria-hidden="true">{expanded ? "−" : "+"}</span>
-      </button>
+      </Button>
       <p className="mobile-current">Halaman saat ini: {current ?? "Admin"}</p>
       <nav
         id="primary-navigation"

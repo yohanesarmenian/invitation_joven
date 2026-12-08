@@ -409,15 +409,11 @@ button:disabled {
   padding-top: 3rem;
 }
 .admin-sidebar .logout button {
-  background: transparent;
-  border-color: #9ba4b8;
-  color: white;
   width: 100%;
 }
 .admin-sidebar .logout [role="status"] {
   font-size: 0.875rem;
 }
-.navigation-toggle,
 .mobile-current {
   display: none;
 }
@@ -641,10 +637,6 @@ button:disabled {
   align-items: center;
   min-height: 48px;
 }
-.invitation-filters button,
-.invitation-create button {
-  background: var(--admin-navy);
-}
 .results-heading h2 {
   font-size: 1.125rem;
   font-weight: 700;
@@ -704,19 +696,6 @@ button:disabled {
 .message-moderation {
   display: grid;
   gap: 0.5rem;
-}
-.message-action {
-  min-height: 44px;
-  background: var(--admin-navy);
-  color: white;
-  border: 0;
-  border-radius: 0.4rem;
-  padding: 0.6rem 0.85rem;
-  font: inherit;
-  font-weight: 700;
-}
-.message-action:disabled {
-  opacity: 0.65;
 }
 .message-action-notice {
   font-size: 0.8125rem;
@@ -1104,14 +1083,6 @@ button:disabled {
   .brand > span {
     display: inline;
     margin-left: 0.5rem;
-  }
-  .navigation-toggle {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    background: transparent;
-    border-color: #9ba4b8;
   }
   .mobile-current {
     display: block;

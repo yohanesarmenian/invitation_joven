@@ -8,6 +8,7 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 import * as api from "../src/staff/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
@@ -152,13 +153,14 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             Sampaikan secara pribadi kepada staf ini. Kata sandi akan hilang
             saat ditutup, halaman dimuat ulang, atau halaman disembunyikan.
           </p>
-          <button onClick={() => setCredential(null)}>
+          <Button variant="secondary" onClick={() => setCredential(null)}>
             Tutup kata sandi sementara
-          </button>
+          </Button>
         </Card>
       )}
       {uncertain && (
-        <button
+        <Button
+          variant="secondary"
           onClick={() => {
             setUncertain(false);
             setAction(null);
@@ -166,7 +168,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           }}
         >
           Periksa status akun staf
-        </button>
+        </Button>
       )}
       <Card variant="paper">
         <h2>Tambah staf</h2>
@@ -187,9 +189,9 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             disabled={pending || uncertain}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <button disabled={pending || uncertain || loading}>
+          <Button disabled={pending || uncertain || loading}>
             Buat akun staf
-          </button>
+          </Button>
           <Label>
             Peran penerima tamu
             <NativeSelect
@@ -228,9 +230,9 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             <option value="DISABLED">Dinonaktifkan</option>
           </NativeSelect>
         </Label>
-        <button disabled={pending} onClick={refresh}>
+        <Button variant="secondary" disabled={pending} onClick={refresh}>
           Muat ulang daftar staf
-        </button>
+        </Button>
         {loading ? (
           <p>Memuat daftar staf…</p>
         ) : !data ? (
@@ -259,7 +261,12 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                       Dibuat: {staff.createdAt} · Terakhir masuk:{" "}
                       {staff.lastLoginAt ?? "Belum pernah"}
                     </p>
-                    <button
+                    <Button
+                      variant={
+                        staff.status === "ACTIVE"
+                          ? "destructive-outline"
+                          : "secondary"
+                      }
                       disabled={pending || uncertain}
                       onClick={() => {
                         setCredential(null);
@@ -273,8 +280,9 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                     >
                       {staff.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"}{" "}
                       {staff.email}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="destructive-outline"
                       disabled={pending || uncertain}
                       onClick={() => {
                         setCredential(null);
@@ -286,7 +294,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                       }}
                     >
                       Atur ulang kata sandi untuk {staff.email}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -295,7 +303,8 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               Halaman {data.page.number} dari{" "}
               {Math.max(1, data.page.totalPages)} · {data.page.totalItems} akun
             </p>
-            <button
+            <Button
+              variant="secondary"
               disabled={pending || page <= 1}
               onClick={() => {
                 setLoading(true);
@@ -304,8 +313,9 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               }}
             >
               Halaman sebelumnya
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               disabled={pending || page >= data.page.totalPages}
               onClick={() => {
                 setLoading(true);
@@ -314,7 +324,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               }}
             >
               Halaman berikutnya
-            </button>
+            </Button>
           </>
         )}
       </Card>
@@ -335,12 +345,20 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                 ? "Staf ini akan langsung kehilangan akses."
                 : "Staf ini dapat masuk kembali menggunakan kata sandinya saat ini."}
           </p>
-          <button disabled={pending} onClick={() => void perform()}>
+          <Button
+            variant={action.kind === "activate" ? "default" : "destructive"}
+            disabled={pending}
+            onClick={() => void perform()}
+          >
             Konfirmasi perubahan akun staf
-          </button>
-          <button disabled={pending} onClick={() => setAction(null)}>
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => setAction(null)}
+          >
             Batal
-          </button>
+          </Button>
         </Card>
       )}
     </div>

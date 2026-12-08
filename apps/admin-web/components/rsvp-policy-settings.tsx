@@ -16,6 +16,7 @@ import {
 } from "../src/reports/client";
 import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
@@ -179,12 +180,13 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                   }
                 />
               </Label>{" "}
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => setInitialEdit({ kind: "clear", input: "" })}
               >
                 Hapus batas waktu awal
-              </button>
+              </Button>
               <Label className="checkbox-label">
                 <input
                   type="checkbox"
@@ -211,12 +213,13 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                       }
                     />
                   </Label>{" "}
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     onClick={() => setFinalEdit({ kind: "clear", input: "" })}
                   >
                     Hapus batas akhir perubahan
-                  </button>
+                  </Button>
                   <p>
                     Kosongkan agar tamu yang sudah menjawab dapat mengubah RSVP
                     tanpa batas waktu. Jika batas awal suatu undangan lebih
@@ -230,9 +233,9 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                 terkunci untuk undangan yang sudah memiliki catatan kehadiran
                 digital.
               </p>
-              <button type="submit">
+              <Button type="submit">
                 {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
-              </button>
+              </Button>
             </fieldset>
           </form>
           <h3>
@@ -265,7 +268,8 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         <p role="status">Memuat pengaturan RSVP…</p>
       )}
       {feedback && <p role="status">{feedback}</p>}
-      <button
+      <Button
+        variant="secondary"
         type="button"
         disabled={pending}
         onClick={() => {
@@ -275,7 +279,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         }}
       >
         Muat ulang pengaturan
-      </button>
+      </Button>
     </Card>
   );
 }

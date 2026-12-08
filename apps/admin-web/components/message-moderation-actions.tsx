@@ -79,16 +79,15 @@ export function MessageModerationActions({
 
   return (
     <div className="message-moderation">
-      <button
+      <Button
         type="button"
-        className="message-action"
         onClick={() => setOpen(true)}
         disabled={
           !hydrated || pending || message === UNCERTAIN_MESSAGE_MODERATION
         }
       >
         {action}
-      </button>
+      </Button>
       <div
         ref={noticeRef}
         tabIndex={-1}
