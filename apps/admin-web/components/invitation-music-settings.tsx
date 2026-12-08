@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
+import { NativeSelect } from "./ui/native-select";
 
 type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
@@ -273,7 +274,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
             </label>
             <label>
               Pilihan musik
-              <select
+              <NativeSelect
                 value={draft.track}
                 onChange={(event) => {
                   audioRef.current?.pause();
@@ -289,7 +290,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               >
                 <option value="default">Piano & strings bawaan</option>
                 <option value="uploaded">MP3 sendiri</option>
-              </select>
+              </NativeSelect>
             </label>
             <label>
               Unggah MP3

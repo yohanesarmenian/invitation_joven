@@ -11,6 +11,7 @@ import {
   UNCERTAIN_REGENERATION,
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
 
 export function InvitationActions({
   archivedAt,
@@ -204,7 +205,7 @@ export function InvitationActions({
       {publicUrl && (
         <div className="public-url-control">
           <label htmlFor="publicUrl">Tautan publik saat ini</label>
-          <textarea id="publicUrl" readOnly rows={3} value={publicUrl} />
+          <Textarea id="publicUrl" readOnly rows={3} value={publicUrl} />
           <p className="hint">Versi token saat ini: {version}</p>
           <Button
             variant="secondary"

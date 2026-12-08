@@ -15,6 +15,9 @@ import { loadEvents } from "../src/checkin/client";
 import { ReceptionAssistance } from "./reception-assistance";
 import { CheckinCamera } from "./checkin-camera";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
+import { Textarea } from "./ui/textarea";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
@@ -344,7 +347,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
     <div className="reception-workspace">
       <label>
         Acara pernikahan
-        <select
+        <NativeSelect
           value={eventId}
           disabled={blocked || confirm !== null}
           onChange={(e) => {
@@ -362,7 +365,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
               {event.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <nav aria-label="Reception actions">
         {[
@@ -450,7 +453,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
         >
           <label>
             Guest name or invitation reference
-            <input
+            <Input
               maxLength={100}
               minLength={2}
               value={query}
@@ -488,7 +491,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
           >
             <label>
               Guest check-in QR code
-              <input
+              <Input
                 type="password"
                 autoComplete="off"
                 value={qrEntry}
@@ -632,7 +635,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                     {h.maxAdditionalChildren > 0 ? (
                       <label>
                         Anak tambahan
-                        <input
+                        <Input
                           type="number"
                           min={0}
                           max={h.maxAdditionalChildren}
@@ -643,7 +646,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                     ) : null}
                     <label>
                       Expected attendance confirmed by guest
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={selectedCount}
@@ -655,7 +658,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                     <p>Selected guest allowance: {selectedCount}</p>
                     <label>
                       Verification / changed-plans reason
-                      <textarea
+                      <Textarea
                         minLength={3}
                         maxLength={500}
                         value={reason}
@@ -668,7 +671,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                 {!qr ? (
                   <label>
                     Guest verification
-                    <select
+                    <NativeSelect
                       value={verification}
                       onChange={(e) =>
                         setVerification(e.target.value as typeof verification)
@@ -680,12 +683,12 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
                       <option value="HOUSEHOLD_DETAILS">
                         Household details verified with guest
                       </option>
-                    </select>
+                    </NativeSelect>
                   </label>
                 ) : null}
                 <label>
                   Guests arriving now
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     max={onSite ? expected : h.remainingCount}

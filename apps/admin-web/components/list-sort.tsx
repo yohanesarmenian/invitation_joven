@@ -1,3 +1,4 @@
+import { NativeSelect } from "./ui/native-select";
 const dateOptions = [
   ["createdAt:desc", "Baru dibuat"],
   ["createdAt:asc", "Lama dibuat"],
@@ -31,7 +32,7 @@ export function ListSort({
   return (
     <div>
       <label htmlFor="sort">Urutkan</label>
-      <select
+      <NativeSelect
         id="sort"
         value={value}
         disabled={disabled}
@@ -45,7 +46,7 @@ export function ListSort({
             {label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

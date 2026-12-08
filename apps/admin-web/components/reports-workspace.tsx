@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { NativeSelect } from "./ui/native-select";
 const rsvpStatusLabels = {
   PENDING: "Belum menjawab",
   ACCEPTED: "Hadir",
@@ -146,7 +147,7 @@ export function ReportsWorkspace() {
         </label>
         <label>
           Sesi acara
-          <select
+          <NativeSelect
             value={eventId}
             disabled={exporting}
             onChange={(e) => {
@@ -161,7 +162,7 @@ export function ReportsWorkspace() {
                 {event.isActive ? "" : " (nonaktif)"}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <button
           disabled={loading || exporting}
@@ -246,7 +247,7 @@ export function ReportsWorkspace() {
             <h2>Rincian per undangan</h2>
             <label>
               Jenis laporan
-              <select
+              <NativeSelect
                 value={kind}
                 disabled={exporting}
                 onChange={(e) => {
@@ -259,7 +260,7 @@ export function ReportsWorkspace() {
                 <option value="NOT_ARRIVED">
                   Tanpa catatan kehadiran digital
                 </option>
-              </select>
+              </NativeSelect>
             </label>
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang sesuai dengan filter ini.</p>

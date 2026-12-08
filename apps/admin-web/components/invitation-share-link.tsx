@@ -6,6 +6,7 @@ import {
   whatsappInvitationUrl,
 } from "../src/invitations/create-workflow";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
@@ -32,7 +33,7 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   return (
     <div className="invitation-share">
       <label htmlFor="created-public-url">Tautan undangan publik</label>
-      <input
+      <Input
         id="created-public-url"
         readOnly
         value={publicUrl}

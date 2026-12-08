@@ -11,6 +11,9 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 import * as api from "../src/reception/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
+import { Textarea } from "./ui/textarea";
 type Command =
   | { kind: "WALKIN"; body: WalkinRequest }
   | { kind: "CORRECTION" | "EXCEPTION"; body: AttendanceActionRequest };
@@ -364,7 +367,7 @@ export function ReceptionAssistance({
             <>
               <label>
                 Lead guest or household name
-                <input
+                <Input
                   value={name}
                   minLength={2}
                   maxLength={100}
@@ -437,7 +440,7 @@ export function ReceptionAssistance({
                 <>
                   <label>
                     Reception change
-                    <select
+                    <NativeSelect
                       value={kind}
                       onChange={(e) => {
                         setKind(e.target.value as typeof kind);
@@ -452,13 +455,13 @@ export function ReceptionAssistance({
                       <option value="EXCEPTION">
                         Exceptional additional guests
                       </option>
-                    </select>
+                    </NativeSelect>
                   </label>
                   <label>
                     {kind === "CORRECTION"
                       ? "Correct total attendance"
                       : "Additional guests arriving now"}
-                    <input
+                    <Input
                       type="number"
                       min={kind === "CORRECTION" ? 0 : 1}
                       max={
@@ -474,7 +477,7 @@ export function ReceptionAssistance({
                   {kind === "CORRECTION" ? (
                     <label>
                       Arrival method being corrected
-                      <select
+                      <NativeSelect
                         value={method}
                         onChange={(e) =>
                           setMethod(e.target.value as typeof method)
@@ -482,7 +485,7 @@ export function ReceptionAssistance({
                       >
                         <option value="MANUAL">Manual arrivals</option>
                         <option value="QR">QR arrivals</option>
-                      </select>
+                      </NativeSelect>
                     </label>
                   ) : (
                     <p>
@@ -496,7 +499,7 @@ export function ReceptionAssistance({
                 <>
                   <label>
                     People arriving now
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={expected}
@@ -507,7 +510,7 @@ export function ReceptionAssistance({
                   </label>
                   <label>
                     Expected total household attendance
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={25}
@@ -518,7 +521,7 @@ export function ReceptionAssistance({
                   </label>
                   <label>
                     Guest affiliation
-                    <select
+                    <NativeSelect
                       value={affiliation}
                       onChange={(e) =>
                         setAffiliation(e.target.value as typeof affiliation)
@@ -529,12 +532,12 @@ export function ReceptionAssistance({
                       <option value="FRIEND">Friend</option>
                       <option value="COLLEAGUE">Colleague</option>
                       <option value="OTHER">Other</option>
-                    </select>
+                    </NativeSelect>
                   </label>
                   {matches?.items.length ? (
                     <label>
                       Why this is a different household
-                      <textarea
+                      <Textarea
                         minLength={3}
                         maxLength={500}
                         required
@@ -547,7 +550,7 @@ export function ReceptionAssistance({
               )}
               <label>
                 Verification method
-                <select
+                <NativeSelect
                   value={verification}
                   onChange={(e) =>
                     setVerification(e.target.value as typeof verification)
@@ -558,13 +561,13 @@ export function ReceptionAssistance({
                       {label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <label>
                 {household
                   ? "Correction / exception reason"
                   : "Registration reason"}
-                <textarea
+                <Textarea
                   minLength={3}
                   maxLength={500}
                   value={reason}
