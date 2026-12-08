@@ -134,7 +134,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
       `${process.env.PUBLIC_INVITATION_BASE_URL}/i/${household.publicCredential}`,
     );
     await guest
-      .getByRole("button", { name: "Buka Undangan", exact: true })
+      .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
     await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",
@@ -157,7 +157,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     await expect(seconds).not.toHaveText(first!);
     const downloading = guest.waitForEvent("download");
     await guest
-      .getByRole("button", { name: "Tambahkan ke Kalender", exact: true })
+      .getByRole("button", { name: "Tambahkan ke kalender", exact: true })
       .click();
     const download = await downloading;
     const stream = await download.createReadStream();

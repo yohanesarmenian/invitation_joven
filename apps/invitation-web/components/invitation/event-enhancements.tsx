@@ -32,7 +32,7 @@ export function EventCalendar({ event }: { event: CalendarEvent }) {
         className="map-link calendar-button"
         onClick={download}
       >
-        Tambahkan ke Kalender
+        Tambahkan ke kalender
       </button>
       <span className="calendar-fallback" role="status">
         {requested ? (

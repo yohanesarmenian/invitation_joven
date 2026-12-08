@@ -120,7 +120,7 @@ describe("PublicInvitationLongPage", () => {
       "Our Photos",
       "1 John 4:19",
       "Happiness is only real when shared",
-      "Ucapan untuk Jo &amp; Venta",
+      "Ucapan untuk Jo\u00a0&amp;\u00a0Venta",
       "See you at the Wedding!",
     ];
 
@@ -327,7 +327,7 @@ describe("PublicInvitationLongPage", () => {
       "Ucapan untuk mempelais will be available in a later phase",
     );
     expect(html.indexOf('aria-label="Galeri ucapan"')).toBeGreaterThan(
-      html.indexOf("Ucapan untuk Jo &amp; Venta"),
+      html.indexOf("Ucapan untuk Jo\u00a0&amp;\u00a0Venta"),
     );
     expect(html.indexOf('aria-label="Galeri ucapan"')).toBeLessThan(
       html.indexOf("See you at the Wedding!"),

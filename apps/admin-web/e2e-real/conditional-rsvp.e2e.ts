@@ -98,7 +98,7 @@ async function conditionalFixture() {
 async function open(page: Page, credential: string) {
   await page.goto(`${origins.invitation}/i/${credential}`);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -118,7 +118,7 @@ function notes(page: Page) {
 }
 function save(page: Page, initial = false) {
   return page.getByRole("button", {
-    name: initial ? "Kirim RSVP" : "Simpan Perubahan",
+    name: initial ? "Kirim RSVP" : "Simpan perubahan",
     exact: true,
   });
 }
@@ -132,7 +132,7 @@ async function waitSaved(page: Page, accepted = true) {
 }
 async function edit(page: Page) {
   await page
-    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .getByRole("button", { name: "Ubah konfirmasi", exact: true })
     .click();
   await expect(page.getByRole("form", { name: "RSVP Anda" })).toBeVisible();
 }

@@ -62,7 +62,7 @@ async function fetchCanonicalRsvp(
 
 async function openInvitation(page: Page, publicCredential: string) {
   await page.goto(`/i/${publicCredential}`);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -73,16 +73,16 @@ async function openInvitation(page: Page, publicCredential: string) {
 
 async function editSaved(page: Page) {
   await page
-    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .getByRole("button", { name: "Ubah konfirmasi", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Simpan Perubahan", exact: true }),
+    page.getByRole("button", { name: "Simpan perubahan", exact: true }),
   ).toBeVisible();
 }
 async function acceptInBrowser(page: Page) {
   if (
     await page
-      .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+      .getByRole("button", { name: "Ubah konfirmasi", exact: true })
       .count()
   )
     await editSaved(page);
@@ -91,7 +91,7 @@ async function acceptInBrowser(page: Page) {
     .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
     .check();
   await page
-    .getByRole("button", { name: /^(Kirim RSVP|Simpan Perubahan)$/ })
+    .getByRole("button", { name: /^(Kirim RSVP|Simpan perubahan)$/ })
     .click();
 }
 
@@ -113,7 +113,7 @@ test("real backend: one retrieval per server render, client stages stay local", 
 
   // Closed state: the invitation was retrieved server-side exactly once for
   // this render, which is what bumps open_count.
-  const openButton = page.getByRole("button", { name: "Buka Undangan" });
+  const openButton = page.getByRole("button", { name: "Buka undangan" });
   await expect(openButton).toBeVisible();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -197,7 +197,7 @@ test("real backend: guests accept, reopen, edit and decline without digital atte
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
       .check();
     await page
-      .getByRole("button", { name: "Simpan Perubahan", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(
       page.getByRole("heading", {
@@ -254,7 +254,7 @@ test.describe("public wishes gallery", () => {
       .click();
     const dialog = page.getByRole("dialog");
     const message = dialog.getByRole("textbox", {
-      name: "Ucapanmu",
+      name: "Ucapan Anda",
       exact: true,
     });
     await expect(
@@ -310,7 +310,7 @@ test.describe("public wishes gallery", () => {
     ).toHaveCount(0);
 
     await openInvitation(page, publicCredential);
-    const edit = page.getByRole("button", { name: "Edit ucapan", exact: true });
+    const edit = page.getByRole("button", { name: "Ubah ucapan", exact: true });
     await edit.click();
     await expect(message).toHaveValue(first);
     await expect(
@@ -370,7 +370,7 @@ test.describe("public wishes gallery", () => {
       .click();
     const dialog = page.getByRole("dialog");
     const field = dialog.getByRole("textbox", {
-      name: "Ucapanmu",
+      name: "Ucapan Anda",
       exact: true,
     });
     const draft = "Synthetic unsubmitted wish";
@@ -403,7 +403,7 @@ test.describe("public wishes gallery", () => {
     const dialog = page.getByRole("dialog");
     const content = "Synthetic recovered wish";
     await dialog
-      .getByRole("textbox", { name: "Ucapanmu", exact: true })
+      .getByRole("textbox", { name: "Ucapan Anda", exact: true })
       .fill(content);
     let committed = 0;
     await page.route(
@@ -425,7 +425,7 @@ test.describe("public wishes gallery", () => {
     await expect.poll(() => committed).toBe(1);
     await expect(dialog).toHaveCount(0);
     await expect(
-      page.getByText("Ucapanmu tersimpan.", { exact: true }),
+      page.getByText("Ucapan Anda tersimpan.", { exact: true }),
     ).toBeVisible();
     await openInvitation(page, publicCredential);
     const gallery = page.getByRole("region", {
@@ -434,7 +434,7 @@ test.describe("public wishes gallery", () => {
     });
     await expect(gallery.getByText(content, { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Edit ucapan", exact: true }),
+      page.getByRole("button", { name: "Ubah ucapan", exact: true }),
     ).toBeVisible();
     const rows = runFixtureCli<SmokeMessageState>("message-state");
     expect(rows.messageCount).toBe(1);

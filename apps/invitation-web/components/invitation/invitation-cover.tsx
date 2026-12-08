@@ -48,7 +48,7 @@ export function ClosedEnvelopeCover({
       <button
         type="button"
         className="invitation-envelope-button"
-        aria-label="Buka Undangan"
+        aria-label="Buka undangan"
         onClick={onOpen}
         disabled={busy}
         aria-busy={busy || undefined}
@@ -86,7 +86,7 @@ export function ClosedEnvelopeCover({
           <span>Jo &amp; Venta</span>
         </span>
         <span className="invitation-envelope-hint" aria-hidden="true">
-          Buka Undangan <span className="envelope-arrow" />
+          Buka undangan <span className="envelope-arrow" />
         </span>
         <span className="invitation-envelope-foot" aria-hidden="true" lang="en">
           Together with our families

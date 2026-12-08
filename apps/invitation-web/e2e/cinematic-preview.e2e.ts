@@ -15,7 +15,7 @@ test("opening keeps the original photo-backed hero and reveals depth only on scr
   page,
 }) => {
   await page.goto(invitationPath);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -67,7 +67,7 @@ test("opening keeps the original photo-backed hero and reveals depth only on scr
   );
   const stickyRsvp = page
     .locator(".invitation-sticky-rsvp")
-    .getByRole("link", { name: "Konfirmasi Kehadiran" });
+    .getByRole("link", { name: "Konfirmasi kehadiran" });
   await expect(stickyRsvp).toBeInViewport();
   await stickyRsvp.click();
   await expect(page.locator("#rsvp-title")).toBeFocused();
@@ -78,7 +78,7 @@ test("reduced motion leaves the hero static with a one-click opening", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(invitationPath);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -111,7 +111,7 @@ test.describe("invitation soundtrack", () => {
       if (request.url().endsWith("/music/default")) requests.push("audio");
     });
     await page.goto(invitationPath);
-    const open = page.getByRole("button", { name: "Buka Undangan" });
+    const open = page.getByRole("button", { name: "Buka undangan" });
     await expect(open).toBeEnabled();
     expect(requests).toHaveLength(0);
 
@@ -150,7 +150,7 @@ test.describe("invitation soundtrack", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(invitationPath);
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     const flow = page.locator(".invitation-opening-flow");
     await expect(flow).toHaveAttribute("data-motion", "full");
     await expect(flow).toHaveAttribute("data-stage", "opening");
@@ -169,7 +169,7 @@ test.describe("invitation soundtrack", () => {
     page,
   }) => {
     await page.goto(invitationPath);
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     const audio = page.locator("audio");
     const currentTime = () =>
       audio.evaluate((node) =>
@@ -226,7 +226,7 @@ test.describe("invitation soundtrack", () => {
         };
       });
       const requested = page.waitForRequest("**/music/default");
-      await page.getByRole("button", { name: "Buka Undangan" }).click();
+      await page.getByRole("button", { name: "Buka undangan" }).click();
       await requested;
       await expect(audio).toHaveJSProperty("paused", false);
       await expect(audio).toHaveJSProperty("currentTime", 0);
@@ -254,7 +254,7 @@ test.describe("invitation soundtrack", () => {
         Promise.reject(new DOMException("Playback blocked", "NotAllowedError"));
     });
     await page.goto(invitationPath);
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     await expect(
       page.getByRole("button", { name: "Nyalakan musik" }),
     ).toBeVisible();
@@ -279,7 +279,7 @@ test.describe("invitation soundtrack", () => {
       };
     });
     await page.goto(invitationPath);
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     const retry = page.getByRole("button", { name: "Nyalakan musik" });
     await expect(retry).toBeVisible();
     await expect(page.locator("audio")).toHaveJSProperty("paused", true);

@@ -22,7 +22,7 @@ describe("guest wishes gallery", () => {
     const html = render({ status: "success", data: empty });
     expect(html).toContain("Tulis ucapan");
     expect(html).toContain("Belum ada ucapan");
-    expect(html).not.toContain("Edit ucapan");
+    expect(html).not.toContain("Ubah ucapan");
   });
   it("isolates a failed read and offers recovery without allowing a blind create", () => {
     const html = render({ status: "unavailable" });
@@ -41,7 +41,7 @@ describe("guest wishes gallery", () => {
     });
     expect(html).toContain("Visible card");
     expect(html).toContain("tetap pribadi");
-    expect(html).not.toMatch(/Tulis ucapan|Edit ucapan/);
+    expect(html).not.toMatch(/Tulis ucapan|Ubah ucapan/);
   });
   it("provides named navigation and an expansion control for long cards", () => {
     const html = render({
@@ -109,7 +109,7 @@ describe("guest wishes gallery", () => {
         cards: [{ message: "Public <3", authorName: null }],
       },
     });
-    expect(html).toContain("Edit ucapan");
+    expect(html).toContain("Ubah ucapan");
     expect(html).toContain("Public &lt;3");
     expect(html).toContain("Tanpa nama");
     expect(html).not.toContain("Private original");

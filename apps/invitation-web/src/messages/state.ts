@@ -31,7 +31,7 @@ export function editableWish(own: OwnWish | null): WishDraft {
 }
 export function validateWish(draft: WishDraft) {
   const message = draft.message.trim();
-  if (!message) return "Tulis ucapanmu terlebih dahulu.";
+  if (!message) return "Tulis ucapan Anda terlebih dahulu.";
   if ([...message].length > 1000) return "Ucapan maksimal 1.000 karakter.";
   if (draft.nameMode === "CUSTOM") {
     if (!draft.authorName.trim()) return "Isi nama yang akan ditampilkan.";
