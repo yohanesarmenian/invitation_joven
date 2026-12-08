@@ -297,6 +297,10 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
             <h3>Perkiraan jumlah tamu dan riwayat kehadiran</h3>
             <fieldset disabled={busy || !!uncertain}>
               <legend>Filter data terkini dan versi resmi berikutnya</legend>
+              <p>
+                Filter ini terpisah dari filter laporan RSVP di bawah, karena
+                juga menentukan cakupan versi resmi berikutnya.
+              </p>
               <label>
                 Sesi{" "}
                 <select
