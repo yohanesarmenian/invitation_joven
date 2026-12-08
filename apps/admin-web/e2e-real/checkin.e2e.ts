@@ -122,6 +122,9 @@ test("real OWNER reset and disable revoke staff sessions; first sign-in enforces
       .getByLabel("Kata sandi baru", { exact: true })
       .fill("synthetic changed workflow password");
     await staff
+      .getByLabel("Ulangi kata sandi baru", { exact: true })
+      .fill("synthetic changed workflow password");
+    await staff
       .getByRole("button", { name: "Ubah kata sandi", exact: true })
       .click();
     await expect(staff).toHaveURL(`${ADMIN_ORIGIN}/checkin`);
