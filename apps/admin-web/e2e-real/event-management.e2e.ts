@@ -157,7 +157,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     await expect(seconds).not.toHaveText(first!);
     const downloading = guest.waitForEvent("download");
     await guest
-      .getByRole("button", { name: "Tambahkan ke kalender", exact: true })
+      .getByRole("link", { name: "Tambahkan ke kalender", exact: true })
       .click();
     const download = await downloading;
     const stream = await download.createReadStream();
@@ -575,9 +575,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
     await expect(
       page.getByRole("button", { name: "Acara baru", exact: true }),
     ).toBeDisabled();
-    await page
-      .getByRole("link", { name: "Materi acara", exact: true })
-      .click();
+    await page.getByRole("link", { name: "Materi acara", exact: true }).click();
     await expect(page).toHaveURL(new URL("/events", origins.admin).href);
   } finally {
     release.resolve();
