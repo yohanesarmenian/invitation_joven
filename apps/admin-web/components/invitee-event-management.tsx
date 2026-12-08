@@ -29,6 +29,7 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
+import { Table } from "./ui/table";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
@@ -350,47 +351,45 @@ export function InviteeEventManagement({
             Tambah tamu
           </button>
         </div>
-        <div className="detail-table-scroll">
-          <table className="detail-table invitee-management-table">
-            <thead>
-              <tr>
-                <th scope="col">Nama</th>
-                <th scope="col">Kategori</th>
-                <th scope="col">Label</th>
-                <th scope="col">Tindakan</th>
+        <Table className="detail-table invitee-management-table">
+          <thead>
+            <tr>
+              <th scope="col">Nama</th>
+              <th scope="col">Kategori</th>
+              <th scope="col">Label</th>
+              <th scope="col">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedInvitees.map((invitee) => (
+              <tr key={invitee.id}>
+                <th scope="row">{invitee.fullName}</th>
+                <td>{invitee.category === "ADULT" ? "Dewasa" : "Anak"}</td>
+                <td>{invitee.label ?? "Tidak ada"}</td>
+                <td>
+                  <div className="table-actions">
+                    <Button
+                      variant="secondary"
+                      disabled={locked || pending !== null}
+                      onClick={() => openEdit(invitee)}
+                      type="button"
+                    >
+                      Ubah
+                    </Button>
+                    <Button
+                      variant="destructive-outline"
+                      disabled={locked || pending !== null}
+                      onClick={() => setDeleteTarget(invitee)}
+                      type="button"
+                    >
+                      Hapus
+                    </Button>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {sortedInvitees.map((invitee) => (
-                <tr key={invitee.id}>
-                  <th scope="row">{invitee.fullName}</th>
-                  <td>{invitee.category === "ADULT" ? "Dewasa" : "Anak"}</td>
-                  <td>{invitee.label ?? "Tidak ada"}</td>
-                  <td>
-                    <div className="table-actions">
-                      <Button
-                        variant="secondary"
-                        disabled={locked || pending !== null}
-                        onClick={() => openEdit(invitee)}
-                        type="button"
-                      >
-                        Ubah
-                      </Button>
-                      <Button
-                        variant="destructive-outline"
-                        disabled={locked || pending !== null}
-                        onClick={() => setDeleteTarget(invitee)}
-                        type="button"
-                      >
-                        Hapus
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Table>
       </section>
       <section
         className="detail-section"

@@ -5,6 +5,7 @@ import type {
   AdminRsvpDetailResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { RsvpOverrideForm } from "./rsvp-override-form";
+import { Table } from "./ui/table";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -138,30 +139,28 @@ export function RsvpDetail({
           <p>Data tamu saat tanggapan disimpan.</p>
         </div>
         {rsvp.attendees.length ? (
-          <div className="detail-table-scroll">
-            <table className="detail-table">
-              <thead>
-                <tr>
-                  <th scope="col">Tamu</th>
-                  <th scope="col">Jenis</th>
-                  <th scope="col">Jumlah</th>
+          <Table className="detail-table">
+            <thead>
+              <tr>
+                <th scope="col">Tamu</th>
+                <th scope="col">Jenis</th>
+                <th scope="col">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rsvp.attendees.map((attendee, index) => (
+                <tr
+                  key={`${attendee.type}-${attendee.inviteeId ?? "dynamic"}-${index}`}
+                >
+                  <th scope="row">
+                    {attendee.displayName ?? attendeeLabel(attendee.type)}
+                  </th>
+                  <td>{attendeeLabel(attendee.type)}</td>
+                  <td>{attendee.quantity}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {rsvp.attendees.map((attendee, index) => (
-                  <tr
-                    key={`${attendee.type}-${attendee.inviteeId ?? "dynamic"}-${index}`}
-                  >
-                    <th scope="row">
-                      {attendee.displayName ?? attendeeLabel(attendee.type)}
-                    </th>
-                    <td>{attendeeLabel(attendee.type)}</td>
-                    <td>{attendee.quantity}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Table>
         ) : (
           <p>Belum ada data tamu.</p>
         )}
@@ -172,31 +171,29 @@ export function RsvpDetail({
           <p>Pilihan kehadiran dan perkiraan jumlah tamu yang tersimpan.</p>
         </div>
         {rsvp.eventSelections.length ? (
-          <div className="detail-table-scroll">
-            <table className="detail-table">
-              <thead>
-                <tr>
-                  <th scope="col">Acara</th>
-                  <th scope="col">Hadir</th>
-                  <th scope="col">Perkiraan jumlah tamu</th>
+          <Table className="detail-table">
+            <thead>
+              <tr>
+                <th scope="col">Acara</th>
+                <th scope="col">Hadir</th>
+                <th scope="col">Perkiraan jumlah tamu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rsvp.eventSelections.map((selection) => (
+                <tr key={selection.event.id}>
+                  <th scope="row">
+                    {selection.event.name}
+                    {!selection.event.isActive && (
+                      <span className="event-state">Tidak aktif</span>
+                    )}
+                  </th>
+                  <td>{selection.attending ? "Ya" : "Tidak"}</td>
+                  <td>{selection.expectedAttendeeCount}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {rsvp.eventSelections.map((selection) => (
-                  <tr key={selection.event.id}>
-                    <th scope="row">
-                      {selection.event.name}
-                      {!selection.event.isActive && (
-                        <span className="event-state">Tidak aktif</span>
-                      )}
-                    </th>
-                    <td>{selection.attending ? "Ya" : "Tidak"}</td>
-                    <td>{selection.expectedAttendeeCount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Table>
         ) : (
           <p>Belum ada acara yang dipilih.</p>
         )}
