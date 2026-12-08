@@ -157,7 +157,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     await expect(seconds).not.toHaveText(first!);
     const downloading = guest.waitForEvent("download");
     await guest
-      .getByRole("button", { name: "Tambahkan ke kalender", exact: true })
+      .getByRole("link", { name: "Tambahkan ke kalender", exact: true })
       .click();
     const download = await downloading;
     const stream = await download.createReadStream();

@@ -10,14 +10,26 @@ test.beforeEach(async ({ page, request }) => {
     "content",
   );
 });
-test("calendar downloads the eligible event instant without invitation or QR credentials", async ({
+test("calendar link serves the eligible event instant without invitation or QR credentials", async ({
   page,
 }) => {
   const event = page
       .locator(".event-card")
       .filter({ hasText: "Holy Matrimony Test" }),
-    downloadEvent = page.waitForEvent("download");
-  await event.getByRole("button", { name: "Tambahkan ke kalender" }).click();
+    link = event.getByRole("link", { name: "Tambahkan ke kalender" });
+  // A server URL (not a blob) lets iOS open its native "Add to Calendar" sheet.
+  await expect(link).toHaveAttribute(
+    "href",
+    new RegExp(`^/i/${"A".repeat(43)}/calendar/[^/]+$`),
+  );
+  await expect(link).not.toHaveAttribute("download");
+  const response = await page.request.get((await link.getAttribute("href"))!);
+  expect(response.headers()["content-type"]).toBe(
+    "text/calendar; charset=utf-8",
+  );
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  const downloadEvent = page.waitForEvent("download");
+  await link.click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toBe("holy-matrimony-test.ics");
   const stream = await download.createReadStream();
@@ -28,9 +40,9 @@ test("calendar downloads the eligible event instant without invitation or QR cre
   expect(content.includes("A".repeat(43))).toBe(false);
   expect(content.includes("qrPayload")).toBe(false);
   expect(content.includes("URL:")).toBe(false);
-  // A blob download cannot be confirmed (in-app webviews often block it), so offer a fallback.
+  // The page cannot confirm the calendar opened (in-app webviews may block it), so offer a fallback.
   await expect(event.getByRole("status")).toContainText(
-    "Jika berkas tidak muncul",
+    "Jika kalender tidak terbuka",
   );
   const fallback = event.getByRole("link", { name: /Google Calendar/ });
   await expect(fallback).toBeVisible();
@@ -40,6 +52,39 @@ test("calendar downloads the eligible event instant without invitation or QR cre
   );
   await expect(fallback).not.toHaveAttribute("href", /AAAA/);
   await expect(page.getByText("Parking guide deferred")).toHaveCount(0);
+});
+
+test("calendar route answers 404 for unknown events and unavailable invitations", async ({
+  page,
+}) => {
+  for (const path of [
+    `/i/${"A".repeat(43)}/calendar/unknown-event`,
+    `/i/${"B".repeat(43)}/calendar/unknown-event`,
+    "/i/not-a-credential/calendar/unknown-event",
+  ])
+    expect((await page.request.get(path)).status()).toBe(404);
+});
+
+test.describe("on Android", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  // Android calendar apps do not import .ics files, so go straight to Google Calendar.
+  test("calendar opens Google Calendar with the event prefilled", async ({
+    page,
+  }) => {
+    const link = page
+      .locator(".event-card")
+      .filter({ hasText: "Holy Matrimony Test" })
+      .getByRole("link", { name: "Tambahkan ke kalender" });
+    await expect(link).toHaveAttribute(
+      "href",
+      /^https:\/\/calendar\.google\.com\/calendar\/render\?.*dates=20270109T010000Z/,
+    );
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).not.toHaveAttribute("href", /AAAA/);
+  });
 });
 
 test("personal invitation pages ask search engines not to index them", async ({
