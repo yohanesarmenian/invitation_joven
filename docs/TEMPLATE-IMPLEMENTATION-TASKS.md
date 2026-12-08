@@ -2,7 +2,9 @@
 
 > Acuan final owner, 16 Oktober 2026: tampilan mengikuti Figma persis; REA hanya menjadi acuan animasi/interaksi. Runtime memakai figma-invitation-theme.css dan ekspor Figma terbaru. Lihat [pemetaan dan batas fidelity](design/jo-venta/FIGMA-FIDELITY.md). Keputusan prototype/susunan foto sebelumnya di bawah merupakan riwayat dan telah superseded.
 
-Tanggal: 15 Oktober 2026. Status: **implementasi lokal V01–V22 tersedia, termasuk QA emulasi dan runbook; gate perangkat nyata/final venue/deployment tetap pending**. Dasar: [riset REA + Figma + source project](TEMPLATE-DESIGN-RESEARCH.md), dengan preferensi owner **foto besar dan transisi halus**.
+> Pembaruan 8 Desember 2026: V01–V22 selesai dan sudah dideploy melalui pipeline produksi (lihat [PRODUCTION-AUTOMATION.md](PRODUCTION-AUTOMATION.md)). Tampilan kemudian diganti oleh redesign Romantic Cinematic dan botanical stationery (#55, #56, #89–#94, #109). Pass QR pada V15 dihapus karena pencatatan kehadiran digital ditutup (#83); konfirmasi RSVP kini menampilkan ringkasan dan instruksi buku tamu fisik. Yang masih terbuka: QA perangkat fisik/screen reader dan copy final venue/footer (keputusan OWNER).
+
+Tanggal: 15 Oktober 2026. Status: **implementasi lokal V01–V22 tersedia, termasuk QA emulasi dan runbook; gate perangkat nyata/final venue/deployment pending pada tanggal tersebut**. Dasar: [riset REA + Figma + source project](TEMPLATE-DESIGN-RESEARCH.md), dengan preferensi owner **foto besar dan transisi halus**.
 
 Pembaruan pelaksanaan: [Paket A / Rancangan 01](design/jo-venta/README.md). V01 matriks isi tersedia dan deadline telah direkonsiliasi terhadap keputusan existing; V02 enam foto original telah dipetakan dan dibuatkan turunan; V03 prototype direvisi mengikuti layout Figma; V04 storyboard tersedia; V05 owner memilih layout Figma. Empat nama/gelar orang tua telah dikonfirmasi owner dan diterapkan pada 16 Oktober 2026. Detail status setiap task, scope yang berubah, hasil pengujian dan batas QA ada pada [ledger implementasi](design/jo-venta/IMPLEMENTATION.md). Final venue/footer accuracy tetap pending.
 
