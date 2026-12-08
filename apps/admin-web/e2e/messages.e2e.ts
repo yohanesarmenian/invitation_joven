@@ -120,7 +120,7 @@ test("separates invitation origin, signature and moderation from publication", a
     [archived, "jika undangan asalnya aktif"],
   ] as const) {
     await row.getByRole("button", { name: "Hapus tanda sembunyi" }).click();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText(explanation);
     await dialog.getByRole("button", { name: "Hapus tanda sembunyi" }).click();
     await expect(
@@ -149,7 +149,7 @@ test("message moderation hides once with exact payload and authoritative refresh
   await page.goto("/messages?hidden=visible&pageSize=10");
   await page.getByRole("button", { name: "Sembunyikan pesan" }).first().click();
   await page
-    .getByRole("dialog", { name: "Sembunyikan pesan" })
+    .getByRole("alertdialog", { name: "Sembunyikan pesan" })
     .getByRole("button", { name: "Sembunyikan pesan" })
     .dblclick();
   await expect(page.getByRole("table")).not.toContainText(
@@ -157,6 +157,35 @@ test("message moderation hides once with exact payload and authoritative refresh
   );
   expect(patches).toHaveLength(1);
   expect(JSON.parse(patches[0]!)).toEqual({ isHidden: true });
+});
+
+test("moderation confirm stays open while saving and then focuses the outcome", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/messages");
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/api\/admin\/messages\/[^/]+$/, async (route) => {
+    if (route.request().method() === "PATCH") await held;
+    await route.continue();
+  });
+  const action = "Sembunyikan pesan";
+  await page.getByRole("button", { name: action, exact: true }).first().click();
+  const dialog = page.getByRole("alertdialog", { name: action, exact: true });
+  await dialog.getByRole("button", { name: action, exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Memproses…", exact: true }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  release();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".message-action-notice:focus")).toContainText(
+    "Pesan disembunyikan",
+  );
 });
 
 test("moderation becomes actionable only after a full reload hydrates", async ({
@@ -188,7 +217,7 @@ test("moderation becomes actionable only after a full reload hydrates", async ({
 
   await expect(trigger).toBeEnabled();
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: action, exact: true });
+  const dialog = page.getByRole("alertdialog", { name: action, exact: true });
   await expect(dialog).toBeVisible();
   const write = page.waitForResponse(
     (response) =>
@@ -219,7 +248,7 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .first()
     .click();
   await page
-    .getByRole("dialog", { name: "Hapus tanda sembunyi" })
+    .getByRole("alertdialog", { name: "Hapus tanda sembunyi" })
     .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await expect(
@@ -246,14 +275,14 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .first()
     .click();
   await page
-    .getByRole("dialog", { name: "Hapus tanda sembunyi" })
+    .getByRole("alertdialog", { name: "Hapus tanda sembunyi" })
     .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Muat ulang daftar pesan", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   const reload = page.getByRole("link", { name: "Muat ulang daftar pesan" });
   const row = page.getByRole("row").filter({ has: reload });
   await expect(
@@ -272,7 +301,7 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .first()
     .click();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await reload.click();
