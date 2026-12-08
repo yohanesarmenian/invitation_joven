@@ -83,8 +83,10 @@ export class LoginThrottleService {
     this.boundBuckets();
   }
 
-  recordSuccess(email: string): void {
-    this.failures.delete(`email:${email}`);
+  // Clearing the client bucket keeps staff behind one venue NAT from locking each other out;
+  // the per-email bucket still caps guesses against any single account.
+  recordSuccess(email: string, client?: string): void {
+    for (const key of this.keys(email, client)) this.failures.delete(key);
     this.prune(this.currentTime().getTime());
   }
 
