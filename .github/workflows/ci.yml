@@ -96,15 +96,6 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Optimized public build smoke and rendering budget
-        run: pnpm --filter invitation-web exec playwright test --config=playwright.production.config.ts
-
-      - name: Public browser regression (synthetic API)
-        run: pnpm --filter invitation-web exec playwright test
-
-      - name: Published venue content and eligibility (synthetic fixtures)
-        run: pnpm --filter invitation-web exec playwright test --config=playwright.venue.config.ts
-
       - name: Admin browser regression (synthetic API)
         run: pnpm --filter admin-web exec playwright test
 
@@ -113,6 +104,34 @@ jobs:
 
       - name: Real import regression
         run: pnpm --filter admin-web exec playwright test --config=playwright.real-import.config.ts
+
+  public-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build public invitation for production smoke
+        run: pnpm --filter invitation-web build
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Optimized public build smoke and rendering budget
+        run: pnpm --filter invitation-web exec playwright test --config=playwright.production.config.ts
+      - name: Public browser regression (synthetic API)
+        run: pnpm --filter invitation-web exec playwright test
+      - name: Published venue content and eligibility (synthetic fixtures)
+        run: pnpm --filter invitation-web exec playwright test --config=playwright.venue.config.ts
 
   containers:
     runs-on: ubuntu-latest
@@ -138,11 +157,12 @@ jobs:
 
   ready:
     if: always()
-    needs: [validate, containers]
+    needs: [validate, public-browser, containers]
     runs-on: ubuntu-latest
     steps:
-      - name: Require both gates
+      - name: Require all CI jobs to succeed
         env:
           VALIDATE_RESULT: ${{ needs.validate.result }}
+          PUBLIC_BROWSER_RESULT: ${{ needs.public-browser.result }}
           CONTAINER_RESULT: ${{ needs.containers.result }}
-        run: test "$VALIDATE_RESULT" = success && test "$CONTAINER_RESULT" = success
+        run: test "$VALIDATE_RESULT" = success && test "$PUBLIC_BROWSER_RESULT" = success && test "$CONTAINER_RESULT" = success
