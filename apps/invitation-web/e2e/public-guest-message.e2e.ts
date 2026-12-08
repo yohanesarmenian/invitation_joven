@@ -19,7 +19,7 @@ const dialog = (page: Page) => page.getByRole("dialog");
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const message = (page: Page) =>
-  dialog(page).getByRole("textbox", { name: "Ucapanmu", exact: true });
+  dialog(page).getByRole("textbox", { name: "Ucapan Anda", exact: true });
 const customName = (page: Page) =>
   dialog(page).getByRole("textbox", {
     name: "Nama yang akan ditampilkan",
@@ -47,14 +47,14 @@ async function state(
 }
 async function open(page: Page, url = path) {
   await page.goto(url);
-  await button(page, "Buka Undangan").click();
+  await button(page, "Buka undangan").click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
   );
 }
 async function compose(page: Page, edit = false) {
-  await button(page, edit ? "Edit ucapan" : "Tulis ucapan").click();
+  await button(page, edit ? "Ubah ucapan" : "Tulis ucapan").click();
   await expect(dialog(page)).toBeVisible();
 }
 async function submit(page: Page, edit = false) {
@@ -145,7 +145,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     ).toBeVisible();
     await expect(customName(page)).toHaveCount(0);
     await expect(dialog(page)).toContainText(
-      "Ucapan dan nama yang kamu pilih dapat dilihat oleh tamu lain di galeri undangan.",
+      "Ucapan dan nama yang Anda pilih dapat dilihat oleh tamu lain di galeri undangan.",
     );
     await dialog(page)
       .getByRole("radio", { name: "Nama lain", exact: true })
@@ -202,11 +202,11 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await dialog(page)
       .getByRole("button", { name: "Batal", exact: true })
       .click();
-    await expect(button(page, "Edit ucapan")).toBeFocused();
+    await expect(button(page, "Ubah ucapan")).toBeFocused();
     await expect(section(page)).not.toContainText("Draf pribadi");
     expect(await state(request)).toEqual(first);
     await page.reload();
-    await button(page, "Buka Undangan").click();
+    await button(page, "Buka undangan").click();
     await compose(page, true);
     await expect(message(page)).toHaveValue(greeting);
     await dialog(page)
@@ -261,7 +261,7 @@ test("Unicode limits and blank custom signatures block writes; normalization pre
   }
   await customName(page).fill(" " + "🌸".repeat(100) + " ");
   await submit(page);
-  await expect(button(page, "Edit ucapan")).toBeVisible();
+  await expect(button(page, "Ubah ucapan")).toBeVisible();
   const after = await state(request);
   expect(after.commits).toBe(1);
   expect(after.requests[0]).toMatchObject({
@@ -326,7 +326,7 @@ test("double submit keeps one mutation and a second invitation sees only the pub
   await expect(section(other).locator("em")).toHaveCount(0);
   await expect(publicCard(other, "Test Guest")).toBeVisible();
   await expect(button(other, "Tulis ucapan")).toBeVisible();
-  await expect(button(other, "Edit ucapan")).toHaveCount(0);
+  await expect(button(other, "Ubah ucapan")).toHaveCount(0);
   await compose(other);
   await expect(
     dialog(other).getByText(organization.name, { exact: true }),
@@ -428,7 +428,7 @@ test("uncommitted uncertain request can be explicitly replayed with the identica
   await message(page).fill("Kirim doa yang sama");
   await submit(page);
   await expect(dialog(page).getByRole("status")).toContainText(
-    "Perubahanmu belum terlihat",
+    "Perubahan Anda belum terlihat",
   );
   await expect(message(page)).toBeDisabled();
   const before = await state(request);
@@ -483,7 +483,7 @@ test("legacy content stays private until the owner explicitly chooses to publish
   await compose(page, true);
   await expect(message(page)).toHaveValue("Salam lama yang pribadi");
   await page.keyboard.press("Escape");
-  await expect(button(page, "Edit ucapan")).toBeFocused();
+  await expect(button(page, "Ubah ucapan")).toBeFocused();
   expect((await state(request)).requests).toHaveLength(0);
   await compose(page, true);
   await dialog(page)
@@ -512,7 +512,7 @@ test("multiple legacy messages cannot be silently selected or published", async 
   await configure(request, { multipleLegacy: true });
   await open(page);
   await expect(button(page, "Tulis ucapan")).toHaveCount(0);
-  await expect(button(page, "Edit ucapan")).toHaveCount(0);
+  await expect(button(page, "Ubah ucapan")).toHaveCount(0);
   await expect(dialog(page)).toHaveCount(0);
   await expect(section(page)).toContainText(/lebih dari satu|beberapa/i);
   expect(await state(request)).toEqual({ commits: 0, requests: [] });
@@ -573,7 +573,7 @@ for (const mode of ["accepted", "declined", "deadline"]) {
     if (mode === "accepted") {
       await expect(arrival).toBeVisible();
       await rsvp
-        .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+        .getByRole("button", { name: "Ubah konfirmasi", exact: true })
         .click();
       await draft.fill("Unsaved RSVP draft");
       await expect(arrival).toHaveCount(0);
@@ -585,7 +585,7 @@ for (const mode of ["accepted", "declined", "deadline"]) {
           .filter({ hasText: "Waktu untuk mengubah RSVP sudah berakhir" }),
       ).toBeVisible();
       await expect(
-        rsvp.getByRole("button", { name: "Ubah Konfirmasi", exact: true }),
+        rsvp.getByRole("button", { name: "Ubah konfirmasi", exact: true }),
       ).toHaveCount(0);
     }
     const before = await rsvp.innerHTML();
@@ -785,7 +785,7 @@ test("keyboard opens the named modal, closing a new draft restores focus and lea
     modal.getByRole("heading", { name: "Tulis ucapan" }),
   ).toBeFocused();
   await modal
-    .getByRole("textbox", { name: "Ucapanmu" })
+    .getByRole("textbox", { name: "Ucapan Anda" })
     .fill("Belum untuk dibagikan");
   await modal.getByRole("button", { name: "Tutup", exact: true }).click();
   await expect(trigger).toBeFocused();
@@ -825,7 +825,7 @@ test("the saved-wish status region stays mounted so its message is announced", a
   await expect(region).toBeEmpty();
   await message(page).fill("Selamat menempuh hidup baru");
   await submit(page);
-  await expect(region).toHaveText("Ucapanmu tersimpan.");
+  await expect(region).toHaveText("Ucapan Anda tersimpan.");
 });
 
 test("two tabs submitting the same wish converge on one public card", async ({
@@ -850,7 +850,7 @@ test("two tabs submitting the same wish converge on one public card", async ({
   for (const tab of [page, other]) {
     await expect(dialog(tab)).toHaveCount(0);
     await expect(publicCard(tab, text)).toHaveCount(1);
-    await expect(button(tab, "Edit ucapan")).toBeVisible();
+    await expect(button(tab, "Ubah ucapan")).toBeVisible();
   }
   const result = await state(request);
   expect(result.commits).toBe(1);

@@ -158,7 +158,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     const publicPage = await publicContext.newPage();
     await publicPage.goto(`/i/${guest.publicCredential}`);
     await publicPage
-      .getByRole("button", { name: "Buka Undangan", exact: true })
+      .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
     await expect(
       publicPage.locator(".invitation-opening-flow"),

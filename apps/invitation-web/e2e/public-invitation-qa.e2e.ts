@@ -101,7 +101,7 @@ async function readMockRequestCount(
 }
 
 async function advanceToContent(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -196,7 +196,7 @@ for (const key of ["Enter", "Space"]) {
   }) => {
     await page.goto(SUCCESS_PATH);
 
-    const openButton = page.getByRole("button", { name: "Buka Undangan" });
+    const openButton = page.getByRole("button", { name: "Buka undangan" });
     const content = page.locator(".invitation-opening-content");
 
     await expect(openButton).toBeVisible();
@@ -218,7 +218,7 @@ for (const key of ["Enter", "Space"]) {
         break;
       }
     }
-    expect(reachedOpenButton, "Tab should reach the Buka Undangan button").toBe(
+    expect(reachedOpenButton, "Tab should reach the Buka undangan button").toBe(
       true,
     );
 
@@ -245,7 +245,7 @@ test("reduced motion reaches focused content with one activation", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(SUCCESS_PATH);
 
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -261,7 +261,7 @@ test("floating RSVP waits for scrolling and moves keyboard focus only on activat
 }) => {
   await page.goto(SUCCESS_PATH);
   const content = page.locator(".invitation-opening-content");
-  const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
+  const rsvp = page.getByRole("link", { name: "Konfirmasi kehadiran" });
   const heading = page.getByRole("heading", {
     name: "Konfirmasi Kehadiran & Informasi Makanan",
   });
@@ -308,7 +308,7 @@ test.describe("touch RSVP navigation", () => {
     await page
       .locator("#couple-title")
       .evaluate((element) => element.scrollIntoView());
-    const rsvp = page.getByRole("link", { name: "Konfirmasi Kehadiran" });
+    const rsvp = page.getByRole("link", { name: "Konfirmasi kehadiran" });
     const heading = page.getByRole("heading", {
       name: "Konfirmasi Kehadiran & Informasi Makanan",
     });

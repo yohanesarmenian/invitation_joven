@@ -14,7 +14,7 @@ export default function PublicInvitationError({
       <h1 id="invitation-error-title">Undangan belum bisa dimuat</h1>
       <p>Silakan coba lagi sebentar lagi.</p>
       <button type="button" onClick={reset}>
-        Coba Lagi
+        Coba lagi
       </button>
     </main>
   );

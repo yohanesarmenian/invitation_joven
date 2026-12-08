@@ -39,7 +39,7 @@ describe("RSVP result notice semantics", () => {
         onReview: vi.fn(),
       }),
     );
-    expect(html).toContain("Periksa Pilihan Sesi");
+    expect(html).toContain("Periksa pilihan sesi");
     expect(html).not.toContain("EVENT_NOT_SELECTED");
     expect(html).not.toContain("Muat Ulang");
   });

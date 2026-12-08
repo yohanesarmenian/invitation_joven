@@ -50,7 +50,7 @@ const test = base.extend<{
 async function openInvitation(page: Page, credential: string) {
   await page.goto(`${origins.invitation}/i/${credential}`);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -89,7 +89,7 @@ test("legacy wishes stay private until their author publishes, and edits update 
       name: "Galeri ucapan",
       exact: true,
     });
-    const edit = page.getByRole("button", { name: "Edit ucapan", exact: true });
+    const edit = page.getByRole("button", { name: "Ubah ucapan", exact: true });
     const compose = page.getByRole("button", {
       name: "Tulis ucapan",
       exact: true,
@@ -152,7 +152,7 @@ test("legacy wishes stay private until their author publishes, and edits update 
     }
 
     const dialog = page.getByRole("dialog");
-    const text = dialog.getByRole("textbox", { name: "Ucapanmu", exact: true });
+    const text = dialog.getByRole("textbox", { name: "Ucapan Anda", exact: true });
     const save = dialog.getByRole("button", {
       name: "Simpan perubahan",
       exact: true,
@@ -569,10 +569,10 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       ),
     });
     const edit = () =>
-      guest.getByRole("button", { name: "Ubah Konfirmasi" }).click();
+      guest.getByRole("button", { name: "Ubah konfirmasi" }).click();
     const save = () =>
       guest
-        .getByRole("button", { name: "Simpan Perubahan", exact: true })
+        .getByRole("button", { name: "Simpan perubahan", exact: true })
         .click();
     const dietary = guest.getByLabel(
       "Kebutuhan dan preferensi makanan (opsional)",

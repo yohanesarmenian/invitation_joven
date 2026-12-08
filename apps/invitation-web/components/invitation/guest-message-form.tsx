@@ -101,7 +101,7 @@ export function GuestMessageForm({
     attempt.current = null;
     setRecovery("none");
     setDraft(editableWish(null));
-    setNotice("Ucapanmu tersimpan.");
+    setNotice("Ucapan Anda tersimpan.");
     close();
   }
   async function read(): Promise<WishRead> {
@@ -115,14 +115,16 @@ export function GuestMessageForm({
     setResult(next);
     setRecovery("conflict");
     setNotice(
-      "Ucapan telah berubah. Bandingkan versi tersimpan dengan drafmu sebelum menyimpan lagi.",
+      "Ucapan telah berubah. Bandingkan versi tersimpan dengan draf Anda sebelum menyimpan lagi.",
     );
   }
   async function recover(body: WishRequest, conflict: boolean) {
     const next = await read();
     if (next.status !== "success") {
       setRecovery("unchecked");
-      setNotice("Status ucapan belum dapat diperiksa. Drafmu masih tersedia.");
+      setNotice(
+        "Status ucapan belum dapat diperiksa. Draf Anda masih tersedia.",
+      );
       return;
     }
     if (!conflict && matchesSavedWish(body, next.data.own)) {
@@ -139,7 +141,7 @@ export function GuestMessageForm({
       setResult(next);
       setRecovery("retry");
       setNotice(
-        "Perubahanmu belum terlihat. Kamu bisa mengirim ulang ucapan yang sama.",
+        "Perubahan Anda belum terlihat. Anda bisa mengirim ulang ucapan yang sama.",
       );
     }
   }
@@ -169,7 +171,7 @@ export function GuestMessageForm({
     }
     setInvalid(null);
     if (legacy && !consent) {
-      setNotice("Pilih persetujuan untuk menampilkan ucapan lamamu.");
+      setNotice("Pilih persetujuan untuk menampilkan ucapan lama Anda.");
       return;
     }
     await withLock(async () => {
@@ -229,27 +231,27 @@ export function GuestMessageForm({
     setConsent(false);
     attempt.current = null;
     setRecovery("none");
-    setNotice("Drafmu tetap tersedia. Periksa lalu simpan kembali.");
+    setNotice("Draf Anda tetap tersedia. Periksa lalu simpan kembali.");
     focusRecoveredDraft.current = true;
   }
-  const editTitle = own ? "Edit ucapan" : "Tulis ucapan";
+  const editTitle = own ? "Ubah ucapan" : "Tulis ucapan";
   const immutable = pending || recovery !== "none";
   return (
     <div className="wish-panel">
-      <h2 id="message-title">Ucapan untuk Jo &amp; Venta</h2>
+      <h2 id="message-title">Ucapan untuk Jo&nbsp;&amp;&nbsp;Venta</h2>
       {data ? (
         <>
           <WishGallery cards={data.cards} />
           {own && !own.published && (
             <p className="wish-private">
               {own.nameMode === null
-                ? "Ucapan lamamu masih pribadi."
-                : "Ucapanmu tersimpan dan tidak tampil di galeri."}
+                ? "Ucapan lama Anda masih pribadi."
+                : "Ucapan Anda tersimpan dan tidak tampil di galeri."}
             </p>
           )}
           {data.multipleLegacy && (
             <p className="wish-private">
-              Kamu memiliki beberapa ucapan lama yang tetap pribadi. Hubungi
+              Anda memiliki beberapa ucapan lama yang tetap pribadi. Hubungi
               pengelola undangan untuk memilih ucapan yang ingin ditampilkan.
             </p>
           )}
@@ -305,14 +307,14 @@ export function GuestMessageForm({
               ×
             </button>
             <h3 ref={title} tabIndex={-1} id="wish-editor-title">
-              {revision ? "Edit ucapan" : "Tulis ucapan"}
+              {revision ? "Ubah ucapan" : "Tulis ucapan"}
             </h3>
             <p id="wish-notice">
-              Ucapan dan nama yang kamu pilih dapat dilihat oleh tamu lain di
+              Ucapan dan nama yang Anda pilih dapat dilihat oleh tamu lain di
               galeri undangan.
             </p>
             <fieldset disabled={immutable} className="wish-fields">
-              <label htmlFor="wish-message">Ucapanmu</label>
+              <label htmlFor="wish-message">Ucapan Anda</label>
               <textarea
                 ref={textarea}
                 id="wish-message"

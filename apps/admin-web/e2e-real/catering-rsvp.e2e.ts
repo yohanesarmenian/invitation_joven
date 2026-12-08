@@ -302,7 +302,7 @@ test("freeze recovery is not required for an initial CSRF rejection", async ({
 async function openInvitation(page: Page, credential: string) {
   await page.goto(`${origins.invitation}/i/${credential}`);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -422,7 +422,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       ),
     ).toBeVisible();
     await guest
-      .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+      .getByRole("button", { name: "Ubah konfirmasi", exact: true })
       .click();
     await guest
       .getByRole("button", { name: "Ubah Rincian Kehadiran", exact: true })
@@ -431,7 +431,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
       .check();
     await guest
-      .getByRole("button", { name: "Simpan Perubahan", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(
       guest.getByRole("heading", {

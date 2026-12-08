@@ -13,7 +13,7 @@ describe("invitation cover markup", () => {
 
     expect(html).toContain("<button");
     expect(html).toContain('type="button"');
-    expect(html).toContain('aria-label="Buka Undangan"');
+    expect(html).toContain('aria-label="Buka undangan"');
     expect(html).toContain("invitation-envelope");
     expect(html.match(/<button\b/g)).toHaveLength(1);
     expect(html).not.toContain("disabled");
@@ -76,8 +76,8 @@ describe("invitation cover markup", () => {
   });
 
   it.each([
-    ["confirm", "rsvp-title", "Konfirmasi Kehadiran"],
-    ["response", "rsvp-response-title", "Lihat Jawaban RSVP"],
+    ["confirm", "rsvp-title", "Konfirmasi kehadiran"],
+    ["response", "rsvp-response-title", "Lihat jawaban RSVP"],
   ] as const)(
     "renders the %s action with a fixed fragment",
     (rsvpAction, target, label) => {
