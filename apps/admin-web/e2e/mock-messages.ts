@@ -149,6 +149,25 @@ export async function mockMessages(
     return true;
   }
 
+  if (mutationMatch && request.method === "DELETE") {
+    if (request.headers["x-csrf-token"] !== session.csrf) {
+      fail(403, "CSRF_INVALID");
+      return true;
+    }
+    const rows = rowsFor(session.email);
+    const index = rows.findIndex(
+      (row) => row.id === decodeURIComponent(mutationMatch[1]!),
+    );
+    if (index < 0) {
+      fail(404, "NOT_FOUND");
+      return true;
+    }
+    rows.splice(index, 1);
+    response.statusCode = 204;
+    response.end();
+    return true;
+  }
+
   if (request.method !== "GET") {
     fail(405, "METHOD_NOT_ALLOWED");
     return true;

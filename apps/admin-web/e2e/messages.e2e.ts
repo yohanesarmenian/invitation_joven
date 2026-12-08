@@ -159,6 +159,57 @@ test("message moderation hides once with exact payload and authoritative refresh
   expect(JSON.parse(patches[0]!)).toEqual({ isHidden: true });
 });
 
+test("permanent message delete confirms once and reloads with a notice", async ({
+  page,
+}) => {
+  const deletes: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "DELETE" &&
+      /\/api\/admin\/messages\/[^/]+$/.test(request.url())
+    )
+      deletes.push(request.url());
+  });
+  await login(page, "message-delete@example.com");
+  await page.goto("/messages?pageSize=10");
+  await expect(page.getByText("12 pesan dalam")).toBeVisible();
+  const text = await page
+    .locator("tbody tr")
+    .first()
+    .locator(".guest-message-text")
+    .innerText();
+  await page.getByRole("button", { name: "Hapus pesan" }).first().click();
+  const dialog = page.getByRole("alertdialog", { name: "Hapus pesan" });
+  await expect(dialog).toContainText("tidak dapat dibatalkan");
+  await dialog.getByRole("button", { name: "Hapus pesan permanen" }).dblclick();
+  await expect(page).toHaveURL(/pageSize=10.*deleted=1/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Pesan sudah dihapus." }),
+  ).toBeVisible();
+  await expect(page.getByText("11 pesan dalam")).toBeVisible();
+  await expect(page.getByRole("table")).not.toContainText(text);
+  expect(deletes).toHaveLength(1);
+});
+
+test("deleting the only row on the last page returns to the previous page", async ({
+  page,
+}) => {
+  await login(page, "message-delete-last@example.com");
+  await page.goto("/messages?page=2&pageSize=11");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page
+    .getByRole("button", {
+      name: "Hapus pesan (Pesan dari Sample household)",
+    })
+    .click();
+  await page
+    .getByRole("alertdialog", { name: "Hapus pesan" })
+    .getByRole("button", { name: "Hapus pesan permanen" })
+    .click();
+  await expect(page).toHaveURL(/page=1&.*deleted=1/);
+  await expect(page.locator("tbody tr")).toHaveCount(11);
+});
+
 test("moderation confirm stays open while saving and then focuses the outcome", async ({
   page,
 }) => {
