@@ -228,9 +228,7 @@ export function InviteeEventManagement({
             prepared.body as UpdateAdminInviteeRequest,
             token.current,
           );
-    setPending(null);
-    busy.current = false;
-    if (handleCommon(result)) return;
+    // Success keeps the lock until the replacement document loads.
     if (result.kind === "created") {
       nextDetail(invitation.id, "inviteeCreated");
       return;
@@ -239,6 +237,9 @@ export function InviteeEventManagement({
       nextDetail(invitation.id, "inviteeUpdated");
       return;
     }
+    setPending(null);
+    busy.current = false;
+    if (handleCommon(result)) return;
     if (result.kind === "conflict") {
       feedback(
         dialog.mode === "edit"
@@ -254,18 +255,19 @@ export function InviteeEventManagement({
     busy.current = true;
     setPending("delete");
     const result = await deleteInvitee(deleteTarget.id, token.current);
-    setPending(null);
-    busy.current = false;
-    if (handleCommon(result)) return;
     if (result.kind === "deleted") {
       nextDetail(invitation.id, "inviteeDeleted");
       return;
     }
+    setPending(null);
+    busy.current = false;
+    // Close the modal first: feedback behind a modal dialog is inert.
+    setDeleteTarget(null);
+    if (handleCommon(result)) return;
     if (result.kind === "conflict") {
       feedback(
         "Tamu ini tercantum dalam RSVP dan tidak dapat dihapus.",
       );
-      setDeleteTarget(null);
       return;
     }
     feedback(mutationMessage(result), result.kind === "uncertain");
@@ -291,13 +293,13 @@ export function InviteeEventManagement({
       { eventIds: selected },
       token.current,
     );
-    setPending(null);
-    busy.current = false;
-    if (handleCommon(result)) return;
     if (result.kind === "updated") {
       nextDetail(invitation.id, "eventsUpdated");
       return;
     }
+    setPending(null);
+    busy.current = false;
+    if (handleCommon(result)) return;
     if (result.kind === "conflict") {
       feedback(
         "Pilihan sesi bertentangan dengan RSVP tersimpan. Pilihan Anda masih tersedia. Muat ulang detail sebelum menggantinya.",
@@ -315,16 +317,21 @@ export function InviteeEventManagement({
       a.displayOrder - b.displayOrder || a.fullName.localeCompare(b.fullName),
   );
 
+  // Rendered inside the open invitee form so its feedback is not hidden behind the backdrop.
+  const noticeBlock = (
+    <div ref={notice} tabIndex={-1}>
+      {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
+      {reload && (
+        <a className="dashboard-retry" href={reloadDetail(invitation.id)}>
+          Muat ulang detail terbaru
+        </a>
+      )}
+    </div>
+  );
+
   return (
     <>
-      <div ref={notice} tabIndex={-1}>
-        {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
-        {reload && (
-          <a className="dashboard-retry" href={reloadDetail(invitation.id)}>
-            Muat ulang detail terbaru
-          </a>
-        )}
-      </div>
+      {!dialog && noticeBlock}
       {invitation.status !== "ACTIVE" && (
         <p className="hint">Undangan yang diarsipkan tidak dapat diubah.</p>
       )}
@@ -461,6 +468,7 @@ export function InviteeEventManagement({
             ref={form}
           >
             <h2>{dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}</h2>
+            {noticeBlock}
             <fieldset disabled={pending === "invitee" || locked}>
               <div className="field">
                 <label htmlFor="invitee-fullName">Nama lengkap (wajib)</label>
@@ -528,6 +536,7 @@ export function InviteeEventManagement({
           id="delete-invitee-title"
           describedBy="delete-invitee-desc"
           confirmLabel="Hapus tamu"
+          destructive
           pending={pending !== null}
           confirmDisabled={locked}
           onCancel={() => setDeleteTarget(null)}

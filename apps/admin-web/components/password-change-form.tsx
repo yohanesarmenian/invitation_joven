@@ -16,6 +16,8 @@ const serverNotReady = () => false;
 export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [revealed, setRevealed] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   // React retains the server snapshot until hydration attaches event handlers.
@@ -35,6 +37,14 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       setMessage("Gunakan 15–128 karakter untuk kedua kata sandi.");
       return;
     }
+    if (newPassword === currentPassword) {
+      setMessage("Kata sandi baru harus berbeda dari kata sandi saat ini.");
+      return;
+    }
+    if (confirmPassword !== newPassword) {
+      setMessage("Ulangi kata sandi baru dengan isi yang sama.");
+      return;
+    }
 
     locked.current = true;
     setPending(true);
@@ -46,6 +56,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
     if (result.ok) {
       setCurrentPassword("");
       setNewPassword("");
+      setConfirmPassword("");
       window.location.replace(
         auth.user.role === "GUEST_MANAGER"
           ? "/reception"
@@ -74,7 +85,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         <input
           id="current-password"
           name="currentPassword"
-          type="password"
+          type={revealed ? "text" : "password"}
           autoComplete="current-password"
           required
           value={currentPassword}
@@ -88,7 +99,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
           aria-describedby="password-requirements"
           id="new-password"
           name="newPassword"
-          type="password"
+          type={revealed ? "text" : "password"}
           autoComplete="new-password"
           required
           value={newPassword}
@@ -96,6 +107,27 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
           disabled={pending || !hydrated}
         />
       </div>
+      <div className="field">
+        <label htmlFor="confirm-password">Ulangi kata sandi baru</label>
+        <input
+          id="confirm-password"
+          type={revealed ? "text" : "password"}
+          autoComplete="new-password"
+          required
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          disabled={pending || !hydrated}
+        />
+      </div>
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          checked={revealed}
+          onChange={(event) => setRevealed(event.target.checked)}
+          disabled={pending || !hydrated}
+        />
+        Tampilkan kata sandi
+      </label>
       <p className="hint" id="password-requirements">
         Gunakan 15–128 karakter, termasuk spasi.
       </p>

@@ -62,6 +62,25 @@ button.danger-secondary:hover:not(:disabled) {
   color: #7f1d1d;
 }
 
+button.danger-primary {
+  background: #9f2020;
+  border-color: #9f2020;
+  color: #fff;
+}
+button.danger-primary:hover:not(:disabled) {
+  background: #7f1d1d;
+}
+
+/* Toggle groups: only the pressed option keeps the filled primary look. */
+button[aria-pressed="false"] {
+  color: var(--admin-navy);
+  background: transparent;
+  border-color: #9aa4a9;
+}
+button[aria-pressed="false"]:hover:not(:disabled) {
+  background: var(--admin-cream);
+}
+
 .invitation-secondary {
   color: var(--admin-navy);
   background: transparent;
@@ -112,50 +131,44 @@ label {
   grid-template-columns: 224px minmax(0, 1fr);
 }
 .admin-sidebar {
-  padding: 30px 20px 22px;
+  padding: 22px 16px 18px;
 }
 .brand {
-  margin: 0 0 30px;
+  margin: 0 0 20px;
   font-weight: 400;
 }
 .brand p {
   margin: 0;
 }
 .brand-wordmark {
-  font-size: 2.125rem;
-  letter-spacing: -1.7px;
+  font-size: 1.875rem;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
 }
 .brand-wordmark span {
   color: var(--admin-coral);
 }
-.brand-caption {
-  font-size: 0.625rem;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  color: var(--admin-coral);
-  padding-top: 19px;
-}
 .brand-couple {
-  padding-top: 9px;
+  padding-top: 4px;
   font-size: 0.8125rem;
   color: #c4ced6;
 }
 .navigation-group + .navigation-group {
-  margin-top: 23px;
+  margin-top: 14px;
 }
 .navigation-group-label {
-  margin: 0 10px 9px;
+  margin: 0 10px 6px;
   color: #bcc6d0;
-  font-size: 0.625rem;
-  letter-spacing: 1.8px;
+  font-size: 0.75rem;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
 }
 .primary-navigation ul {
-  gap: 4px;
+  gap: 2px;
 }
 .primary-navigation a {
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 38px;
+  padding: 8px 12px;
   gap: 12px;
   font-size: 0.8125rem;
   border: 0;
@@ -171,43 +184,24 @@ label {
   flex: 0 0 17px;
 }
 .admin-account {
-  padding-top: 28px;
-  margin-top: 28px;
+  padding-top: 14px;
+  margin-top: 14px;
   border-top: 1px solid #405262;
 }
 .identity {
   font-size: 0.75rem;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
 .identity span {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.5px;
 }
 .admin-main {
   width: 100%;
   max-width: 1440px;
-  padding: 0 clamp(24px, 3.5vw, 48px) 44px;
-}
-.workspace-context {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: center;
-  min-height: 74px;
-  padding-block: 18px;
-  margin-bottom: 34px;
-  border-bottom: 1px solid var(--editorial-line);
-  color: var(--editorial-muted);
-  font-size: 0.6875rem;
-}
-.workspace-context > span:first-child {
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-.workspace-owner {
-  text-align: right;
+  padding: 40px clamp(24px, 3.5vw, 48px) 44px;
 }
 .dashboard-heading {
   display: flex;
@@ -236,7 +230,7 @@ label {
 .eyebrow {
   color: var(--editorial-muted);
   font-weight: 400;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 1.8px;
   text-transform: uppercase;
 }
@@ -256,30 +250,6 @@ label {
 
 .dashboard-sections {
   gap: 28px;
-}
-.dashboard-wedding-context {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  padding: 20px 24px;
-  background: var(--admin-cream);
-}
-.dashboard-wedding-context h2 {
-  margin: 0 0 3px;
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-.dashboard-wedding-context p {
-  margin: 0;
-  color: var(--editorial-muted);
-  font-size: 0.8125rem;
-}
-.dashboard-text-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.8125rem;
 }
 .dashboard-section {
   min-width: 0;
@@ -314,6 +284,9 @@ label {
 .metric + .metric {
   border-left: 1px solid var(--editorial-line);
 }
+.metric-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .metric dt {
   font-size: 0.8125rem;
 }
@@ -332,8 +305,7 @@ label {
 }
 .dashboard-rsvp-section,
 .dashboard-tasks,
-.attendance-section,
-.dashboard-operations {
+.attendance-section {
   border: 1px solid var(--editorial-line);
   background: var(--editorial-paper);
   border-radius: 6px;
@@ -355,7 +327,7 @@ label {
   border-top: 0;
 }
 .dashboard-tasks .eyebrow {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
 }
 .dashboard-tasks h2 {
   font-size: 1.625rem;
@@ -384,7 +356,7 @@ label {
   font-size: 0.875rem;
 }
 .dashboard-task-links a::after {
-  content: "↗";
+  content: "→";
   font-size: 1rem;
 }
 .dashboard-task-links a:hover {
@@ -400,10 +372,6 @@ label {
 }
 .attendance-table td {
   color: var(--admin-navy);
-}
-.dashboard-operations .dashboard-task-links {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 28px;
 }
 .dashboard-error,
 .dashboard-empty {
@@ -557,8 +525,12 @@ label {
   font-weight: 500;
   margin: 0 0 7px;
 }
+.create-summary-empty {
+  color: var(--editorial-muted);
+  font-style: italic;
+}
 .create-step {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: var(--editorial-gold);
@@ -632,7 +604,7 @@ label {
   overflow-wrap: anywhere;
 }
 .create-preview-copy p {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   margin: 0;
@@ -764,9 +736,11 @@ label {
 }
 .invitation-table thead th {
   color: var(--editorial-muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.4px;
+  /* Headers wrap between words only; mid-word breaks read as typos. */
+  overflow-wrap: normal;
 }
 .invitation-table tbody th {
   font-weight: 500;
@@ -890,12 +864,17 @@ label {
   text-align: start;
   overflow-wrap: anywhere;
 }
+/* Per-row actions stay secondary so the page's primary action keeps the emphasis. */
 .invitation-row-sharing button {
-  background: var(--admin-navy);
-  color: white;
-  padding: 8px;
+  background: transparent;
+  color: var(--admin-navy);
+  border: 1px solid #9aa4a9;
+  padding: 8px 10px;
   width: fit-content;
   max-width: 100%;
+}
+.invitation-row-sharing button:hover:not(:disabled) {
+  background: var(--admin-cream);
 }
 .invitation-row-sharing input {
   min-width: 0;
@@ -952,16 +931,16 @@ label {
     width: 11%;
   }
   .invitation-table--responsive thead th:nth-child(3) {
-    width: 23%;
+    width: 20%;
   }
   .invitation-table--responsive thead th:nth-child(4) {
     width: 9%;
   }
   .invitation-table--responsive thead th:nth-child(5) {
-    width: 8%;
+    width: 12%;
   }
   .invitation-table--responsive thead th:nth-child(6) {
-    width: 12%;
+    width: 11%;
   }
   .invitation-table--responsive thead th:nth-child(7) {
     width: 17%;
@@ -1090,9 +1069,6 @@ label {
 }
 
 @media (max-width: 1100px) {
-  .workspace-owner {
-    display: none;
-  }
   .dashboard-columns {
     grid-template-columns: 1fr;
   }
@@ -1124,7 +1100,7 @@ label {
     margin: 0 0 6px;
   }
   .create-preview-copy p {
-    font-size: 0.5625rem;
+    font-size: 0.75rem;
   }
   .create-preview-copy strong {
     font-size: 0.875rem;
@@ -1142,7 +1118,7 @@ label {
   .admin-sidebar {
     position: static;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 12px;
     padding: 12px 18px;
     min-height: 0;
@@ -1157,7 +1133,6 @@ label {
     font-size: 1.75rem;
     line-height: 44px;
   }
-  .brand-caption,
   .brand-couple,
   .mobile-current,
   .admin-account .identity {
@@ -1192,13 +1167,21 @@ label {
   .navigation-group + .navigation-group {
     margin-top: 18px;
   }
+  .primary-navigation a {
+    min-height: 44px;
+  }
+  /* Sign-out sits inside the open menu so a header mis-tap cannot end the session. */
   .admin-account {
-    grid-column: 3;
-    grid-row: 1;
-    padding: 0;
-    border: 0;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding: 12px 0 4px;
+    border-top: 1px solid #405262;
     margin: 0;
     align-items: center;
+  }
+  /* Keep logout progress and failures visible even after the menu closes. */
+  .admin-sidebar:not(:has(.primary-navigation.is-open)):not(:has(.logout [role="status"]:not(:empty))) .admin-account {
+    display: none;
   }
   .admin-account .logout {
     max-width: none;
@@ -1209,17 +1192,8 @@ label {
     padding: 8px 12px;
     font-size: 0.75rem;
   }
-  .admin-sidebar .logout [role="status"] {
-    max-width: 120px;
-  }
   .admin-main {
-    padding: 0 20px 32px;
-  }
-  .workspace-context {
-    min-height: 49px;
-    margin-bottom: 25px;
-    font-size: 0.625rem;
-    padding-block: 12px;
+    padding: 24px 20px 32px;
   }
   .dashboard-heading {
     display: block;
@@ -1238,17 +1212,20 @@ label {
     width: 100%;
     margin-top: 20px;
   }
-  .dashboard-wedding-context {
-    align-items: start;
-    flex-direction: column;
-    padding: 18px;
-    gap: 6px;
-  }
   .dashboard-sections {
     gap: 24px;
   }
   .metric-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .metric-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric-grid--four .metric:nth-child(odd) {
+    border-left: 0;
+  }
+  .metric-grid--four .metric:nth-child(n + 3) {
+    border-top: 1px solid var(--editorial-line);
   }
   .metric {
     flex-direction: column;
@@ -1264,15 +1241,11 @@ label {
   }
   .dashboard-rsvp-section,
   .dashboard-tasks,
-  .attendance-section,
-  .dashboard-operations {
+  .attendance-section {
     padding: 20px;
   }
   .dashboard-rsvp-section .metric {
     padding: 12px 10px;
-  }
-  .dashboard-operations .dashboard-task-links {
-    grid-template-columns: 1fr;
   }
   .create-event-summary {
     padding: 16px 18px;
@@ -1379,7 +1352,7 @@ label {
     flex-shrink: 0;
     align-items: center;
     gap: 5px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 400;
   }
   .invitation-manage > span {
@@ -1393,7 +1366,7 @@ label {
     content: attr(data-label);
     display: block;
     margin-bottom: 4px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     color: var(--editorial-muted);
   }
   .invitation-table--responsive .greeting-name {
@@ -1561,6 +1534,9 @@ dialog.confirm-dialog::backdrop {
 }
 .invitation-overview-card .section-heading p {
   margin: 4px 0 0;
+}
+.invitation-overview-card .section-heading .invitation-primary {
+  margin-top: 12px;
 }
 .invitation-overview-card .detail-list {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

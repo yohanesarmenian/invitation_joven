@@ -19,7 +19,6 @@ export function AdminShell({
           <p className="brand-wordmark">
             heyjo<span>.</span>
           </p>
-          <p className="brand-caption">Pengelolaan pernikahan</p>
           <p className="brand-couple">Jo &amp; Venta</p>
         </div>
         <AdminNavigation />
@@ -31,12 +30,6 @@ export function AdminShell({
         </div>
       </aside>
       <main id="main-content" className="admin-main" tabIndex={-1}>
-        <div className="workspace-context">
-          <span>Jo &amp; Venta / Pengelolaan pernikahan</span>
-          <span className="workspace-owner">
-            Pengelolaan undangan pribadi
-          </span>
-        </div>
         {children}
       </main>
     </div>

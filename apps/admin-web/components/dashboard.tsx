@@ -10,20 +10,11 @@ function Metric({ label, value }: { label: string; value: number }) {
   );
 }
 export function Dashboard({ data }: { data: AdminDashboardResponse }) {
+  const { pending, accepted, declined } = data.rsvp;
+  const answered = accepted + declined;
+  const total = pending + answered;
   return (
     <div className="dashboard-sections">
-      <section
-        className="dashboard-wedding-context"
-        aria-labelledby="wedding-context-heading"
-      >
-        <div>
-          <h2 id="wedding-context-heading">Pengelolaan pernikahan</h2>
-          <p>Kelola undangan pribadi dan tanggapan tamu.</p>
-        </div>
-        <Link className="dashboard-text-link" href="/events" prefetch={false}>
-          Lihat detail pernikahan
-        </Link>
-      </section>
       <div className="dashboard-columns">
         <section
           className="dashboard-section dashboard-rsvp-section"
@@ -44,40 +35,31 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           aria-labelledby="dashboard-tasks-heading"
         >
           <p className="eyebrow">Langkah berikutnya</p>
-          <h2 id="dashboard-tasks-heading">Kelola tanggapan tamu</h2>
-          <p>
-            Tinjau undangan yang belum dijawab dan siapkan setiap sesi acara.
-          </p>
-          <ul className="dashboard-task-links">
-            <li>
-              <Link
-                href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-                prefetch={false}
-              >
-                Lihat undangan yang belum dijawab
-              </Link>
-            </li>
-            <li>
-              <Link href="/invitations" prefetch={false}>
-                Kelola undangan
-              </Link>
-            </li>
-            <li>
-              <Link href="#attendance-heading" prefetch={false}>
-                Lihat perkiraan kehadiran
-              </Link>
-            </li>
-            <li>
-              <Link href="/rsvps" prefetch={false}>
-                Ringkasan RSVP
-              </Link>
-            </li>
-            <li>
-              <Link href="/messages" prefetch={false}>
-                Pesan tamu
-              </Link>
-            </li>
-          </ul>
+          <h2 id="dashboard-tasks-heading">
+            {total === 0
+              ? "Belum ada undangan aktif"
+              : pending === 0
+                ? "Semua undangan aktif sudah menjawab"
+                : `${pending.toLocaleString("id-ID")} undangan belum menjawab`}
+          </h2>
+          {total > 0 && (
+            <p>
+              {answered.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} undangan
+              aktif sudah menjawab ({Math.round((answered / total) * 100)}%)
+            </p>
+          )}
+          {pending > 0 && (
+            <ul className="dashboard-task-links">
+              <li>
+                <Link
+                  href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+                  prefetch={false}
+                >
+                  Tinjau yang belum menjawab
+                </Link>
+              </li>
+            </ul>
+          )}
         </aside>
       </div>
       <section
@@ -88,7 +70,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           <h2 id="invitations-heading">Undangan</h2>
           <p>Status undangan dan kunjungan pertama ke tautan undangan.</p>
         </div>
-        <dl className="metric-grid">
+        <dl className="metric-grid metric-grid--four">
           <Metric label="Undangan aktif" value={data.invitations.active} />
           <Metric
             label="Undangan diarsipkan"
@@ -138,32 +120,6 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
             </p>
           </div>
         )}
-      </section>
-      <section
-        className="dashboard-section dashboard-operations"
-        aria-labelledby="dashboard-operations-heading"
-      >
-        <div className="section-heading">
-          <h2 id="dashboard-operations-heading">Perencanaan dan akses</h2>
-          <p>Laporan RSVP, materi acara, dan akses tim.</p>
-        </div>
-        <ul className="dashboard-task-links">
-          <li>
-            <Link href="/reports" prefetch={false}>
-              Lihat laporan RSVP dan katering
-            </Link>
-          </li>
-          <li>
-            <Link href="/event-content" prefetch={false}>
-              Materi acara
-            </Link>
-          </li>
-          <li>
-            <Link href="/settings/staff" prefetch={false}>
-              Akses tim
-            </Link>
-          </li>
-        </ul>
       </section>
     </div>
   );

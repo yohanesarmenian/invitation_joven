@@ -5,6 +5,7 @@ import {
   type AdminDashboardResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { getAdminApiBaseUrl } from "../auth/api-config";
+import { logReadFailure } from "../server-read-log";
 
 export type DashboardResult =
   | { kind: "ready"; data: AdminDashboardResponse }
@@ -62,7 +63,8 @@ export async function getDashboard(): Promise<DashboardResult> {
     return response.status === 200 && isDashboard(data)
       ? { kind: "ready", data }
       : { kind: "unavailable" };
-  } catch {
+  } catch (error) {
+    logReadFailure("getDashboard", error);
     return { kind: "unavailable" };
   }
 }

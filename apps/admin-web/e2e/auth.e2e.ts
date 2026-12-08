@@ -434,6 +434,27 @@ test("network logout failure keeps shell and requires an explicit retry", async 
   expect(count).toBe(1);
 });
 
+test("mobile logout failure stays visible after the menu closes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await login(page);
+  await page.route("**/api/admin/auth/logout", (route) =>
+    route.abort("connectionfailed"),
+  );
+  const toggle = page.locator("button[aria-controls='primary-navigation']");
+  await toggle.click();
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  const status = page
+    .getByRole("complementary", { name: "Ruang kerja admin" })
+    .getByRole("status")
+    .filter({ hasText: "Proses keluar belum terkonfirmasi" });
+  await expect(status).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(status).toBeVisible();
+});
+
 for (const width of [320, 375, 412, 768, 1280]) {
   test(`responsive keyboard login, error and shell at ${width}`, async ({
     page,
@@ -459,7 +480,13 @@ for (const width of [320, 375, 412, 768, 1280]) {
       fullPage: true,
       caret: "initial",
     });
-    await page.getByRole("button", { name: "Keluar", exact: true }).click();
+    const logout = page.getByRole("button", { name: "Keluar", exact: true });
+    if (width <= 760) {
+      // Sign-out lives inside the mobile menu so a header mis-tap cannot end the session.
+      await expect(logout).toBeHidden();
+      await page.locator("button[aria-controls='primary-navigation']").click();
+    }
+    await logout.click();
     await expect(
       page.getByRole("heading", { name: "Masuk", exact: true }),
     ).toBeVisible();

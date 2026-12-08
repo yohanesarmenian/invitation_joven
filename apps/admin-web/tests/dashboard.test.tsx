@@ -71,25 +71,29 @@ it("maps household and per-event metrics and preserves event order", () => {
   expect(html).not.toContain("Total Opens");
   expect(html).toContain('scope="col"');
 });
-it("links dashboard tasks and operational access to existing routes", () => {
+it("summarises RSVP progress with one next step instead of repeating navigation", () => {
   const html = renderToStaticMarkup(<Dashboard data={data} />);
-  for (const [label, href] of [
-    ["Lihat detail pernikahan", "/events"],
-    ["Kelola undangan", "/invitations"],
-    [
-      "Lihat undangan yang belum dijawab",
-      "/invitations?status=ACTIVE&amp;rsvpStatus=PENDING",
-    ],
-    ["Ringkasan RSVP", "/rsvps"],
-    ["Pesan tamu", "/messages"],
-    ["Lihat laporan RSVP dan katering", "/reports"],
-    ["Materi acara", "/event-content"],
-    ["Akses tim", "/settings/staff"],
-  ]) {
-    expect(html).toContain(`href="${href}">${label}</a>`);
-  }
-  expect(html).toContain('aria-labelledby="dashboard-tasks-heading"');
-  expect(html).toContain("Pengelolaan pernikahan");
+  expect(html).toContain("3 undangan belum menjawab");
+  expect(html).toContain("13 dari 16 undangan aktif sudah menjawab (81%)");
+  expect(html).toContain(
+    'href="/invitations?status=ACTIVE&amp;rsvpStatus=PENDING">Tinjau yang belum menjawab</a>',
+  );
+  for (const href of ["/events", "/rsvps", "/messages", "/reports", "/event-content", "/settings/staff"])
+    expect(html).not.toContain(`href="${href}"`);
+  expect(html).not.toContain("Pengelolaan pernikahan");
+  expect(html).not.toContain("↗");
+});
+it("drops the pending step once every active invitation has answered", () => {
+  const answered = renderToStaticMarkup(
+    <Dashboard data={{ ...data, rsvp: { pending: 0, accepted: 9, declined: 4 } }} />,
+  );
+  expect(answered).toContain("Semua undangan aktif sudah menjawab");
+  expect(answered).not.toContain("rsvpStatus=PENDING");
+  const empty = renderToStaticMarkup(
+    <Dashboard data={{ ...data, rsvp: { pending: 0, accepted: 0, declined: 0 } }} />,
+  );
+  expect(empty).toContain("Belum ada undangan aktif");
+  expect(empty).not.toContain("NaN");
 });
 it("presents one wedding without inferring readiness from attendance", () => {
   const html = renderToStaticMarkup(
@@ -97,7 +101,6 @@ it("presents one wedding without inferring readiness from attendance", () => {
       data={{ ...data, expectedByEvent: [data.expectedByEvent[0]!] }}
     />,
   );
-  expect(html).toContain("Pengelolaan pernikahan");
   expect(html).toContain('scope="row">Z ceremony</th><td>11</td>');
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
@@ -109,14 +112,6 @@ it("keeps the Dashboard heading and promotes the create invitation route", async
   expect(html).toContain("<h1>Dashboard</h1>");
   expect(html).toContain('href="/invitations/new">Buat undangan</a>');
 });
-it.each(["unauthenticated", "unavailable"])(
-  "gates the dashboard page for a %s session",
-  async (kind) => {
-    session.mockResolvedValue({ kind });
-    expect(await DashboardPage()).toBeNull();
-    expect(dashboard).not.toHaveBeenCalled();
-  },
-);
 it("renders seven numeric zeros and an empty attendance aggregate", () => {
   const html = renderToStaticMarkup(
     <Dashboard

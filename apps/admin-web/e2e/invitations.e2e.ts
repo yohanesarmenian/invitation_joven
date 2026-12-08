@@ -806,8 +806,12 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await page.getByLabel("Kategori").selectOption("CHILD");
   await page.getByLabel("Label").fill("Child");
   await page.getByRole("button", { name: "Simpan tamu" }).click();
+  // The conflict notice must sit inside the open form, not behind its backdrop.
   await expect(
-    page.getByRole("alert").filter({ hasText: "Data tamu ini telah berubah" }),
+    page
+      .getByRole("form", { name: "Ubah tamu" })
+      .getByRole("alert")
+      .filter({ hasText: "Data tamu ini telah berubah" }),
   ).toBeVisible();
   await expect(page.getByLabel("Nama lengkap (wajib)")).toHaveValue(
     "Edited guest",
@@ -839,6 +843,21 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       .filter({ hasText: "tercantum dalam RSVP" }),
   ).toBeVisible();
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
+
+  // A rejected delete closes the modal so its feedback is reachable.
+  await page.route("**/api/admin/invitees/*", (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({ status: 403, json: { error: { code: "FORBIDDEN", message: "x" } } })
+      : route.continue(),
+  );
+  await deleteGuest.click();
+  await page
+    .getByRole("dialog", { name: "Hapus tamu" })
+    .getByRole("button", { name: "Hapus tamu" })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Hapus tamu" })).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: "akses" })).toBeVisible();
+  await page.unroute("**/api/admin/invitees/*");
 
   await page
     .getByRole("row", { name: /Sample child Anak Child/ })

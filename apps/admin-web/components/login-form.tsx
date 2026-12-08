@@ -3,6 +3,7 @@ import { ActionFeedback } from "./action-feedback";
 import { useRef, useState, type FormEvent } from "react";
 import { SESSION_ENDED, validateLogin } from "../src/auth/auth-state";
 import { signIn } from "../src/auth/browser-client";
+import { useHydrated } from "../src/invitations/use-hydrated";
 export function LoginForm({
   sessionEnded = false,
   initialNotice,
@@ -15,6 +16,7 @@ export function LoginForm({
   >({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const hydrated = useHydrated();
   const locked = useRef(false);
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
@@ -79,7 +81,7 @@ export function LoginForm({
           type="email"
           autoComplete="username"
           required
-          disabled={pending}
+          disabled={pending || !hydrated}
           aria-invalid={!!fields.email}
           aria-describedby={fields.email ? "email-error" : undefined}
         />
@@ -98,7 +100,7 @@ export function LoginForm({
           type="password"
           autoComplete="current-password"
           required
-          disabled={pending}
+          disabled={pending || !hydrated}
           aria-invalid={!!fields.password}
           aria-describedby={
             fields.password ? "password-hint password-error" : "password-hint"
@@ -117,7 +119,7 @@ export function LoginForm({
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {pending && <p role="status">Sedang masuk…</p>}
       </div>
-      <button type="submit" disabled={pending}>
+      <button type="submit" disabled={pending || !hydrated}>
         {pending ? "Sedang masuk…" : "Masuk"}
       </button>
     </form>

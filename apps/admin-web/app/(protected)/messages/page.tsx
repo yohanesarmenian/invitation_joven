@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
+import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../src/auth/server-session";
@@ -17,7 +20,9 @@ export default async function MessagesPage({
   searchParams: Promise<SearchParams>;
 }) {
   const session = await getServerSession();
-  if (session.kind !== "authenticated") return null;
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   const params = await searchParams;
   const query = parseMessageQuery(params);
   return (

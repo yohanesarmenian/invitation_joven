@@ -185,9 +185,47 @@ test("forced password-change sessions cannot bypass the password route", async (
     .getByLabel("Kata sandi baru", { exact: true })
     .fill(replacementPassword);
   await page
+    .getByLabel("Ulangi kata sandi baru", { exact: true })
+    .fill(replacementPassword);
+  await page
     .getByRole("button", { name: "Ubah kata sandi", exact: true })
     .click();
   await expectCheckinHoldingRoute(page, "staff-change@example.com");
+});
+
+test("password change catches a reused or mistyped new password before sending", async ({
+  page,
+}) => {
+  await signIn(page, "owner@example.com");
+  await page.goto("/account/password");
+  let posts = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/admin/auth/change-password")) posts++;
+  });
+  const current = page.getByLabel("Kata sandi saat ini", { exact: true });
+  const next = page.getByLabel("Kata sandi baru", { exact: true });
+  const confirm = page.getByLabel("Ulangi kata sandi baru", { exact: true });
+  const submit = page.getByRole("button", { name: "Ubah kata sandi", exact: true });
+
+  await current.fill(password);
+  await next.fill(password);
+  await confirm.fill(password);
+  await submit.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "harus berbeda" }),
+  ).toHaveText("Kata sandi baru harus berbeda dari kata sandi saat ini.");
+  await next.fill(replacementPassword);
+  await confirm.fill(replacementPassword + "x");
+  await submit.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "isi yang sama" }),
+  ).toHaveText("Ulangi kata sandi baru dengan isi yang sama.");
+  expect(posts).toBe(0);
+
+  await expect(next).toHaveAttribute("type", "password");
+  await page.getByLabel("Tampilkan kata sandi", { exact: true }).check();
+  for (const field of [current, next, confirm])
+    await expect(field).toHaveAttribute("type", "text");
 });
 
 test("direct OWNER-route navigation by CHECKIN_STAFF never fetches or renders OWNER data", async ({
@@ -275,7 +313,9 @@ test("voluntary password changes retain a route back and private page titles fol
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/account/password");
     await expect(page).toHaveTitle("Ubah kata sandi · HeyJo");
-    await expect(page.getByLabel("Kata sandi baru")).toHaveAccessibleDescription(
+    await expect(
+      page.getByLabel("Kata sandi baru", { exact: true }),
+    ).toHaveAccessibleDescription(
       "Gunakan 15–128 karakter, termasuk spasi.",
     );
     const back = page.getByRole("link", { name: "Kembali ke ruang kerja" });

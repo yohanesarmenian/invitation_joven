@@ -11,6 +11,7 @@ import {
   messageQueryString,
   type MessageQuery,
 } from "./query";
+import { logReadFailure } from "../server-read-log";
 
 export type ReadResult<T> =
   | { kind: "ready"; data: T }
@@ -74,7 +75,8 @@ export async function getGuestMessages(
     )
       return { kind: "unavailable" };
     return read;
-  } catch {
+  } catch (error) {
+    logReadFailure("getGuestMessages", error);
     return { kind: "unavailable" };
   }
 }
