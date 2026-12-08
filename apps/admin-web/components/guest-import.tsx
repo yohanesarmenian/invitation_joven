@@ -16,6 +16,7 @@ import {
   initialImportState,
 } from "../src/imports/state";
 import { fileProblem, importTemplate } from "../src/imports/template";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { ImportPreview } from "./import-preview";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -50,7 +51,6 @@ export function GuestImport({
   const [state, dispatch] = useReducer(importReducer, initialImportState);
   const token = useRef(csrfToken);
   const busy = useRef(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   const review = useRef<HTMLButtonElement>(null);
   const outcome = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -103,7 +103,6 @@ export function GuestImport({
   }
   function closeConfirmation() {
     if (busy.current) return;
-    dialog.current?.close();
     setConfirming(false);
     // The trigger is re-enabled by React after the dialog state update.
     requestAnimationFrame(() => {
@@ -127,7 +126,6 @@ export function GuestImport({
     try {
       const result = await commitImport(body, token.current);
       if (result.kind === "csrf") token.current = result.csrfToken;
-      dialog.current?.close();
       setConfirming(false);
       dispatch({ type: "result", result, recovery });
       if (result.kind === "session-ended") {
@@ -497,7 +495,6 @@ export function GuestImport({
             onClick={() => {
               if (!commitPayload(state)) return;
               setConfirming(true);
-              dialog.current?.showModal();
             }}
           >
             {state.preview.templateVersion === 3
@@ -506,50 +503,39 @@ export function GuestImport({
           </button>
         </div>
       )}
-      <dialog
-        ref={dialog}
-        className="confirm-dialog"
-        aria-labelledby="confirm-import-title"
-        aria-describedby="confirm-import-description"
-        onCancel={(e) => {
-          e.preventDefault();
-          closeConfirmation();
-        }}
-      >
-        <h2 id="confirm-import-title">Konfirmasi impor keluarga</h2>
-        <p>
-          {state.selected.length} keluarga dipilih.{" "}
-          {state.selected.filter((n) => state.acknowledged.includes(n)).length}{" "}
-          baris dengan peringatan telah diperiksa.
-        </p>
-        <p id="confirm-import-description">
-          Impor membuat undangan baru untuk seluruh keluarga terpilih. Data
-          keluarga yang sudah ada tidak digabung atau diperbarui. Jika satu
-          baris gagal, seluruh impor dibatalkan.
-        </p>
-        {state.stage === "COMMITTING" && (
-          <p role="status">Mengonfirmasi impor. Mohon tunggu.</p>
-        )}
-        <div className="invitation-actions">
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={state.stage === "COMMITTING"}
-            onClick={closeConfirmation}
-          >
-            Batal
-          </Button>
-          <button
-            type="button"
-            disabled={!canCommit}
-            onClick={() => commit(false)}
-          >
-            {state.preview?.templateVersion === 3
+      {confirming && (
+        <ConfirmationDialog
+          id="confirm-import-title"
+          describedBy="confirm-import-description"
+          heading="Konfirmasi impor keluarga"
+          confirmLabel={
+            state.preview?.templateVersion === 3
               ? `Buat ${state.selected.length} undangan`
-              : "Konfirmasi impor"}
-          </button>
-        </div>
-      </dialog>
+              : "Konfirmasi impor"
+          }
+          pending={state.stage === "COMMITTING"}
+          confirmDisabled={!canCommit}
+          onCancel={closeConfirmation}
+          onConfirm={() => void commit(false)}
+        >
+          <p>
+            {state.selected.length} keluarga dipilih.{" "}
+            {
+              state.selected.filter((n) => state.acknowledged.includes(n))
+                .length
+            }{" "}
+            baris dengan peringatan telah diperiksa.
+          </p>
+          <p>
+            Impor membuat undangan baru untuk seluruh keluarga terpilih. Data
+            keluarga yang sudah ada tidak digabung atau diperbarui. Jika satu
+            baris gagal, seluruh impor dibatalkan.
+          </p>
+          {state.stage === "COMMITTING" && (
+            <p role="status">Mengonfirmasi impor. Mohon tunggu.</p>
+          )}
+        </ConfirmationDialog>
+      )}
     </div>
   );
 }
