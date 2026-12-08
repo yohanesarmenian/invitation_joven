@@ -30,6 +30,7 @@ import {
 import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import { AdminRole } from "../generated/prisma/client.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
+import { PUBLIC_LINK_PARAM } from "../invitations/public-link-param.js";
 import { validationError } from "../auth/auth-errors.js";
 import {
   AdminEventContentDto,
@@ -188,10 +189,7 @@ export class AdminEventContentController {
   }
 }
 @ApiTags("Public event content")
-@ApiParam({
-  name: "publicCredential",
-  schema: { type: "string", minLength: 43, maxLength: 43 },
-})
+@ApiParam(PUBLIC_LINK_PARAM)
 @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
 @Controller("api/public/invitations/:publicCredential")
 export class PublicEventContentController {
