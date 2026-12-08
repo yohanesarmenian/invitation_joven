@@ -1,7 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import type { DerivedCredential } from "../security/credential.types.js";
 import { isLoopbackDevelopmentOrigin } from "../security/development-origin.js";
-import { deriveShortTag, formatShortSegment } from "../security/short-link.js";
+import {
+  deriveShortTag,
+  formatShortSegment,
+  SHORT_LINK_REFERENCE_CODE,
+} from "../security/short-link.js";
 
 @Injectable()
 export class PublicInvitationBaseUrlService {
@@ -43,11 +47,14 @@ export class PublicInvitationBaseUrlService {
     referenceCode: string;
     name: string;
   }): string {
-    const segment = formatShortSegment({
-      name: input.name,
-      referenceCode: input.referenceCode,
-      tag: deriveShortTag(input.credential),
-    });
+    // Refs past 9 digits do not fit the short grammar; the legacy link still opens them.
+    const segment = SHORT_LINK_REFERENCE_CODE.test(input.referenceCode)
+      ? formatShortSegment({
+          name: input.name,
+          referenceCode: input.referenceCode,
+          tag: deriveShortTag(input.credential),
+        })
+      : input.credential;
     return `${this.getBaseOrigin()}/i/${segment}`;
   }
 }
