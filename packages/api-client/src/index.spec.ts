@@ -341,6 +341,7 @@ describe("generated API client", () => {
           openCount: 0,
           rsvpDeadlineAt: null,
           rsvpStatus: "PENDING",
+          side: null,
           status: "ACTIVE",
           updatedAt: "2026-09-30T00:00:00.000Z",
         },
@@ -356,6 +357,7 @@ describe("generated API client", () => {
       invitation: {
         archivedAt: null,
         allowPlusOne: false,
+        side: null,
         checkinPasses: [],
         createdAt: "2026-09-30T00:00:00.000Z",
         displayName: "Example Household",
