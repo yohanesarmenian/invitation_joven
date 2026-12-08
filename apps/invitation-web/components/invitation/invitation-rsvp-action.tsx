@@ -8,8 +8,8 @@ import {
 
 const rsvpActions = {
   rsvp: { label: "Lihat RSVP", target: "rsvp-title" },
-  confirm: { label: "Konfirmasi Kehadiran", target: "rsvp-title" },
-  response: { label: "Lihat Jawaban RSVP", target: RSVP_RESPONSE_HEADING_ID },
+  confirm: { label: "Konfirmasi kehadiran", target: "rsvp-title" },
+  response: { label: "Lihat jawaban RSVP", target: RSVP_RESPONSE_HEADING_ID },
 } satisfies Record<RsvpHeroAction, { label: string; target: string }>;
 
 export function InvitationRsvpAction({

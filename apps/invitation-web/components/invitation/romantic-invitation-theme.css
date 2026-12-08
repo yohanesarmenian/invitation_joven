@@ -751,6 +751,7 @@
 }
 
 .dress-code-section {
+  isolation: isolate;
   max-width: 640px;
   padding-block: 40px 64px;
   text-align: center;
@@ -1640,8 +1641,10 @@ html:has(.gallery-dialog[open]) {
   grid-column: 1 / -1;
 }
 
+/* Behind the palette so the bloom never covers a swatch. */
 .decoration-dress-right {
   position: absolute;
+  z-index: -1;
   width: 80px;
   right: 0;
   bottom: 12px;

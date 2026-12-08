@@ -10,7 +10,7 @@ test.beforeEach(async ({ request, page }) => {
 async function open(page: Page, credential: string) {
   await page.goto(`/i/${credential}`);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -157,7 +157,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page.goto(`/i/${typographyFixtures[1]!.credential}`);
     await expect(page.locator("html")).toHaveCSS("font-size", "32px");
     const openButton = page.getByRole("button", {
-      name: "Buka Undangan",
+      name: "Buka undangan",
       exact: true,
     });
     await expect(openButton).toBeEnabled();
@@ -194,7 +194,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(radio).toBeChecked();
     await expect(radio).toBeFocused();
     const submit = page.getByRole("button", {
-      name: /^(Kirim RSVP|Simpan Perubahan)$/,
+      name: /^(Kirim RSVP|Simpan perubahan)$/,
       exact: true,
     });
     await submit.focus();
@@ -215,7 +215,7 @@ test("recoverable invitation errors use the same readable type and keyboard acti
     "font-family",
     /Spectral/,
   );
-  const retry = page.getByRole("button", { name: "Coba Lagi", exact: true });
+  const retry = page.getByRole("button", { name: "Coba lagi", exact: true });
   await expect(retry).toHaveCSS("font-family", /Albert Sans/);
   await retry.focus();
   await expect(retry).toBeFocused();

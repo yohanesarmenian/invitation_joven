@@ -42,7 +42,7 @@ test("one activation opens content and retrieves the invitation exactly once", a
   await page.goto(TEST_INVITATION_PATH);
 
   // Content is mounted behind the closed envelope and excluded from interaction.
-  const openButton = page.getByRole("button", { name: "Buka Undangan" });
+  const openButton = page.getByRole("button", { name: "Buka undangan" });
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
   const flow = page.locator(".invitation-opening-flow");
   const content = page.locator(".invitation-opening-content");
@@ -86,7 +86,7 @@ test("event map links point at the fixture URLs with safe target and rel", async
   page,
 }) => {
   await page.goto(TEST_INVITATION_PATH);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -120,7 +120,7 @@ test("reload resets to closed state and triggers one new server retrieval", asyn
   request,
 }) => {
   await page.goto(TEST_INVITATION_PATH);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -133,7 +133,7 @@ test("reload resets to closed state and triggers one new server retrieval", asyn
   // A reload is a new server render: the flow restarts closed and the mock is
   // hit once more. One retrieval per server render is the real invariant.
   await expect(
-    page.getByRole("button", { name: "Buka Undangan" }),
+    page.getByRole("button", { name: "Buka undangan" }),
   ).toBeVisible();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",

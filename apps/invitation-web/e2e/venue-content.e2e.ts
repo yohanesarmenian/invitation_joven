@@ -6,7 +6,7 @@ test("venue content on the guest route follows publish state and exact event eli
   page,
 }, testInfo) => {
   await page.goto(guestUrl);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",

@@ -4,7 +4,7 @@ test.use({ screenshot: "off", trace: "off" });
 test.beforeEach(async ({ page, request }) => {
   await request.post(`${MOCK_API_ORIGIN}/__reset`);
   await page.goto(`/i/${"A".repeat(43)}`);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -17,7 +17,7 @@ test("calendar downloads the eligible event instant without invitation or QR cre
       .locator(".event-card")
       .filter({ hasText: "Holy Matrimony Test" }),
     downloadEvent = page.waitForEvent("download");
-  await event.getByRole("button", { name: "Tambahkan ke Kalender" }).click();
+  await event.getByRole("button", { name: "Tambahkan ke kalender" }).click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toBe("holy-matrimony-test.ics");
   const stream = await download.createReadStream();

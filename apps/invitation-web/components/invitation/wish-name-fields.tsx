@@ -77,7 +77,7 @@ export function WishNameFields({
           )}
           {mode === "ANONYMOUS" && draft.nameMode === mode && (
             <small id="wish-anonymous-help">
-              Nama kamu tidak akan ditampilkan di galeri. Pengelola undangan
+              Nama Anda tidak akan ditampilkan di galeri. Pengelola undangan
               tetap dapat mengetahui asal ucapan.
             </small>
           )}

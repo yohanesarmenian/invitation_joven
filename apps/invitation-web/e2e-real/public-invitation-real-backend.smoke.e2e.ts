@@ -62,7 +62,7 @@ async function fetchCanonicalRsvp(
 
 async function openInvitation(page: Page, publicCredential: string) {
   await page.goto(`/i/${publicCredential}`);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -73,16 +73,16 @@ async function openInvitation(page: Page, publicCredential: string) {
 
 async function editSaved(page: Page) {
   await page
-    .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+    .getByRole("button", { name: "Ubah konfirmasi", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Simpan Perubahan", exact: true }),
+    page.getByRole("button", { name: "Simpan perubahan", exact: true }),
   ).toBeVisible();
 }
 async function acceptInBrowser(page: Page) {
   if (
     await page
-      .getByRole("button", { name: "Ubah Konfirmasi", exact: true })
+      .getByRole("button", { name: "Ubah konfirmasi", exact: true })
       .count()
   )
     await editSaved(page);
@@ -91,7 +91,7 @@ async function acceptInBrowser(page: Page) {
     .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
     .check();
   await page
-    .getByRole("button", { name: /^(Kirim RSVP|Simpan Perubahan)$/ })
+    .getByRole("button", { name: /^(Kirim RSVP|Simpan perubahan)$/ })
     .click();
 }
 
@@ -113,7 +113,7 @@ test("real backend: one retrieval per server render, client stages stay local", 
 
   // Closed state: the invitation was retrieved server-side exactly once for
   // this render, which is what bumps open_count.
-  const openButton = page.getByRole("button", { name: "Buka Undangan" });
+  const openButton = page.getByRole("button", { name: "Buka undangan" });
   await expect(openButton).toBeVisible();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
@@ -197,7 +197,7 @@ test("real backend: guests accept, reopen, edit and decline without digital atte
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
       .check();
     await page
-      .getByRole("button", { name: "Simpan Perubahan", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(
       page.getByRole("heading", {

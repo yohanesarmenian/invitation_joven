@@ -32,7 +32,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(fixturePath);
-    const open = page.getByRole("button", { name: "Buka Undangan" });
+    const open = page.getByRole("button", { name: "Buka undangan" });
     await expect(open).toBeEnabled();
     await expect(page.locator(".invitation-envelope-hint")).toHaveCSS(
       "opacity",
@@ -90,7 +90,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(fixturePath);
     await page
-      .getByRole("button", { name: "Buka Undangan", exact: true })
+      .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
     await expectContent(page);
     for (const selector of [
@@ -177,7 +177,7 @@ test("system motion is authoritative over legacy stored overrides and updates wi
     page.getByRole("button", { name: "Enable animations" }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -205,7 +205,7 @@ for (const width of [375, 1280]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(fixturePath);
     const open = page.getByRole("button", {
-      name: "Buka Undangan",
+      name: "Buka undangan",
       exact: true,
     });
     await expect(open).toBeEnabled();
@@ -287,7 +287,7 @@ test("authorized content is already mounted and inaccessible behind the prepared
     page.getByRole("button", { name: "View invitation", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Buka Undangan", exact: true }),
+    page.getByRole("button", { name: "Buka undangan", exact: true }),
   ).toBeEnabled();
   await page.evaluate(() =>
     document
@@ -315,7 +315,7 @@ test("authorized content is already mounted and inaccessible behind the prepared
   await expect(page.locator(".gallery-frame")).toHaveCount(6);
   await expect(page.locator(".gallery-frame img")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
   await expect(page.locator(".gallery-frame img")).toHaveCount(6);
@@ -335,7 +335,7 @@ test("one Enter activation rejects repeats and transfers focus directly to conte
 }) => {
   await page.goto(fixturePath);
   const open = page.getByRole("button", {
-    name: "Buka Undangan",
+    name: "Buka undangan",
     exact: true,
   });
   await expect(open).toBeEnabled();
@@ -359,7 +359,7 @@ test("paper folds reveal the prepared hero while forms stay inert", async ({
   await page.setViewportSize({ width: 412, height: 900 });
   await page.goto(fixturePath);
   const open = page.getByRole("button", {
-    name: "Buka Undangan",
+    name: "Buka undangan",
     exact: true,
   });
   await expect(open).toBeEnabled();
@@ -403,7 +403,7 @@ test("missing transition-end events finish through the bounded completion fallba
   );
   await page.goto(fixturePath);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
   await expect(page.locator(".invitation-opening-content")).toBeFocused();
@@ -414,7 +414,7 @@ test("changing reduced motion while opening immediately completes the same activ
 }) => {
   await page.goto(fixturePath);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expectContent(page);
@@ -427,7 +427,7 @@ test("reduced motion supports one Space activation with no opening delay", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(fixturePath);
   const open = page.getByRole("button", {
-    name: "Buka Undangan",
+    name: "Buka undangan",
     exact: true,
   });
   await expect(open).toBeEnabled();
@@ -470,7 +470,7 @@ test("slow hero stays blocked until decoding succeeds without waiting for galler
     await page.goto(fixturePath, { waitUntil: "domcontentloaded" });
     await started;
     const open = page.getByRole("button", {
-      name: "Buka Undangan",
+      name: "Buka undangan",
       exact: true,
     });
     await expect(open).toBeDisabled();
@@ -513,7 +513,7 @@ test("failed hero uses the native paper fallback and still opens once", async ({
   );
   await expect(page.locator(".invitation-hero img")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
 });
@@ -537,7 +537,7 @@ test("never-settling hero releases readiness at the deadline with a stable fallb
   try {
     await page.goto(fixturePath, { waitUntil: "domcontentloaded" });
     const open = page.getByRole("button", {
-      name: "Buka Undangan",
+      name: "Buka undangan",
       exact: true,
     });
     await expect(open).toBeEnabled({
@@ -570,10 +570,10 @@ test("font readiness failure is bounded and does not trap guests", async ({
   );
   await page.goto(fixturePath);
   await expect(
-    page.getByRole("button", { name: "Buka Undangan", exact: true }),
+    page.getByRole("button", { name: "Buka undangan", exact: true }),
   ).toBeEnabled({ timeout: invitationMotion.imageWait + 3000 });
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
 });
@@ -594,7 +594,7 @@ test("server markup is closed and authorized content stays inert before hydratio
       "",
     );
     await expect(
-      page.getByRole("button", { name: "Buka Undangan", exact: true }),
+      page.getByRole("button", { name: "Buka undangan", exact: true }),
     ).toBeDisabled();
     await expect(
       page.getByRole("heading", { name: "Test Guest", exact: true }),
@@ -629,7 +629,7 @@ test("delayed JavaScript hydrates the same concealed content without a second re
     await page.goto(fixturePath, { waitUntil: "commit" });
     const content = page.locator(".invitation-opening-content");
     const open = page.getByRole("button", {
-      name: "Buka Undangan",
+      name: "Buka undangan",
       exact: true,
     });
     await expect(content).toHaveAttribute("inert", "");
@@ -677,7 +677,7 @@ for (const phase of ["preparing", "opening"] as const) {
     try {
       await page.goto(fixturePath, { waitUntil: "domcontentloaded" });
       const open = page.getByRole("button", {
-        name: "Buka Undangan",
+        name: "Buka undangan",
         exact: true,
       });
       if (phase === "preparing") await expect(open).toBeDisabled();
@@ -713,7 +713,7 @@ test("reload resets the envelope and back/forward preserves an accessible journe
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(fixturePath);
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
   await page.reload();
@@ -722,7 +722,7 @@ test("reload resets the envelope and back/forward preserves an accessible journe
     "closed",
   );
   await page
-    .getByRole("button", { name: "Buka Undangan", exact: true })
+    .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
   await expectContent(page);
   await page.goto("/");
@@ -734,7 +734,7 @@ test("reload resets the envelope and back/forward preserves an accessible journe
       .getAttribute("data-stage")) === "closed"
   ) {
     await page
-      .getByRole("button", { name: "Buka Undangan", exact: true })
+      .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
   }
   await expectContent(page);
@@ -750,7 +750,7 @@ test("responsive layout fills the viewport and keeps labels clear of photos", as
   for (const width of [320, 360, 375, 390, 412, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(fixturePath, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",
       "content",
@@ -842,7 +842,7 @@ test("cinematic photographs retain both faces across the five review viewports",
   for (const width of [320, 375, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(fixturePath);
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     await expectContent(page);
     for (const photograph of photographs) {
       const section = page.locator(photograph.selector);
@@ -898,7 +898,7 @@ test("missing reveal observer leaves invitation text, forms and gallery usable",
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(fixturePath);
-  await page.getByRole("button", { name: "Buka Undangan" }).click();
+  await page.getByRole("button", { name: "Buka undangan" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -934,7 +934,7 @@ test("records owner-photo geometry and synthetic visual evidence through the ope
       path: path.join(directory, `runtime-envelope-${width}.png`),
     });
     await page.evaluate(() => performance.mark("design-open-start"));
-    await page.getByRole("button", { name: "Buka Undangan" }).click();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
     await page.locator(".invitation-hero img").evaluate(async (node) => {
       await (node as HTMLImageElement).decode();
     });
