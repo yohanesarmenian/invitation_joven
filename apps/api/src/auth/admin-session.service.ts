@@ -157,11 +157,12 @@ export class AdminSessionService {
     });
   }
 
-  async revokeSessionsForUser(
+  // Unawaited so callers can run it in one $transaction with the account change.
+  revokeSessionsForUser(
     adminUserId: string,
     options: { exceptSessionId?: string } = {},
-  ): Promise<void> {
-    await this.prisma.adminSession.updateMany({
+  ) {
+    return this.prisma.adminSession.updateMany({
       data: { revokedAt: this.currentTime() },
       where: {
         adminUserId,
