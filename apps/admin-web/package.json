@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@wedding-invitation/api-client": "workspace:*",
-    "@zxing/browser": "0.2.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "next": "16.4.6",

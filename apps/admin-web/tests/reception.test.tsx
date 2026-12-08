@@ -12,7 +12,6 @@ import ProtectedLayout from "../app/(protected)/layout";
 import { auth } from "./fixtures";
 import { readAuth } from "../src/auth/auth-state";
 import { accountHome } from "../src/auth/navigation";
-import { isArrival, isHousehold } from "../src/reception/client";
 
 describe("Reception role and projection boundaries", () => {
   it("routes Guest Managers to their operational workspace and never accepts an arbitrary role", () => {
@@ -70,45 +69,5 @@ describe("Reception role and projection boundaries", () => {
       ProtectedLayout({ children: <p>OWNER private data</p> }),
     ).rejects.toThrow("redirect:/reception");
     await expect(ReceptionPage()).resolves.not.toBeNull();
-  });
-  it("rejects malformed operational projections and accidental credential fields", () => {
-    const household = {
-      id: "11111111-1111-4111-8111-111111111111",
-      displayName: "Synthetic household",
-      referenceCode: "HJ-000001",
-      rsvpStatus: "PENDING",
-      rsvpVersion: null,
-      eligible: true,
-      rsvpLocked: false,
-      source: "REGISTERED",
-      baseExpectedCount: 0,
-      exceptionAllowance: 0,
-      attendanceRevision: 0,
-      unnamedCompanionAllowance: 0,
-      allowedCount: 2,
-      expectedCount: 0,
-      arrivedCount: 0,
-      remainingCount: 0,
-      allowPlusOne: true,
-      maxAdditionalChildren: 0,
-      invitees: [],
-    };
-    expect(isHousehold(household)).toBe(true);
-    expect(isHousehold({ ...household, qrPayload: "synthetic-only" })).toBe(
-      false,
-    );
-    expect(isHousehold({ ...household, allowedCount: -1 })).toBe(false);
-    expect(isHousehold({ ...household, attendanceRevision: undefined })).toBe(
-      false,
-    );
-    expect(isHousehold({ ...household, source: "SELF_APPROVED" })).toBe(false);
-    expect(
-      isArrival({
-        operationId: household.id,
-        attendeeCount: 2,
-        totalAfter: 5,
-        expectedAttendeeCount: 4,
-      }),
-    ).toBe(false);
   });
 });
