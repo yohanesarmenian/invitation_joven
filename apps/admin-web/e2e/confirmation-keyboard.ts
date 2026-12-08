@@ -8,7 +8,7 @@ export async function checkConfirmationKeyboard(
   name: string,
 ) {
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name, exact: true });
+  const dialog = page.getByRole("alertdialog", { name, exact: true });
   const cancel = dialog.getByRole("button", { name: "Batal", exact: true });
   await expect(cancel).toBeFocused();
   // A stale link or script must not move focus onto the underlying workspace.

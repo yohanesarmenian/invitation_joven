@@ -1,5 +1,12 @@
 "use client";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 
 export function ConfirmationDialog({
@@ -25,43 +32,47 @@ export function ConfirmationDialog({
   confirmDisabled?: boolean;
   destructive?: boolean;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  // Callers mount this only while open, so there is no Radix Trigger to refocus; return focus to the opener.
+  const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
+    opener.current = document.activeElement as HTMLElement | null;
   }, []);
   return (
-    <dialog
-      ref={ref}
-      className="confirm-dialog"
-      aria-describedby={describedBy}
-      aria-labelledby={id}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!pending) onCancel();
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !pending) onCancel();
       }}
     >
-      <h2 id={id}>{heading}</h2>
-      <div id={describedBy}>{children}</div>
-      <div className="dialog-actions">
-        <Button
-          variant="secondary"
-          disabled={pending}
-          onClick={onCancel}
-          type="button"
-        >
-          Batal
-        </Button>
-        <Button
-          variant={destructive ? "destructive" : "default"}
-          disabled={pending || confirmDisabled}
-          onClick={onConfirm}
-          type="button"
-        >
-          {pending ? "Memproses…" : confirmLabel}
-        </Button>
-      </div>
-    </dialog>
+      <AlertDialogContent
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener.current?.focus();
+        }}
+      >
+        <AlertDialogTitle id={id}>{heading}</AlertDialogTitle>
+        <AlertDialogDescription asChild id={describedBy}>
+          <div>{children}</div>
+        </AlertDialogDescription>
+        <div className="dialog-actions">
+          <AlertDialogCancel asChild>
+            <Button variant="secondary" disabled={pending} type="button">
+              Batal
+            </Button>
+          </AlertDialogCancel>
+          <Button
+            variant={destructive ? "destructive" : "default"}
+            disabled={pending || confirmDisabled}
+            onClick={onConfirm}
+            type="button"
+          >
+            {pending ? "Memproses…" : confirmLabel}
+          </Button>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
