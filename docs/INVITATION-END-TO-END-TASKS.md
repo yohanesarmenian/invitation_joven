@@ -1,6 +1,6 @@
 # Task transisi, backend undangan, QR, dan scanner staff
 
-Tanggal: 16 Oktober 2026, Asia/Jakarta. Status eksekusi: **implementasi dan automated QA selesai; T12 kamera Android fisik masih terbuka**. Hasil dan batas bukti tercatat di [laporan verifikasi](INVITATION-END-TO-END-VERIFICATION.md); langkah perangkat di [panduan Android](INVITATION-ANDROID-REHEARSAL.md). Bagian kondisi di bawah mempertahankan fakta pada saat perencanaan.
+Tanggal: 16 Oktober 2026, Asia/Jakarta. Status eksekusi: **implementasi dan automated QA selesai; T12 tidak lagi diperlukan**. Pembaruan 8 Desember 2026: pencatatan kehadiran digital ditutup pada 28 November 2026 (#83). Tamu menandatangani buku tamu fisik, credential check-in tidak lagi diterbitkan, endpoint check-in/reception mengembalikan HTTP 410, dan `/checkin`/`/reception` di admin hanya menampilkan pemberitahuan penutupan. T06–T12 serta bagian scanner/staff di bawah adalah riwayat. Hasil dan batas bukti tercatat di [laporan verifikasi](INVITATION-END-TO-END-VERIFICATION.md); langkah perangkat di [panduan Android](INVITATION-ANDROID-REHEARSAL.md). Bagian kondisi di bawah mempertahankan fakta pada saat perencanaan.
 
 Target: pengalaman membuka undangan yang halus, input tamu tersimpan di backend nyata, QR yang dapat dibaca, dan check-in melalui akun CHECKIN_STAFF yang menghasilkan tepat satu catatan kehadiran per undangan/acara.
 
@@ -13,7 +13,7 @@ Target: pengalaman membuka undangan yang halus, input tamu tersimpan di backend 
 | Input tamu        | `src/server/public-rsvp.ts` memakai GET/PUT `/api/public/invitations/{publicCredential}/rsvp`; `public-guest-message.ts` memakai POST `/messages` | Integrasi sudah tersedia. Perlu dijalankan ulang terhadap API nyata + PostgreSQL setelah revisi UI.                                                                   |
 | QR tamu           | `guest-checkin-pass.tsx` merender `pass.qrPayload` dengan qrcode.react, 240 px, margin empat modul, hanya untuk ACTIVE pass                       | Ada renderer, tetapi ukuran/markup saja belum membuktikan hasil gambar dapat didekode oleh scanner staff.                                                             |
 | Hak staff         | `checkin.controller.ts`: OWNER dan CHECKIN_STAFF diizinkan pada endpoint check-in; route `/checkin` sudah menampilkan workspace                   | Scanner staff sudah ada. Catatan lama bahwa route masih placeholder tidak berlaku pada source yang diperiksa.                                                         |
-| Scanner           | `checkin-camera.tsx` memakai ZXing, kamera belakang sebagai preferensi, validasi pola, stop setelah decode, serta cleanup stream                  | Tidak perlu membangun scanner dari nol. Uji kesesuaian dengan QR dari halaman tamu dan perangkat nyata.                                                               |
+| Scanner           | `checkin-camera.tsx` memakai ZXing, kamera belakang sebagai preferensi, validasi pola, stop setelah decode, serta cleanup stream                  | Historis: komponen ini dihapus setelah check-in/reception ditutup (removed, in progress, branch terpisah).                                                            |
 | Tes kamera        | `e2e/checkin.e2e.ts` menyediakan QR sintetis melalui canvas stream dan memastikan decode hanya memicu validasi                                    | Bukti coverage tersedia di source, menggunakan mock API. Tes ini tidak dijalankan ulang dalam sesi perencanaan.                                                       |
 | Tes backend nyata | `e2e-real/checkin.e2e.ts` mengisi string QR untuk OWNER, menguji staff manual, dan race OWNER/staff dengan input kode                             | Ada coverage persisted state, tetapi jalur kamera staff terhadap QR yang baru dibuat melalui RSVP perlu digabung menjadi satu skenario.                               |
 | Data check-in     | Schema memiliki unique `(invitationId,eventId)`; service memvalidasi RSVP/event dan jumlah hadir serta menyimpan operator dari sesi               | Pertahankan kontrak sekali konfirmasi per household/acara dan buktikan race melalui PostgreSQL nyata.                                                                 |
@@ -33,7 +33,7 @@ Target: pengalaman membuka undangan yang halus, input tamu tersimpan di backend 
 
 ## Urutan dan status task
 
-Semua task di bawah **belum dimulai sebagai slice implementasi/verifikasi ini**. Inspeksi awal untuk menyusun backlog sudah dilakukan. P0 adalah integritas alur/data; P1 adalah kualitas interaksi. Urutan eksekusi mengikuti nomor, dengan checkpoint hasil tiap slice.
+Status 8 Desember 2026: T00–T11 dan T13 **selesai** (bukti di [laporan verifikasi](INVITATION-END-TO-END-VERIFICATION.md)); T12 ditutup karena pencatatan kehadiran digital dihentikan. Kalimat berikut mempertahankan konteks perencanaan. P0 adalah integritas alur/data; P1 adalah kualitas interaksi. Urutan eksekusi mengikuti nomor, dengan checkpoint hasil tiap slice.
 
 | ID  | Prioritas                 | Task                                         | Bergantung pada | Output utama                                     |
 | --- | ------------------------- | -------------------------------------------- | --------------- | ------------------------------------------------ |
@@ -49,7 +49,7 @@ Semua task di bawah **belum dimulai sebagai slice implementasi/verifikasi ini**.
 | T09 | P0                        | Satukan alur tamu sampai staff               | T04–T08         | Satu tes lintas aplikasi dengan QR hasil RSVP    |
 | T10 | P0                        | Recovery dan penolakan yang benar            | T09             | Tidak ada blind retry atau data stale            |
 | T11 | P0                        | Race dan pencatatan kehadiran                | T09             | Bukti PostgreSQL, satu record dan operator benar |
-| T12 | P0 untuk penggunaan venue | Uji kamera perangkat fisik                   | T08–T11         | Matriks perangkat dan simulasi operasional       |
+| T12 | Ditutup 28 Nov 2026 (#83) | Uji kamera perangkat fisik                   | T08–T11         | Matriks perangkat dan simulasi operasional       |
 | T13 | P0                        | Penutupan verifikasi dan runbook             | T02–T12         | Laporan hasil, gap tersisa, petunjuk staff       |
 
 ## Detail task dan kriteria selesai
@@ -233,7 +233,7 @@ Scope utama: `invitation-opening-flow.tsx`, `invitation-cover.tsx`, `figma-invit
 - Motion: `apps/invitation-web/components/invitation/invitation-opening-flow.tsx`, `invitation-cover.tsx`, `figma-invitation-theme.css`.
 - Form dan API adapter: `public-rsvp-form.tsx`, `guest-message-form.tsx`, `src/server/public-rsvp.ts`, `src/server/public-guest-message.ts`.
 - Pass: `guest-checkin-pass.tsx`; public real smoke: `apps/invitation-web/e2e-real/public-invitation-real-backend.smoke.e2e.ts`.
-- Staff: `apps/admin-web/app/checkin/page.tsx`, `components/checkin-workspace.tsx`, `components/checkin-camera.tsx`, `src/checkin/client.ts` dan `contract.ts`.
+- Staff: `apps/admin-web/app/checkin/page.tsx` (kini hanya pemberitahuan penutupan). `components/checkin-workspace.tsx`, `components/checkin-camera.tsx`, `src/checkin/client.ts` dan `contract.ts` dihapus setelah check-in/reception ditutup (removed, in progress, branch terpisah).
 - Backend: `apps/api/src/checkin/checkin.controller.ts`, `checkin.service.ts`, `dto/checkin.dto.ts`, `checkin.http.integration.spec.ts`; schema `apps/api/prisma/schema.prisma`.
 - Harness: `apps/admin-web/e2e/checkin.e2e.ts`, `e2e-real/checkin.e2e.ts`, `playwright.real.config.ts`, `apps/api/scripts/admin-workflow-fixture.ts` dan public smoke fixture/global setup.
 - Operasional: `docs/LOCAL-OPERATIONS.md`; keputusan visual terkini: `docs/design/jo-venta/FIGMA-FIDELITY.md`.
