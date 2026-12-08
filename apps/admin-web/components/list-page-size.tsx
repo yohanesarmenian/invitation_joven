@@ -1,5 +1,6 @@
 import type { InvitationQuery } from "../src/invitations/query";
 import type { RsvpQuery } from "../src/rsvps/query";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
@@ -28,7 +29,9 @@ export function ListPageSize({
         required
         defaultValue={query.pageSize}
       />
-      <button type="submit">Tampilkan</button>
+      <Button variant="secondary" type="submit">
+        Tampilkan
+      </Button>
     </form>
   );
 }

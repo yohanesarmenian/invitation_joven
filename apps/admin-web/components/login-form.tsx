@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { SESSION_ENDED, validateLogin } from "../src/auth/auth-state";
 import { signIn } from "../src/auth/browser-client";
 import { useHydrated } from "../src/invitations/use-hydrated";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 export function LoginForm({
@@ -121,9 +122,9 @@ export function LoginForm({
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {pending && <p role="status">Sedang masuk…</p>}
       </div>
-      <button type="submit" disabled={pending || !hydrated}>
+      <Button type="submit" disabled={pending || !hydrated}>
         {pending ? "Sedang masuk…" : "Masuk"}
-      </button>
+      </Button>
     </form>
   );
 }

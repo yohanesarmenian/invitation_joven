@@ -257,14 +257,15 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           aria-label="Tampilan laporan katering"
         >
           {(["LIVE", "FROZEN", "CHANGES"] as const).map((item) => (
-            <button
+            <Button
+              variant={view === item ? "default" : "secondary"}
               type="button"
               key={viewLabels[item]}
               aria-pressed={view === item}
               onClick={() => setView(item)}
             >
               {viewLabels[item]}
-            </button>
+            </Button>
           ))}
           <Button
             variant="secondary"
@@ -277,7 +278,8 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
         <ActionFeedback tone="error">{error}</ActionFeedback>
         {feedback && <p role="status">{feedback}</p>}
         {conflictVersion !== undefined && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             disabled={!snapshots?.[0] || snapshots[0].version < conflictVersion}
             onClick={() => {
@@ -289,12 +291,17 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
             }}
           >
             Tinjau versi terbaru
-          </button>
+          </Button>
         )}
         {uncertain && (
-          <button type="button" disabled={busy} onClick={() => void freeze()}>
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => void freeze()}
+          >
             Periksa hasil penyimpanan
-          </button>
+          </Button>
         )}
         {view === "LIVE" ? (
           <>
@@ -374,7 +381,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                       ? "Belum ada versi resmi."
                       : "Memuat daftar versi…"}
                 </p>
-                <button
+                <Button
                   type="button"
                   disabled={
                     !snapshots ||
@@ -388,7 +395,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   {busy
                     ? "Menyimpan…"
                     : "Simpan jumlah tamu sebagai versi resmi"}
-                </button>
+                </Button>
               </>
             )}
           </>

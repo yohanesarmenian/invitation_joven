@@ -46,6 +46,15 @@ it("uses the shared form controls instead of raw text inputs", () => {
   expect(raw).toEqual([]);
 });
 
+it("uses the shared Button instead of raw buttons", () => {
+  const raw = ["components", "app", "src"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir)).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/<button\b/g)].map(() => file),
+    ),
+  );
+  expect(raw).toEqual([]);
+});
+
 it("uses the shared Label instead of raw labels", () => {
   const raw = ["components", "app", "src"].flatMap((dir) =>
     sources(join(__dirname, "..", dir)).flatMap((file) =>

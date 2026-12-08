@@ -365,7 +365,7 @@ export function GuestImport({
           </p>
         )}
         <div className="invitation-actions">
-          <button
+          <Button
             type="button"
             onClick={validate}
             disabled={
@@ -381,7 +381,7 @@ export function GuestImport({
               : state.preview || state.stage === "FAILURE"
                 ? "Periksa ulang berkas"
                 : "Periksa berkas"}
-          </button>
+          </Button>
           {state.file && (
             <Button
               variant="secondary"
@@ -437,9 +437,9 @@ export function GuestImport({
               tindakan ini dapat menjalankan impor pertama. Permintaan tersimpan
               hilang jika Anda meninggalkan atau memuat ulang halaman.
             </p>
-            <button type="button" onClick={() => commit(true)}>
+            <Button type="button" onClick={() => commit(true)}>
               Periksa hasil impor
-            </button>
+            </Button>
           </Card>
         )}
         {state.stage === "SUCCESS" && state.receipt && (
@@ -489,7 +489,7 @@ export function GuestImport({
               )}{" "}
             tamu dipilih.
           </p>
-          <button
+          <Button
             ref={review}
             type="button"
             disabled={!canCommit || confirming}
@@ -501,7 +501,7 @@ export function GuestImport({
             {state.preview.templateVersion === 3
               ? "Lanjut ke konfirmasi"
               : "Periksa impor"}
-          </button>
+          </Button>
         </div>
       )}
       {confirming && (

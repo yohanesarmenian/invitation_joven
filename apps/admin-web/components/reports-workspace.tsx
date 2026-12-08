@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
 import { Table } from "./ui/table";
@@ -167,7 +168,8 @@ export function ReportsWorkspace() {
             ))}
           </NativeSelect>
         </Label>
-        <button
+        <Button
+          variant="secondary"
           disabled={loading || exporting}
           onClick={() => {
             changed();
@@ -175,7 +177,7 @@ export function ReportsWorkspace() {
           }}
         >
           Muat ulang laporan
-        </button>
+        </Button>
       </Card>
       <p role="status">
         {loading
@@ -237,12 +239,12 @@ export function ReportsWorkspace() {
             {summary.events.length === 0 && (
               <p>Tidak ada sesi yang sesuai dengan filter ini.</p>
             )}
-            <button
+            <Button
               disabled={exporting}
               onClick={() => void download("SUMMARY")}
             >
               Unduh ringkasan per sesi (CSV)
-            </button>
+            </Button>
           </Card>
           <Card variant="paper">
             <h2>Rincian per undangan</h2>
@@ -343,7 +345,8 @@ export function ReportsWorkspace() {
               Halaman {rows.page.number} dari{" "}
               {Math.max(1, rows.page.totalPages)} · {rows.page.totalItems} baris
             </p>
-            <button
+            <Button
+              variant="secondary"
               disabled={exporting || page <= 1}
               onClick={() => {
                 setLoading(true);
@@ -351,8 +354,9 @@ export function ReportsWorkspace() {
               }}
             >
               Halaman sebelumnya
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               disabled={exporting || page >= rows.page.totalPages}
               onClick={() => {
                 setLoading(true);
@@ -360,38 +364,40 @@ export function ReportsWorkspace() {
               }}
             >
               Halaman berikutnya
-            </button>
+            </Button>
             <div className="invitation-actions">
-              <button
+              <Button
                 type="button"
                 disabled={exporting}
                 onClick={() => void download(kind)}
               >
                 Unduh rincian undangan (CSV)
-              </button>
+              </Button>
               {kind === "RSVP" && (
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   lang="id"
                   disabled={exporting}
                   onClick={() => void download("RSVP_XLSX")}
                 >
                   Unduh Excel (.xlsx)
-                </button>
+                </Button>
               )}
             </div>
           </Card>
         </>
       )}
       {!loading && !summary && (
-        <button
+        <Button
+          variant="secondary"
           onClick={() => {
             setLoading(true);
             setReload((n) => n + 1);
           }}
         >
           Coba muat laporan lagi
-        </button>
+        </Button>
       )}
     </div>
   );

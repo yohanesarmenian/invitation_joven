@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { LogoutControls, useLogout } from "./logout-button";
+import { Button } from "./ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "./ui/sheet";
 
 const groups = [
   {
@@ -78,93 +87,125 @@ export function isCurrentSection(pathname: string, href: string) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AdminNavigation() {
+export function AdminNavigation({
+  email,
+  csrfToken,
+}: {
+  email: string;
+  csrfToken: string;
+}) {
   const pathname = usePathname();
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     clientHydrated,
     serverHydrated,
   );
-  const [expanded, setExpanded] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  // The sheet is mobile-only: close it when the viewport grows past the breakpoint.
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const close = () => !mobile.matches && setOpen(false);
+    mobile.addEventListener("change", close);
+    return () => mobile.removeEventListener("change", close);
+  }, []);
+  const logout = useLogout(csrfToken);
   const current = destinations.find((item) =>
     isCurrentSection(pathname, item.href),
   )?.label;
   const eventEditor = (href: string) =>
     href === "/events" || href === "/event-content";
-  return (
-    <div
-      className="navigation"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && expanded) {
-          setExpanded(false);
-          trigger.current?.focus();
-        }
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        className="navigation-toggle"
-        disabled={!hydrated}
-        aria-expanded={expanded}
-        aria-controls="primary-navigation"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <span>{expanded ? "Tutup navigasi" : "Buka navigasi"}</span>
-        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
-      </button>
-      <p className="mobile-current">Halaman saat ini: {current ?? "Admin"}</p>
-      <nav
-        id="primary-navigation"
-        aria-label="Navigasi utama"
-        className={
-          expanded ? "primary-navigation is-open" : "primary-navigation"
-        }
-      >
-        {groups.map((group) => (
-          <div className="navigation-group" key={group.label}>
-            <p className="navigation-group-label">{group.label}</p>
-            <ul>
-              {group.items.map((item) => {
-                const RouteLink =
-                  eventEditor(pathname) || eventEditor(item.href) ? "a" : Link;
-                return (
-                  <li key={item.href}>
-                    <RouteLink
-                      href={item.href}
-                      {...(RouteLink === Link ? { prefetch: false } : {})}
-                      aria-current={
-                        isCurrentSection(pathname, item.href)
-                          ? "page"
-                          : undefined
-                      }
-                      onClick={() => {
-                        setExpanded(false);
-                        trigger.current?.focus();
-                      }}
-                    >
-                      <svg
-                        className="navigation-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d={item.icon} />
-                      </svg>
-                      {item.label}
-                    </RouteLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+  const links = groups.map((group) => (
+    <div className="navigation-group" key={group.label}>
+      <p className="navigation-group-label">{group.label}</p>
+      <ul>
+        {group.items.map((item) => {
+          const RouteLink =
+            eventEditor(pathname) || eventEditor(item.href) ? "a" : Link;
+          return (
+            <li key={item.href}>
+              <RouteLink
+                href={item.href}
+                {...(RouteLink === Link ? { prefetch: false } : {})}
+                aria-current={
+                  isCurrentSection(pathname, item.href) ? "page" : undefined
+                }
+                onClick={() => setOpen(false)}
+              >
+                <svg
+                  className="navigation-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={item.icon} />
+                </svg>
+                {item.label}
+              </RouteLink>
+            </li>
+          );
+        })}
+      </ul>
     </div>
+  ));
+  return (
+    <>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button
+            type="button"
+            className="navigation-toggle hidden justify-between gap-2.5 border-0 bg-transparent p-2 text-[0.75rem] [@media(max-width:760px)]:flex"
+            disabled={!hydrated}
+            aria-controls="primary-navigation"
+          >
+            <span>Buka navigasi</span>
+            <span aria-hidden="true">+</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          aria-describedby={undefined}
+          className="navigation-sheet focus:outline-none"
+          // Focus the sheet itself so the first Tab lands on the first link.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
+        >
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <nav
+            id="primary-navigation"
+            aria-label="Navigasi utama"
+            className="primary-navigation block"
+          >
+            {links}
+          </nav>
+          {/* Sign-out sits inside the menu so a header mis-tap cannot end the session. */}
+          <LogoutControls state={logout} />
+          {/* Last in tab order, shown first: the first Tab after opening reaches Dashboard. */}
+          <SheetClose asChild>
+            <Button
+              variant="ghost"
+              type="button"
+              className="order-first self-end text-white hover:not-disabled:bg-[#294257]"
+            >
+              Tutup navigasi
+            </Button>
+          </SheetClose>
+        </SheetContent>
+      </Sheet>
+      <p className="mobile-current">Halaman saat ini: {current ?? "Admin"}</p>
+      <nav aria-label="Navigasi utama" className="primary-navigation">
+        {links}
+      </nav>
+      <div className="admin-account">
+        <p className="identity">
+          <span>Akun pemilik</span> {email}
+        </p>
+        <LogoutControls state={logout} />
+      </div>
+    </>
   );
 }

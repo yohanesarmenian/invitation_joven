@@ -102,7 +102,8 @@ legend + * {
 :focus-visible {
   outline-color: #926b21;
 }
-.admin-sidebar :focus-visible {
+.admin-sidebar :focus-visible,
+.navigation-sheet :focus-visible {
   outline-color: var(--admin-coral);
 }
 
@@ -1070,18 +1071,9 @@ legend + * {
   .admin-account .identity {
     display: none;
   }
-  .navigation {
-    display: contents;
-  }
   .navigation-toggle {
     grid-column: 2;
     grid-row: 1;
-    width: auto;
-    padding: 8px;
-    border: 0;
-    min-height: 44px;
-    font-size: 0.75rem;
-    gap: 10px;
   }
   .navigation-toggle > span:first-child {
     font-size: 0;
@@ -1112,10 +1104,7 @@ legend + * {
     align-items: center;
   }
   /* Keep logout progress and failures visible even after the menu closes. */
-  .admin-sidebar:not(:has(.primary-navigation.is-open)):not(
-      :has(.logout [role="status"]:not(:empty))
-    )
-    .admin-account {
+  .admin-sidebar:not(:has(.logout [role="status"]:not(:empty))) .admin-account {
     display: none;
   }
   .admin-account .logout {
@@ -1123,9 +1112,6 @@ legend + * {
   }
   .admin-sidebar .logout button {
     width: auto;
-    min-height: 44px;
-    padding: 8px 12px;
-    font-size: 0.75rem;
   }
   .admin-main {
     padding: 24px 20px 32px;
@@ -1409,11 +1395,6 @@ legend + * {
 }
 .list-page-size label {
   margin: 0;
-}
-.list-page-size button {
-  background: var(--editorial-paper);
-  border: 1px solid var(--editorial-line);
-  color: var(--admin-navy);
 }
 .rsvp-queues {
   gap: 4px 8px;

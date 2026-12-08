@@ -259,9 +259,13 @@ export function CreateInvitationForm({
       <section className="dashboard-error" role="alert">
         <h2>Acara pernikahan tidak tersedia</h2>
         <p>{prerequisite}</p>
-        <button type="button" onClick={() => window.location.reload()}>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
           Muat ulang acara pernikahan
-        </button>
+        </Button>
         {" · "}
         <Link href="/events" prefetch={false}>
           Kelola acara
@@ -739,9 +743,9 @@ export function CreateInvitationForm({
                 : ""}
           </p>
           <div className="invitation-actions">
-            <button type="submit" disabled={pending || locked || checking}>
+            <Button type="submit" disabled={pending || locked || checking}>
               {pending ? "Membuat…" : "Buat undangan"}
-            </button>
+            </Button>
             <Link href="/invitations" prefetch={false}>
               Batal
             </Link>
