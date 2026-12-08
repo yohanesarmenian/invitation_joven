@@ -209,7 +209,7 @@ test("OWNER confirms event retirement only after the active household is archive
   });
   await archive.click();
   await page
-    .getByRole("dialog", { name: "Arsipkan undangan" })
+    .getByRole("alertdialog", { name: "Arsipkan undangan" })
     .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .click();
   await expect(
@@ -575,9 +575,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
     await expect(
       page.getByRole("button", { name: "Acara baru", exact: true }),
     ).toBeDisabled();
-    await page
-      .getByRole("link", { name: "Materi acara", exact: true })
-      .click();
+    await page.getByRole("link", { name: "Materi acara", exact: true }).click();
     await expect(page).toHaveURL(new URL("/events", origins.admin).href);
   } finally {
     release.resolve();
