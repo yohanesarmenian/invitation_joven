@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_LINK_SEGMENT_PATTERN } from "../../../../packages/shared-types/src/public-link.js";
 import {
   INVITATION_API_BASE_URL,
   InvitationApiConfigurationError,
@@ -537,6 +539,26 @@ describe("public invitation retrieval timeout", () => {
 });
 
 describe("isPublicLinkSegment", () => {
+  it("matches the link pattern the API publishes for every public route", () => {
+    type Operation = {
+      parameters?: { name: string; schema?: { pattern?: string } }[];
+    };
+    const openapi = JSON.parse(
+      readFileSync(
+        new URL("../../../api/openapi.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { paths: Record<string, Record<string, Operation>> };
+    const published = new Set(
+      Object.values(openapi.paths)
+        .flatMap((path) => Object.values(path))
+        .flatMap((operation) => operation.parameters ?? [])
+        .filter((parameter) => parameter.name === "publicCredential")
+        .map((parameter) => parameter.schema?.pattern),
+    );
+    expect([...published]).toEqual([PUBLIC_LINK_SEGMENT_PATTERN]);
+  });
+
   it.each([
     "yohanes-armenian-putra-42k3f9xq2m",
     "42k3f9xq2m",

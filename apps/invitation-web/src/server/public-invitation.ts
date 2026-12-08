@@ -14,17 +14,7 @@ const INVITATION_NOT_AVAILABLE = "INVITATION_NOT_AVAILABLE";
 
 type InvitationWebEnv = Record<string, string | undefined>;
 
-// Mirrors apps/api/src/security/short-link.ts (short) and the legacy credential.
-const SHORT_LINK_SEGMENT =
-  /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}$/;
-const LEGACY_LINK_SEGMENT = /^[A-Za-z0-9_-]{43}$/;
-
-export function isPublicLinkSegment(segment: string): boolean {
-  return (
-    (segment.length <= 64 && SHORT_LINK_SEGMENT.test(segment)) ||
-    LEGACY_LINK_SEGMENT.test(segment)
-  );
-}
+export { isPublicLinkSegment } from "../../../../packages/shared-types/src/public-link";
 
 /**
  * The guest's address for the API's failed-link throttle. Traefik appends it as
