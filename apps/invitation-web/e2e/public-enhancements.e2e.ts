@@ -18,8 +18,9 @@ test("calendar downloads the eligible event instant without invitation or QR cre
       .filter({ hasText: "Holy Matrimony Test" }),
     downloadEvent = page.waitForEvent("download");
   await event.getByRole("button", { name: "Tambahkan ke Kalender" }).click();
-  const download = await downloadEvent,
-    stream = await download.createReadStream();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("holy-matrimony-test.ics");
+  const stream = await download.createReadStream();
   let content = "";
   for await (const chunk of stream!) content += String(chunk);
   expect(content).toContain("DTSTART:20270109T010000Z");
@@ -39,6 +40,15 @@ test("calendar downloads the eligible event instant without invitation or QR cre
   );
   await expect(fallback).not.toHaveAttribute("href", /AAAA/);
   await expect(page.getByText("Parking guide deferred")).toHaveCount(0);
+});
+
+test("personal invitation pages ask search engines not to index them", async ({
+  page,
+}) => {
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
 });
 
 test("countdown seconds visibly advance while the page stays open", async ({
@@ -74,6 +84,23 @@ test("gallery contains keyboard focus, navigates photos and restores its trigger
   await page.keyboard.press("Escape");
   await expect(modal).not.toBeVisible();
   await expect(trigger).toBeFocused();
+});
+test("gallery locks page scroll and restores its trigger even when the click did not focus it", async ({
+  page,
+}) => {
+  const trigger = page.getByRole("button", {
+    name: "Lihat foto pranikah 2",
+    exact: true,
+  });
+  // Safari does not focus buttons on click; dispatchEvent reproduces that.
+  await trigger.dispatchEvent("click");
+  const modal = page.getByRole("dialog", { name: "Penampil foto pranikah" });
+  await expect(modal).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden");
+  await page.keyboard.press("Escape");
+  await expect(modal).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden");
 });
 for (const width of [360, 390, 412])
   test(`enhancements fit ${width}px and reduced motion`, async ({ page }) => {

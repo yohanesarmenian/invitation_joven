@@ -39,6 +39,13 @@ const hasUsableEnd = (event: CalendarEvent) =>
   !!event.endsAt &&
   Number.isFinite(Date.parse(event.endsAt)) &&
   Date.parse(event.endsAt) > Date.parse(event.startsAt!);
+export const calendarFileName = (event: CalendarEvent) =>
+  `${
+    event.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "wedding-event"
+  }.ics`;
 export function calendarFile(
   event: CalendarEvent,
   generatedAt = new Date(),

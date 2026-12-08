@@ -333,6 +333,11 @@ export function InvitationOpeningFlow({
             src={soundtrack.src}
             preload="none"
             loop
+            // Media keys / lock-screen controls can resume playback outside our button.
+            onPlaying={() => {
+              playbackStarted.current = true;
+              setMusicPlaying(true);
+            }}
             onPause={() => setMusicPlaying(false)}
             onError={() => setMusicPlaying(false)}
           />

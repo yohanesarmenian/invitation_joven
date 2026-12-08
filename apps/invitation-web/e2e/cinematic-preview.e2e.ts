@@ -135,6 +135,14 @@ test.describe("invitation soundtrack", () => {
       page.getByRole("button", { name: "Nyalakan musik" }),
     ).toBeVisible();
     await expect(page.locator("audio")).toHaveJSProperty("paused", true);
+
+    // External resume (lock-screen / headset media controls) must sync the icon.
+    await page
+      .locator("audio")
+      .evaluate((audio) => (audio as HTMLAudioElement).play());
+    await expect(
+      page.getByRole("button", { name: "Matikan musik" }),
+    ).toBeVisible();
   });
 
   test("opens from the framed photo into the full hero when motion is enabled", async ({
