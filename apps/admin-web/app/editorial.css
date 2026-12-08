@@ -81,6 +81,16 @@ label {
   font-size: 0.875rem;
   font-weight: 500;
 }
+/* Floating the legend stops browsers drawing it across the fieldset border, so titles sit inside the box. */
+legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.75rem;
+}
+legend + * {
+  clear: both;
+}
 .hint {
   color: var(--editorial-muted);
   font-size: 0.8125rem;
@@ -789,9 +799,6 @@ label {
   margin: 0;
   border: 1px solid var(--editorial-line);
   border-radius: 4px;
-}
-.invitation-eligibility-filters legend {
-  padding-inline: 5px;
 }
 .invitation-session-labels {
   list-style: none;

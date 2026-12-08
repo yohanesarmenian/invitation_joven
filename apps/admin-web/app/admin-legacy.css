@@ -942,7 +942,6 @@ button:disabled {
 .invitation-create legend {
   font-size: 1.05rem;
   font-weight: 700;
-  padding: 0 0.4rem;
 }
 .create-grid {
   display: grid;
@@ -1104,7 +1103,6 @@ button:disabled {
 .rsvp-override-form legend {
   color: var(--admin-navy);
   font-weight: 700;
-  padding: 0 0.25rem;
 }
 .rsvp-override-form textarea {
   width: 100%;
