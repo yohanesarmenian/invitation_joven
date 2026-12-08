@@ -46,21 +46,11 @@ it("uses the shared form controls instead of raw text inputs", () => {
   expect(raw).toEqual([]);
 });
 
-// Unrouted check-in/reception workspaces are being deleted separately.
-const rawButtonAllowed = [
-  "checkin-camera.tsx",
-  "checkin-workspace.tsx",
-  "reception-assistance.tsx",
-  "reception-workspace.tsx",
-];
-
 it("uses the shared Button instead of raw buttons", () => {
   const raw = ["components", "app", "src"].flatMap((dir) =>
-    sources(join(__dirname, "..", dir))
-      .filter((file) => !rawButtonAllowed.some((name) => file.endsWith(name)))
-      .flatMap((file) =>
-        [...readFileSync(file, "utf8").matchAll(/<button\b/g)].map(() => file),
-      ),
+    sources(join(__dirname, "..", dir)).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/<button\b/g)].map(() => file),
+    ),
   );
   expect(raw).toEqual([]);
 });
