@@ -1,3 +1,33 @@
+# Master status, 8 December 2026
+
+This section summarizes `master` at `ffe3174` (PR #41 through #145, merged 19 October to 8 December 2026). Sections below it are historical records of earlier slices; where they disagree with this section, this section wins.
+
+## Delivered on master
+
+- **Production delivery.** Releases go `master` → CI → published GHCR images → OWNER-approved Coolify deploy (#42–#45, #51–#53, #57, #59, #65, #78–#80, #82, #85, #91, #110, #117, #128, #145). Encrypted local backups are scheduled through Coolify (#104). Procedure and recovery controls: [PRODUCTION-AUTOMATION.md](PRODUCTION-AUTOMATION.md). This closes the Q02 remote-CI and Q03 container-runtime gates in the ledger below.
+- **Digital attendance closed.** Arrivals use a physical guestbook (#83). Check-in credentials are no longer issued, legacy check-in/reception endpoints return HTTP 410, admin `/checkin` and `/reception` only show a closed notice (OWNER is sent to the Dashboard), and historical records stay read-only. The C01–C04 and C06 check-in evidence below is historical.
+- **RSVP.** Confirmation history (#60), controlled changes and catering snapshots (#64), one global `WeddingRsvpPolicy` (initial deadline, late edits, final edit deadline) with per-invitation overrides, RSVP queues and sharing (#86), filtered RSVP Excel export (#100), family RSVP clarity (#112).
+- **Guest import.** Excel workbook (#84), then a one-sheet guest list with household preview (#111). Imported invitations inherit the wedding RSVP policy unless a legacy-template row sets its own deadline.
+- **Admin.** Single-wedding redesign (#54), session/eligibility, invitation and event management UX (#75–#77), Indonesian daily-operations copy (#103), list filters and invitation detail sharing (#113, #114), guarded and permanent deletion of invitations, events and guest messages (#115, #116, #142), audit fixes (#96, #121, #124).
+- **Admin shadcn/ui migration.** Foundation and editorial tokens (#125), then Button, Input/Textarea/NativeSelect, Alert, Card, Table, Badge, AlertDialog behind `ConfirmationDialog`, and Label (#127, #129, #131–#135, #139–#141, #144). Pending: mobile navigation as a Sheet and the invitee add/edit form as a Dialog (`invitee-event-management.tsx` still uses a native `<dialog>`).
+- **Invitation.** Romantic cinematic redesign and opening (#55, #56, #89, #90, #92–#94), Indonesian-first copy (#74), RSVP hero/sticky shortcuts (#67, #68, #70), Momen Istimewa schedule (#107), published guest wishes (#108), botanical stationery (#109), session retirement (#87), bounded API waits, calendar fallback and one-tap calendar (#119, #138), focus/copy polish (#120, #122, #126).
+- **Security.** Private API/admin no-store caching and upload hardening (#95, #97), dependency advisories (#98, #99, #105), admin response headers and login throttling (#106, #123), atomic session revocation (#136).
+
+## Closed by OWNER, 8 December 2026
+
+Not implemented and not planned: GM-01..GM-05, AD-04 and the Reception part of QA-03 (digital attendance is closed); R-02, R-03, R-04 and QA-02 (the global `WeddingRsvpPolicy` replaces per-session RSVP windows).
+
+## In progress on separate branches (not merged)
+
+- Remove the unrouted check-in/reception admin components (`checkin-workspace`, `checkin-camera`, `reception-workspace`, `reception-assistance`).
+- Move the remaining native admin buttons to the shadcn Button, plus the Dialog (invitee form) and Sheet (mobile navigation).
+- Groom/bride guest side: `GROOM`/`BRIDE`/`SHARED`, empty means "Belum ditentukan"; label, filter, import column and per-side report, without access restriction.
+
+## Still open
+
+- ADM-06 wedding home page; UX-00 and UX-02; G-02..G-04; AD-01..AD-03; QA-01; REL-01 and REL-02.
+- OWNER decisions: default RSVP cutoff date, late-edit policy, physical-device and screen-reader QA, final venue/footer copy.
+
 # Template implementation, 16 October 2026
 
 Workflow backup/restore daily manual kini tersedia: exported snapshot, signed manifest + matching recovery config, verifikasi seluruh tabel, restore terpisah dan cleanup ownership. Lihat [runbook](DAILY-BACKUP-RESTORE.md) dan [verifikasi](DAILY-BACKUP-VERIFICATION.md). Desain, kontrak API dan schema tidak diubah oleh slice tooling ini.

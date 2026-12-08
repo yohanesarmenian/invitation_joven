@@ -1,6 +1,8 @@
 # Task mode development harian dan rencana test case
 
-Follow-up 16 Oktober: slice Pengelolaan Acara disetujui terpisah setelah mode daily. OWNER create/edit dan sinkronisasi tanggal dijelaskan di [EVENT-MANAGEMENT.md](EVENT-MANAGEMENT.md). Pengecualian Event CRUD di baseline berikut tidak menggambarkan kontrak terbaru; delete tetap tidak tersedia.
+Follow-up 16 Oktober: slice Pengelolaan Acara disetujui terpisah setelah mode daily. OWNER create/edit dan sinkronisasi tanggal dijelaskan di [EVENT-MANAGEMENT.md](EVENT-MANAGEMENT.md). Pengecualian Event CRUD di baseline berikut tidak menggambarkan kontrak terbaru. Sejak 5 Desember 2026 OWNER dapat menghapus acara dan undangan dengan konfirmasi (#115, #116).
+
+Pembaruan 8 Desember 2026: pencatatan kehadiran digital ditutup pada 28 November 2026 (#83). Skenario scanner/check-in staff (D49–D52, serta langkah scanner pada D32 dan D74) dan kalimat tujuan "staff dapat check-in" kini riwayat; tamu memakai buku tamu fisik dan endpoint check-in mengembalikan HTTP 410.
 
 Tanggal: 16 Oktober 2026, Asia/Jakarta. **Implementasi mode daily telah ditambahkan setelah rencana ini disetujui.** Infrastruktur, katalog development, supervisor, isolated QA dan runbook tersedia. First OWNER harian menunggu input privat owner; Android tetap ditunda. Hasil dan cakupan parsial dicatat di [verification](LOCAL-DAILY-DEVELOPMENT-VERIFICATION.md), pemakaian di [runbook](LOCAL-DAILY-DEVELOPMENT.md).
 
