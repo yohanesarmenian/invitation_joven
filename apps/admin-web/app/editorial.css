@@ -982,7 +982,6 @@ label {
 .checkin-workspace select {
   min-width: 0;
   max-width: 100%;
-  background: var(--editorial-paper);
 }
 .checkin-workspace button {
   margin: 0;
@@ -1479,9 +1478,6 @@ dialog.confirm-dialog::backdrop {
   .list-toolbar {
     gap: 8px;
   }
-  .list-toolbar select {
-    padding-inline: 6px;
-  }
 }
 
 .invitation-overview-card .section-heading h2 {
@@ -1525,10 +1521,7 @@ dialog.confirm-dialog::backdrop {
 }
 .invitation-sharing-flow select,
 .invitation-sharing-flow textarea {
-  box-sizing: border-box;
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #82909b;
 }
 .invitation-copy-link {
   display: contents;
@@ -1549,7 +1542,6 @@ dialog.confirm-dialog::backdrop {
 }
 .invitation-message-editor textarea {
   line-height: 1.5;
-  resize: vertical;
 }
 .invitation-message-actions {
   grid-column: 1 / -1;
