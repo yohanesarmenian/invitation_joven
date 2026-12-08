@@ -27,7 +27,7 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
   await create.click();
   await expect(
     page.getByRole("status").filter({ hasText: "Akun staf dibuat." }),
-  ).toHaveClass(/action-feedback--success/);
+  ).toHaveAttribute("data-variant", "success");
   await page
     .getByRole("button", { name: "Tutup kata sandi sementara" })
     .click();
@@ -39,8 +39,9 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
   );
   await create.click();
   expect((await duplicate).status()).toBe(409);
-  await expect(page.getByRole("main").getByRole("alert")).toHaveClass(
-    /action-feedback--error/,
+  await expect(page.getByRole("main").getByRole("alert")).toHaveAttribute(
+    "data-variant",
+    "error",
   );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "bertentangan dengan data akun",
@@ -51,7 +52,7 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
     page
       .getByRole("status")
       .filter({ hasText: "Hasil perubahan belum terkonfirmasi" }),
-  ).toHaveClass(/action-feedback--warning/);
+  ).toHaveAttribute("data-variant", "warning");
 });
 
 test("personal message feedback announces preview, successful copy and read failure", async ({
@@ -69,7 +70,7 @@ test("personal message feedback announces preview, successful copy and read fail
     .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Periksa isi pesan" }),
-  ).toHaveClass(/action-feedback--info/);
+  ).toHaveAttribute("data-variant", "info");
   const preview = page.getByLabel("Pratinjau pesan");
   const wording = page.getByLabel("Isi pesan");
   await expect(preview).toHaveValue(/Kepada /);
@@ -91,7 +92,7 @@ test("personal message feedback announces preview, successful copy and read fail
     page
       .getByRole("status")
       .filter({ hasText: "Pesan undangan pribadi disalin." }),
-  ).toHaveClass(/action-feedback--success/);
+  ).toHaveAttribute("data-variant", "success");
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain("Catatan khusus");
@@ -145,8 +146,9 @@ test("personal message feedback announces preview, successful copy and read fail
   await page
     .getByRole("button", { name: "Salin pesan pribadi", exact: true })
     .click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveClass(
-    /action-feedback--error/,
+  await expect(page.getByRole("main").getByRole("alert")).toHaveAttribute(
+    "data-variant",
+    "error",
   );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Tautan atau detail undangan belum dapat dimuat",
@@ -181,7 +183,7 @@ test("personal message clipboard fallback uses a nonfatal warning", async ({
     .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Papan klip tidak tersedia" }),
-  ).toHaveClass(/action-feedback--warning/);
+  ).toHaveAttribute("data-variant", "warning");
 });
 
 test("WhatsApp receives the edited preview only after explicit handoff", async ({
