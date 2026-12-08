@@ -116,15 +116,18 @@ export class AdminStaffService {
     command: UpdateAdminStaffCommand,
   ): Promise<AdminStaffDto> {
     const staff = await this.findStaffOrThrow(staffId);
-    const updated = await this.prisma.adminUser.update({
+    const update = this.prisma.adminUser.update({
       data: { status: command.status },
       where: { id: staff.id },
       select: this.staffSelect(),
     });
-
-    if (command.status === AdminUserStatus.DISABLED) {
-      await this.sessionService.revokeSessionsForUser(staff.id);
-    }
+    const [updated] =
+      command.status === AdminUserStatus.DISABLED
+        ? await this.prisma.$transaction([
+            update,
+            this.sessionService.revokeSessionsForUser(staff.id),
+          ])
+        : [await update];
 
     return this.mapStaff(updated);
   }
@@ -136,15 +139,17 @@ export class AdminStaffService {
     const temporaryPassword = this.generateTemporaryPassword();
     const passwordHash =
       await this.passwordService.hashPassword(temporaryPassword);
-    const updated = await this.prisma.adminUser.update({
-      data: {
-        mustChangePassword: true,
-        passwordHash,
-      },
-      where: { id: staff.id },
-      select: this.staffSelect(),
-    });
-    await this.sessionService.revokeSessionsForUser(staff.id);
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.adminUser.update({
+        data: {
+          mustChangePassword: true,
+          passwordHash,
+        },
+        where: { id: staff.id },
+        select: this.staffSelect(),
+      }),
+      this.sessionService.revokeSessionsForUser(staff.id),
+    ]);
 
     return {
       staff: this.mapStaff(updated),
