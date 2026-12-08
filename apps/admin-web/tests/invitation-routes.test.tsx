@@ -128,7 +128,11 @@ it.each([
         }}
       />,
     );
-    expect(html).toContain(`data-status="${status}">${statusLabel}</span>`);
+    expect(html).toMatch(
+      new RegExp(
+        `data-slot="badge" data-variant="${status === "ARCHIVED" ? "muted" : "default"}" class="[^"]*">${statusLabel}</span>`,
+      ),
+    );
     expect(html).toContain(
       `data-rsvp-status="${rsvpStatus}">${rsvpLabel}</span>`,
     );

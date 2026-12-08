@@ -7,6 +7,7 @@ import { messageListHref, type MessageQuery } from "../src/messages/query";
 import { MessageModerationActions } from "./message-moderation-actions";
 import { Button } from "./ui/button";
 import { Table } from "./ui/table";
+import { Badge } from "./ui/badge";
 
 export function MessageReadError({
   forbidden,
@@ -181,9 +182,9 @@ export function MessageList({
                     <p className="guest-message-text">{item.message}</p>
                   </td>
                   <td>
-                    <span className="status-label">
+                    <Badge>
                       {item.isHidden ? "Disembunyikan" : "Tidak disembunyikan"}
-                    </span>
+                    </Badge>
                     {item.nameMode === null && (
                       <span className="greeting-name">Pesan lama · privat</span>
                     )}

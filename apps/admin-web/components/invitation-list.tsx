@@ -12,6 +12,7 @@ import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationResultsHeading } from "./invitation-results-heading";
 import { Button } from "./ui/button";
 import { Table } from "./ui/table";
+import { Badge } from "./ui/badge";
 
 export function InvitationReadError({
   forbidden,
@@ -256,9 +257,11 @@ export function InvitationList({
                     className="invitation-status-cell"
                     data-label="Status"
                   >
-                    <span className="status-label" data-status={item.status}>
+                    <Badge
+                      variant={item.status === "ARCHIVED" ? "muted" : "default"}
+                    >
                       {item.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
-                    </span>
+                    </Badge>
                   </td>
                   <td
                     role="cell"

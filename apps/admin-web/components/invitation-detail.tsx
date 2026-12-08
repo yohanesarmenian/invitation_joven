@@ -11,6 +11,7 @@ import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailFragment } from "./invitation-detail-fragment";
 import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EventOption = AdminEventsResponse["events"][number];
@@ -111,9 +112,9 @@ export function InvitationDetail({
             {
               label: "Status",
               value: (
-                <span className="status-label">
+                <Badge>
                   {invitation.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
-                </span>
+                </Badge>
               ),
             },
             {

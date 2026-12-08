@@ -6,6 +6,7 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 import { RsvpOverrideForm } from "./rsvp-override-form";
 import { Table } from "./ui/table";
+import { Badge } from "./ui/badge";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -85,9 +86,7 @@ export function RsvpDetail({
           rows={[
             {
               label: "Status",
-              value: (
-                <span className="status-label">{statusLabel(rsvp.status)}</span>
-              ),
+              value: <Badge>{statusLabel(rsvp.status)}</Badge>,
             },
             {
               label: "Dikirim",
