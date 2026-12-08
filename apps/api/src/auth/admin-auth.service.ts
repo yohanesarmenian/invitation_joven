@@ -103,7 +103,7 @@ export class AdminAuthService {
         where: { id: user.id },
       });
     });
-    this.throttleService.recordSuccess(command.email);
+    this.throttleService.recordSuccess(command.email, client);
     // Best effort: a failed cleanup must not fail the login or crash the process.
     this.sessionService.cleanupExpiredSessions().catch((error: unknown) => {
       this.logger.warn(
