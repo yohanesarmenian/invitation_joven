@@ -23,6 +23,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
+import { PUBLIC_LINK_PARAM } from "../invitations/public-link-param.js";
 import { isInvitationNotAvailableError } from "../invitations/invitation-not-available.error.js";
 import {
   mapSubmitPublicGuestMessageRequest,
@@ -39,17 +40,6 @@ import {
   SavePublicWishDto,
 } from "./dto/public-wishes.dto.js";
 
-const PUBLIC_CREDENTIAL_PARAM = {
-  name: "publicCredential",
-  required: true,
-  schema: {
-    maxLength: 43,
-    minLength: 43,
-    pattern: "^[A-Za-z0-9_-]{43}$",
-    type: "string",
-  },
-} as const;
-
 @ApiTags("Public Guest Messages")
 @Controller("api/public/invitations")
 export class PublicGuestMessageController {
@@ -61,7 +51,7 @@ export class PublicGuestMessageController {
   @Get(":publicCredential/wishes")
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Read own wish and published wishes" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiOkResponse({ type: PublicWishesDto })
   @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
   readWishes(
@@ -75,7 +65,7 @@ export class PublicGuestMessageController {
   @Put(":publicCredential/wishes")
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Create or edit the invitation's wish" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiBody({ type: SavePublicWishDto })
   @ApiOkResponse({ type: PublicWishesDto })
   @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
@@ -100,7 +90,7 @@ export class PublicGuestMessageController {
     type: ApiErrorEnvelopeDto,
   })
   @ApiOperation({ summary: "Submit a public guest message" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiBody({ type: SubmitPublicGuestMessageRequestDto })
   @ApiCreatedResponse({ type: PublicGuestMessageResponseDto })
   @ApiBadRequestResponse({
@@ -125,7 +115,7 @@ export class PublicGuestMessageController {
   @Get(":publicCredential/messages/receipt")
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Verify one guest message receipt" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiHeader({
     name: "x-message-submission-id",
     required: true,

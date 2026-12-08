@@ -33,20 +33,10 @@ import {
   SubmitPublicRsvpRequestDto,
 } from "./dto/public-rsvp.dto.js";
 import { isInvitationNotAvailableError } from "./invitation-not-available.error.js";
+import { PUBLIC_LINK_PARAM } from "./public-link-param.js";
 import { PublicInvitationService } from "./public-invitation.service.js";
 import { isPublicRsvpDomainError } from "./public-rsvp.errors.js";
 import { PublicRsvpService } from "./public-rsvp.service.js";
-
-const PUBLIC_CREDENTIAL_PARAM = {
-  name: "publicCredential",
-  required: true,
-  schema: {
-    maxLength: 43,
-    minLength: 43,
-    pattern: "^[A-Za-z0-9_-]{43}$",
-    type: "string",
-  },
-} as const;
 
 @ApiTags("Public Invitations")
 @Controller("api/public/invitations")
@@ -60,7 +50,7 @@ export class PublicInvitationController {
 
   @Get(":publicCredential")
   @ApiOperation({ summary: "Retrieve a public invitation" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiOkResponse({ type: PublicInvitationResponseDto })
   @ApiNotFoundResponse({
     description: "Invitation unavailable.",
@@ -88,7 +78,7 @@ export class PublicInvitationController {
 
   @Get(":publicCredential/rsvp")
   @ApiOperation({ summary: "Retrieve public RSVP state" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiOkResponse({ type: PublicRsvpReadResponseDto })
   @ApiNotFoundResponse({
     description: "Invitation unavailable.",
@@ -106,7 +96,7 @@ export class PublicInvitationController {
 
   @Put(":publicCredential/rsvp")
   @ApiOperation({ summary: "Create or update public RSVP" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiBody({ type: SubmitPublicRsvpRequestDto })
   @ApiOkResponse({ type: PublicRsvpMutationResponseDto })
   @ApiBadRequestResponse({
@@ -140,7 +130,7 @@ export class PublicInvitationController {
 
   @Patch(":publicCredential/rsvp")
   @ApiOperation({ summary: "Edit dietary notes on the saved accepted RSVP" })
-  @ApiParam(PUBLIC_CREDENTIAL_PARAM)
+  @ApiParam(PUBLIC_LINK_PARAM)
   @ApiBody({ type: EditPublicRsvpDietaryRequestDto })
   @ApiOkResponse({ type: PublicRsvpMutationResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })

@@ -4182,6 +4182,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -4212,6 +4213,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -4242,6 +4244,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -4303,6 +4306,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -4867,6 +4871,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -4896,6 +4901,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -4946,6 +4952,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -5000,6 +5007,7 @@ export interface operations {
                 "x-message-submission-id": string;
             };
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -5863,6 +5871,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -5893,6 +5902,7 @@ export interface operations {
             header?: never;
             path: {
                 assetId: string;
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -6129,6 +6139,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
@@ -6159,6 +6170,7 @@ export interface operations {
             header?: never;
             path: {
                 track: string;
+                /** @description Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential. */
                 publicCredential: string;
             };
             cookie?: never;
