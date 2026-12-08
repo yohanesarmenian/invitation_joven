@@ -17,6 +17,7 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -453,7 +454,7 @@ function OverrideEditor({
           </p>
           <fieldset disabled={locked || pending}>
             <legend>Status baru</legend>
-            <label className="checkbox-label">
+            <Label className="checkbox-label">
               <Input
                 checked={status === "ACCEPTED"}
                 name="rsvp-status"
@@ -461,8 +462,8 @@ function OverrideEditor({
                 type="radio"
               />
               <span>Hadir</span>
-            </label>
-            <label className="checkbox-label">
+            </Label>
+            <Label className="checkbox-label">
               <Input
                 checked={status === "DECLINED"}
                 name="rsvp-status"
@@ -470,7 +471,7 @@ function OverrideEditor({
                 type="radio"
               />
               <span>Tidak hadir</span>
-            </label>
+            </Label>
           </fieldset>
           {status === "ACCEPTED" && (
             <>
@@ -482,7 +483,7 @@ function OverrideEditor({
               >
                 <legend>Rincian tamu</legend>
                 {namedOptions.map((invitee) => (
-                  <label className="checkbox-label" key={invitee.id}>
+                  <Label className="checkbox-label" key={invitee.id}>
                     <Input
                       checked={selectedNamedIds.includes(invitee.id)}
                       onChange={(event) =>
@@ -498,10 +499,10 @@ function OverrideEditor({
                           : "Tamu terdaftar"}
                       </span>
                     </span>
-                  </label>
+                  </Label>
                 ))}
                 <div className="override-grid">
-                  <label>
+                  <Label>
                     Plus-one quantity
                     <Input
                       inputMode="numeric"
@@ -513,8 +514,8 @@ function OverrideEditor({
                         setPlusOneQuantity(event.target.value)
                       }
                     />
-                  </label>
-                  <label>
+                  </Label>
+                  <Label>
                     Anak tambahan
                     <Input
                       inputMode="numeric"
@@ -524,7 +525,7 @@ function OverrideEditor({
                       value={childQuantity}
                       onChange={(event) => setChildQuantity(event.target.value)}
                     />
-                  </label>
+                  </Label>
                 </div>
                 <p className="hint">Jumlah tamu terpilih: {attendeeCount}</p>
                 {errors.attendee && (
@@ -542,7 +543,7 @@ function OverrideEditor({
                 <legend>Pilihan acara yang dapat dihadiri</legend>
                 {invitation.eligibility.map(({ event }) => (
                   <div className="event-override-row" key={event.id}>
-                    <label className="checkbox-label">
+                    <Label className="checkbox-label">
                       <Input
                         checked={eventFields[event.id]?.attending ?? false}
                         disabled={!event.isActive}
@@ -561,8 +562,8 @@ function OverrideEditor({
                             : "Acara tidak aktif"}
                         </span>
                       </span>
-                    </label>
-                    <label>
+                    </Label>
+                    <Label>
                       Perkiraan jumlah tamu
                       <Input
                         disabled={
@@ -582,7 +583,7 @@ function OverrideEditor({
                           })
                         }
                       />
-                    </label>
+                    </Label>
                   </div>
                 ))}
                 {errors.eventSelections && (
@@ -595,7 +596,7 @@ function OverrideEditor({
                   </p>
                 )}
               </fieldset>
-              <label className="field">
+              <Label className="field">
                 Catatan makanan
                 <Textarea
                   aria-describedby={
@@ -606,7 +607,7 @@ function OverrideEditor({
                   onChange={(event) => setDietaryNotes(event.target.value)}
                   rows={3}
                 />
-              </label>
+              </Label>
               <p className="hint" id="dietary-count">
                 {dietaryCount}/{REASON_LIMIT} karakter.
               </p>
@@ -617,7 +618,7 @@ function OverrideEditor({
               )}
             </>
           )}
-          <label className="field">
+          <Label className="field">
             Alasan perubahan (wajib)
             <Textarea
               aria-describedby={errors.reason ? "reason-error" : "reason-count"}
@@ -627,7 +628,7 @@ function OverrideEditor({
               value={overrideReason}
               onChange={(event) => setOverrideReason(event.target.value)}
             />
-          </label>
+          </Label>
           <p className="hint" id="reason-count">
             {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
             perubahan terbaru oleh pemilik.

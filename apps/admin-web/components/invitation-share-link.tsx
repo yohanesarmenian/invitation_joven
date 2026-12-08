@@ -7,6 +7,7 @@ import {
 } from "../src/invitations/create-workflow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
@@ -32,7 +33,7 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   }
   return (
     <div className="invitation-share">
-      <label htmlFor="created-public-url">Tautan undangan publik</label>
+      <Label htmlFor="created-public-url">Tautan undangan publik</Label>
       <Input
         id="created-public-url"
         readOnly

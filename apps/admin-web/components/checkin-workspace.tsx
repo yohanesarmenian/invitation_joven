@@ -14,6 +14,7 @@ import { CheckinCamera } from "./checkin-camera";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
+import { Label } from "./ui/label";
 
 type Selection = { candidate: Candidate; qrPayload?: string };
 type State =
@@ -277,7 +278,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
         aria-label="Event context"
       >
         <p className="create-step">01 / Wedding event</p>
-        <label htmlFor="checkin-event">Acara</label>
+        <Label htmlFor="checkin-event">Acara</Label>
         <NativeSelect
           id="checkin-event"
           value={eventId}
@@ -352,7 +353,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
               void validate();
             }}
           >
-            <label htmlFor="manual-qr">QR code</label>
+            <Label htmlFor="manual-qr">QR code</Label>
             <Input
               id="manual-qr"
               type="text"
@@ -386,7 +387,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
               void search();
             }}
           >
-            <label htmlFor="household-query">Household name</label>
+            <Label htmlFor="household-query">Household name</Label>
             <Input
               id="household-query"
               autoComplete="off"
@@ -472,7 +473,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
                 void confirm();
               }}
             >
-              <label htmlFor="actual-count">People arriving now</label>
+              <Label htmlFor="actual-count">People arriving now</Label>
               <Input
                 id="actual-count"
                 inputMode="numeric"

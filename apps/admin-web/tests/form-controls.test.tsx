@@ -3,8 +3,15 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 import { NativeSelect } from "../components/ui/native-select";
 import { Textarea } from "../components/ui/textarea";
+
+it("renders the label with its slot and target", () => {
+  const html = renderToStaticMarkup(<Label htmlFor="email">Email</Label>);
+  expect(html).toMatch(/^<label [^>]*data-slot="label"/);
+  expect(html).toContain('for="email"');
+});
 
 it.each([
   ["input", <Input key="i" aria-describedby="field-error" />],
@@ -35,6 +42,15 @@ it("uses the shared form controls instead of raw text inputs", () => {
         .filter(([tag, name]) => name !== "input" || !nativeInput.test(tag))
         .map(([tag]) => `${file}: ${tag.split("\n")[0]}`);
     }),
+  );
+  expect(raw).toEqual([]);
+});
+
+it("uses the shared Label instead of raw labels", () => {
+  const raw = ["components", "app", "src"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir)).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/<label\b/g)].map(() => file),
+    ),
   );
   expect(raw).toEqual([]);
 });

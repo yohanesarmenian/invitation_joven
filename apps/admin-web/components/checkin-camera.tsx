@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { qrPattern } from "../src/checkin/contract";
 import type { IScannerControls } from "@zxing/browser";
 import { NativeSelect } from "./ui/native-select";
+import { Label } from "./ui/label";
 
 export function CheckinCamera({
   disabled,
@@ -129,7 +130,7 @@ export function CheckinCamera({
             style={{ width: "100%", maxHeight: 320, objectFit: "cover" }}
           />
           {devices.length > 1 && (
-            <label>
+            <Label>
               Camera
               <NativeSelect
                 value={device}
@@ -142,7 +143,7 @@ export function CheckinCamera({
                   </option>
                 ))}
               </NativeSelect>
-            </label>
+            </Label>
           )}
           <button type="button" onClick={() => setActive(false)}>
             Stop camera

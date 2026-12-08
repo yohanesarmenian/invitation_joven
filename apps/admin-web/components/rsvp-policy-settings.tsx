@@ -18,6 +18,7 @@ import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
 import { Input } from "./ui/input";
 import { Card } from "./ui/card";
+import { Label } from "./ui/label";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
@@ -164,7 +165,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
           <form onSubmit={(event) => void submit(event)} noValidate>
             <fieldset disabled={pending}>
               <legend>Batas waktu RSVP daring</legend>
-              <label>
+              <Label>
                 Batas waktu RSVP awal (WIB)
                 <Input
                   type="datetime-local"
@@ -177,14 +178,14 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                     setInitialEdit(readWibMinuteEdit(event.currentTarget))
                   }
                 />
-              </label>{" "}
+              </Label>{" "}
               <button
                 type="button"
                 onClick={() => setInitialEdit({ kind: "clear", input: "" })}
               >
                 Hapus batas waktu awal
               </button>
-              <label className="checkbox-label">
+              <Label className="checkbox-label">
                 <input
                   type="checkbox"
                   checked={late}
@@ -192,10 +193,10 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                 />
                 Izinkan tamu yang sudah menjawab untuk mengubah RSVP setelah
                 batas waktu awal
-              </label>
+              </Label>
               {late && (
                 <>
-                  <label>
+                  <Label>
                     Batas akhir perubahan RSVP (WIB)
                     <Input
                       type="datetime-local"
@@ -209,7 +210,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                         setFinalEdit(readWibMinuteEdit(event.currentTarget))
                       }
                     />
-                  </label>{" "}
+                  </Label>{" "}
                   <button
                     type="button"
                     onClick={() => setFinalEdit({ kind: "clear", input: "" })}

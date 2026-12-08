@@ -19,6 +19,7 @@ import { publishedMaterialVisibility } from "./event-overview";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 type Rundown = NonNullable<api.Body["rundown"]>;
 type EditableItem = Rundown["items"][number] & { timeEdit?: WibMinuteEdit };
@@ -358,7 +359,7 @@ export function EventContentWorkspace({
         Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu.
         Semua waktu menggunakan WIB (Asia/Jakarta).
       </p>
-      <label htmlFor="materials-event">Acara</label>
+      <Label htmlFor="materials-event">Acara</Label>
       <NativeSelect
         id="materials-event"
         value={eventId}
@@ -430,7 +431,7 @@ export function EventContentWorkspace({
           ) : null}
           <fieldset disabled={disabled}>
             <legend>Parkir</legend>
-            <label>
+            <Label>
               <input
                 type="checkbox"
                 checked={body.parking !== null}
@@ -451,10 +452,10 @@ export function EventContentWorkspace({
                 }
               />
               Sertakan panduan parkir
-            </label>
+            </Label>
             {body.parking ? (
               <>
-                <label>
+                <Label>
                   Judul panduan parkir
                   <Input
                     value={body.parking.title}
@@ -466,8 +467,8 @@ export function EventContentWorkspace({
                       })
                     }
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   Petunjuk parkir (satu per baris)
                   <Textarea
                     value={body.parking.instructions.join("\n")}
@@ -481,8 +482,8 @@ export function EventContentWorkspace({
                       })
                     }
                   />
-                </label>
-                <label htmlFor="parking-map">Peta parkir</label>
+                </Label>
+                <Label htmlFor="parking-map">Peta parkir</Label>
                 <NativeSelect
                   id="parking-map"
                   value={body.parking.mapAssetId ?? ""}
@@ -505,7 +506,7 @@ export function EventContentWorkspace({
                       </option>
                     ))}
                 </NativeSelect>
-                <label>
+                <Label>
                   Deskripsi peta
                   <Input
                     value={body.parking.mapAlt}
@@ -517,8 +518,8 @@ export function EventContentWorkspace({
                       })
                     }
                   />
-                </label>
-                <label htmlFor="parking-pdf">PDF panduan parkir</label>
+                </Label>
+                <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
                 <NativeSelect
                   id="parking-pdf"
                   value={body.parking.pdfAssetId ?? ""}
@@ -541,7 +542,7 @@ export function EventContentWorkspace({
                       </option>
                     ))}
                 </NativeSelect>
-                <label>
+                <Label>
                   Tautan Google Maps untuk parkir
                   <Input
                     type="url"
@@ -557,13 +558,13 @@ export function EventContentWorkspace({
                       })
                     }
                   />
-                </label>
+                </Label>
               </>
             ) : null}
           </fieldset>
           <fieldset disabled={disabled} ref={rundownFields}>
             <legend>Susunan acara untuk tamu</legend>
-            <label>
+            <Label>
               <input
                 type="checkbox"
                 checked={body.rundown !== null}
@@ -575,10 +576,10 @@ export function EventContentWorkspace({
                 }
               />
               Sertakan susunan acara
-            </label>
+            </Label>
             {body.rundown ? (
               <>
-                <label>
+                <Label>
                   Judul susunan acara
                   <Input
                     value={body.rundown.title}
@@ -590,7 +591,7 @@ export function EventContentWorkspace({
                       })
                     }
                   />
-                </label>
+                </Label>
                 {body.rundown.items.map((item, index) => (
                   <fieldset key={item.editorKey}>
                     <legend>Kegiatan {index + 1}</legend>
@@ -609,7 +610,7 @@ export function EventContentWorkspace({
                         });
                       }}
                     />
-                    <label>
+                    <Label>
                       Judul kegiatan {index + 1}
                       <Input
                         value={item.title}
@@ -623,8 +624,8 @@ export function EventContentWorkspace({
                           });
                         }}
                       />
-                    </label>
-                    <label>
+                    </Label>
+                    <Label>
                       Deskripsi kegiatan {index + 1}
                       <Textarea
                         value={item.description}
@@ -641,7 +642,7 @@ export function EventContentWorkspace({
                           });
                         }}
                       />
-                    </label>
+                    </Label>
                     <button
                       type="button"
                       onClick={() =>
@@ -740,7 +741,7 @@ export function EventContentWorkspace({
               Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MiB per berkas dan 8
               berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
             </p>
-            <label>
+            <Label>
               Pilih berkas
               <input
                 ref={uploadInput}
@@ -751,7 +752,7 @@ export function EventContentWorkspace({
                     setFile(e.target.files?.[0] ?? null);
                 }}
               />
-            </label>
+            </Label>
             <button
               type="button"
               disabled={!file || snapshot.assets.length >= 8}

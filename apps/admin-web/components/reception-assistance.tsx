@@ -15,6 +15,7 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
 import { Card } from "./ui/card";
+import { Label } from "./ui/label";
 type Command =
   | { kind: "WALKIN"; body: WalkinRequest }
   | { kind: "CORRECTION" | "EXCEPTION"; body: AttendanceActionRequest };
@@ -365,7 +366,7 @@ export function ReceptionAssistance({
           </p>
           {!household ? (
             <>
-              <label>
+              <Label>
                 Lead guest or household name
                 <Input
                   value={name}
@@ -378,7 +379,7 @@ export function ReceptionAssistance({
                     setReviewed(false);
                   }}
                 />
-              </label>
+              </Label>
               <button
                 disabled={blocked || name.trim().length < 2 || !eventId}
                 onClick={() => void lookup()}
@@ -408,7 +409,7 @@ export function ReceptionAssistance({
                       registering.
                     </p>
                   ) : (
-                    <label>
+                    <Label>
                       <input
                         type="checkbox"
                         checked={reviewed}
@@ -417,7 +418,7 @@ export function ReceptionAssistance({
                       />
                       I checked the guest list and verified this is an
                       unregistered household
-                    </label>
+                    </Label>
                   )}
                 </section>
               ) : null}
@@ -438,7 +439,7 @@ export function ReceptionAssistance({
             >
               {household ? (
                 <>
-                  <label>
+                  <Label>
                     Reception change
                     <NativeSelect
                       value={kind}
@@ -456,8 +457,8 @@ export function ReceptionAssistance({
                         Exceptional additional guests
                       </option>
                     </NativeSelect>
-                  </label>
-                  <label>
+                  </Label>
+                  <Label>
                     {kind === "CORRECTION"
                       ? "Correct total attendance"
                       : "Additional guests arriving now"}
@@ -473,9 +474,9 @@ export function ReceptionAssistance({
                       onChange={(e) => setCount(e.target.valueAsNumber)}
                       required
                     />
-                  </label>
+                  </Label>
                   {kind === "CORRECTION" ? (
-                    <label>
+                    <Label>
                       Arrival method being corrected
                       <NativeSelect
                         value={method}
@@ -486,7 +487,7 @@ export function ReceptionAssistance({
                         <option value="MANUAL">Manual arrivals</option>
                         <option value="QR">QR arrivals</option>
                       </NativeSelect>
-                    </label>
+                    </Label>
                   ) : (
                     <p>
                       Exceptions are limited to five additional guests per
@@ -497,7 +498,7 @@ export function ReceptionAssistance({
                 </>
               ) : (
                 <>
-                  <label>
+                  <Label>
                     People arriving now
                     <Input
                       type="number"
@@ -507,8 +508,8 @@ export function ReceptionAssistance({
                       onChange={(e) => setArriving(e.target.valueAsNumber)}
                       required
                     />
-                  </label>
-                  <label>
+                  </Label>
+                  <Label>
                     Expected total household attendance
                     <Input
                       type="number"
@@ -518,8 +519,8 @@ export function ReceptionAssistance({
                       onChange={(e) => setExpected(e.target.valueAsNumber)}
                       required
                     />
-                  </label>
-                  <label>
+                  </Label>
+                  <Label>
                     Guest affiliation
                     <NativeSelect
                       value={affiliation}
@@ -533,9 +534,9 @@ export function ReceptionAssistance({
                       <option value="COLLEAGUE">Colleague</option>
                       <option value="OTHER">Other</option>
                     </NativeSelect>
-                  </label>
+                  </Label>
                   {matches?.items.length ? (
-                    <label>
+                    <Label>
                       Why this is a different household
                       <Textarea
                         minLength={3}
@@ -544,11 +545,11 @@ export function ReceptionAssistance({
                         value={duplicateReason}
                         onChange={(e) => setDuplicateReason(e.target.value)}
                       />
-                    </label>
+                    </Label>
                   ) : null}
                 </>
               )}
-              <label>
+              <Label>
                 Verification method
                 <NativeSelect
                   value={verification}
@@ -562,8 +563,8 @@ export function ReceptionAssistance({
                     </option>
                   ))}
                 </NativeSelect>
-              </label>
-              <label>
+              </Label>
+              <Label>
                 {household
                   ? "Correction / exception reason"
                   : "Registration reason"}
@@ -574,7 +575,7 @@ export function ReceptionAssistance({
                   onChange={(e) => setReason(e.target.value)}
                   required
                 />
-              </label>
+              </Label>
               <button>
                 {household
                   ? "Review attendance change"
