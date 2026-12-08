@@ -127,7 +127,11 @@ export function ReportsWorkspace() {
   return (
     <div className="checkin-workspace">
       <section className="import-panel">
-        <h2>Filter laporan</h2>
+        <h2>Filter laporan RSVP</h2>
+        <p>
+          Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering
+          memakai filternya sendiri.
+        </p>
         <label>
           Sertakan undangan yang diarsipkan
           <input
