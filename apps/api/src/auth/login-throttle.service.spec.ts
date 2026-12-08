@@ -86,16 +86,34 @@ describe("LoginThrottleService", () => {
     ).not.toThrow();
   });
 
-  it("successful login does not clear the client failure bucket", () => {
+  it("successful login clears the client bucket so staff sharing one network keep signing in", () => {
     const throttle = service();
+    const venue = "203.0.113.7";
 
-    for (let i = 0; i < 20; i += 1) {
-      throttle.recordFailure(`spray-${i}@example.com`, "203.0.113.7");
+    for (let i = 0; i < 19; i += 1) {
+      throttle.recordFailure(`staff-${i}@example.com`, venue);
     }
-    throttle.recordSuccess("owner@example.com");
+    throttle.recordSuccess("staff-0@example.com", venue);
+    for (let i = 0; i < 19; i += 1) {
+      throttle.recordFailure(`staff-${i}@example.com`, venue);
+    }
 
     expect(() =>
-      throttle.assertAllowed("owner@example.com", "203.0.113.7"),
+      throttle.assertAllowed("staff-0@example.com", venue),
+    ).not.toThrow();
+  });
+
+  it("successful login keeps other emails' failure buckets", () => {
+    const throttle = service();
+    const venue = "203.0.113.7";
+
+    for (let i = 0; i < 10; i += 1) {
+      throttle.recordFailure("target@example.com", venue);
+    }
+    throttle.recordSuccess("attacker@example.com", venue);
+
+    expect(() =>
+      throttle.assertAllowed("target@example.com", venue),
     ).toThrow();
   });
 });
