@@ -20,6 +20,8 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { NativeSelect } from "./ui/native-select";
+import { sideLabels, type InvitationSide } from "../src/invitations/side";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -28,6 +30,7 @@ type EditFields = {
   allowPlusOne: boolean;
   children: string;
   notes: string;
+  side: InvitationSide | "";
 };
 
 function prepare(
@@ -55,6 +58,7 @@ function prepare(
       maxAdditionalChildren,
       rsvpDeadlineAt,
       notes: nullable(fields.notes),
+      side: fields.side || null,
     },
   };
 }
@@ -78,6 +82,7 @@ export function EditInvitationForm({
     allowPlusOne: invitation.allowPlusOne,
     children: String(invitation.maxAdditionalChildren),
     notes: invitation.notes ?? "",
+    side: invitation.side ?? "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
@@ -212,6 +217,23 @@ export function EditInvitationForm({
               value={fields.greetingName}
               onChange={(event) => field("greetingName", event.target.value)}
             />
+          </div>
+          <div className="field">
+            <Label htmlFor="side">Pihak tamu</Label>
+            <NativeSelect
+              id="side"
+              value={fields.side}
+              onChange={(event) =>
+                field("side", event.target.value as EditFields["side"])
+              }
+            >
+              <option value="">Belum ditentukan</option>
+              {Object.entries(sideLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
           <div className="field">
             <Label htmlFor="children">

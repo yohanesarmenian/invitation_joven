@@ -2,6 +2,7 @@ import type { AdminInvitationListResponse } from "@wedding-invitation/api-client
 
 type Item = AdminInvitationListResponse["items"][number];
 import { isUuid } from "./contract";
+import { isSideFilter, type InvitationSide } from "./side";
 
 export const sortFields = [
   "createdAt",
@@ -22,6 +23,7 @@ export type InvitationQuery = {
   eventId?: string;
   secondEventId?: string;
   opening?: "opened" | "unopened";
+  side?: InvitationSide | "UNASSIGNED";
 };
 export type SearchParams = Record<string, string | string[] | undefined>;
 export function parseInvitationQuery(
@@ -39,6 +41,7 @@ export function parseInvitationQuery(
     "eventId",
     "secondEventId",
     "opening",
+    "side",
     "created",
     "deleted",
   ];
@@ -99,6 +102,8 @@ export function parseInvitationQuery(
     return null;
   if (opening !== undefined && opening !== "opened" && opening !== "unopened")
     return null;
+  const side = params.side || undefined;
+  if (side !== undefined && !isSideFilter(side)) return null;
   const needsEvent = eligibility === "includes" || eligibility === "exact";
   if (
     (needsEvent && !isUuid(eventId)) ||
@@ -124,6 +129,7 @@ export function parseInvitationQuery(
         ? secondEventId.toLowerCase()
         : undefined,
     opening,
+    side,
   };
 }
 export function queryString(query: InvitationQuery): string {

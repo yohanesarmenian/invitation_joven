@@ -10,6 +10,7 @@ import { getAdminApiBaseUrl } from "../auth/api-config";
 import { isEvent, isEvents, isInvitationDetail, isUuid } from "./contract";
 import type { InvitationQuery } from "./query";
 import { isInvitationOrigin } from "./create-workflow";
+import { isNullableSide } from "./side";
 import { logReadFailure } from "../server-read-log";
 
 export type ReadResult<T> =
@@ -74,6 +75,7 @@ export function isInvitationList(v: unknown): v is AdminInvitationListResponse {
         typeof row.displayName === "string" &&
         (row.greetingName === null || typeof row.greetingName === "string") &&
         (row.status === "ACTIVE" || row.status === "ARCHIVED") &&
+        isNullableSide(row.side) &&
         (row.rsvpStatus === "PENDING" ||
           row.rsvpStatus === "ACCEPTED" ||
           row.rsvpStatus === "DECLINED") &&

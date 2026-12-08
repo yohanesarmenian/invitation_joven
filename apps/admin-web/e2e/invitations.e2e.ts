@@ -55,7 +55,7 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
   await expect(
     page.getByRole("rowheader", {
-      name: "Household 01 Greeting 1",
+      name: "Household 01 Greeting 1 Pihak Pria",
       exact: true,
     }),
   ).toBeVisible();
@@ -697,6 +697,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     maxAdditionalChildren: 2,
     rsvpDeadlineAt: "2026-12-25T16:59:00.000Z",
     notes: "private note",
+    side: null,
     eventIds: [events[0]!.id],
     invitees: [
       { fullName: "Sample guest", category: "ADULT", label: null },

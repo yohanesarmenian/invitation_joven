@@ -5,6 +5,7 @@ import {
   type ApiPaths,
 } from "@wedding-invitation/api-client/src/index";
 import { errorCode } from "../auth/auth-state";
+import { isNullableSide } from "../invitations/side";
 type Schemas = ApiComponents["schemas"];
 export type Summary = Schemas["ReportSummaryDto"];
 export type ReportList = Schemas["ReportListDto"];
@@ -41,6 +42,19 @@ export const isSummary = (v: unknown): v is Summary =>
         e.expectedHouseholds,
         e.checkedInHouseholds,
         e.notArrivedHouseholds,
+      ].every(count),
+  ) &&
+  Array.isArray(v.sides) &&
+  v.sides.every(
+    (s) =>
+      obj(s) &&
+      isNullableSide(s.side) &&
+      [
+        s.invitations,
+        s.pending,
+        s.accepted,
+        s.declined,
+        s.attendingHeadcount,
       ].every(count),
   );
 export const isReportList = (v: unknown): v is ReportList =>
