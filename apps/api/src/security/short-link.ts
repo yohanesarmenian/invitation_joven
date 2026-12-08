@@ -7,7 +7,7 @@ const SHORT_SEGMENT_PATTERN =
   /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]{0,8})([0-9a-z]{8})$/;
 const SHORT_SEGMENT_MAX_LENGTH = 64;
 const SLUG_MAX_LENGTH = 40;
-const REFERENCE_CODE_PATTERN = /^HJ-0*([1-9][0-9]{0,8})$/;
+export const SHORT_LINK_REFERENCE_CODE = /^HJ-0*([1-9][0-9]{0,8})$/;
 const TAG_MODULUS = 36 ** 8;
 
 export function deriveShortTag(credential: DerivedCredential): string {
@@ -34,7 +34,7 @@ export function formatShortSegment(input: {
   referenceCode: string;
   tag: string;
 }): string {
-  const ref = REFERENCE_CODE_PATTERN.exec(input.referenceCode)?.[1];
+  const ref = SHORT_LINK_REFERENCE_CODE.exec(input.referenceCode)?.[1];
   if (!ref || !/^[0-9a-z]{8}$/.test(input.tag)) {
     throw new Error("Invalid short link input.");
   }
