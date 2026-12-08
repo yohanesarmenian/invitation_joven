@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
 import { NativeSelect } from "./ui/native-select";
+import { Card } from "./ui/card";
 
 type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
@@ -226,9 +227,9 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
           : undefined));
 
   return (
-    <section
+    <Card
       lang="id"
-      className="import-panel invitation-music-settings"
+      className="invitation-music-settings"
       aria-label="Pengaturan musik"
     >
       <p>
@@ -361,6 +362,6 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
           </fieldset>
         </form>
       )}
-    </section>
+    </Card>
   );
 }

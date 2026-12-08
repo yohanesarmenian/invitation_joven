@@ -13,6 +13,7 @@ import {
 import { CheckinCamera } from "./checkin-camera";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
+import { Card } from "./ui/card";
 
 type Selection = { candidate: Candidate; qrPayload?: string };
 type State =
@@ -270,8 +271,9 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
   }
   return (
     <div className="checkin-workspace">
-      <section
-        className="import-panel checkin-event-context"
+      <Card
+        variant="paper"
+        className="checkin-event-context"
         aria-label="Event context"
       >
         <p className="create-step">01 / Wedding event</p>
@@ -325,9 +327,9 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
           corrections are not supported. Gather the household before confirming
           its arriving count.
         </p>
-      </section>
+      </Card>
       <div className="checkin-inputs">
-        <section className="import-panel">
+        <Card variant="paper">
           <p className="create-step">02 / Scan a pass</p>
           <h2>QR check-in</h2>
           {!locked && state.phase !== "VALIDATING" && (
@@ -374,8 +376,8 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
               Validate QR
             </button>
           </form>
-        </section>
-        <section className="import-panel">
+        </Card>
+        <Card variant="paper">
           <p className="create-step">Or / Search by name</p>
           <h2>Find a household</h2>
           <form
@@ -426,10 +428,11 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
               </ul>
             </>
           )}
-        </section>
+        </Card>
       </div>
-      <section
-        className="import-panel checkin-result"
+      <Card
+        variant="paper"
+        className="checkin-result"
         aria-label="Check-in result"
         ref={resultRef}
         tabIndex={-1}
@@ -560,7 +563,7 @@ export function CheckinWorkspace({ csrfToken }: { csrfToken: string }) {
             </button>
           </>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ImportPreview } from "./import-preview";
 import { Button } from "./ui/button";
+import { Card } from "./ui/card";
 
 const sessionKey = (name: string) =>
   name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
@@ -167,8 +168,7 @@ export function GuestImport({
 
   return (
     <div className="guest-import" data-state={state.stage}>
-      <section
-        className="import-panel"
+      <Card
         aria-labelledby="template-title"
         hidden={
           state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
@@ -328,8 +328,8 @@ export function GuestImport({
             berkas.
           </p>
         </details>
-      </section>
-      <section className="import-panel" aria-labelledby="file-title">
+      </Card>
+      <Card aria-labelledby="file-title">
         <h2 id="file-title">2. Pilih dan periksa berkas</h2>
         <label htmlFor="import-file">
           {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
@@ -399,7 +399,7 @@ export function GuestImport({
             </Button>
           )}
         </div>
-      </section>
+      </Card>
       <div ref={outcome} tabIndex={-1} className="import-outcome">
         <p role="status">
           {state.stage === "VALIDATING"
@@ -424,7 +424,7 @@ export function GuestImport({
           </p>
         )}
         {state.stage === "COMMIT_UNCERTAIN" && (
-          <section className="import-panel" aria-labelledby="uncertain-title">
+          <Card aria-labelledby="uncertain-title">
             <h2 id="uncertain-title">Hasil impor belum terkonfirmasi</h2>
             <p role="alert">
               Impor mungkin sudah selesai. Pilihan awal Anda tersimpan di
@@ -440,10 +440,10 @@ export function GuestImport({
             <button type="button" onClick={() => commit(true)}>
               Periksa hasil impor
             </button>
-          </section>
+          </Card>
         )}
         {state.stage === "SUCCESS" && state.receipt && (
-          <section className="import-panel" aria-labelledby="success-title">
+          <Card aria-labelledby="success-title">
             <h2 id="success-title">Impor selesai</h2>
             <ActionFeedback tone="success">
               Undangan berhasil diimpor dan sudah dikonfirmasi oleh server.
@@ -473,7 +473,7 @@ export function GuestImport({
             <Link href="/invitations" prefetch={false}>
               Lihat undangan
             </Link>
-          </section>
+          </Card>
         )}
       </div>
       <ImportPreview state={state} dispatch={dispatch} />

@@ -17,6 +17,7 @@ import {
 import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
 import { Input } from "./ui/input";
+import { Card } from "./ui/card";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
@@ -151,7 +152,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
   }
 
   return (
-    <section className="import-panel" aria-labelledby="rsvp-policy-title">
+    <Card aria-labelledby="rsvp-policy-title">
       <h2 id="rsvp-policy-title">Pengaturan RSVP</h2>
       <p>
         Semua waktu menggunakan WIB. Undangan yang memiliki batas waktu khusus
@@ -274,6 +275,6 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       >
         Muat ulang pengaturan
       </button>
-    </section>
+    </Card>
   );
 }

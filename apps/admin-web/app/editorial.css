@@ -964,15 +964,8 @@ label {
   min-height: 44px;
 }
 .checkin-workspace,
-.checkin-workspace .import-panel,
 .checkin-inputs > * {
   min-width: 0;
-}
-.checkin-workspace .import-panel {
-  background: var(--editorial-paper);
-  border: 1px solid var(--editorial-line);
-  padding: clamp(16px, 3vw, 24px);
-  overflow-wrap: anywhere;
 }
 .checkin-workspace h2 {
   font-size: 1.125rem;
