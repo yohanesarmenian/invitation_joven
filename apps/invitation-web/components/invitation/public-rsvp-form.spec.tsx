@@ -75,7 +75,7 @@ describe("PublicRsvpForm rendering", () => {
       /Alex Guest|Robin Guest|tamu terkonfirmasi|\d+ orang|Pendamping tambahan|Anak tambahan/,
     );
     expect(html).not.toContain("<textarea");
-    expect(html).toContain("Ubah Konfirmasi");
+    expect(html).toContain("Ubah konfirmasi");
     expect(html).toContain("Terima Kasih!");
     expect(html).toContain(
       "Silakan tunjukkan undangan ini kepada penerima tamu saat tiba di lokasi acara.",
@@ -118,7 +118,7 @@ describe("PublicRsvpForm rendering", () => {
       },
     });
     expect(html).toContain("Terima Kasih Sudah Memberi Kabar");
-    expect(html).toContain("Ubah Konfirmasi");
+    expect(html).toContain("Ubah konfirmasi");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain("No seafood");
@@ -141,6 +141,6 @@ describe("PublicRsvpForm rendering", () => {
     expect(html).not.toContain("<form");
     expect(html).not.toContain("guest-checkin-pass");
     expect(html).not.toContain("INVITATION_NOT_AVAILABLE");
-    expect(html).toContain("Muat Ulang RSVP");
+    expect(html).toContain("Muat ulang RSVP");
   });
 });

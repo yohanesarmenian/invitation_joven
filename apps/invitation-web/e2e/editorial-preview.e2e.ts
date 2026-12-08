@@ -21,7 +21,7 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/i/" + "A".repeat(43));
-    const open = page.getByRole("button", { name: "Buka Undangan" });
+    const open = page.getByRole("button", { name: "Buka undangan" });
     await expect(open).toBeEnabled();
     await capture("01-envelope.png");
     await open.click();
@@ -46,7 +46,7 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     );
     const dates = page
       .getByRole("region", { name: "Momen Istimewa", exact: true })
-      .locator(".event-schedule-time + p strong");
+      .locator("h3 + p:has(+ .event-schedule-time) strong");
     await expect(dates).toHaveText(["09 Januari 2027", "09 Januari 2027"]);
     for (const date of await dates.all()) {
       await expect(date).toHaveCSS("font-weight", "700");

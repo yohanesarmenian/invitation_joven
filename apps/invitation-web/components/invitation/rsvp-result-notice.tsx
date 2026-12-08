@@ -33,7 +33,7 @@ export function RsvpResultNotice({
           disabled={pending}
           onClick={onReload}
         >
-          {pending ? "Memuat RSVP…" : "Muat Ulang RSVP"}
+          {pending ? "Memuat RSVP…" : "Muat ulang RSVP"}
         </button>
       ) : null}
       {notice.recovery === "correct" ? (
@@ -44,10 +44,10 @@ export function RsvpResultNotice({
           onClick={onReview}
         >
           {notice.section === "events"
-            ? "Periksa Pilihan Sesi"
+            ? "Periksa pilihan sesi"
             : notice.section === "attendees"
-              ? "Periksa Daftar Tamu"
-              : "Periksa Jawaban"}
+              ? "Periksa daftar tamu"
+              : "Periksa jawaban"}
         </button>
       ) : null}
     </div>

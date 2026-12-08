@@ -355,6 +355,11 @@ function EventSection({
       </div>
       <div className="event-detail-block">
         <h3 id={titleId}>{event.name}</h3>
+        {event.startsAt ? (
+          <p>
+            <strong>{formatEventDate(event.startsAt)}</strong>
+          </p>
+        ) : null}
         {timeLabel ? (
           <p className="event-schedule-time">
             <time dateTime={event.startsAt ?? undefined}>{timeLabel}</time>
@@ -368,11 +373,6 @@ function EventSection({
               </>
             ) : null}{" "}
             WIB
-          </p>
-        ) : null}
-        {event.startsAt ? (
-          <p>
-            <strong>{formatEventDate(event.startsAt)}</strong>
           </p>
         ) : null}
         {event.venueName ? (

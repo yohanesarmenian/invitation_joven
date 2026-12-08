@@ -103,7 +103,7 @@ export function PublicRsvpForm({
     "conflict" | "closed" | "unavailable" | "uncertain" | null
   >(null);
   const inFlight = useRef(false);
-  // A failed "Ubah Konfirmasi" reload must re-enter editing when retried.
+  // A failed "Ubah konfirmasi" reload must re-enter editing when retried.
   const reloadForEditing = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
@@ -401,7 +401,7 @@ export function PublicRsvpForm({
             disabled={pending}
             onClick={() => void reload(true)}
           >
-            Ubah Konfirmasi
+            Ubah konfirmasi
           </button>
         ) : null}
       </section>
@@ -455,9 +455,9 @@ export function PublicRsvpForm({
       {operation === "submit"
         ? "Menyimpan…"
         : notice?.recovery === "retry"
-          ? "Coba Lagi"
+          ? "Coba lagi"
           : editing
-            ? "Simpan Perubahan"
+            ? "Simpan perubahan"
             : "Kirim RSVP"}
     </button>
   );
