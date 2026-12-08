@@ -32,11 +32,6 @@
 .action-feedback-anchor {
   scroll-margin-block: 1rem;
 }
-.confirm-dialog {
-  max-height: 85dvh;
-  overflow-y: auto;
-  max-width: calc(100vw - 2rem);
-}
 
 .reception-workspace {
   display: grid;
@@ -890,10 +885,6 @@ button:disabled {
 .message-action-notice:empty {
   display: none;
 }
-.confirm-dialog {
-  max-width: 420px;
-  padding: 1.25rem;
-}
 .confirm-dialog h3 {
   margin-top: 0;
 }
@@ -1209,6 +1200,7 @@ button:disabled {
 }
 .confirm-dialog {
   width: min(100%, 32rem);
+  max-width: 420px;
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   background: white;

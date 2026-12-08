@@ -292,7 +292,7 @@ test("freeze recovery is not required for an initial CSRF rejection", async ({
     await route.fulfill({ response });
   });
   await freezeButton(page).click();
-  await expect(page.getByText(/Permintaan penyimpanan ditolak/)).toBeVisible();
+  await expect(page.getByText("Sesi diperbarui. Simpan versi resmi sekali lagi.")).toBeVisible();
   await expect(checkFreeze(page)).toHaveCount(0);
   await expect(freezeButton(page)).toBeEnabled();
   expect(attempts).toBe(1);

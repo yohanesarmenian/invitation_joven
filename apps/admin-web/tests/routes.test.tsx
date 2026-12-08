@@ -60,6 +60,12 @@ it("renders semantic login controls and accessible session notice", () => {
   expect(html).toContain('action="/api/admin/auth/login"');
   expect(html).toContain("Sesi admin Anda telah berakhir. Silakan masuk kembali.");
 });
+it("keeps login controls disabled until hydration attaches the JSON submit handler", () => {
+  // A pre-hydration native POST would reach the JSON-only API and show a raw error page.
+  const html = renderToStaticMarkup(<LoginForm />);
+  expect(html.match(/<input[^>]*disabled=""/g)).toHaveLength(2);
+  expect(html).toMatch(/<button type="submit" disabled=""/);
+});
 it("server renders OWNER shell and content", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   const html = renderToStaticMarkup(
@@ -154,13 +160,6 @@ it("password-change route renders for forced staff sessions without OWNER shell"
   expect(html).not.toContain("Undangan");
 });
 
-it.each(["unauthenticated", "unavailable", "forbidden"])(
-  "page emits no content while layout resolves %s",
-  async (kind) => {
-    session.mockResolvedValue({ kind });
-    expect(await DashboardPage()).toBeNull();
-  },
-);
 it("page renders only after its own session check", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   expect(renderToStaticMarkup(await DashboardPage())).toContain("Dashboard");

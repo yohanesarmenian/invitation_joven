@@ -12,6 +12,9 @@ import {
   type CateringSnapshot,
   type FreezeCatering,
 } from "../src/reports/client";
+import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { currentSession } from "../src/auth/browser-client";
+import { ActionFeedback } from "./action-feedback";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
@@ -115,6 +118,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState<FreezeCatering>();
   const [conflictVersion, setConflictVersion] = useState<number>();
+  const [csrf, setCsrf] = useState(csrfToken);
   const locking = useRef(false);
 
   useEffect(() => {
@@ -173,7 +177,23 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
     }
     locking.current = true;
     setBusy(true);
-    const result = await freezeCatering(request, csrfToken);
+    const result = await freezeCatering(request, csrf);
+    let refreshed = false;
+    if (result.kind === "rejected" && result.code === "UNAUTHENTICATED") {
+      window.location.replace(SESSION_ENDED_PATH);
+      return;
+    }
+    if (result.kind === "rejected" && result.code === "CSRF_INVALID") {
+      const session = await currentSession();
+      if (session.kind === "unauthenticated") {
+        window.location.replace(SESSION_ENDED_PATH);
+        return;
+      }
+      if (session.kind === "authenticated") {
+        setCsrf(session.auth.csrfToken);
+        refreshed = true;
+      }
+    }
     locking.current = false;
     setBusy(false);
     setRefresh((value) => value + 1);
@@ -190,6 +210,8 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
       setFeedback(
         `Versi resmi lain sudah tersimpan. Permintaan Anda tidak diterapkan. V${result.latestVersion} adalah versi terbaru saat diperiksa.`,
       );
+    } else if (refreshed && !uncertain) {
+      setFeedback("Sesi diperbarui. Simpan versi resmi sekali lagi.");
     } else if (result.kind === "uncertain" || uncertain) {
       setUncertain(request);
       setFeedback(
@@ -242,12 +264,13 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           ))}
           <button
             type="button"
+            className="invitation-secondary"
             onClick={() => setRefresh((value) => value + 1)}
           >
             Muat ulang laporan katering
           </button>
         </div>
-        {error && <p role="alert">{error}</p>}
+        <ActionFeedback tone="error">{error}</ActionFeedback>
         {feedback && <p role="status">{feedback}</p>}
         {conflictVersion !== undefined && (
           <button
@@ -384,10 +407,10 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
               </select>
             </label>
             {compareError && (
-              <p role="alert">
+              <ActionFeedback tone="error">
                 Perbandingan gagal dimuat. Muat ulang laporan untuk mencoba
                 lagi.
-              </p>
+              </ActionFeedback>
             )}
             {selected && (
               <>

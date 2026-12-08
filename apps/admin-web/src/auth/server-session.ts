@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createInvitationApiClient } from "@wedding-invitation/api-client/src/index";
 import { getAdminApiBaseUrl } from "./api-config";
 import { readAuth, type SessionResult } from "./auth-state";
+import { logReadFailure } from "../server-read-log";
 
 // React cache is scoped to this server render, never shared between requests.
 export const getServerSession = cache(async (): Promise<SessionResult> => {
@@ -23,7 +24,8 @@ export const getServerSession = cache(async (): Promise<SessionResult> => {
     if (response.status === 403) return { kind: "forbidden" };
     const auth = response.status === 200 ? readAuth(data) : null;
     return auth ? { kind: "authenticated", auth } : { kind: "unavailable" };
-  } catch {
+  } catch (error) {
+    logReadFailure("getServerSession", error);
     return { kind: "unavailable" };
   }
 });

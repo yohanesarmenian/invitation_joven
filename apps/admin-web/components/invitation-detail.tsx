@@ -94,6 +94,15 @@ export function InvitationDetail({
             invitation.greetingName !== invitation.displayName && (
               <p>Sapaan untuk tamu: {invitation.greetingName}</p>
             )}
+          {invitation.status === "ACTIVE" && (
+            <Link
+              className="invitation-primary"
+              href={`/invitations/${invitation.id}/edit`}
+              prefetch={false}
+            >
+              Ubah undangan
+            </Link>
+          )}
         </div>
         <DefinitionList
           rows={[
@@ -299,10 +308,6 @@ export function InvitationDetail({
                   />
                 ),
               },
-              {
-                label: "Versi token publik",
-                value: invitation.publicTokenVersion,
-              },
             ]}
           />
         </section>
@@ -316,15 +321,6 @@ export function InvitationDetail({
         />
       </div>
       <div className="detail-actions">
-        {invitation.status === "ACTIVE" && (
-          <Link
-            className="invitation-primary"
-            href={`/invitations/${invitation.id}/edit`}
-            prefetch={false}
-          >
-            Ubah undangan
-          </Link>
-        )}
         <Link href="/invitations" prefetch={false}>
           Kembali ke undangan
         </Link>

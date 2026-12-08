@@ -31,6 +31,7 @@ import {
   type AuthenticatedAdminContext,
 } from "./admin-session.service.js";
 import { AdminCookieService } from "./cookie.service.js";
+import { loginClientAddress } from "./login-throttle.service.js";
 import {
   AdminAuthResponseDto,
   AdminChangePasswordRequestDto,
@@ -76,10 +77,14 @@ export class AdminAuthController {
   async login(
     @Headers() headers: HeaderBag,
     @Body() body: unknown,
+    @Req() request: { ip?: string },
     @Res({ passthrough: true }) reply: FastifyReplyLike,
   ): Promise<AdminAuthResponseDto> {
     this.originService.assertValidAdminOrigin(headers);
-    const result = await this.authService.login(mapAdminLoginRequest(body));
+    const result = await this.authService.login(
+      mapAdminLoginRequest(body),
+      loginClientAddress(headers, request.ip),
+    );
     reply.header(
       "set-cookie",
       this.cookieService.serializeSessionCookie(
