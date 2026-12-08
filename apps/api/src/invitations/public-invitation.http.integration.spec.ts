@@ -26,6 +26,7 @@ import type {
   DerivedCredential,
 } from "../security/credential.types.js";
 import { AppLogger } from "../logging/app-logger.js";
+import { deriveShortTag, formatShortSegment } from "../security/short-link.js";
 import { InvitationsModule } from "./invitations.module.js";
 import { PUBLIC_RSVP_CLOCK } from "./public-rsvp.service.js";
 
@@ -407,12 +408,47 @@ describe("GET /api/public/invitations/:publicCredential", () => {
     });
   });
 
+  it("serves the same invitation via its named short segment", async () => {
+    const fixture = await createFixture();
+    const { referenceCode } = await prisma.invitation.findUniqueOrThrow({
+      where: { id: fixture.invitationId },
+      select: { referenceCode: true },
+    });
+    const segment = formatShortSegment({
+      name: "Yohanes Armenian Putra",
+      referenceCode,
+      tag: deriveShortTag(fixture.credential),
+    });
+
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({ method: "GET", url: `/api/public/invitations/${segment}` });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().invitation.greetingName).toBe("Slice 4 Guests");
+  });
+
   it("treats malformed, unknown, stale, and archived credentials as the same 404 classification", async () => {
     const staleFixture = await createFixture({ tokenVersion: 2 });
     const archivedFixture = await createFixture({
       status: InvitationStatus.ARCHIVED,
     });
     const staleCredential = createCredential(staleFixture.invitationId, 1);
+    const shortSegment = async (
+      invitationId: string,
+      credential: DerivedCredential,
+    ) =>
+      formatShortSegment({
+        name: "Slice 4 Guests",
+        referenceCode: (
+          await prisma.invitation.findUniqueOrThrow({
+            where: { id: invitationId },
+            select: { referenceCode: true },
+          })
+        ).referenceCode,
+        tag: deriveShortTag(credential),
+      });
 
     const cases = [
       {
@@ -430,6 +466,20 @@ describe("GET /api/public/invitations/:publicCredential", () => {
       {
         label: "archived",
         credential: archivedFixture.credential,
+      },
+      {
+        label: "stale short",
+        credential: await shortSegment(
+          staleFixture.invitationId,
+          staleCredential,
+        ),
+      },
+      {
+        label: "archived short",
+        credential: await shortSegment(
+          archivedFixture.invitationId,
+          archivedFixture.credential,
+        ),
       },
     ] as const;
 

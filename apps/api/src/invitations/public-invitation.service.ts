@@ -3,19 +3,15 @@ import type { Prisma } from "../generated/prisma/client.js";
 import { InvitationStatus } from "../generated/prisma/client.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { CredentialService } from "../security/credential.service.js";
-import type {
-  CredentialLookupHash,
-  DerivedCredential,
-} from "../security/credential.types.js";
+import type { CredentialLookupHash } from "../security/credential.types.js";
 import type { PublicInvitationResponseDto } from "./dto/public-invitation.dto.js";
 import { InvitationNotAvailableError } from "./invitation-not-available.error.js";
+import { resolvePublicLookupHash } from "./public-credential-resolver.js";
 import { readRsvpPolicy } from "./rsvp-policy.js";
 import {
   mapPublicInvitationResponse,
   type PublicInvitationProjection,
 } from "./public-invitation.mapper.js";
-
-export const PUBLIC_CREDENTIAL_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 interface LockedInvitationRow {
   id: string;
@@ -26,16 +22,6 @@ interface OpenAggregateRow {
   firstOpenedAt: Date;
   lastOpenedAt: Date;
   openCount: number;
-}
-
-export function validatePublicCredential(
-  publicCredential: string,
-): DerivedCredential {
-  if (!PUBLIC_CREDENTIAL_PATTERN.test(publicCredential)) {
-    throw new InvitationNotAvailableError();
-  }
-
-  return publicCredential as DerivedCredential;
 }
 
 export async function readPublicInvitationProjectionForLookupHash(
@@ -165,8 +151,11 @@ export class PublicInvitationService {
   async retrievePublicInvitation(
     publicCredential: string,
   ): Promise<PublicInvitationResponseDto> {
-    const credential = validatePublicCredential(publicCredential);
-    const lookupHash = this.credentialHasher.hashCredential(credential);
+    const lookupHash = await resolvePublicLookupHash(
+      this.prisma,
+      this.credentialHasher,
+      publicCredential,
+    );
     const projection = await this.prisma.$transaction((tx) =>
       readPublicInvitationProjectionForLookupHash(tx, lookupHash),
     );

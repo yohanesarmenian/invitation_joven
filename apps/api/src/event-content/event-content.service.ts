@@ -2,7 +2,8 @@ import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type EventContent } from "../generated/prisma/client.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { CredentialService } from "../security/credential.service.js";
-import { validatePublicCredential } from "../invitations/public-invitation.service.js";
+import { isInvitationNotAvailableError } from "../invitations/invitation-not-available.error.js";
+import { resolvePublicLookupHash } from "../invitations/public-credential-resolver.js";
 import { conflict, notFound, validationError } from "../auth/auth-errors.js";
 import {
   assetIds,
@@ -220,14 +221,14 @@ export class EventContentService {
     return asset;
   }
   private async eligible(tx: Tx, publicCredential: string) {
-    let hash: string;
-    try {
-      hash = this.credentials.hashCredential(
-        validatePublicCredential(publicCredential),
-      );
-    } catch {
-      unavailable();
-    }
+    const hash = await resolvePublicLookupHash(
+      tx,
+      this.credentials,
+      publicCredential,
+    ).catch((error: unknown) => {
+      if (isInvitationNotAvailableError(error)) unavailable();
+      throw error;
+    });
     const invitation = await tx.invitation.findUnique({
       where: { publicTokenHash: hash },
       select: { id: true, status: true },
