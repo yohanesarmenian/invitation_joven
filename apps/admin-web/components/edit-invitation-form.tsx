@@ -266,9 +266,9 @@ export function EditInvitationForm({
         {pending ? "Menyimpan undangan. Mohon tunggu…" : ""}
       </p>
       <div className="form-actions">
-        <button disabled={pending} type="submit">
+        <Button disabled={pending} type="submit">
           {pending ? "Menyimpan…" : "Simpan perubahan"}
-        </button>
+        </Button>
         <a href={`/invitations/${invitation.id}`}>Batal</a>
       </div>
     </form>

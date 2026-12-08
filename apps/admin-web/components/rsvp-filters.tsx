@@ -11,6 +11,7 @@ import {
   rsvpListHref,
   type RsvpQuery,
 } from "../src/rsvps/query";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Label } from "./ui/label";
@@ -103,9 +104,9 @@ export function RsvpFilters({
         {error}
       </p>
       <div className="invitation-actions">
-        <button disabled={!hydrated || pending}>
+        <Button disabled={!hydrated || pending}>
           {pending ? "Memuat…" : "Terapkan filter"}
-        </button>
+        </Button>
         <Link
           href="/rsvps"
           prefetch={false}

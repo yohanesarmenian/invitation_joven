@@ -17,6 +17,7 @@ import {
   queryString,
   type InvitationQuery,
 } from "../src/invitations/query";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Label } from "./ui/label";
@@ -228,9 +229,9 @@ export function InvitationFilters({
         {hasUnappliedChanges && !pending && (
           <p className="hint">Filter belum diterapkan.</p>
         )}
-        <button type="submit" disabled={!hydrated || pending}>
+        <Button type="submit" disabled={!hydrated || pending}>
           {pending ? "Menerapkan filter…" : "Terapkan filter"}
-        </button>
+        </Button>
         {pending ? (
           <span role="link" aria-disabled="true">
             Atur ulang semua
