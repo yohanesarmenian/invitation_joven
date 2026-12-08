@@ -733,13 +733,6 @@ legend + * {
   align-items: center;
   min-height: 44px;
 }
-.status-label {
-  background: #e8eee5;
-  color: #305140;
-  border-radius: 20px;
-  padding: 3px 9px;
-  font-size: 0.75rem;
-}
 .invitation-overview {
   background: var(--editorial-paper);
   border: 1px solid var(--editorial-line);
@@ -1244,10 +1237,6 @@ legend + * {
 }
 .invitation-manage {
   display: none;
-}
-.status-label[data-status="ARCHIVED"] {
-  color: #596471;
-  background: #eef0ed;
 }
 .invitation-rsvp {
   font-size: 0.8125rem;
