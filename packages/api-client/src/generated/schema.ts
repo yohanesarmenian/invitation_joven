@@ -1420,6 +1420,8 @@ export interface components {
             /** Format: date-time */
             rsvpDeadlineAt: string | null;
             notes: string | null;
+            /** @enum {string|null} */
+            side?: "GROOM" | "BRIDE" | "SHARED" | null;
             /** @description One or two active wedding sessions. */
             eventIds: string[];
             invitees: components["schemas"]["CreateAdminInvitationInviteeDto"][];
@@ -1479,6 +1481,8 @@ export interface components {
             greetingName: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
+            /** @enum {string|null} */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
             allowPlusOne: boolean;
             maxAdditionalChildren: number;
             /** Format: date-time */
@@ -1517,6 +1521,8 @@ export interface components {
             /** Format: date-time */
             rsvpDeadlineAt?: string | null;
             notes?: string | null;
+            /** @enum {string|null} */
+            side?: "GROOM" | "BRIDE" | "SHARED" | null;
         };
         AdminInvitationDetailResponseDto: {
             publicInvitationOrigin?: string | null;
@@ -1738,6 +1744,8 @@ export interface components {
             greetingName: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
+            /** @enum {string|null} */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
             /** @enum {string} */
             rsvpStatus: "PENDING" | "ACCEPTED" | "DECLINED";
             inviteeCount: number;
@@ -1987,6 +1995,11 @@ export interface components {
             invitees: components["schemas"]["GuestImportParsedInviteeDto"][];
             eligibleEventSlugs: string[];
             eligibleEventNames?: string[];
+            /**
+             * @description Present only when the row sets a side.
+             * @enum {string}
+             */
+            side?: "GROOM" | "BRIDE" | "SHARED";
         };
         GuestImportPreviewRowDto: {
             rowNumber: number;
@@ -2075,12 +2088,23 @@ export interface components {
             checkedInHouseholds: number;
             notArrivedHouseholds: number;
         };
+        ReportSideDto: {
+            /** @enum {string|null} */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
+            invitations: number;
+            pending: number;
+            accepted: number;
+            declined: number;
+            attendingHeadcount: number;
+        };
         ReportSummaryDto: {
             /** Format: date-time */
             generatedAt: string;
             /** @enum {string} */
             archived: "exclude" | "include";
             events: components["schemas"]["ReportEventDto"][];
+            /** @description RSVP totals per invitation side in GROOM, BRIDE, SHARED, unassigned (null) order. */
+            sides: components["schemas"]["ReportSideDto"][];
         };
         ReportRowDto: {
             /** Format: uuid */
@@ -3330,6 +3354,7 @@ export interface operations {
                 secondEventId?: string;
                 status?: string;
                 rsvpStatus?: string;
+                side?: string;
                 search?: string;
                 sortBy?: string;
                 sortOrder?: string;

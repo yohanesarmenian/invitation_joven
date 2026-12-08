@@ -13,6 +13,8 @@ import {
   type AdminInviteeCategory,
   adminInvitationStatuses,
   type AdminInvitationStatus,
+  adminInvitationSides,
+  type AdminInvitationSide,
 } from "./admin-read.dto.js";
 
 export class CreateAdminInvitationInviteeDto {
@@ -44,6 +46,13 @@ export class CreateAdminInvitationRequestDto {
 
   @ApiProperty({ nullable: true, type: String })
   notes: string | null;
+
+  @ApiPropertyOptional({
+    enum: adminInvitationSides,
+    nullable: true,
+    type: String,
+  })
+  side?: AdminInvitationSide | null;
 
   @ApiProperty({
     description: "One or two active wedding sessions.",
@@ -91,6 +100,13 @@ export class UpdateAdminInvitationRequestDto {
 
   @ApiPropertyOptional({ nullable: true, type: String })
   notes?: string | null;
+
+  @ApiPropertyOptional({
+    enum: adminInvitationSides,
+    nullable: true,
+    type: String,
+  })
+  side?: AdminInvitationSide | null;
 }
 
 export class ArchiveAdminInvitationSummaryDto {

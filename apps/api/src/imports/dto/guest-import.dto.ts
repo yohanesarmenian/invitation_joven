@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  adminInvitationSides,
+  type AdminInvitationSide,
+} from "../../admin/dto/admin-read.dto.js";
 
 export const guestImportRowStatuses = [
   "VALID",
@@ -75,6 +79,13 @@ export class GuestImportParsedRowDto {
 
   @ApiPropertyOptional({ isArray: true, type: String })
   eligibleEventNames?: string[];
+
+  @ApiPropertyOptional({
+    description: "Present only when the row sets a side.",
+    enum: adminInvitationSides,
+    type: String,
+  })
+  side?: AdminInvitationSide;
 }
 
 export class GuestImportPreviewRowDto {

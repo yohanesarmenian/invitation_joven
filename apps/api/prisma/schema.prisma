@@ -30,6 +30,14 @@ enum InvitationStatus {
   @@map("invitation_status")
 }
 
+enum InvitationSide {
+  GROOM
+  BRIDE
+  SHARED
+
+  @@map("invitation_side")
+}
+
 enum InviteeCategory {
   ADULT
   CHILD
@@ -180,6 +188,7 @@ model Invitation {
   publicTokenVersion    Int               @default(1) @map("public_token_version")
   publicTokenHash       String            @unique @map("public_token_hash")
   status                InvitationStatus  @default(ACTIVE)
+  side                  InvitationSide?
   rsvpDeadlineAt        DateTime?         @map("rsvp_deadline_at") @db.Timestamptz(6)
   allowPlusOne          Boolean           @default(false) @map("allow_plus_one")
   maxAdditionalChildren Int               @default(0) @map("max_additional_children")
@@ -201,6 +210,7 @@ model Invitation {
   receptionActions ReceptionAction[]
 
   @@index([status])
+  @@index([side])
   @@map("invitations")
 }
 

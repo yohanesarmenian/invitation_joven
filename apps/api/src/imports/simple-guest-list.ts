@@ -20,7 +20,18 @@ export const simpleHeaders = [
   "Kategori",
   "Pendamping",
   "Tambahan anak",
+  "Pihak",
 ];
+// Template rows written before the Pihak column existed keep importing.
+const legacyWidth = 7;
+const sides = new Map<string, "GROOM" | "BRIDE" | "SHARED">([
+  ["pria", "GROOM"],
+  ["groom", "GROOM"],
+  ["wanita", "BRIDE"],
+  ["bride", "BRIDE"],
+  ["bersama", "SHARED"],
+  ["shared", "SHARED"],
+]);
 const both = "Kedua sesi";
 const maxGuests = 20;
 const maxRows = MAX_IMPORT_ROWS * maxGuests;
@@ -53,7 +64,7 @@ export async function createSimpleWorkbook(events: readonly WorkbookEvent[]) {
     book,
     simpleSheet,
     simpleHeaders,
-    [32, 32, 34, 34, 16, 16, 18],
+    [32, 32, 34, 34, 16, 16, 18, 16],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -72,10 +83,13 @@ export async function createSimpleWorkbook(events: readonly WorkbookEvent[]) {
   dropdown(sheet, "D", maxRows + 1, "SesiTunggal");
   dropdown(sheet, "E", maxRows + 1, '"Dewasa,Anak"');
   dropdown(sheet, "F", maxRows + 1, '"Ya,Tidak"');
+  dropdown(sheet, "H", maxRows + 1, '"Pria,Wanita,Bersama"');
   sheet.getCell("A1").note =
     "Isi untuk memulai undangan baru. Kosongkan untuk menambahkan tamu ke undangan tepat di atasnya.";
   sheet.getCell("C1").note =
     "Pilih sesi di baris pertama setiap undangan. Anggota pada baris berikutnya mengikuti pilihan itu.";
+  sheet.getCell("H1").note =
+    "Opsional. Pilih Pria, Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
@@ -101,10 +115,15 @@ export function readSimpleSheet(
     );
   }
   let size = 0;
+  // getCell would create H1, so count the header cells instead.
+  const headers =
+    (book.getWorksheet(simpleSheet)?.getRow(1).cellCount ?? 0) > legacyWidth
+      ? simpleHeaders
+      : simpleHeaders.slice(0, legacyWidth);
   const rows = readRows(
     book,
     simpleSheet,
-    simpleHeaders,
+    headers,
     maxRows,
     (value, location) => {
       size += value.length;
@@ -113,7 +132,7 @@ export function readSimpleSheet(
       return value;
     },
   );
-  return [{ cells: simpleHeaders, rowNumber: 1 }, ...rows];
+  return [{ cells: headers, rowNumber: 1 }, ...rows];
 }
 
 export function simpleGuestRows(
@@ -151,6 +170,7 @@ export function simpleGuestRows(
       category = "",
       companion = "",
       children = "",
+      side = "",
     ] = values;
     const starts = !!household || !group || last !== rowNumber - 1;
     if (starts || !group) {
@@ -213,6 +233,16 @@ export function simpleGuestRows(
         "Tambahan anak",
         "Isi jumlah anak tambahan dengan bilangan bulat nol atau lebih.",
       );
+    if (side) {
+      const picked = sides.get(key(side).replace(/^pihak\s+/, ""));
+      if (!picked) error("Pihak", "Pilih Pria, Wanita, atau Bersama.");
+      else if (starts) group.side = picked;
+      else if (picked !== group.side)
+        error(
+          "Pihak",
+          "Anggota satu undangan mengikuti pihak yang sama. Untuk pihak berbeda, mulai undangan baru.",
+        );
+    }
     if (!starts && (companion || children))
       error(
         "Pendamping",
