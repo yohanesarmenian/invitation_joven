@@ -1,3 +1,4 @@
+import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -20,7 +21,10 @@ export default async function RsvpsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  if ((await getServerSession()).kind !== "authenticated") return null;
+  const session = await getServerSession();
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   const params = await searchParams;
   const query = parseRsvpQuery(params);
   if (

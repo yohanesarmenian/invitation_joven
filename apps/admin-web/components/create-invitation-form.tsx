@@ -32,6 +32,13 @@ import {
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
 
+const placeholder = (text: string) => (
+  <span className="create-summary-empty">{text}</span>
+);
+const step = (number: number, label: string) => (
+  <p className="create-step">{`${String(number).padStart(2, "0")} / ${label}`}</p>
+);
+
 export function CreateInvitationForm({
   events,
   csrfToken,
@@ -62,6 +69,8 @@ export function CreateInvitationForm({
   const prerequisite = weddingEventIssue(events);
   const sessions = activeWeddingSessions(events);
   const event = sessions.length === 1 ? sessions[0] : undefined;
+  // The session picker becomes step one only when there is a choice to make.
+  const first = event ? 1 : 2;
   const selectedSessions = sessions.filter(({ id }) =>
     fields.eventIds.includes(id),
   );
@@ -325,6 +334,7 @@ export function CreateInvitationForm({
           aria-describedby="create-session-limit"
         >
           <legend>Sesi pernikahan</legend>
+          {step(1, "Sesi")}
           <p className="hint" id="create-session-limit">
             Pilih satu atau dua sesi yang boleh dihadiri tamu. Untuk mengganti sesi saat dua sesi sudah dipilih, batalkan salah satu pilihan terlebih dahulu.
           </p>
@@ -369,7 +379,7 @@ export function CreateInvitationForm({
         <div className="create-fields">
           <fieldset disabled={pending || locked || checking}>
             <legend>Data tamu</legend>
-            <p className="create-step">01 / Tamu</p>
+            {step(first, "Tamu")}
             <h2>Siapa yang Anda undang?</h2>
             <p className="hint">
               Tambahkan satu baris untuk setiap tamu yang menggunakan tautan ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi nama keluarga di bawah.
@@ -513,7 +523,7 @@ export function CreateInvitationForm({
             className="create-settings"
           >
             <legend>Pengaturan undangan opsional</legend>
-            <p className="create-step">02 / Undangan</p>
+            {step(first + 1, "Undangan")}
             <h2>Detail undangan</h2>
             <details>
               <summary>
@@ -605,7 +615,7 @@ export function CreateInvitationForm({
           className="create-sidebar"
           aria-label="Pratinjau dan pemeriksaan undangan"
         >
-          <p className="create-step">03 / Periksa</p>
+          {step(first + 2, "Periksa")}
           <figure
             className="create-preview"
             aria-label="Contoh tampilan undangan tamu"
@@ -645,14 +655,14 @@ export function CreateInvitationForm({
                 <dd>
                   {fields.greetingName?.trim() ||
                     withGuestDisplayName(fields).displayName ||
-                    "Nama undangan"}
+                    placeholder("Nama undangan")}
                 </dd>
               </div>
               <div>
                 <dt>Nama undangan</dt>
                 <dd>
                   {withGuestDisplayName(fields).displayName ||
-                    "Masukkan nama tamu"}
+                    placeholder("Masukkan nama tamu")}
                 </dd>
               </div>
               <div>
@@ -678,7 +688,7 @@ export function CreateInvitationForm({
                       ))}
                     </ul>
                   ) : (
-                    "Pilih minimal satu sesi"
+                    placeholder("Pilih minimal satu sesi")
                   )}
                 </dd>
               </div>
@@ -689,7 +699,7 @@ export function CreateInvitationForm({
                     ? "Bawaan pernikahan"
                     : deadlineIso
                       ? `${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(deadlineIso))} WIB`
-                      : "Pilih tanggal dan jam yang valid"}
+                      : placeholder("Pilih tanggal dan jam yang valid")}
                 </dd>
               </div>
             </dl>

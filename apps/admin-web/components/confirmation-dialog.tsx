@@ -11,6 +11,7 @@ export function ConfirmationDialog({
   onConfirm,
   pending,
   confirmDisabled = false,
+  destructive = false,
 }: {
   children: ReactNode;
   confirmLabel: string;
@@ -21,6 +22,7 @@ export function ConfirmationDialog({
   onConfirm: () => void;
   pending: boolean;
   confirmDisabled?: boolean;
+  destructive?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -51,6 +53,7 @@ export function ConfirmationDialog({
           Batal
         </button>
         <button
+          className={destructive ? "danger-primary" : undefined}
           disabled={pending || confirmDisabled}
           onClick={onConfirm}
           type="button"

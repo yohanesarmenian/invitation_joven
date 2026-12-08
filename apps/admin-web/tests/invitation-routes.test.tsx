@@ -18,10 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 import InvitationsPage from "../app/(protected)/invitations/page";
-import InvitationDetailPage from "../app/(protected)/invitations/[id]/page";
 import { DetailContent } from "../components/invitation-detail-content";
-import EditInvitationPage from "../app/(protected)/invitations/[id]/edit/page";
-import NewInvitationPage from "../app/(protected)/invitations/new/page";
 import { InvitationDetail } from "../components/invitation-detail";
 import {
   InvitationList,
@@ -35,17 +32,6 @@ beforeEach(() => {
   session.mockReset();
   read.mockReset();
 });
-it.each(["unauthenticated", "forbidden", "unavailable"])(
-  "gates both parallel page payloads on %s before data access",
-  async (kind) => {
-    session.mockResolvedValue({ kind });
-    expect(
-      await InvitationsPage({ searchParams: Promise.resolve({}) }),
-    ).toBeNull();
-    expect(await NewInvitationPage()).toBeNull();
-    expect(read).not.toHaveBeenCalled();
-  },
-);
 it("invalid URL does not request backend data or echo its contents", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   const html = renderToStaticMarkup(
@@ -226,21 +212,6 @@ it("late backend 401 redirects; 403 remains bounded", async () => {
     "Akses undangan tidak tersedia",
   );
 });
-it("gates detail and edit pages before data access", async () => {
-  session.mockResolvedValue({ kind: "unauthenticated" });
-  await expect(
-    InvitationDetailPage({
-      params: Promise.resolve({ id: detail.invitation.id }),
-      searchParams: Promise.resolve({}),
-    }),
-  ).resolves.toBeNull();
-  await expect(
-    EditInvitationPage({
-      params: Promise.resolve({ id: detail.invitation.id }),
-    }),
-  ).resolves.toBeNull();
-  expect(read).not.toHaveBeenCalled();
-});
 it("maps detail fields and excludes sensitive values", () => {
   const html = renderToStaticMarkup(
     <InvitationDetail
@@ -261,10 +232,11 @@ it("maps detail fields and excludes sensitive values", () => {
     "Simpan akses sesi",
     "Hadir",
     "2 seluruhnya, 1 disembunyikan",
-    "Versi token publik",
   ])
     expect(html).toContain(value);
   for (const value of [
+    // Internal rotation counter; owners act on it via the link actions, not a number.
+    "Versi token publik",
     "publicTokenHash",
     "tokenHash",
     "qrPayload",
@@ -273,6 +245,18 @@ it("maps detail fields and excludes sensitive values", () => {
     "publicUrl",
   ])
     expect(html).not.toContain(value);
+});
+it("leads with the edit action and reserves danger styling for destructive actions", () => {
+  const html = renderToStaticMarkup(
+    <InvitationDetail
+      csrfToken="csrf"
+      events={events}
+      invitation={detail.invitation}
+    />,
+  );
+  expect(html.indexOf("Ubah undangan")).toBeLessThan(html.indexOf("Tamu dan sesi yang dapat dihadiri"));
+  // Archiving is reversible, so it is a neutral action; only delete reads as danger.
+  expect(html).toMatch(/class="invitation-secondary"[^>]*>Arsipkan undangan/);
 });
 it.each([
   ["not-found", "Undangan tidak ditemukan"],

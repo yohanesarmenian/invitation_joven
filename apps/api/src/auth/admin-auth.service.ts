@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { AdminRole, AdminUserStatus } from "../generated/prisma/client.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { invalidCredentials } from "./auth-errors.js";
@@ -30,6 +30,8 @@ export type AdminAuthResult = {
 
 @Injectable()
 export class AdminAuthService {
+  private readonly logger = new Logger(AdminAuthService.name);
+
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(AdminPasswordService)
@@ -45,11 +47,18 @@ export class AdminAuthService {
     private readonly currentTime: AdminAuthClock = () => new Date(),
   ) {}
 
-  login(command: AdminLoginCommand): Promise<AdminAuthResult> {
-    return this.throttleService.withAttempt(command.email, () => this.verifyLogin(command));
+  login(command: AdminLoginCommand, client?: string): Promise<AdminAuthResult> {
+    return this.throttleService.withAttempt(
+      command.email,
+      () => this.verifyLogin(command, client),
+      client,
+    );
   }
 
-  private async verifyLogin(command: AdminLoginCommand): Promise<AdminAuthResult> {
+  private async verifyLogin(
+    command: AdminLoginCommand,
+    client?: string,
+  ): Promise<AdminAuthResult> {
     const user = await this.prisma.adminUser.findUnique({
       where: { email: command.email },
       select: {
@@ -71,7 +80,7 @@ export class AdminAuthService {
           );
 
     if (!authenticatable || !passwordMatches) {
-      this.throttleService.recordFailure(command.email);
+      this.throttleService.recordFailure(command.email, client);
       invalidCredentials();
     }
 
@@ -95,7 +104,12 @@ export class AdminAuthService {
       });
     });
     this.throttleService.recordSuccess(command.email);
-    void this.sessionService.cleanupExpiredSessions();
+    // Best effort: a failed cleanup must not fail the login or crash the process.
+    this.sessionService.cleanupExpiredSessions().catch((error: unknown) => {
+      this.logger.warn(
+        `Expired session cleanup failed: ${error instanceof Error ? error.message : "unknown error"}`,
+      );
+    });
 
     return {
       csrfToken: tokens.csrfToken,

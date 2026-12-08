@@ -10,6 +10,7 @@ import { getAdminApiBaseUrl } from "../auth/api-config";
 import { isEvent, isEvents, isInvitationDetail, isUuid } from "./contract";
 import type { InvitationQuery } from "./query";
 import { isInvitationOrigin } from "./create-workflow";
+import { logReadFailure } from "../server-read-log";
 
 export type ReadResult<T> =
   | { kind: "ready"; data: T }
@@ -126,7 +127,8 @@ export async function getInvitations(
     )
       return { kind: "unavailable" };
     return read;
-  } catch {
+  } catch (error) {
+    logReadFailure("getInvitations", error);
     return { kind: "unavailable" };
   }
 }
@@ -165,7 +167,8 @@ export async function getImportDeadlineHint(): Promise<string> {
         );
       return "Kirim dan ubah RSVP sampai " + first + ".";
     }
-  } catch {
+  } catch (error) {
+    logReadFailure("getImportDeadlineHint", error);
     /* The import still inherits server policy when this read is unavailable. */
   }
   return "Tanggal batas belum dapat ditampilkan. Periksa pengaturan RSVP.";
@@ -207,7 +210,8 @@ export async function getEvents(): Promise<ReadResult<AdminEventsResponse>> {
           },
         }
       : read;
-  } catch {
+  } catch (error) {
+    logReadFailure("getEvents", error);
     return { kind: "unavailable" };
   }
 }
@@ -220,7 +224,8 @@ export async function getInvitationDetail(
       `/api/admin/invitations/${encodeURIComponent(invitationId)}` as "/api/admin/invitations/{invitationId}";
     const { data, response } = await (await clientForRead()).GET(path);
     return result(response.status, data, isInvitationDetail);
-  } catch {
+  } catch (error) {
+    logReadFailure("getInvitationDetail", error);
     return { kind: "unavailable" };
   }
 }
