@@ -1368,17 +1368,6 @@ legend + * {
   max-inline-size: 100%;
 }
 
-dialog.confirm-dialog {
-  margin: auto;
-  max-inline-size: calc(100% - 2rem);
-  overscroll-behavior: contain;
-}
-
-dialog.confirm-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
 .login-card .account-return {
   display: inline-flex;
   align-items: center;

@@ -782,12 +782,6 @@ button:disabled {
 .message-action-notice:empty {
   display: none;
 }
-.confirm-dialog h3 {
-  margin-top: 0;
-}
-.confirm-dialog::backdrop {
-  background: rgb(12 26 45 / 0.35);
-}
 .invitation-pagination {
   justify-content: space-between;
   padding-top: 1.25rem;
@@ -1360,15 +1354,6 @@ button:disabled {
 }
 .venue-admin-preview .parking-map img {
   object-fit: contain;
-}
-
-.event-content-workspace dialog {
-  width: min(90vw, 36rem);
-  padding: 1.5rem;
-  border-radius: 0.5rem;
-}
-.event-content-workspace dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
 }
 
 .event-content-workspace fieldset {
