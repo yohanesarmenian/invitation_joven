@@ -14,6 +14,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
+import { Card } from "./ui/card";
 type Command =
   | { kind: "WALKIN"; body: WalkinRequest }
   | { kind: "CORRECTION" | "EXCEPTION"; body: AttendanceActionRequest };
@@ -273,8 +274,7 @@ export function ReceptionAssistance({
     setArriving(1);
   }
   return (
-    <section
-      className="import-panel"
+    <Card
       aria-label={
         household ? "Attendance adjustments" : "Guest Assistance registration"
       }
@@ -592,6 +592,6 @@ export function ReceptionAssistance({
           cancel={cancel}
         />
       ) : null}
-    </section>
+    </Card>
   );
 }

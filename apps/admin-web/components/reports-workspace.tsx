@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { NativeSelect } from "./ui/native-select";
+import { Card } from "./ui/card";
 const rsvpStatusLabels = {
   PENDING: "Belum menjawab",
   ACCEPTED: "Hadir",
@@ -127,7 +128,7 @@ export function ReportsWorkspace() {
   }
   return (
     <div className="checkin-workspace">
-      <section className="import-panel">
+      <Card variant="paper">
         <h2>Filter laporan RSVP</h2>
         <p>
           Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering
@@ -173,7 +174,7 @@ export function ReportsWorkspace() {
         >
           Muat ulang laporan
         </button>
-      </section>
+      </Card>
       <p role="status">
         {loading
           ? "Memuat laporan…"
@@ -192,7 +193,7 @@ export function ReportsWorkspace() {
             }).format(new Date(summary.generatedAt))}{" "}
             WIB. File yang diunduh kemudian dapat memuat konfirmasi terbaru.
           </p>
-          <section className="import-panel">
+          <Card variant="paper">
             <h2>Perkiraan tamu dan riwayat kehadiran</h2>
             <p>
               Perkiraan jumlah tamu berasal dari RSVP tiap sesi. Tamu yang hadir
@@ -242,8 +243,8 @@ export function ReportsWorkspace() {
             >
               Unduh ringkasan per sesi (CSV)
             </button>
-          </section>
-          <section className="import-panel">
+          </Card>
+          <Card variant="paper">
             <h2>Rincian per undangan</h2>
             <label>
               Jenis laporan
@@ -381,7 +382,7 @@ export function ReportsWorkspace() {
                 </button>
               )}
             </div>
-          </section>
+          </Card>
         </>
       )}
       {!loading && !summary && (

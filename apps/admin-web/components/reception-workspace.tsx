@@ -18,6 +18,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
+import { Card } from "./ui/card";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
@@ -397,7 +398,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
       ) : null}
       {busy ? <p role="status">Working…</p> : null}
       {uncertain ? (
-        <section className="import-panel">
+        <Card>
           <h2>Confirmation needs recovery</h2>
           <p>Do not record another arrival until this operation is resolved.</p>
           <button disabled={busy} onClick={() => void recover()}>
@@ -408,17 +409,17 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
               Re-submit same operation
             </button>
           ) : null}
-        </section>
+        </Card>
       ) : null}
       {receipt ? (
-        <section className="import-panel" role="status">
+        <Card role="status">
           <h2>Arrival recorded</h2>
           <p>
             {receipt.attendeeCount} guests added · {receipt.totalAfter} /{" "}
             {receipt.expectedAttendeeCount} arrived
           </p>
           <p>{wib.format(new Date(receipt.checkedInAt))} WIB</p>
-        </section>
+        </Card>
       ) : null}
       {mode === "help" ? (
         <ReceptionAssistance
@@ -444,31 +445,32 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
         />
       ) : null}
       {mode === "find" ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void find();
-          }}
-          className="import-panel"
-        >
-          <label>
-            Guest name or invitation reference
-            <Input
-              maxLength={100}
-              minLength={2}
-              value={query}
-              disabled={blocked || !!confirm}
-              onChange={(event) => setQuery(event.target.value)}
-              required
-            />
-          </label>
-          <button disabled={blocked || !eventId || !!confirm}>
-            Find registered guests
-          </button>
-        </form>
+        <Card asChild>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void find();
+            }}
+          >
+            <label>
+              Guest name or invitation reference
+              <Input
+                maxLength={100}
+                minLength={2}
+                value={query}
+                disabled={blocked || !!confirm}
+                onChange={(event) => setQuery(event.target.value)}
+                required
+              />
+            </label>
+            <button disabled={blocked || !eventId || !!confirm}>
+              Find registered guests
+            </button>
+          </form>
+        </Card>
       ) : null}
       {mode === "scan" ? (
-        <section className="import-panel">
+        <Card>
           <CheckinCamera
             disabled={blocked || !eventId || !!detail || !!confirm}
             onStart={() => {
@@ -507,10 +509,10 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
               Validate guest QR
             </button>
           </form>
-        </section>
+        </Card>
       ) : null}
       {mode === "find" && results ? (
-        <section className="import-panel">
+        <Card>
           <h2>Registered households</h2>
           {results.items.length ? (
             results.items.map((item) => (
@@ -547,11 +549,11 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
               Next results
             </button>
           </div>
-        </section>
+        </Card>
       ) : null}
       {h ? (
-        <section
-          className="import-panel reception-household"
+        <Card
+          className="reception-household"
           aria-label="Household reception detail"
         >
           <h2>{h.displayName}</h2>
@@ -796,7 +798,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
           >
             Reload household
           </button>
-        </section>
+        </Card>
       ) : null}
       {confirm ? (
         <ArrivalConfirmation
@@ -807,7 +809,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
         />
       ) : null}
       {statistics ? (
-        <section className="import-panel">
+        <Card>
           <h2>Reception statistics</h2>
           <p>
             Walk-in households: {statistics.walkinHouseholds} · Registered
@@ -838,7 +840,7 @@ export function ReceptionWorkspace({ csrfToken }: { csrfToken: string }) {
             {statistics.manualGuests} · On-site RSVP confirmations:{" "}
             {statistics.onSiteConfirmations}
           </p>
-        </section>
+        </Card>
       ) : null}
     </div>
   );
