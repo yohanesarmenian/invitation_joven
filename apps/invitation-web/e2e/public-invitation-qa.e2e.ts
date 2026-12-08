@@ -336,6 +336,42 @@ test.describe("touch RSVP navigation", () => {
     expect(top).toBeGreaterThan((music?.y ?? 0) + (music?.height ?? 0));
     expect(top).toBeLessThanOrEqual(69);
   });
+
+  test("backward keyboard focus is never hidden under the music control", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(SUCCESS_PATH);
+    await advanceToContent(page);
+    const music = (await page
+      .locator(".invitation-music-toggle")
+      .boundingBox())!;
+    await page.evaluate(() => {
+      const tabbable = [
+        ...document.querySelectorAll<HTMLElement>("a[href], button, input"),
+      ].filter((element) => element.checkVisibility());
+      tabbable.at(-1)!.focus();
+    });
+    for (let step = 0; step < 15; step += 1) {
+      await page.keyboard.press("Shift+Tab");
+      const focused = await page.evaluate(() => {
+        const element = document.activeElement as HTMLElement;
+        if (element === document.body) return null;
+        if (element.closest(".invitation-music-toggle")) return null;
+        const { top, left, right } = element.getBoundingClientRect();
+        return { top, left, right, label: element.outerHTML.slice(0, 80) };
+      });
+      if (
+        !focused ||
+        focused.right <= music.x ||
+        focused.left >= music.x + music.width
+      )
+        continue;
+      expect(focused.top, focused.label).toBeGreaterThanOrEqual(
+        music.y + music.height,
+      );
+    }
+  });
 });
 
 test("unavailable invitation renders the generic not-found UI without leaking details", async ({
