@@ -18,6 +18,7 @@ import { ActionFeedback } from "./action-feedback";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
+import { Card } from "./ui/card";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -236,14 +237,13 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
     live.eventId === (eventId || null);
   return (
     <>
-      <details className="import-panel">
-        <summary>Atur batas waktu RSVP</summary>
-        <RsvpPolicySettings csrfToken={csrfToken} />
-      </details>
-      <section
-        className="import-panel catering-panel"
-        aria-labelledby="catering-reports"
-      >
+      <Card asChild>
+        <details>
+          <summary>Atur batas waktu RSVP</summary>
+          <RsvpPolicySettings csrfToken={csrfToken} />
+        </details>
+      </Card>
+      <Card className="catering-panel" aria-labelledby="catering-reports">
         <h2 id="catering-reports">Laporan katering</h2>
         <p>
           Jumlah tamu dihitung per sesi. Satu orang bisa terhitung di beberapa
@@ -529,7 +529,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
             )}
           </>
         )}
-      </section>
+      </Card>
     </>
   );
 }
