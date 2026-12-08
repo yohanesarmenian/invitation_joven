@@ -4,6 +4,7 @@ import {
   InvitationApiConfigurationError,
   PublicInvitationRetrievalError,
   getInvitationApiBaseUrl,
+  isPublicLinkSegment,
   retrievePublicInvitation,
 } from "./public-invitation.js";
 import type { PublicInvitationResponse } from "../../../../packages/api-client/src/index.js";
@@ -533,4 +534,23 @@ describe("public invitation retrieval timeout", () => {
     ).rejects.toThrow(PublicInvitationRetrievalError);
     expect(timeout).toHaveBeenCalledWith(8_000);
   });
+});
+
+describe("isPublicLinkSegment", () => {
+  it.each([
+    "yohanes-armenian-putra-42k3f9xq2m",
+    "42k3f9xq2m",
+    "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdE",
+  ])("accepts %s", (segment) =>
+    expect(isPublicLinkSegment(segment)).toBe(true),
+  );
+
+  it.each([
+    "../x",
+    "Yohanes-42k3f9xq2m",
+    "042k3f9xq2m",
+    "a".repeat(54) + "-42k3f9xq2m",
+  ])("rejects %s", (segment) =>
+    expect(isPublicLinkSegment(segment)).toBe(false),
+  );
 });
