@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogoutControls, useLogout } from "./logout-button";
 import { Button } from "./ui/button";
 import {
@@ -101,6 +101,13 @@ export function AdminNavigation({
     serverHydrated,
   );
   const [open, setOpen] = useState(false);
+  // The sheet is mobile-only: close it when the viewport grows past the breakpoint.
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const close = () => !mobile.matches && setOpen(false);
+    mobile.addEventListener("change", close);
+    return () => mobile.removeEventListener("change", close);
+  }, []);
   const logout = useLogout(csrfToken);
   const current = destinations.find((item) =>
     isCurrentSection(pathname, item.href),

@@ -189,9 +189,6 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             disabled={pending || uncertain}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Button disabled={pending || uncertain || loading}>
-            Buat akun staf
-          </Button>
           <Label>
             Peran penerima tamu
             <NativeSelect
@@ -208,6 +205,9 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               </option>
             </NativeSelect>
           </Label>
+          <Button disabled={pending || uncertain || loading}>
+            Buat akun staf
+          </Button>
         </form>
       </Card>
       <Card variant="paper">
@@ -303,28 +303,30 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               Halaman {data.page.number} dari{" "}
               {Math.max(1, data.page.totalPages)} · {data.page.totalItems} akun
             </p>
-            <Button
-              variant="secondary"
-              disabled={pending || page <= 1}
-              onClick={() => {
-                setLoading(true);
-                setCredential(null);
-                setPage((n) => n - 1);
-              }}
-            >
-              Halaman sebelumnya
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={pending || page >= data.page.totalPages}
-              onClick={() => {
-                setLoading(true);
-                setCredential(null);
-                setPage((n) => n + 1);
-              }}
-            >
-              Halaman berikutnya
-            </Button>
+            <div className="form-actions">
+              <Button
+                variant="secondary"
+                disabled={pending || page <= 1}
+                onClick={() => {
+                  setLoading(true);
+                  setCredential(null);
+                  setPage((n) => n - 1);
+                }}
+              >
+                Halaman sebelumnya
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={pending || page >= data.page.totalPages}
+                onClick={() => {
+                  setLoading(true);
+                  setCredential(null);
+                  setPage((n) => n + 1);
+                }}
+              >
+                Halaman berikutnya
+              </Button>
+            </div>
           </>
         )}
       </Card>

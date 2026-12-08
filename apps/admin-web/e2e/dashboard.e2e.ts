@@ -144,3 +144,13 @@ for (const width of [320, 375, 412, 768, 1280])
     await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await expect(page).toHaveURL("http://localhost:3001/login");
   });
+test("mobile navigation sheet closes when the viewport grows to desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await page.getByRole("button", { name: "Buka navigasi" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
+});
