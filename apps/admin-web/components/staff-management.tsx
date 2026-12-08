@@ -11,6 +11,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
+import { Label } from "./ui/label";
 
 type Action = {
   id: string;
@@ -175,7 +176,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             void perform(true);
           }}
         >
-          <label htmlFor="staff-email">Email staf</label>
+          <Label htmlFor="staff-email">Email staf</Label>
           <Input
             id="staff-email"
             type="email"
@@ -189,7 +190,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           <button disabled={pending || uncertain || loading}>
             Buat akun staf
           </button>
-          <label>
+          <Label>
             Peran penerima tamu
             <NativeSelect
               aria-label="Peran penerima tamu"
@@ -204,12 +205,12 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                 Petugas penerima tamu (peran lama)
               </option>
             </NativeSelect>
-          </label>
+          </Label>
         </form>
       </Card>
       <Card variant="paper">
         <h2>Daftar akun</h2>
-        <label>
+        <Label>
           Status
           <NativeSelect
             value={status}
@@ -226,7 +227,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             <option value="ACTIVE">Aktif</option>
             <option value="DISABLED">Dinonaktifkan</option>
           </NativeSelect>
-        </label>
+        </Label>
         <button disabled={pending} onClick={refresh}>
           Muat ulang daftar staf
         </button>

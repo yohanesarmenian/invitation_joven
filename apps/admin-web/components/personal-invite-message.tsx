@@ -23,6 +23,7 @@ import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 type Draft = {
   wording: string;
@@ -237,7 +238,7 @@ export function PersonalInviteMessage({
     <div className="invitation-sharing-flow">
       <div className="invitation-sharing-controls">
         <div>
-          <label htmlFor="personal-message-language">Bahasa pesan</label>
+          <Label htmlFor="personal-message-language">Bahasa pesan</Label>
           <NativeSelect
             id="personal-message-language"
             value={language}
@@ -267,7 +268,7 @@ export function PersonalInviteMessage({
       {draft && (
         <div className="invitation-message-editor">
           <div>
-            <label htmlFor="personal-message-wording">Isi pesan</label>
+            <Label htmlFor="personal-message-wording">Isi pesan</Label>
             <Textarea
               ref={wordingInput}
               id="personal-message-wording"
@@ -287,7 +288,7 @@ export function PersonalInviteMessage({
             />
           </div>
           <div>
-            <label htmlFor="personal-message">Pratinjau pesan</label>
+            <Label htmlFor="personal-message">Pratinjau pesan</Label>
             <Textarea
               ref={preview}
               id="personal-message"

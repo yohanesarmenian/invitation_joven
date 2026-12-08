@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
+import { Label } from "./ui/label";
 
 type WeddingSession = AdminEventsResponse["events"][number];
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
@@ -70,7 +71,7 @@ export function WeddingSessionOption({
 }) {
   const id = useId();
   return (
-    <label className="wedding-session-option">
+    <Label className="wedding-session-option">
       <input
         type="checkbox"
         checked={checked}
@@ -95,6 +96,6 @@ export function WeddingSessionOption({
           )}
         </span>
       </span>
-    </label>
+    </Label>
   );
 }

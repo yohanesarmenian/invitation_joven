@@ -8,6 +8,7 @@ import {
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 export function WibDateTimeField({
   id: inputId,
@@ -39,7 +40,7 @@ export function WibDateTimeField({
 
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
         ref={input}

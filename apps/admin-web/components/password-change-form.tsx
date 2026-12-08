@@ -3,6 +3,7 @@ import { useSyncExternalStore, useRef, useState, type FormEvent } from "react";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 import { changeOwnPassword } from "../src/auth/browser-client";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 function validPassword(value: string): boolean {
   const length = [...value].length;
@@ -82,7 +83,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       aria-busy={pending}
     >
       <div className="field">
-        <label htmlFor="current-password">Kata sandi saat ini</label>
+        <Label htmlFor="current-password">Kata sandi saat ini</Label>
         <Input
           id="current-password"
           name="currentPassword"
@@ -95,7 +96,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         />
       </div>
       <div className="field">
-        <label htmlFor="new-password">Kata sandi baru</label>
+        <Label htmlFor="new-password">Kata sandi baru</Label>
         <Input
           aria-describedby="password-requirements"
           id="new-password"
@@ -109,7 +110,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         />
       </div>
       <div className="field">
-        <label htmlFor="confirm-password">Ulangi kata sandi baru</label>
+        <Label htmlFor="confirm-password">Ulangi kata sandi baru</Label>
         <Input
           id="confirm-password"
           type={revealed ? "text" : "password"}
@@ -120,7 +121,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
           disabled={pending || !hydrated}
         />
       </div>
-      <label className="checkbox-label">
+      <Label className="checkbox-label">
         <input
           type="checkbox"
           checked={revealed}
@@ -128,7 +129,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
           disabled={pending || !hydrated}
         />
         Tampilkan kata sandi
-      </label>
+      </Label>
       <p className="hint" id="password-requirements">
         Gunakan 15–128 karakter, termasuk spasi.
       </p>
