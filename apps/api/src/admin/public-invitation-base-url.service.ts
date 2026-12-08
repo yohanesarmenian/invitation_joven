@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
+import type { DerivedCredential } from "../security/credential.types.js";
 import { isLoopbackDevelopmentOrigin } from "../security/development-origin.js";
+import { deriveShortTag, formatShortSegment } from "../security/short-link.js";
 
 @Injectable()
 export class PublicInvitationBaseUrlService {
@@ -36,7 +38,16 @@ export class PublicInvitationBaseUrlService {
     return url.origin;
   }
 
-  buildInvitationUrl(publicCredential: string): string {
-    return `${this.getBaseOrigin()}/i/${publicCredential}`;
+  buildInvitationUrl(input: {
+    credential: DerivedCredential;
+    referenceCode: string;
+    name: string;
+  }): string {
+    const segment = formatShortSegment({
+      name: input.name,
+      referenceCode: input.referenceCode,
+      tag: deriveShortTag(input.credential),
+    });
+    return `${this.getBaseOrigin()}/i/${segment}`;
   }
 }

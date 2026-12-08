@@ -19,7 +19,7 @@ import {
   RSVPStatus,
 } from "../generated/prisma/client.js";
 import { CredentialService } from "../security/credential.service.js";
-import type { DerivedCredential } from "../security/credential.types.js";
+import { deriveShortTag, formatShortSegment } from "../security/short-link.js";
 
 const ADMIN_ORIGIN = "http://localhost:3001";
 const PUBLIC_ORIGIN = "http://localhost:3000";
@@ -416,8 +416,17 @@ describe("admin invitation mutations HTTP integration", () => {
     });
     expect(invitation.status).toBe(InvitationStatus.ACTIVE);
     expect(invitation.publicTokenVersion).toBe(1);
+    expect(body.publicUrl).toMatch(
+      new RegExp(`^${PUBLIC_ORIGIN}/i/created-guests-[1-9][0-9]*[0-9a-z]{8}$`),
+    );
     expect(invitation.publicTokenHash).toBe(
-      credentialService.hashCredential(publicCredential as DerivedCredential),
+      credentialService.hashCredential(
+        credentialService.deriveCredential({
+          namespace: "invitation",
+          stableId: invitation.id,
+          version: 1,
+        }),
+      ),
     );
     expect(invitation.publicTokenHash).not.toBe(publicCredential);
     expect(invitation.rsvp).toBeNull();
@@ -884,6 +893,16 @@ describe("admin invitation mutations HTTP integration", () => {
     const before = await prisma.invitation.findUniqueOrThrow({
       where: { id: created.invitation.id },
     });
+    const oldShortSegment = formatShortSegment({
+      name: before.greetingName ?? before.displayName,
+      referenceCode: before.referenceCode,
+      tag: deriveShortTag(created.publicCredential),
+    });
+    const urlBefore = await app.getHttpAdapter().getInstance().inject({
+      headers: { cookie: session.cookie },
+      method: "GET",
+      url: `/api/admin/invitations/${created.invitation.id}/public-url`,
+    });
 
     const response = await app.getHttpAdapter().getInstance().inject({
       headers: ownerHeaders(session),
@@ -909,6 +928,10 @@ describe("admin invitation mutations HTTP integration", () => {
       method: "GET",
       url: `/api/public/invitations/${created.publicCredential}`,
     });
+    const oldShortLookup = await app.getHttpAdapter().getInstance().inject({
+      method: "GET",
+      url: `/api/public/invitations/${oldShortSegment}`,
+    });
     const newCredential = credentialFromPublicUrl(response.json().publicUrl);
     const newLookup = await app.getHttpAdapter().getInstance().inject({
       method: "GET",
@@ -929,6 +952,12 @@ describe("admin invitation mutations HTTP integration", () => {
     expect(after.firstOpenedAt).toEqual(before.firstOpenedAt);
     expect(after.lastOpenedAt).toEqual(before.lastOpenedAt);
     expect(oldLookup.statusCode).toBe(404);
+    expect(urlBefore.json().publicUrl).toBe(
+      `${PUBLIC_ORIGIN}/i/${oldShortSegment}`,
+    );
+    expect(oldShortLookup.statusCode).toBe(404);
+    expect(newCredential).not.toBe(oldShortSegment);
+    expect(newCredential).toMatch(/^([a-z0-9]+-)*[1-9][0-9]*[0-9a-z]{8}$/);
     expect(newLookup.statusCode).toBe(200);
     expect(responseKeys(response.json())).not.toContain("publicTokenHash");
     expect(responseKeys(response.json())).not.toContain("tokenHash");

@@ -1,5 +1,8 @@
 import { calendarFile, calendarFileName } from "@/src/events/calendar";
-import { retrievePublicInvitation } from "@/src/server/public-invitation";
+import {
+  isPublicLinkSegment,
+  retrievePublicInvitation,
+} from "@/src/server/public-invitation";
 
 const replyHeaders = {
   "Cache-Control": "no-store",
@@ -18,7 +21,7 @@ export async function GET(
   }: { params: Promise<{ publicCredential: string; eventId: string }> },
 ) {
   const { publicCredential, eventId } = await params;
-  if (/^[A-Za-z0-9_-]{43}$/.test(publicCredential)) {
+  if (isPublicLinkSegment(publicCredential)) {
     try {
       const result = await retrievePublicInvitation(publicCredential);
       const event =

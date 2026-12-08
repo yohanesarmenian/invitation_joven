@@ -69,3 +69,21 @@ it("accepts only a usable bearer route and explicitly encoded WhatsApp sharing",
     expect(whatsappInvitationUrl(invalid)).toBeNull();
   }
 });
+it("accepts named short links alongside legacy links", () => {
+  const short =
+    "https://invite.example.com/i/yohanes-armenian-putra-42k3f9xq2m";
+  expect(safeInvitationUrl(short)).toBe(true);
+  expect(safeInvitationUrl("https://invite.example.com/i/42k3f9xq2m")).toBe(
+    true,
+  );
+  expect(safeInvitationUrl(publicUrl)).toBe(true);
+  for (const invalid of [
+    short + "?x=1",
+    short + "#x",
+    "https://invite.example.com/i/Yohanes-42k3f9xq2m",
+    "https://invite.example.com/i/042k3f9xq2m",
+    "https://invite.example.com/i/" + "a".repeat(54) + "-42k3f9xq2m",
+  ]) {
+    expect(safeInvitationUrl(invalid)).toBe(false);
+  }
+});

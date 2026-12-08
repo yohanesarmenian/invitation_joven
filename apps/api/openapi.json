@@ -2225,10 +2225,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -2269,10 +2270,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -2311,10 +2313,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -2393,10 +2396,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -3157,10 +3161,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -3199,10 +3204,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -3273,10 +3279,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -3357,10 +3364,11 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "maxLength": 43,
-              "minLength": 43,
-              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
               "type": "string"
             }
           }
@@ -4638,10 +4646,12 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "type": "string",
-              "minLength": 43,
-              "maxLength": 43
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
+              "type": "string"
             }
           }
         ],
@@ -4689,10 +4699,12 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "type": "string",
-              "minLength": 43,
-              "maxLength": 43
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
+              "type": "string"
             }
           }
         ],
@@ -5022,10 +5034,12 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "type": "string",
-              "minLength": 43,
-              "maxLength": 43
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
+              "type": "string"
             }
           }
         ],
@@ -5072,10 +5086,12 @@
             "name": "publicCredential",
             "required": true,
             "in": "path",
+            "description": "Guest link segment: `<name-slug>-<ref><tag>` or legacy 43-char credential.",
             "schema": {
-              "type": "string",
-              "minLength": 43,
-              "maxLength": 43
+              "maxLength": 64,
+              "minLength": 9,
+              "pattern": "^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}|[A-Za-z0-9_-]{43})$",
+              "type": "string"
             }
           }
         ],
