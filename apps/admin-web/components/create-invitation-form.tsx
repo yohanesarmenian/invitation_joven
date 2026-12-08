@@ -33,6 +33,7 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { sideLabel, sideLabels } from "../src/invitations/side";
 
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
@@ -545,6 +546,26 @@ export function CreateInvitationForm({
             <legend>Pengaturan undangan opsional</legend>
             {step(first + 1, "Undangan")}
             <h2>Detail undangan</h2>
+            <div className="field">
+              <Label htmlFor="side">Pihak tamu</Label>
+              <NativeSelect
+                id="side"
+                value={fields.side ?? ""}
+                onChange={(e) =>
+                  field(
+                    "side",
+                    (e.target.value || null) as CreateFields["side"],
+                  )
+                }
+              >
+                <option value="">Belum ditentukan</option>
+                {Object.entries(sideLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
             <details>
               <summary>Sapaan, pendamping, anak, dan batas waktu RSVP</summary>
               <div className="field">
@@ -688,6 +709,10 @@ export function CreateInvitationForm({
                   {withGuestDisplayName(fields).displayName ||
                     placeholder("Masukkan nama tamu")}
                 </dd>
+              </div>
+              <div>
+                <dt>Pihak tamu</dt>
+                <dd>{sideLabel(fields.side ?? null)}</dd>
               </div>
               <div>
                 <dt>Pendamping</dt>

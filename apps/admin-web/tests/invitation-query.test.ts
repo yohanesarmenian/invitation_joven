@@ -27,6 +27,8 @@ it.each([
   { eventId: "a" },
   { search: "😀".repeat(101) },
   { created: "private" },
+  { side: "groom" },
+  { side: ["GROOM", "BRIDE"] },
 ])("rejects invalid URL %#", (params) =>
   expect(parseInvitationQuery(params)).toBeNull(),
 );
@@ -57,4 +59,12 @@ it("preserves all controls while paging, excludes success flag", () => {
     sortBy: "displayName",
     sortOrder: "asc",
   });
+});
+it("accepts each side filter, including unassigned, and keeps it while paging", () => {
+  for (const side of ["GROOM", "BRIDE", "SHARED", "UNASSIGNED"]) {
+    const query = parseInvitationQuery({ side })!;
+    expect(query.side).toBe(side);
+    expect(listHref(query, 2)).toContain("side=" + side);
+  }
+  expect(parseInvitationQuery({ side: "" })?.side).toBeUndefined();
 });

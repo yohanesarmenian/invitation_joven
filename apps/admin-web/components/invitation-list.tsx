@@ -13,6 +13,7 @@ import { InvitationResultsHeading } from "./invitation-results-heading";
 import { Button } from "./ui/button";
 import { Table } from "./ui/table";
 import { Badge } from "./ui/badge";
+import { sideLabel } from "../src/invitations/side";
 
 export function InvitationReadError({
   forbidden,
@@ -135,6 +136,7 @@ export function InvitationList({
     query.status ||
     query.rsvpStatus ||
     query.eligibility ||
+    query.side ||
     query.opening,
   );
   return (
@@ -251,6 +253,9 @@ export function InvitationList({
                     {item.greetingName && (
                       <span className="greeting-name">{item.greetingName}</span>
                     )}
+                    <Badge variant={item.side ? "default" : "muted"}>
+                      {sideLabel(item.side)}
+                    </Badge>
                   </th>
                   <td
                     role="cell"

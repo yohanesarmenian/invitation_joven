@@ -1219,6 +1219,14 @@
           },
           {
             "required": false,
+            "name": "side",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
             "name": "search",
             "in": "query",
             "schema": {
@@ -6380,6 +6388,15 @@
             "type": "string",
             "nullable": true
           },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
           "eventIds": {
             "type": "array",
             "description": "One or two active wedding sessions.",
@@ -6606,6 +6623,15 @@
               "ARCHIVED"
             ]
           },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
           "allowPlusOne": {
             "type": "boolean"
           },
@@ -6689,6 +6715,7 @@
           "displayName",
           "greetingName",
           "status",
+          "side",
           "allowPlusOne",
           "maxAdditionalChildren",
           "rsvpDeadlineAt",
@@ -6755,6 +6782,15 @@
           },
           "notes": {
             "type": "string",
+            "nullable": true
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
             "nullable": true
           }
         },
@@ -7617,6 +7653,15 @@
               "ARCHIVED"
             ]
           },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
           "rsvpStatus": {
             "type": "string",
             "enum": [
@@ -7663,6 +7708,7 @@
           "displayName",
           "greetingName",
           "status",
+          "side",
           "rsvpStatus",
           "inviteeCount",
           "openCount",
@@ -8621,6 +8667,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "side": {
+            "type": "string",
+            "description": "Present only when the row sets a side.",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ]
           }
         },
         "required": [
@@ -8980,6 +9035,48 @@
           "notArrivedHouseholds"
         ]
       },
+      "ReportSideDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "invitations": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "number",
+            "minimum": 0
+          },
+          "accepted": {
+            "type": "number",
+            "minimum": 0
+          },
+          "declined": {
+            "type": "number",
+            "minimum": 0
+          },
+          "attendingHeadcount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "side",
+          "invitations",
+          "pending",
+          "accepted",
+          "declined",
+          "attendingHeadcount"
+        ]
+      },
       "ReportSummaryDto": {
         "type": "object",
         "properties": {
@@ -8999,12 +9096,20 @@
             "items": {
               "$ref": "#/components/schemas/ReportEventDto"
             }
+          },
+          "sides": {
+            "description": "RSVP totals per invitation side in GROOM, BRIDE, SHARED, unassigned (null) order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSideDto"
+            }
           }
         },
         "required": [
           "generatedAt",
           "archived",
-          "events"
+          "events",
+          "sides"
         ]
       },
       "ReportRowDto": {

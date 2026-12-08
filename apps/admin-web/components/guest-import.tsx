@@ -199,7 +199,7 @@ export function GuestImport({
             download(
               new Blob(
                 [
-                  "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak\r\n",
+                  "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n",
                 ],
                 { type: "text/csv;charset=utf-8" },
               ),
@@ -258,6 +258,10 @@ export function GuestImport({
             Kategori kosong berarti dewasa. Tulis Anak untuk anak yang namanya
             tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak tambahan
             cukup diisi di baris pertama keluarga.
+          </p>
+          <p>
+            Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris pertama
+            keluarga. Kosongkan jika belum ditentukan.
           </p>
         </details>
         <p className="hint">

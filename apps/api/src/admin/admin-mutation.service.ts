@@ -7,6 +7,7 @@ import {
 import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
+  InvitationSide,
   InvitationStatus,
   InviteeCategory,
   RSVPAttendeeType,
@@ -48,6 +49,7 @@ const WRITABLE_UPDATE_FIELDS = new Set([
   "maxAdditionalChildren",
   "rsvpDeadlineAt",
   "notes",
+  "side",
 ]);
 const CREATE_FIELDS = new Set([
   "displayName",
@@ -56,6 +58,7 @@ const CREATE_FIELDS = new Set([
   "maxAdditionalChildren",
   "rsvpDeadlineAt",
   "notes",
+  "side",
   "eventIds",
   "invitees",
 ]);
@@ -95,6 +98,7 @@ export type NormalizedCreateInput = {
   maxAdditionalChildren: number;
   notes: string | null;
   rsvpDeadlineAt: Date | null;
+  side?: InvitationSide | null;
 };
 
 type NormalizedUpdateInput = {
@@ -106,6 +110,7 @@ type NormalizedUpdateInput = {
     maxAdditionalChildren?: number;
     notes?: string | null;
     rsvpDeadlineAt?: Date | null;
+    side?: InvitationSide | null;
   };
 };
 
@@ -183,6 +188,21 @@ function normalizeRequiredText(value: unknown): string {
   }
 
   return normalized;
+}
+
+function normalizeSide(value: unknown): InvitationSide | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  if (
+    typeof value !== "string" ||
+    !Object.values<string>(InvitationSide).includes(value)
+  ) {
+    validationError();
+  }
+
+  return value as InvitationSide;
 }
 
 function normalizeNullableText(value: unknown): string | null {
@@ -508,6 +528,7 @@ export function normalizeAdminCreateInvitationInput(
     ),
     notes: normalizeNullableText(body.notes),
     rsvpDeadlineAt: normalizeOptionalDate(body.rsvpDeadlineAt),
+    side: normalizeSide(body.side),
   };
 }
 
@@ -551,6 +572,10 @@ function normalizeUpdateInput(body: unknown): NormalizedUpdateInput {
 
   if (Object.hasOwn(body, "notes")) {
     values.notes = normalizeNullableText(body.notes);
+  }
+
+  if (Object.hasOwn(body, "side")) {
+    values.side = normalizeSide(body.side);
   }
 
   if (Object.keys(values).length === 0) {
@@ -730,6 +755,7 @@ export async function createAdminInvitationGraph(
       publicTokenHash,
       publicTokenVersion,
       rsvpDeadlineAt: input.rsvpDeadlineAt,
+      side: input.side,
       status: InvitationStatus.ACTIVE,
     },
   });

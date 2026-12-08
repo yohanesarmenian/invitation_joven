@@ -12,6 +12,7 @@ import {
   type RsvpQuery,
 } from "../src/rsvps/query";
 import { Button } from "./ui/button";
+import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Label } from "./ui/label";
@@ -38,6 +39,7 @@ export function RsvpFilters({
     const next = parseRsvpQuery({
       search: String(form.get("search") ?? ""),
       eventId: String(form.get("eventId") ?? ""),
+      side: String(form.get("side") ?? ""),
       status: query.status,
       sortBy,
       sortOrder,
@@ -89,6 +91,23 @@ export function RsvpFilters({
               {event.isActive ? "" : " (Tidak aktif)"}
             </option>
           ))}
+        </NativeSelect>
+      </div>
+      <div>
+        <Label htmlFor="side">Pihak tamu</Label>
+        <NativeSelect
+          disabled={!hydrated || pending}
+          id="side"
+          name="side"
+          defaultValue={query.side ?? ""}
+        >
+          <option value="">Semua pihak</option>
+          {Object.entries(sideLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+          <option value="UNASSIGNED">{unassignedSideLabel}</option>
         </NativeSelect>
       </div>
       <ListSort

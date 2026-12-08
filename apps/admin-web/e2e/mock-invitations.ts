@@ -77,6 +77,7 @@ function syncRow(email: string, next: Detail) {
           ...row,
           displayName: next.displayName,
           greetingName: next.greetingName,
+          side: next.side,
           status: next.status,
           openCount: next.openCount,
           eligibleEvents: next.eligibility.map(({ event }) => event),
@@ -307,6 +308,7 @@ export async function mockInvitations(
       id: randomUUID(),
       displayName: body.displayName,
       greetingName: body.greetingName,
+      side: body.side ?? null,
       inviteeCount: body.invitees.length,
       eligibleEvents: events.filter((event) =>
         body.eventIds.includes(event.id),
@@ -322,6 +324,7 @@ export async function mockInvitations(
       id: row.id,
       displayName: row.displayName,
       greetingName: row.greetingName,
+      side: row.side,
       allowPlusOne: body.allowPlusOne,
       maxAdditionalChildren: body.maxAdditionalChildren,
       rsvpDeadlineAt: body.rsvpDeadlineAt,
@@ -476,6 +479,7 @@ export async function mockInvitations(
           ? current.rsvpDeadlineAt
           : body.rsvpDeadlineAt,
       notes: body.notes === undefined ? current.notes : body.notes,
+      side: body.side === undefined ? current.side : body.side,
       updatedAt,
     };
     details.set(stateKey(session.email, current.id), next);

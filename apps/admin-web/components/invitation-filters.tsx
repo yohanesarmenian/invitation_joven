@@ -18,6 +18,7 @@ import {
   type InvitationQuery,
 } from "../src/invitations/query";
 import { Button } from "./ui/button";
+import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Label } from "./ui/label";
@@ -38,6 +39,7 @@ function filterDraft(query: InvitationQuery): FilterDraft {
     eligibility: query.eligibility ?? "",
     eventId: query.eventId ?? "",
     secondEventId: query.secondEventId ?? "",
+    side: query.side ?? "",
     sortBy: query.sortBy,
     sortOrder: query.sortOrder,
   };
@@ -149,6 +151,18 @@ export function InvitationFilters({
           <option value="PENDING">Belum menjawab</option>
           <option value="ACCEPTED">Hadir</option>
           <option value="DECLINED">Tidak hadir</option>
+        </NativeSelect>
+      </div>
+      <div>
+        <Label htmlFor="side">Pihak tamu</Label>
+        <NativeSelect {...field("side")}>
+          <option value="">Semua pihak</option>
+          {Object.entries(sideLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+          <option value="UNASSIGNED">{unassignedSideLabel}</option>
         </NativeSelect>
       </div>
       <ListSort

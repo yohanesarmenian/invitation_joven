@@ -13,6 +13,7 @@ import {
   type ReportSummaryDto,
   type ReportListDto,
 } from "./report.dto.js";
+import { adminInvitationSides } from "../admin/dto/admin-read.dto.js";
 import { csv } from "./csv.js";
 import { buildRsvpWorkbook, type RsvpWorkbookRow } from "./rsvp-workbook.js";
 type Filter = { archived: "exclude" | "include"; eventId: string | null };
@@ -99,10 +100,31 @@ export class ReportsService {
       WHERE ${eventFilter(f)}
       ORDER BY e.display_order ASC,e.id ASC
     `);
+    const sideRows = await tx.$queryRaw<ReportSummaryDto["sides"]>(Prisma.sql`
+      SELECT i.side::text AS side,COUNT(*)::int AS invitations,
+        COUNT(*) FILTER (WHERE rr."rsvpStatus"='PENDING')::int AS pending,
+        COUNT(*) FILTER (WHERE rr."rsvpStatus"='ACCEPTED')::int AS accepted,
+        COUNT(*) FILTER (WHERE rr."rsvpStatus"='DECLINED')::int AS declined,
+        COALESCE(SUM(rr."rsvpHouseholdSize") FILTER (WHERE rr."rsvpStatus"='ACCEPTED'),0)::int AS "attendingHeadcount"
+      FROM (${this.rowsSql(f, "RSVP")}) rr JOIN invitations i ON i.id=rr."invitationId"
+      GROUP BY i.side
+    `);
+    const sides = [...adminInvitationSides, null].map(
+      (side) =>
+        sideRows.find((row) => row.side === side) ?? {
+          side,
+          invitations: 0,
+          pending: 0,
+          accepted: 0,
+          declined: 0,
+          attendingHeadcount: 0,
+        },
+    );
     return {
       generatedAt: new Date().toISOString(),
       archived: f.archived,
       events,
+      sides,
     };
   }
   private rowsSql(f: Filter, selected: ReportKind): Prisma.Sql {

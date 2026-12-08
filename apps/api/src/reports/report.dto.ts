@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { AdminPageMetadataDto } from "../admin/dto/admin-read.dto.js";
+import {
+  AdminPageMetadataDto,
+  adminInvitationSides,
+  type AdminInvitationSide,
+} from "../admin/dto/admin-read.dto.js";
 export const reportKinds = ["RSVP", "CHECKIN", "NOT_ARRIVED"] as const;
 export type ReportKind = (typeof reportKinds)[number];
 export class ReportFilterDto {
@@ -30,11 +34,26 @@ export class ReportEventDto {
   @ApiProperty({ minimum: 0, type: Number }) checkedInHouseholds: number;
   @ApiProperty({ minimum: 0, type: Number }) notArrivedHouseholds: number;
 }
+export class ReportSideDto {
+  @ApiProperty({ enum: adminInvitationSides, nullable: true, type: String })
+  side: AdminInvitationSide | null;
+  @ApiProperty({ minimum: 0, type: Number }) invitations: number;
+  @ApiProperty({ minimum: 0, type: Number }) pending: number;
+  @ApiProperty({ minimum: 0, type: Number }) accepted: number;
+  @ApiProperty({ minimum: 0, type: Number }) declined: number;
+  @ApiProperty({ minimum: 0, type: Number }) attendingHeadcount: number;
+}
 export class ReportSummaryDto {
   @ApiProperty({ format: "date-time", type: String }) generatedAt: string;
   @ApiProperty({ enum: ["exclude", "include"] }) archived:
     "exclude" | "include";
   @ApiProperty({ type: () => [ReportEventDto] }) events: ReportEventDto[];
+  @ApiProperty({
+    description:
+      "RSVP totals per invitation side in GROOM, BRIDE, SHARED, unassigned (null) order.",
+    type: () => [ReportSideDto],
+  })
+  sides: ReportSideDto[];
 }
 export class ReportRowDto {
   @ApiProperty({ format: "uuid", type: String }) invitationId: string;
