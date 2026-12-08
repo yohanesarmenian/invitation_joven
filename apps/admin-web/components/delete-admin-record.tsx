@@ -25,13 +25,15 @@ export function DeleteAdminRecord({
   csrfToken,
   disabled,
   onDeleted,
+  deletedHref = "/invitations?deleted=1",
 }: {
-  kind: "invitation" | "event";
+  kind: "invitation" | "event" | "message";
   id: string;
   name: string;
   csrfToken: string;
   disabled?: boolean;
   onDeleted?: () => void;
+  deletedHref?: string;
 }) {
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
@@ -41,7 +43,11 @@ export function DeleteAdminRecord({
   const [reload, setReload] = useState(false);
   const [recoveredCsrf, setRecoveredCsrf] = useState<string>();
   const request = useRef(false);
-  const label = kind === "invitation" ? "Hapus undangan" : "Hapus acara";
+  const label = {
+    invitation: "Hapus undangan",
+    event: "Hapus acara",
+    message: "Hapus pesan",
+  }[kind];
   const headingId = "delete-title-" + id;
   const descriptionId = "delete-description-" + id;
 
@@ -66,13 +72,18 @@ export function DeleteAdminRecord({
               ...options,
               params: { path: { invitationId: id } },
             })
-          : await client.DELETE("/api/admin/event-management/{eventId}", {
-              ...options,
-              params: { path: { eventId: id } },
-            });
+          : kind === "event"
+            ? await client.DELETE("/api/admin/event-management/{eventId}", {
+                ...options,
+                params: { path: { eventId: id } },
+              })
+            : await client.DELETE("/api/admin/messages/{messageId}", {
+                ...options,
+                params: { path: { messageId: id } },
+              });
       if (response.status === 204) {
         if (onDeleted) onDeleted();
-        else window.location.replace("/invitations?deleted=1");
+        else window.location.replace(deletedHref);
         return;
       }
       const code = errorCode(error);
@@ -117,7 +128,13 @@ export function DeleteAdminRecord({
       <Button
         variant="destructive-outline"
         type="button"
-        aria-label={kind === "event" ? label + " " + name : label}
+        aria-label={
+          kind === "event"
+            ? label + " " + name
+            : kind === "message"
+              ? `${label} (${name})`
+              : label
+        }
         disabled={!hydrated || signingOut || disabled || pending || reload}
         onClick={() => {
           setMessage("");
@@ -154,7 +171,9 @@ export function DeleteAdminRecord({
           <p>
             {kind === "invitation"
               ? "Tautan undangan berhenti berfungsi. Daftar tamu, RSVP, ucapan, dan riwayat undangan ini ikut terhapus."
-              : "Pilihan sesi, riwayat, dan materi acara ini ikut terhapus. Undangan dan sesi lain tetap ada."}
+              : kind === "event"
+                ? "Pilihan sesi, riwayat, dan materi acara ini ikut terhapus. Undangan dan sesi lain tetap ada."
+                : "Tindakan ini tidak dapat dibatalkan. Tamu tetap dapat menulis pesan baru dari undangannya, dan pesan baru itu tidak otomatis tersembunyi. Menyembunyikan pesan sudah cukup untuk menutupnya dari galeri."}
           </p>
           {kind === "event" && (
             <p>

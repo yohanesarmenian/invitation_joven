@@ -12,7 +12,11 @@ import { configureApp } from "../app.setup.js";
 import { AdminPasswordService } from "../auth/password.service.js";
 import { AdminSessionTokenService } from "../auth/session-token.service.js";
 import { getDatabaseUrl } from "../database/database-url.js";
-import { InvitationStatus, PrismaClient } from "../generated/prisma/client.js";
+import {
+  AdminRole,
+  InvitationStatus,
+  PrismaClient,
+} from "../generated/prisma/client.js";
 import { CredentialService } from "../security/credential.service.js";
 
 const ADMIN_ORIGIN = "http://localhost:3001";
@@ -46,11 +50,15 @@ async function cleanDatabase() {
   await prisma.adminUser.deleteMany();
 }
 
-async function createOwnerAndSession() {
+async function createOwnerAndSession(role: AdminRole = AdminRole.OWNER) {
   const owner = await prisma.adminUser.create({
     data: {
-      email: OWNER_EMAIL,
+      email:
+        role === AdminRole.OWNER
+          ? OWNER_EMAIL
+          : `${role.toLowerCase()}@example.com`,
       passwordHash: await passwordService.hashPassword(OWNER_PASSWORD),
+      role,
     },
   });
   const tokens = tokenService.generateSessionTokens();
@@ -879,5 +887,60 @@ describe("admin guest message HTTP integration", () => {
         where: { invitationId: archived.invitation.id },
       }),
     ).resolves.toBe(0);
+  });
+
+  it("permanently deletes a guest message for the owner only", async () => {
+    const session = await createOwnerAndSession();
+    const staff = await createOwnerAndSession(AdminRole.GUEST_MANAGER);
+    const { invitation } = await createInvitation(credentialService, {
+      displayName: "Delete Household",
+    });
+    const message = await createMessage({ invitationId: invitation.id });
+    const kept = await createMessage({ invitationId: invitation.id });
+    await prisma.wishSubmission.create({
+      data: {
+        messageId: message.id,
+        requestHash: "hash",
+        submissionId: randomUUID(),
+      },
+    });
+    const url = `/api/admin/messages/${message.id}`;
+    const inject = (headers: Record<string, string>, target = url) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({ headers, method: "DELETE", url: target });
+
+    expect((await inject({})).statusCode).toBe(401);
+    for (const headers of [
+      { cookie: session.cookie, origin: ADMIN_ORIGIN },
+      { ...ownerHeaders(session), "x-csrf-token": "wrong" },
+    ]) {
+      const response = await inject(headers);
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({
+        error: { code: "CSRF_INVALID" },
+      });
+    }
+    expect((await inject(ownerHeaders(staff))).statusCode).toBe(403);
+    await expect(
+      prisma.guestMessage.count({ where: { id: message.id } }),
+    ).resolves.toBe(1);
+
+    const deleted = await inject(ownerHeaders(session));
+    expect(deleted.statusCode).toBe(204);
+    expect(deleted.body).toBe("");
+    await expect(
+      prisma.guestMessage.findMany({ select: { id: true } }),
+    ).resolves.toEqual([{ id: kept.id }]);
+    await expect(
+      prisma.wishSubmission.count({ where: { messageId: message.id } }),
+    ).resolves.toBe(0);
+
+    expect((await inject(ownerHeaders(session))).statusCode).toBe(404);
+    expect(
+      (await inject(ownerHeaders(session), "/api/admin/messages/not-a-uuid"))
+        .statusCode,
+    ).toBe(400);
   });
 });

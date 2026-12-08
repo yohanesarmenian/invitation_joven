@@ -4,6 +4,7 @@ import type { AdminGuestMessageListResponse } from "@wedding-invitation/api-clie
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
+import { DeleteAdminRecord } from "./delete-admin-record";
 import { MessageModerationActions } from "./message-moderation-actions";
 import { Button } from "./ui/button";
 import { Table } from "./ui/table";
@@ -199,6 +200,19 @@ export function MessageList({
                       legacy={item.nameMode === null}
                       messageId={item.id}
                       refreshHref={refreshHref}
+                    />
+                    <DeleteAdminRecord
+                      kind="message"
+                      id={item.id}
+                      name={`Pesan dari ${item.invitation.displayName}`}
+                      csrfToken={csrfToken}
+                      deletedHref={`${messageListHref(
+                        query,
+                        // The last row of a later page would leave that page empty.
+                        items.length === 1 && page.number > 1
+                          ? page.number - 1
+                          : page.number,
+                      )}&deleted=1`}
                     />
                   </td>
                 </tr>
