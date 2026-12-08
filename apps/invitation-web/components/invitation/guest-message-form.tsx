@@ -43,6 +43,7 @@ export function GuestMessageForm({
   const [notice, setNotice] = useState("");
   const attempt = useRef<{ body: WishRequest; conflict: boolean } | null>(null);
   const focusRecoveredDraft = useRef(false);
+  const restoreFocus = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [invalid, setInvalid] = useState<"message" | "author" | null>(null);
@@ -54,6 +55,13 @@ export function GuestMessageForm({
     if (open && dialog.current && !dialog.current.open) {
       dialog.current.showModal();
       title.current?.focus();
+    }
+  }, [open]);
+  // Focus after render: cancelling an unchecked wish swaps the trigger for the reload button.
+  useLayoutEffect(() => {
+    if (!open && restoreFocus.current) {
+      restoreFocus.current = false;
+      trigger.current?.focus();
     }
   }, [open]);
   useLayoutEffect(() => {
@@ -77,7 +85,7 @@ export function GuestMessageForm({
   function close() {
     dialog.current?.close();
     setOpen(false);
-    trigger.current?.focus();
+    restoreFocus.current = true;
   }
   function cancel() {
     if (lock.current) return;
@@ -261,6 +269,7 @@ export function GuestMessageForm({
         <>
           <p>Galeri ucapan belum dapat dimuat.</p>
           <button
+            ref={trigger}
             type="button"
             className="wish-primary"
             disabled={pending}
@@ -270,11 +279,10 @@ export function GuestMessageForm({
           </button>
         </>
       )}
-      {!open && (
-        <p className="wish-status" role="status">
-          {notice}
-        </p>
-      )}
+      {/* Stays mounted (empty while editing) so a new notice is announced. */}
+      <p className="wish-status" role="status">
+        {open ? "" : notice}
+      </p>
       {open && (
         <dialog
           ref={dialog}

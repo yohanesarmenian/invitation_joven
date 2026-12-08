@@ -797,6 +797,37 @@ test("keyboard opens the named modal, closing a new draft restores focus and lea
   expect(await state(request)).toEqual({ commits: 0, requests: [] });
 });
 
+test("cancelling an unchecked wish moves focus to the reload action", async ({
+  page,
+  request,
+}) => {
+  await open(page);
+  await compose(page);
+  await message(page).fill("Doa yang belum terperiksa");
+  await configure(request, {
+    loseResponse: true,
+    failure: { method: "GET", status: 503, code: "UNAVAILABLE" },
+  });
+  await submit(page);
+  await expect(button(page, "Periksa ucapan")).toBeVisible();
+  await button(page, "Batal").click();
+  await expect(button(page, "Muat ulang ucapan")).toBeFocused();
+});
+
+test("the saved-wish status region stays mounted so its message is announced", async ({
+  page,
+}) => {
+  await open(page);
+  await compose(page);
+  // Live regions inserted together with their text are often not announced.
+  const region = section(page).locator(".wish-panel > .wish-status");
+  await expect(region).toHaveCount(1);
+  await expect(region).toBeEmpty();
+  await message(page).fill("Selamat menempuh hidup baru");
+  await submit(page);
+  await expect(region).toHaveText("Ucapanmu tersimpan.");
+});
+
 test("two tabs submitting the same wish converge on one public card", async ({
   page,
   context,

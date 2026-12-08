@@ -19,7 +19,9 @@ export function InvitationGallery() {
   const contentVisible = useContext(InvitationContentVisible);
   const [selected, setSelected] = useState<number | null>(null),
     dialog = useRef<HTMLDialogElement>(null),
-    close = useRef<HTMLButtonElement>(null);
+    close = useRef<HTMLButtonElement>(null),
+    // Safari does not focus a clicked button, so activeElement cannot be trusted.
+    opener = useRef<HTMLButtonElement | null>(null);
   const open = selected !== null,
     frame = selected === null ? null : frames[selected];
   useEffect(() => {
@@ -33,7 +35,8 @@ export function InvitationGallery() {
     close.current?.focus();
     return () => {
       modal.close();
-      previous?.focus();
+      (opener.current ?? previous)?.focus();
+      opener.current = null;
     };
   }, [open]);
   function move(delta: number) {
@@ -62,7 +65,10 @@ export function InvitationGallery() {
                   key={item.src}
                   className={`gallery-frame ${landscape ? "gallery-frame-landscape" : "gallery-frame-portrait"}`}
                   aria-label={`Lihat foto pranikah ${index + 1}`}
-                  onClick={() => setSelected(index)}
+                  onClick={(event) => {
+                    opener.current = event.currentTarget;
+                    setSelected(index);
+                  }}
                 >
                   <span className="gallery-frame-image">
                     {contentVisible && (

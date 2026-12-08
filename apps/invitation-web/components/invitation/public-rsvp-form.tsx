@@ -103,6 +103,8 @@ export function PublicRsvpForm({
     "conflict" | "closed" | "unavailable" | "uncertain" | null
   >(null);
   const inFlight = useRef(false);
+  // A failed "Ubah Konfirmasi" reload must re-enter editing when retried.
+  const reloadForEditing = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const responseHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -185,6 +187,7 @@ export function PublicRsvpForm({
   async function reload(forEditing = false) {
     if (inFlight.current) return;
     inFlight.current = true;
+    reloadForEditing.current = forEditing;
     setOperation("reload");
     setFeedback(null);
     setValidation(null);
@@ -241,6 +244,8 @@ export function PublicRsvpForm({
       : validateRsvpDraft(draft, invitation);
     if (invalid) {
       setValidation(invalid);
+      // Same message twice is no state change, so refocus to re-announce it.
+      errorRef.current?.focus();
       return;
     }
     inFlight.current = true;
@@ -286,7 +291,9 @@ export function PublicRsvpForm({
       id={`${id}-error`}
       noticeRef={errorRef}
       pending={pending}
-      onReload={() => void reload()}
+      onReload={() =>
+        void reload(failure?.source === "reload" && reloadForEditing.current)
+      }
       onReview={review}
     />
   ) : null;
@@ -305,7 +312,9 @@ export function PublicRsvpForm({
           ? "Memuat jawaban RSVP terbaru…"
           : "Menyimpan jawaban Anda…"
         : feedback === "reloaded"
-          ? "Jawaban RSVP terbaru sudah dimuat. Silakan periksa sebelum mengirim jawaban."
+          ? editing || (!responded && !terminal)
+            ? "Jawaban RSVP terbaru sudah dimuat. Silakan periksa sebelum mengirim jawaban."
+            : "Jawaban RSVP terbaru sudah dimuat."
           : null}
     </div>
   );

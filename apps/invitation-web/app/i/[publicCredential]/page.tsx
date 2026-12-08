@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvitationOpeningFlow } from "@/components/invitation/invitation-opening-flow";
 import {
@@ -24,6 +25,10 @@ import type { SubmitPublicRsvpRequest } from "../../../../../packages/api-client
 import type { WishRequest } from "@/src/messages/state";
 
 export const dynamic = "force-dynamic";
+// Each URL is a personal invitation carrying a guest name.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 type PublicInvitationPageProps = {
   params: Promise<{
