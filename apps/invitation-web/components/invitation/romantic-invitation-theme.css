@@ -353,9 +353,9 @@
   text-decoration: underline;
 }
 
-.rsvp-section-copy #rsvp-title,
-.invitation-rsvp-jump-target {
-  scroll-margin-block-start: calc(24px + env(safe-area-inset-top, 0px));
+/* Every scroll into view (keyboard focus, RSVP jump) clears the fixed audio control. */
+:root:has(.invitation-music-toggle) {
+  scroll-padding-block-start: calc(68px + env(safe-area-inset-top, 0px));
 }
 
 .rsvp-section-copy #rsvp-title:focus,
@@ -1832,12 +1832,6 @@ html:has(.gallery-dialog[open]) {
 }
 
 @media (max-width: 699px) {
-  .rsvp-section-copy #rsvp-title,
-  .invitation-rsvp-jump-target {
-    /* Leave space above the focused heading for the persistent audio control. */
-    scroll-margin-block-start: calc(68px + env(safe-area-inset-top, 0px));
-  }
-
   .invitation-sticky-rsvp {
     inset: auto 0 0;
     padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
