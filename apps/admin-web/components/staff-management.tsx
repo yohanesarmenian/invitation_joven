@@ -10,6 +10,7 @@ import * as api from "../src/staff/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
+import { Card } from "./ui/card";
 
 type Action = {
   id: string;
@@ -135,21 +136,25 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
   return (
     <div className="checkin-workspace">
       <p>
-        Tamu menandatangani buku tamu fisik. Kedua peran staf dapat masuk dan mengubah kata sandi sendiri. Pencatatan kehadiran digital ditutup. Menonaktifkan akun atau mengatur ulang kata sandi mengakhiri seluruh sesinya.
+        Tamu menandatangani buku tamu fisik. Kedua peran staf dapat masuk dan
+        mengubah kata sandi sendiri. Pencatatan kehadiran digital ditutup.
+        Menonaktifkan akun atau mengatur ulang kata sandi mengakhiri seluruh
+        sesinya.
       </p>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
-        <section className="import-panel" aria-label="Akses sementara">
+        <Card variant="paper" aria-label="Akses sementara">
           <h2>Kata sandi sementara (hanya ditampilkan sekali)</h2>
           <p>{credential.staff.email}</p>
           <code>{credential.temporaryPassword}</code>
           <p>
-            Sampaikan secara pribadi kepada staf ini. Kata sandi akan hilang saat ditutup, halaman dimuat ulang, atau halaman disembunyikan.
+            Sampaikan secara pribadi kepada staf ini. Kata sandi akan hilang
+            saat ditutup, halaman dimuat ulang, atau halaman disembunyikan.
           </p>
           <button onClick={() => setCredential(null)}>
             Tutup kata sandi sementara
           </button>
-        </section>
+        </Card>
       )}
       {uncertain && (
         <button
@@ -162,7 +167,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           Periksa status akun staf
         </button>
       )}
-      <section className="import-panel">
+      <Card variant="paper">
         <h2>Tambah staf</h2>
         <form
           onSubmit={(e) => {
@@ -195,12 +200,14 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               }
             >
               <option value="GUEST_MANAGER">Pengelola tamu</option>
-              <option value="CHECKIN_STAFF">Petugas penerima tamu (peran lama)</option>
+              <option value="CHECKIN_STAFF">
+                Petugas penerima tamu (peran lama)
+              </option>
             </NativeSelect>
           </label>
         </form>
-      </section>
-      <section className="import-panel">
+      </Card>
+      <Card variant="paper">
         <h2>Daftar akun</h2>
         <label>
           Status
@@ -284,8 +291,8 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               </ul>
             )}
             <p>
-              Halaman {data.page.number} dari {Math.max(1, data.page.totalPages)} ·{" "}
-              {data.page.totalItems} akun
+              Halaman {data.page.number} dari{" "}
+              {Math.max(1, data.page.totalPages)} · {data.page.totalItems} akun
             </p>
             <button
               disabled={pending || page <= 1}
@@ -309,10 +316,16 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             </button>
           </>
         )}
-      </section>
+      </Card>
       {action && !uncertain && (
-        <section className="import-panel" aria-label="Konfirmasi perubahan akun staf">
-          <h2>{action.kind === "reset" ? "Atur ulang kata sandi?" : action.kind === "disable" ? "Nonaktifkan akun staf?" : "Aktifkan akun staf?"}</h2>
+        <Card variant="paper" aria-label="Konfirmasi perubahan akun staf">
+          <h2>
+            {action.kind === "reset"
+              ? "Atur ulang kata sandi?"
+              : action.kind === "disable"
+                ? "Nonaktifkan akun staf?"
+                : "Aktifkan akun staf?"}
+          </h2>
           <p>{action.email}</p>
           <p>
             {action.kind === "reset"
@@ -327,7 +340,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           <button disabled={pending} onClick={() => setAction(null)}>
             Batal
           </button>
-        </section>
+        </Card>
       )}
     </div>
   );
