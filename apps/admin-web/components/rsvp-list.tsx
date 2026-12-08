@@ -5,6 +5,7 @@ import type { AdminRsvpListResponse } from "@wedding-invitation/api-client/src/i
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getRsvps } from "../src/rsvps/server-rsvps";
 import { rsvpListHref, type RsvpQuery } from "../src/rsvps/query";
+import { Button } from "./ui/button";
 
 export function RsvpReadError({
   forbidden,
@@ -15,15 +16,17 @@ export function RsvpReadError({
 }) {
   return (
     <section className="dashboard-error" role="alert">
-      <h2>{forbidden ? "Akses RSVP tidak tersedia" : "RSVP belum dapat dimuat"}</h2>
+      <h2>
+        {forbidden ? "Akses RSVP tidak tersedia" : "RSVP belum dapat dimuat"}
+      </h2>
       <p>
         {forbidden
           ? "Akun Anda tidak memiliki akses ke informasi ini."
           : "Coba lagi. Belum ada perubahan yang disimpan."}
       </p>
-      <a className="dashboard-retry" href={href}>
-        Coba lagi
-      </a>
+      <Button asChild variant="secondary">
+        <a href={href}>Coba lagi</a>
+      </Button>
     </section>
   );
 }
@@ -86,19 +89,26 @@ export function RsvpList({
           </p>
           <Link
             href={
-              page.totalItems > 0 ? rsvpListHref(query, 1) : filtered ? "/rsvps" : "/"
+              page.totalItems > 0
+                ? rsvpListHref(query, 1)
+                : filtered
+                  ? "/rsvps"
+                  : "/"
             }
             prefetch={false}
           >
             {page.totalItems > 0
               ? "Halaman pertama"
-              : filtered ? "Hapus filter" : "Kembali ke Dashboard"}
+              : filtered
+                ? "Hapus filter"
+                : "Kembali ke Dashboard"}
           </Link>
         </div>
       ) : (
         <>
           <p className="hint" id="rsvp-table-help">
-            Waktu ditampilkan dalam WIB (UTC+07:00). Pada layar kecil, geser tabel ke samping.
+            Waktu ditampilkan dalam WIB (UTC+07:00). Pada layar kecil, geser
+            tabel ke samping.
           </p>
           <div
             className="invitation-table-scroll"

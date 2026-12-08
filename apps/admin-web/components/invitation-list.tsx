@@ -10,6 +10,7 @@ import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationFilters } from "./invitation-filters";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationResultsHeading } from "./invitation-results-heading";
+import { Button } from "./ui/button";
 
 export function InvitationReadError({
   forbidden,
@@ -31,9 +32,9 @@ export function InvitationReadError({
           : "Coba lagi. Belum ada perubahan yang disimpan."}
       </p>
       {/* A full document request rechecks the session and avoids stale router data. */}
-      <a className="dashboard-retry" href={href}>
-        Coba lagi
-      </a>
+      <Button asChild variant="secondary">
+        <a href={href}>Coba lagi</a>
+      </Button>
     </section>
   );
 }
@@ -64,7 +65,10 @@ function InvitationOverview({
       aria-labelledby="invitation-overview-heading"
     >
       <h2 id="invitation-overview-heading">Ringkasan undangan aktif</h2>
-      <p className="hint">Semua keluarga aktif, termasuk yang berada di luar filter atau halaman ini.</p>
+      <p className="hint">
+        Semua keluarga aktif, termasuk yang berada di luar filter atau halaman
+        ini.
+      </p>
       <dl className="invitation-overview-metrics">
         <div>
           <dt>Keluarga</dt>
@@ -96,9 +100,7 @@ function InvitationOverview({
         </div>
       </dl>
       <h3>Keluarga yang diundang per sesi</h3>
-      <p className="hint">
-        Satu keluarga bisa diundang ke beberapa sesi.
-      </p>
+      <p className="hint">Satu keluarga bisa diundang ke beberapa sesi.</p>
       {overview.events.length > 0 ? (
         <ul className="invitation-overview-sessions">
           {overview.events.map((event) => (
@@ -134,7 +136,10 @@ export function InvitationList({
     query.opening,
   );
   return (
-    <section aria-label="Hasil pencarian undangan" className="invitation-results">
+    <section
+      aria-label="Hasil pencarian undangan"
+      className="invitation-results"
+    >
       <div className="results-heading">
         <InvitationResultsHeading />
         <p>
@@ -178,7 +183,8 @@ export function InvitationList({
       ) : (
         <>
           <p className="hint" id="table-help">
-            Waktu ditampilkan dalam WIB (UTC+07:00). Pilih undangan untuk mengelola tamu, tautan, dan pengaturannya.
+            Waktu ditampilkan dalam WIB (UTC+07:00). Pilih undangan untuk
+            mengelola tamu, tautan, dan pengaturannya.
           </p>
           <div
             className="invitation-table-scroll"
@@ -319,7 +325,9 @@ export function InvitationList({
                       </span>
                       <details className="invitation-row-history">
                         <summary>Riwayat dan batas waktu</summary>
-                          <p className="hint">Pembukaan dihitung saat tautan dikunjungi.</p>
+                        <p className="hint">
+                          Pembukaan dihitung saat tautan dikunjungi.
+                        </p>
                         <dl>
                           <dt>Terakhir dibuka</dt>
                           <dd>
@@ -344,7 +352,9 @@ export function InvitationList({
                       className="invitation-sharing-cell"
                     >
                       {item.status !== "ACTIVE" ? (
-                        <span>Tidak tersedia untuk undangan yang diarsipkan</span>
+                        <span>
+                          Tidak tersedia untuk undangan yang diarsipkan
+                        </span>
                       ) : data.publicInvitationOrigin ? (
                         <InvitationRowSharing
                           invitationId={item.id}
@@ -361,7 +371,10 @@ export function InvitationList({
           </div>
         </>
       )}
-      <nav className="invitation-pagination" aria-label="Navigasi halaman undangan">
+      <nav
+        className="invitation-pagination"
+        aria-label="Navigasi halaman undangan"
+      >
         <ListPageSize action="/invitations" query={query} />
         <p>
           Halaman {page.number} dari {page.totalPages}

@@ -1,5 +1,6 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
 import Link from "next/link";
+import { Button } from "./ui/button";
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
@@ -44,8 +45,9 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           </h2>
           {total > 0 && (
             <p>
-              {answered.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} undangan
-              aktif sudah menjawab ({Math.round((answered / total) * 100)}%)
+              {answered.toLocaleString("id-ID")} dari{" "}
+              {total.toLocaleString("id-ID")} undangan aktif sudah menjawab (
+              {Math.round((answered / total) * 100)}%)
             </p>
           )}
           {pending > 0 && (
@@ -116,7 +118,8 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
           <div className="dashboard-empty">
             <p>Belum ada tamu yang mengonfirmasi hadir.</p>
             <p>
-              Perkiraan kehadiran muncul setelah tamu mengonfirmasi hadir dan memilih acara.
+              Perkiraan kehadiran muncul setelah tamu mengonfirmasi hadir dan
+              memilih acara.
             </p>
           </div>
         )}
@@ -155,10 +158,10 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
           : "Jumlah terbaru belum dapat dimuat. Coba lagi."}
       </p>
       {/* A full reload must re-run both auth and the failed read, bypassing the router cache. */}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a className="dashboard-retry" href="/">
-        Coba lagi
-      </a>
+      <Button asChild variant="secondary">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/">Coba lagi</a>
+      </Button>
     </section>
   );
 }

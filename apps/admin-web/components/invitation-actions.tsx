@@ -10,6 +10,7 @@ import {
   regenerateInvitationToken,
   UNCERTAIN_REGENERATION,
 } from "../src/invitations/lifecycle";
+import { Button } from "./ui/button";
 
 export function InvitationActions({
   archivedAt,
@@ -154,7 +155,10 @@ export function InvitationActions({
     <section className="detail-section lifecycle-section">
       <div className="section-heading">
         <h2>Tautan, arsip, dan penghapusan</h2>
-        <p>Tautan publik bersifat pribadi. Tampilkan atau ganti hanya jika diperlukan.</p>
+        <p>
+          Tautan publik bersifat pribadi. Tampilkan atau ganti hanya jika
+          diperlukan.
+        </p>
       </div>
       {archivedAt && (
         <p className="notice" role="status">
@@ -165,30 +169,30 @@ export function InvitationActions({
         {message && <ActionFeedback tone={tone}>{message}</ActionFeedback>}
       </div>
       <div className="lifecycle-actions">
-        <button
-          className="invitation-secondary"
+        <Button
+          variant="secondary"
           disabled={!active || pending !== null}
           onClick={() => viewPublicUrl()}
           type="button"
         >
           {pending === "public-url" ? "Memuat…" : "Lihat tautan publik"}
-        </button>
-        <button
-          className="danger-secondary"
+        </Button>
+        <Button
+          variant="destructive-outline"
           disabled={!active || pending !== null}
           onClick={() => setDialog("regenerate")}
           type="button"
         >
           Ganti tautan publik
-        </button>
-        <button
-          className="invitation-secondary"
+        </Button>
+        <Button
+          variant="secondary"
           disabled={!active || pending !== null}
           onClick={() => setDialog("archive")}
           type="button"
         >
           Arsipkan undangan
-        </button>
+        </Button>
       </div>
       <DeleteAdminRecord
         kind="invitation"
@@ -202,25 +206,25 @@ export function InvitationActions({
           <label htmlFor="publicUrl">Tautan publik saat ini</label>
           <textarea id="publicUrl" readOnly rows={3} value={publicUrl} />
           <p className="hint">Versi token saat ini: {version}</p>
-          <button
-            className="invitation-secondary"
+          <Button
+            variant="secondary"
             disabled={pending !== null}
             onClick={copyPublicUrl}
             type="button"
           >
             Salin tautan publik
-          </button>
+          </Button>
         </div>
       )}
       {message === UNCERTAIN_REGENERATION && (
-        <button
-          className="invitation-secondary"
+        <Button
+          variant="secondary"
           disabled={pending !== null}
           onClick={() => viewPublicUrl("recover")}
           type="button"
         >
           {pending === "recover" ? "Memuat ulang…" : "Muat ulang tautan"}
-        </button>
+        </Button>
       )}
       {dialog === "archive" && (
         <ConfirmationDialog
@@ -233,7 +237,8 @@ export function InvitationActions({
           pending={pending === "archive"}
         >
           <p>
-            Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan pesan. Riwayatnya tetap tersedia di Admin.
+            Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau
+            meninggalkan pesan. Riwayatnya tetap tersedia di Admin.
           </p>
         </ConfirmationDialog>
       )}
@@ -248,7 +253,8 @@ export function InvitationActions({
           pending={pending === "regenerate"}
         >
           <p>
-            Setelah tautan baru dibuat, tautan lama langsung berhenti berfungsi. Kirim tautan baru kepada semua tamu yang sudah menerima tautan lama.
+            Setelah tautan baru dibuat, tautan lama langsung berhenti berfungsi.
+            Kirim tautan baru kepada semua tamu yang sudah menerima tautan lama.
           </p>
         </ConfirmationDialog>
       )}

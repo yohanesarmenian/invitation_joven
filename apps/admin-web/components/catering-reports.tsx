@@ -16,6 +16,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
 import { ActionFeedback } from "./action-feedback";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
+import { Button } from "./ui/button";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -262,13 +263,13 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
               {viewLabels[item]}
             </button>
           ))}
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="invitation-secondary"
             onClick={() => setRefresh((value) => value + 1)}
           >
             Muat ulang laporan katering
-          </button>
+          </Button>
         </div>
         <ActionFeedback tone="error">{error}</ActionFeedback>
         {feedback && <p role="status">{feedback}</p>}

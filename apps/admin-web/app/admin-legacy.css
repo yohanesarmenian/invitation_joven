@@ -667,13 +667,6 @@ button:disabled {
   margin: 0 0 0.75rem;
   font-size: 1.25rem;
 }
-.dashboard-retry {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  color: var(--admin-navy);
-  font-weight: 700;
-}
 .dashboard-loading {
   color: #536078;
 }
@@ -693,17 +686,6 @@ button:disabled {
   align-items: flex-start;
   gap: 1.5rem;
   flex-wrap: wrap;
-}
-.invitation-primary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  background: var(--admin-navy);
-  color: white;
-  padding: 0.7rem 1.2rem;
-  border-radius: 0.4rem;
-  text-decoration: none;
-  font-weight: 700;
 }
 .invitation-filters,
 .invitation-results,
@@ -982,11 +964,6 @@ button:disabled {
   flex: 0 0 20px;
   accent-color: var(--admin-navy);
 }
-.invitation-create .invitation-secondary {
-  background: white;
-  color: var(--admin-navy);
-  border-color: #6d7b8f;
-}
 .invitee-row {
   border-top: 1px solid #dce0e7;
   min-width: 0;
@@ -1101,16 +1078,6 @@ button:disabled {
 .detail-actions,
 .form-actions {
   margin-top: 0.5rem;
-}
-.invitation-secondary,
-.danger-secondary {
-  background: white;
-  color: var(--admin-navy);
-  border-color: #6d7b8f;
-}
-.danger-secondary {
-  border-color: #9f2020;
-  color: #7f1d1d;
 }
 .public-url-control {
   margin-top: 1rem;

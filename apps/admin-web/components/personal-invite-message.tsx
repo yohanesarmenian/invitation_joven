@@ -20,6 +20,7 @@ import {
   type MessageLanguage,
 } from "../src/invitations/personal-message";
 import { useHydrated } from "../src/invitations/use-hydrated";
+import { Button } from "./ui/button";
 
 type Draft = {
   wording: string;
@@ -251,14 +252,14 @@ export function PersonalInviteMessage({
             </option>
           </select>
         </div>
-        <button
+        <Button
           ref={prepare}
-          className={draft ? "invitation-secondary" : "invitation-primary"}
+          variant={draft ? "secondary" : "default"}
           disabled={busy}
           onClick={() => void share("template")}
         >
           {draft ? "Gunakan templat ini" : "Siapkan pesan WhatsApp"}
-        </button>
+        </Button>
         {copyLink}
       </div>
       {draft && (
@@ -302,22 +303,18 @@ export function PersonalInviteMessage({
           <div className="invitation-message-actions">
             <p>Periksa penerima di WhatsApp sebelum mengirim.</p>
             <div className="invitation-actions">
-              <button
-                className="invitation-primary"
-                disabled={busy}
-                onClick={() => void share("whatsapp")}
-              >
+              <Button disabled={busy} onClick={() => void share("whatsapp")}>
                 Buka WhatsApp
-              </button>
-              <button
-                className="invitation-secondary"
+              </Button>
+              <Button
+                variant="secondary"
                 disabled={busy}
                 onClick={() => void share("copy")}
               >
                 Salin pesan pribadi
-              </button>
-              <button
-                className="invitation-secondary"
+              </Button>
+              <Button
+                variant="secondary"
                 disabled={busy}
                 onClick={() => {
                   setDraft(undefined);
@@ -327,7 +324,7 @@ export function PersonalInviteMessage({
                 }}
               >
                 Tutup pratinjau
-              </button>
+              </Button>
             </div>
           </div>
         </div>
