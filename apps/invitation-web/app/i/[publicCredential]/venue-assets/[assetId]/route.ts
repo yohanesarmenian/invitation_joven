@@ -1,4 +1,7 @@
-import { getInvitationApiBaseUrl } from "@/src/server/public-invitation";
+import {
+  getInvitationApiBaseUrl,
+  isPublicLinkSegment,
+} from "@/src/server/public-invitation";
 export const dynamic = "force-dynamic";
 const headers = {
   "Cache-Control": "no-store",
@@ -16,7 +19,7 @@ export async function GET(
 ) {
   const { publicCredential, assetId } = await params;
   if (
-    !/^[A-Za-z0-9_-]{43}$/.test(publicCredential) ||
+    !isPublicLinkSegment(publicCredential) ||
     !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(assetId)
   )
     return unavailable();
