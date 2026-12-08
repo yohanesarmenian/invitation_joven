@@ -1355,6 +1355,26 @@ test("recovery rejects missing pre-start evidence, mismatched receipts, and subs
   assert.ok(f.calls.every((call) => !call.method));
 });
 
+test("an unprovable interrupted rollout names the failed checks without values", async () => {
+  for (const [record, codes] of [
+    [{ deploy_started_at: "2026-11-07T01:01:00Z" }, "DEPLOY_STARTED"],
+    [{ is_api: false }, "NOT_API_DEPLOYMENT"],
+    [
+      { status: "cancelled-by-user", commit: "d".repeat(40), is_api: false },
+      "COMMIT_MISMATCH, NOT_API_DEPLOYMENT",
+    ],
+  ]) {
+    const f = await interruptedRollout({ record });
+    await assert.rejects(f.plan(), (error) => {
+      assert.match(error.message, /interrupted rollout/i);
+      assert.ok(error.message.endsWith(`Failed checks: ${codes}.`));
+      assert.doesNotMatch(error.message, /dddd|2026-11-07/);
+      return true;
+    });
+    assert.ok(f.calls.every((call) => !call.method));
+  }
+});
+
 // Coolify clones master HEAD when the rollout starts, so a merge during an
 // approved rollout leaves a finished record naming a newer commit.
 async function lateSourceRollout(options = {}) {
