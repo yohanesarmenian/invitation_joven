@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
 import { NativeSelect } from "./ui/native-select";
@@ -236,12 +237,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         amplop.
       </p>
       {feedback && (
-        <p
-          className={`action-feedback action-feedback--${feedback.type}`}
-          role={feedback.type === "error" ? "alert" : "status"}
-        >
-          {feedback.text}
-        </p>
+        <ActionFeedback tone={feedback.type}>{feedback.text}</ActionFeedback>
       )}
       {busy && !draft && <p role="status">Memuat pengaturan…</p>}
       {(requiresReload || (!draft && !busy)) && (

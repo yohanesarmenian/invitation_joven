@@ -76,7 +76,8 @@ describe("minute editing and confirmed-action feedback", () => {
     );
     expect(success).toContain('role="status"');
     expect(success).toContain('aria-atomic="true"');
-    expect(success).toContain("action-feedback--success");
+    expect(success).toContain('data-slot="alert"');
+    expect(success).toContain('data-variant="success"');
     expect(
       renderToStaticMarkup(
         <ActionFeedback tone="error">Review the fields.</ActionFeedback>,

@@ -1,10 +1,10 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { Alert } from "./ui/alert";
 
 export type FeedbackTone = "success" | "error" | "warning" | "info";
 export function ActionFeedback({
   tone = "info",
   children,
-  className = "",
   ...props
 }: ComponentPropsWithoutRef<"div"> & {
   tone?: FeedbackTone;
@@ -12,13 +12,13 @@ export function ActionFeedback({
 }) {
   if (children === "") return null;
   return (
-    <div
+    <Alert
+      variant={tone}
       role={tone === "error" ? "alert" : "status"}
       aria-atomic="true"
       {...props}
-      className={`action-feedback action-feedback--${tone} ${className}`}
     >
       {children}
-    </div>
+    </Alert>
   );
 }
