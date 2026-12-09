@@ -70,7 +70,25 @@ test("Impor has exactly one primary button and a dropzone", async ({
     page.getByRole("button", { name: "Periksa berkas" }),
   ).toBeVisible();
   await expect(primaries(page)).toHaveCount(1);
-  await expect(page.locator("[data-dropzone] input[type=file]")).toHaveCount(1);
+  const dropzone = page.locator("[data-dropzone]");
+  const input = dropzone.locator("input[type=file]");
+  await expect(input).toHaveCount(1);
+  // The native control is visually hidden but keeps its label and keyboard reach.
+  expect((await input.boundingBox())?.width).toBeLessThanOrEqual(1);
+  await expect(page.getByLabel("Berkas CSV/XLSX")).toHaveAttribute(
+    "id",
+    "import-file",
+  );
+  await expect(dropzone.getByText("Pilih berkas")).toBeVisible();
+  await expect(dropzone.getByText("Belum ada berkas dipilih")).toBeVisible();
+  await input.setInputFiles({
+    name: "tamu.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("a,b\n"),
+  });
+  await expect(dropzone.getByText("tamu.csv")).toBeVisible();
+  await input.focus();
+  await expect(input).toBeFocused();
 });
 
 test("Laporan paints from server data in two tabs", async ({ page }) => {

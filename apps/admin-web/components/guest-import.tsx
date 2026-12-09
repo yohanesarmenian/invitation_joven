@@ -28,7 +28,6 @@ import {
   AccordionTrigger,
 } from "./ui/accordion";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
-import { Input } from "./ui/input";
 import {
   Table,
   TableBody,
@@ -75,6 +74,7 @@ export function GuestImport({
   const outcome = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [expired, setExpired] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -383,34 +383,38 @@ export function GuestImport({
           2. Pilih dan periksa berkas
         </h2>
         <Field>
-          <FieldLabel htmlFor="import-file">
-            {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
-          </FieldLabel>
-          {/* The native input stays the control; the dashed frame only marks the drop area. */}
+          <FieldLabel htmlFor="import-file">Berkas CSV/XLSX</FieldLabel>
           <div
             data-dropzone
+            data-dragging={dragging || undefined}
             // Drops on the frame reach the same input instead of opening the file in the tab.
-            onDragOver={(event) => event.preventDefault()}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
             onDrop={(event) => {
               event.preventDefault();
+              setDragging(false);
               if (!input.current || input.current.disabled) return;
               input.current.files = event.dataTransfer.files;
               input.current.dispatchEvent(
                 new Event("change", { bubbles: true }),
               );
             }}
-            className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center"
+            className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center data-dragging:border-primary data-dragging:bg-muted/50"
           >
             <UploadIcon
               aria-hidden="true"
               className="size-6 text-muted-foreground"
             />
-            <Input
+            {/* The native input keeps the label and keyboard; the button below only mirrors it. */}
+            <input
               ref={input}
               id="import-file"
               type="file"
               accept=".csv,.xlsx"
-              className="max-w-full min-w-0"
+              className="peer sr-only"
               disabled={locked || confirming}
               aria-describedby={
                 state.message ? "file-help import-message" : "file-help"
@@ -426,18 +430,37 @@ export function GuestImport({
                 });
               }}
             />
+            <Button
+              type="button"
+              variant="secondary"
+              aria-hidden="true"
+              tabIndex={-1}
+              disabled={locked || confirming}
+              onClick={() => input.current?.click()}
+              className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
+            >
+              {state.file ? "Ganti berkas" : "Pilih berkas"}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              atau tarik berkas ke kotak ini
+            </p>
+            <p className="max-w-full min-w-0 text-sm break-all">
+              {state.file ? (
+                <>
+                  <strong>{state.file.name}</strong> (
+                  {Math.ceil(state.file.size / 1024).toLocaleString("id-ID")}{" "}
+                  KB)
+                </>
+              ) : (
+                "Belum ada berkas dipilih"
+              )}
+            </p>
           </div>
           <FieldDescription id="file-help">
             CSV atau XLSX, maksimal 5 MB. Berkas baru diunggah saat Anda memulai
             pemeriksaan.
           </FieldDescription>
         </Field>
-        {state.file && (
-          <p>
-            Terpilih: <strong>{state.file.name}</strong> (
-            {Math.ceil(state.file.size / 1024).toLocaleString("id-ID")} KB)
-          </p>
-        )}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
