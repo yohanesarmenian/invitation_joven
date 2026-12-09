@@ -56,7 +56,8 @@ test("empty Ucapan and RSVP lists show one empty state, no pagination", async ({
 test("Staf shows an empty state, then a table row with a row menu", async ({
   page,
 }) => {
-  await login(page, "owner@example.com");
+  // A dedicated owner: the mock keeps staff per owner login.
+  await login(page, "staff-pattern-owner@example.com");
   await page.goto("/settings/staff");
   await expectEmptyPattern(page);
   await page.getByLabel("Email staf").fill("list-pattern@example.com");
