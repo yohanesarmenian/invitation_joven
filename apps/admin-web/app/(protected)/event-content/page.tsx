@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../components/page-header";
 import { getServerSession } from "../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
@@ -19,7 +20,7 @@ export default async function EventContentPage({
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Materi acara</h1>
+      <PageHeader title="Materi acara" />
       <EventContentWorkspace
         csrfToken={session.auth.csrfToken}
         initialSelection={eventSelection((await searchParams).eventId)}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../../components/page-header";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
@@ -14,7 +15,7 @@ export default async function StaffPage() {
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Akun staf</h1>
+      <PageHeader title="Akun staf" />
       <StaffManagement csrfToken={session.auth.csrfToken} />
     </>
   );

@@ -6,7 +6,13 @@ import { signIn } from "../src/auth/browser-client";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "./ui/field";
 export function LoginForm({
   sessionEnded = false,
   initialNotice,
@@ -65,66 +71,64 @@ export function LoginForm({
       noValidate
       aria-busy={pending}
     >
-      {sessionEnded && (
-        <p className="notice" role="status">
-          {SESSION_ENDED}
-        </p>
-      )}
-      {initialNotice && (
-        <p className="notice" role="status">
-          {initialNotice}
-        </p>
-      )}
-      <div className="field">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          ref={emailInput}
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="username"
-          required
-          disabled={pending || !hydrated}
-          aria-invalid={!!fields.email}
-          aria-describedby={fields.email ? "email-error" : undefined}
-        />
-        {fields.email && (
-          <p id="email-error" className="field-error" role="alert">
-            {fields.email}
+      <FieldGroup>
+        {sessionEnded && (
+          <p className="notice" role="status">
+            {SESSION_ENDED}
           </p>
         )}
-      </div>
-      <div className="field">
-        <Label htmlFor="password">Kata sandi</Label>
-        <Input
-          ref={passwordInput}
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          disabled={pending || !hydrated}
-          aria-invalid={!!fields.password}
-          aria-describedby={
-            fields.password ? "password-hint password-error" : "password-hint"
-          }
-        />
-        <p id="password-hint" className="hint">
-          Gunakan 15–128 karakter, termasuk spasi.
-        </p>
-        {fields.password && (
-          <p id="password-error" className="field-error" role="alert">
-            {fields.password}
+        {initialNotice && (
+          <p className="notice" role="status">
+            {initialNotice}
           </p>
         )}
-      </div>
-      <div aria-live="polite" aria-atomic="true">
-        {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
-        {pending && <p role="status">Sedang masuk…</p>}
-      </div>
-      <Button type="submit" disabled={pending || !hydrated}>
-        {pending ? "Sedang masuk…" : "Masuk"}
-      </Button>
+        <Field data-invalid={!!fields.email || undefined}>
+          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <Input
+            ref={emailInput}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            disabled={pending || !hydrated}
+            aria-invalid={!!fields.email}
+            aria-describedby={fields.email ? "email-error" : undefined}
+          />
+          {fields.email && (
+            <FieldError id="email-error">{fields.email}</FieldError>
+          )}
+        </Field>
+        <Field data-invalid={!!fields.password || undefined}>
+          <FieldLabel htmlFor="password">Kata sandi</FieldLabel>
+          <Input
+            ref={passwordInput}
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            disabled={pending || !hydrated}
+            aria-invalid={!!fields.password}
+            aria-describedby={
+              fields.password ? "password-hint password-error" : "password-hint"
+            }
+          />
+          <FieldDescription id="password-hint">
+            Gunakan 15–128 karakter, termasuk spasi.
+          </FieldDescription>
+          {fields.password && (
+            <FieldError id="password-error">{fields.password}</FieldError>
+          )}
+        </Field>
+        <div aria-live="polite" aria-atomic="true">
+          {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
+          {pending && <p role="status">Sedang masuk…</p>}
+        </div>
+        <Button type="submit" disabled={pending || !hydrated}>
+          {pending ? "Sedang masuk…" : "Masuk"}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

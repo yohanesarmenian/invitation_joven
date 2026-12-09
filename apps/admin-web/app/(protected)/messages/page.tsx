@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
@@ -27,16 +28,16 @@ export default async function MessagesPage({
   const query = parseMessageQuery(params);
   return (
     <>
-      <header className="dashboard-heading invitation-heading">
-        <div>
-          <p className="eyebrow">Pengelolaan tamu</p>
-          <h1>Pesan</h1>
-          <p>Tinjau pesan dari tamu dan atur visibilitasnya.</p>
-        </div>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow="Pengelolaan tamu"
+        title="Pesan"
+        description="Tinjau pesan dari tamu dan atur visibilitasnya."
+        actions={
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        }
+      />
       {params.deleted === "1" && (
         <p className="notice" role="status">
           Pesan sudah dihapus.

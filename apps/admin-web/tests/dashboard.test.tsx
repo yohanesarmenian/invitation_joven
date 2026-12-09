@@ -109,7 +109,7 @@ it("keeps the Dashboard heading and promotes the create invitation route", async
   const page = await DashboardPage();
   // Inspect the header without rendering the asynchronous Suspense payload.
   const html = renderToStaticMarkup(page!.props.children[0]);
-  expect(html).toContain("<h1>Dashboard</h1>");
+  expect(html).toMatch(/<h1 [^>]*>Dashboard<\/h1>/);
   expect(html).toContain('href="/invitations/new">Buat undangan</a>');
 });
 it("renders seven numeric zeros and an empty attendance aggregate", () => {

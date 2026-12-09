@@ -4,7 +4,8 @@ import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index
 import { changeOwnPassword } from "../src/auth/browser-client";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "./ui/field";
 
 function validPassword(value: string): boolean {
   const length = [...value].length;
@@ -83,69 +84,77 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       noValidate
       aria-busy={pending}
     >
-      <div className="field">
-        <Label htmlFor="current-password">Kata sandi saat ini</Label>
-        <Input
-          id="current-password"
-          name="currentPassword"
-          type={revealed ? "text" : "password"}
-          autoComplete="current-password"
-          required
-          value={currentPassword}
-          onChange={(event) => setCurrentPassword(event.target.value)}
-          disabled={pending || !hydrated}
-        />
-      </div>
-      <div className="field">
-        <Label htmlFor="new-password">Kata sandi baru</Label>
-        <Input
-          aria-describedby="password-requirements"
-          id="new-password"
-          name="newPassword"
-          type={revealed ? "text" : "password"}
-          autoComplete="new-password"
-          required
-          value={newPassword}
-          onChange={(event) => setNewPassword(event.target.value)}
-          disabled={pending || !hydrated}
-        />
-      </div>
-      <div className="field">
-        <Label htmlFor="confirm-password">Ulangi kata sandi baru</Label>
-        <Input
-          id="confirm-password"
-          type={revealed ? "text" : "password"}
-          autoComplete="new-password"
-          required
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          disabled={pending || !hydrated}
-        />
-      </div>
-      <Label className="checkbox-label">
-        <input
-          type="checkbox"
-          checked={revealed}
-          onChange={(event) => setRevealed(event.target.checked)}
-          disabled={pending || !hydrated}
-        />
-        Tampilkan kata sandi
-      </Label>
-      <p className="hint" id="password-requirements">
-        Gunakan 15–128 karakter, termasuk spasi.
-      </p>
-      <div aria-live="polite" aria-atomic="true">
-        {message && (
-          <p className="form-error" role="alert">
-            {message}
-          </p>
-        )}
-        {pending && <p role="status">Mengubah kata sandi…</p>}
-      </div>
-      <noscript>Aktifkan JavaScript untuk mengubah kata sandi dengan aman.</noscript>
-      <Button type="submit" disabled={pending || !hydrated}>
-        {pending ? "Mengubah kata sandi…" : "Ubah kata sandi"}
-      </Button>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="current-password">
+            Kata sandi saat ini
+          </FieldLabel>
+          <Input
+            id="current-password"
+            name="currentPassword"
+            type={revealed ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            disabled={pending || !hydrated}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="new-password">Kata sandi baru</FieldLabel>
+          <Input
+            aria-describedby="password-requirements"
+            id="new-password"
+            name="newPassword"
+            type={revealed ? "text" : "password"}
+            autoComplete="new-password"
+            required
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            disabled={pending || !hydrated}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="confirm-password">
+            Ulangi kata sandi baru
+          </FieldLabel>
+          <Input
+            id="confirm-password"
+            type={revealed ? "text" : "password"}
+            autoComplete="new-password"
+            required
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            disabled={pending || !hydrated}
+          />
+        </Field>
+        <Field orientation="horizontal">
+          <Checkbox
+            id="show-password"
+            checked={revealed}
+            onCheckedChange={(checked) => setRevealed(checked === true)}
+            disabled={pending || !hydrated}
+          />
+          <FieldLabel htmlFor="show-password">Tampilkan kata sandi</FieldLabel>
+        </Field>
+        <FieldDescription id="password-requirements">
+          Gunakan 15–128 karakter, termasuk spasi.
+        </FieldDescription>
+        <div aria-live="polite" aria-atomic="true">
+          {message && (
+            <p className="form-error" role="alert">
+              {message}
+            </p>
+          )}
+          {pending && <p role="status">Mengubah kata sandi…</p>}
+        </div>
+        <noscript>
+          Aktifkan JavaScript untuk mengubah kata sandi dengan aman.
+        </noscript>
+        <Button type="submit" disabled={pending || !hydrated}>
+          {pending ? "Mengubah kata sandi…" : "Ubah kata sandi"}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }
