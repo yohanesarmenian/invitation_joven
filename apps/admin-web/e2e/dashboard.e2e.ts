@@ -30,7 +30,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
   ])
     await expect(
       page
-        .locator(".metric")
+        .getByTestId("metric")
         .filter({ has: page.getByText(label!, { exact: true }) })
         .locator("dd"),
     ).toHaveText(value!);

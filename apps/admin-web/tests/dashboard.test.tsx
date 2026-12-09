@@ -65,8 +65,8 @@ it("maps household and per-event metrics and preserves event order", () => {
     ["Tidak hadir", 4],
   ])
     expect(html).toContain(`<dt>${label}</dt><dd>${value}</dd>`);
-  expect(html).toContain('scope="row">Z ceremony</th><td>11</td>');
-  expect(html).toContain('scope="row">A reception</th><td>6</td>');
+  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11<\/td>/);
+  expect(html).toMatch(/scope="row"[^>]*>A reception<\/th><td[^>]*>6<\/td>/);
   expect(html.indexOf("Z ceremony")).toBeLessThan(html.indexOf("A reception"));
   expect(html).not.toContain("Total Opens");
   expect(html).toContain('scope="col"');
@@ -101,7 +101,7 @@ it("presents one wedding without inferring readiness from attendance", () => {
       data={{ ...data, expectedByEvent: [data.expectedByEvent[0]!] }}
     />,
   );
-  expect(html).toContain('scope="row">Z ceremony</th><td>11</td>');
+  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11<\/td>/);
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
 });
@@ -143,6 +143,25 @@ it("escapes event text", () => {
     ),
   ).toContain("&lt;script&gt;");
 });
+it("renders metrics as cards and loading as skeletons", () => {
+  const html = renderToStaticMarkup(
+    <Dashboard
+      data={{
+        invitations: { active: 0, archived: 0, openedActive: 0 },
+        rsvp: { pending: 0, accepted: 0, declined: 0 },
+        expectedByEvent: [],
+      }}
+    />,
+  );
+  const metrics = html.match(/<div [^>]*data-testid="metric"[^>]*>/g) ?? [];
+  expect(metrics).toHaveLength(7);
+  for (const metric of metrics) expect(metric).toContain('data-slot="card"');
+  expect(html).toContain('data-slot="empty"');
+  expect(html).not.toMatch(/class="[^"]*\b(metric|panel|report-table)\b/);
+  const loading = renderToStaticMarkup(<DashboardLoading />);
+  expect(loading).toContain('data-slot="skeleton"');
+  expect(loading).toMatch(/role="status"[^>]*>[\s\S]*Memuat Dashboard…/);
+});
 it("loading communicates progress without invented counts", () => {
   const html = renderToStaticMarkup(<DashboardLoading />);
   expect(html).toContain('role="status"');
@@ -155,7 +174,9 @@ it.each(["unavailable", "forbidden"])(
     dashboard.mockResolvedValue({ kind });
     const html = renderToStaticMarkup(await DashboardContent());
     expect(html).toContain(
-      kind === "forbidden" ? "Anda tidak memiliki akses ke Dashboard ini." : "Dashboard belum dapat dimuat",
+      kind === "forbidden"
+        ? "Anda tidak memiliki akses ke Dashboard ini."
+        : "Dashboard belum dapat dimuat",
     );
     expect(html).toContain('href="/"');
     expect(html).not.toContain("<dd>");

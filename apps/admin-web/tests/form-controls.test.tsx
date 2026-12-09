@@ -64,12 +64,7 @@ it("uses the shared Label instead of raw labels", () => {
   expect(raw).toEqual([]);
 });
 
-// shortcut: files owned by later plan tasks (7: reports); each task removes its entries.
-const pendingMigration = ["catering-reports.tsx", "reports-workspace.tsx"];
-const migrated = () =>
-  sources(join(__dirname, "..", "components")).filter(
-    (file) => !pendingMigration.some((name) => file.endsWith(name)),
-  );
+const migrated = () => sources(join(__dirname, "..", "components"));
 
 it("uses Checkbox and Collapsible instead of native checkboxes and details", () => {
   const raw = migrated().flatMap((file) =>
@@ -89,6 +84,18 @@ it("uses Field parts instead of the legacy form classes", () => {
           .some((name) =>
             ["field-error", "hint", "checkbox-label"].includes(name),
           ),
+      )
+      .map(([match]) => `${file}: ${match}`),
+  );
+  expect(raw).toEqual([]);
+});
+
+it("uses Card and Table instead of the legacy panel, metric and report classes", () => {
+  const legacy = ["panel", "metric", "report-table", "checkin-workspace"];
+  const raw = sources(join(__dirname, "..", "components")).flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/className="([^"]*)"/g)]
+      .filter(([, names]) =>
+        (names ?? "").split(/\s+/).some((name) => legacy.includes(name)),
       )
       .map(([match]) => `${file}: ${match}`),
   );

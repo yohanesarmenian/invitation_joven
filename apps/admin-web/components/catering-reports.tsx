@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   cateringComparison,
@@ -18,9 +19,29 @@ import { ActionFeedback } from "./action-feedback";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
-import { Card } from "./ui/card";
-import { Table } from "./ui/table";
-import { Label } from "./ui/label";
+import { Card, CardTitle } from "./ui/card";
+import { Checkbox } from "./ui/checkbox";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./ui/field";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -87,7 +108,7 @@ function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
 function exportLinks(version: number) {
   const path = `/api/admin/reports/catering/snapshots/${version}/export?kind=`;
   return (
-    <ul>
+    <ul className="flex list-disc flex-col gap-1 pl-5 [&_a]:underline [&_a]:underline-offset-4">
       <li>
         <a href={path + "summary"} download>
           Unduh ringkasan versi resmi (CSV)
@@ -240,19 +261,35 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
   return (
     <>
       <Card asChild>
-        <details>
-          <summary>Atur batas waktu RSVP</summary>
-          <RsvpPolicySettings csrfToken={csrfToken} />
-        </details>
+        <Collapsible className="flex flex-col gap-3">
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="self-start [&[data-state=open]>svg]:rotate-180"
+            >
+              Atur batas waktu RSVP
+              <ChevronDownIcon data-icon="inline-end" />
+            </Button>
+          </CollapsibleTrigger>
+          {/* forceMount keeps the settings form in the DOM; closed content is only hidden. */}
+          <CollapsibleContent forceMount className="data-[state=closed]:hidden">
+            <RsvpPolicySettings csrfToken={csrfToken} />
+          </CollapsibleContent>
+        </Collapsible>
       </Card>
-      <Card className="catering-panel" aria-labelledby="catering-reports">
-        <h2 id="catering-reports">Laporan katering</h2>
-        <p>
+      <Card className="flex flex-col gap-4" aria-labelledby="catering-reports">
+        <CardTitle asChild>
+          <h2 id="catering-reports" className="text-lg">
+            Laporan katering
+          </h2>
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
           Jumlah tamu dihitung per sesi. Satu orang bisa terhitung di beberapa
           sesi.
         </p>
         <div
-          className="form-actions"
+          className="flex flex-wrap gap-2"
           role="group"
           aria-label="Tampilan laporan katering"
         >
@@ -305,16 +342,21 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
         )}
         {view === "LIVE" ? (
           <>
-            <h3>Perkiraan jumlah tamu dan riwayat kehadiran</h3>
-            <fieldset disabled={busy || !!uncertain}>
-              <legend>Filter data terkini dan versi resmi berikutnya</legend>
-              <p>
+            <h3 className="text-base font-medium">
+              Perkiraan jumlah tamu dan riwayat kehadiran
+            </h3>
+            <FieldSet disabled={busy || !!uncertain}>
+              <FieldLegend>
+                Filter data terkini dan versi resmi berikutnya
+              </FieldLegend>
+              <FieldDescription>
                 Filter ini terpisah dari filter laporan RSVP di bawah, karena
                 juga menentukan cakupan versi resmi berikutnya.
-              </p>
-              <Label>
-                Sesi{" "}
+              </FieldDescription>
+              <Field>
+                <FieldLabel htmlFor="catering-event">Sesi</FieldLabel>
                 <NativeSelect
+                  id="catering-event"
                   value={eventId}
                   onChange={(event) => setEventId(event.currentTarget.value)}
                 >
@@ -325,16 +367,18 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                     </option>
                   ))}
                 </NativeSelect>
-              </Label>
-              <Label className="checkbox-label">
-                <input
-                  type="checkbox"
+              </Field>
+              <Field orientation="horizontal">
+                <Checkbox
+                  id="catering-archived"
                   checked={archived}
-                  onChange={(event) => setArchived(event.currentTarget.checked)}
-                />{" "}
-                Sertakan undangan yang diarsipkan dalam laporan katering
-              </Label>
-            </fieldset>
+                  onCheckedChange={(checked) => setArchived(checked === true)}
+                />
+                <FieldLabel htmlFor="catering-archived">
+                  Sertakan undangan yang diarsipkan dalam laporan katering
+                </FieldLabel>
+              </Field>
+            </FieldSet>
             {liveMatches && (
               <>
                 <p>
@@ -347,32 +391,42 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   hanya mengisi buku tamu fisik tidak terhitung.
                 </p>
                 <HouseholdTotals data={live.totals} />
-                <Table className="report-table">
-                  <caption>Jumlah tamu terkini per sesi</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Sesi</th>
-                      <th scope="col">Perkiraan tamu dari RSVP</th>
-                      <th scope="col">Riwayat penyesuaian kapasitas</th>
-                      <th scope="col">Total setelah penyesuaian</th>
-                      <th scope="col">Tamu tercatat hadir</th>
-                      <th scope="col">Undangan dengan sebagian tamu hadir</th>
-                      <th scope="col">Tamu yang datang langsung</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="wrap-normal [&_th]:whitespace-normal">
+                  <TableCaption>Jumlah tamu terkini per sesi</TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Sesi</TableHead>
+                      <TableHead scope="col">
+                        Perkiraan tamu dari RSVP
+                      </TableHead>
+                      <TableHead scope="col">
+                        Riwayat penyesuaian kapasitas
+                      </TableHead>
+                      <TableHead scope="col">
+                        Total setelah penyesuaian
+                      </TableHead>
+                      <TableHead scope="col">Tamu tercatat hadir</TableHead>
+                      <TableHead scope="col">
+                        Undangan dengan sebagian tamu hadir
+                      </TableHead>
+                      <TableHead scope="col">
+                        Tamu yang datang langsung
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {live.totals.events.map((event) => (
-                      <tr key={event.id}>
-                        <th scope="row">{event.name}</th>
-                        <td>{event.rsvpExpected}</td>
-                        <td>{event.capacityAdjustment}</td>
-                        <td>{event.expected}</td>
-                        <td>{event.actual}</td>
-                        <td>{event.partialHouseholds}</td>
-                        <td>{event.walkinActual}</td>
-                      </tr>
+                      <TableRow key={event.id}>
+                        <TableHead scope="row">{event.name}</TableHead>
+                        <TableCell>{event.rsvpExpected}</TableCell>
+                        <TableCell>{event.capacityAdjustment}</TableCell>
+                        <TableCell>{event.expected}</TableCell>
+                        <TableCell>{event.actual}</TableCell>
+                        <TableCell>{event.partialHouseholds}</TableCell>
+                        <TableCell>{event.walkinActual}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
+                  </TableBody>
                 </Table>
                 <p>
                   {snapshots?.length
@@ -401,9 +455,10 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           </>
         ) : (
           <>
-            <Label>
-              Versi resmi{" "}
+            <Field>
+              <FieldLabel htmlFor="catering-version">Versi resmi</FieldLabel>
               <NativeSelect
+                id="catering-version"
                 value={version}
                 onChange={(event) =>
                   setVersion(Number(event.currentTarget.value))
@@ -418,7 +473,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   </option>
                 ))}
               </NativeSelect>
-            </Label>
+            </Field>
             {compareError && (
               <ActionFeedback tone="error">
                 Perbandingan gagal dimuat. Muat ulang laporan untuk mencoba
@@ -443,86 +498,94 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                     Perbandingan diperbarui pada {stamp(selected.generatedAt)}.
                   </p>
                 )}
-                <Table className="report-table">
-                  <caption>
+                <Table className="wrap-normal [&_th]:whitespace-normal">
+                  <TableCaption>
                     {view === "FROZEN"
                       ? "Jumlah tamu pada versi resmi"
                       : "Perkiraan tamu per sesi saat disimpan dan saat ini"}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Sesi</th>
-                      <th scope="col">Perkiraan saat disimpan</th>
+                  </TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Sesi</TableHead>
+                      <TableHead scope="col">Perkiraan saat disimpan</TableHead>
                       {view === "CHANGES" && (
                         <>
-                          <th scope="col">Perkiraan saat ini</th>
-                          <th scope="col">Selisih jumlah tamu</th>
+                          <TableHead scope="col">Perkiraan saat ini</TableHead>
+                          <TableHead scope="col">Selisih jumlah tamu</TableHead>
                         </>
                       )}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {selected.frozen.events.map((event, index) => (
-                      <tr key={event.id}>
-                        <th scope="row">{event.name}</th>
-                        <td>{event.expected}</td>
+                      <TableRow key={event.id}>
+                        <TableHead scope="row">{event.name}</TableHead>
+                        <TableCell>{event.expected}</TableCell>
                         {view === "CHANGES" && (
                           <>
-                            <td>{selected.live.events[index]?.expected}</td>
-                            <td>
+                            <TableCell>
+                              {selected.live.events[index]?.expected}
+                            </TableCell>
+                            <TableCell>
                               {(selected.live.events[index]?.expected ?? 0) -
                                 event.expected}
-                            </td>
+                            </TableCell>
                           </>
                         )}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
+                  </TableBody>
                 </Table>
                 {view === "CHANGES" &&
                   (selected.changes.length ? (
-                    <Table className="report-table">
-                      <caption>Perubahan per undangan dan sesi</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Undangan</th>
-                          <th scope="col">Sesi</th>
-                          <th scope="col">Status RSVP</th>
-                          <th scope="col">Perkiraan jumlah tamu</th>
-                          <th scope="col">Perubahan dan bukti pendukung</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                    <Table className="wrap-normal [&_th]:whitespace-normal">
+                      <TableCaption>
+                        Perubahan per undangan dan sesi
+                      </TableCaption>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead scope="col">Undangan</TableHead>
+                          <TableHead scope="col">Sesi</TableHead>
+                          <TableHead scope="col">Status RSVP</TableHead>
+                          <TableHead scope="col">
+                            Perkiraan jumlah tamu
+                          </TableHead>
+                          <TableHead scope="col">
+                            Perubahan dan bukti pendukung
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {selected.changes.map((row) => (
-                          <tr key={row.invitationId + "/" + row.eventId}>
-                            <th scope="row">
+                          <TableRow key={row.invitationId + "/" + row.eventId}>
+                            <TableHead scope="row">
                               <Link href={`/invitations/${row.invitationId}`}>
                                 Lihat undangan {row.invitationId.slice(0, 8)}
                               </Link>
-                            </th>
-                            <td>
+                            </TableHead>
+                            <TableCell>
                               {
                                 selected.frozen.events.find(
                                   (event) => event.id === row.eventId,
                                 )?.name
                               }
-                            </td>
-                            <td>
+                            </TableCell>
+                            <TableCell>
                               {statusText(row.previousStatus)} →{" "}
                               {statusText(row.currentStatus)}
-                            </td>
-                            <td>
+                            </TableCell>
+                            <TableCell>
                               {row.frozenExpected} → {row.currentExpected} (
                               {row.netChange > 0 ? "+" : ""}
                               {row.netChange})
-                            </td>
-                            <td>
+                            </TableCell>
+                            <TableCell>
                               {row.changes.map(reportLabel).join(", ")}.{" "}
                               {row.evidence.map(reportLabel).join(", ")}.
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
+                      </TableBody>
                     </Table>
                   ) : (
                     <p>Belum ada perubahan untuk filter yang disimpan.</p>
