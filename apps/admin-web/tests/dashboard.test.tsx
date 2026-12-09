@@ -1,9 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
-const { dashboard, session } = vi.hoisted(() => ({
+const { dashboard, invitations, session } = vi.hoisted(() => ({
   dashboard: vi.fn(),
+  invitations: vi.fn(),
   session: vi.fn(),
+}));
+vi.mock("../src/invitations/server-invitations", async (original) => ({
+  ...(await original<object>()),
+  getInvitations: invitations,
 }));
 vi.mock("../src/dashboard/server-dashboard", () => ({
   getDashboard: dashboard,
@@ -45,27 +50,36 @@ const data: AdminDashboardResponse = {
 };
 beforeEach(() => {
   dashboard.mockReset();
+  invitations.mockReset();
+  invitations.mockResolvedValue({ kind: "unavailable" });
   session.mockReset();
   session.mockResolvedValue({ kind: "authenticated" });
 });
 it("opens with a KPI row of real invitation counts and preserves event order", () => {
-  const html = renderToStaticMarkup(<Dashboard data={data} />);
+  const html = renderToStaticMarkup(
+    <Dashboard data={data} eligible={{ a: 4, b: 7 }} />,
+  );
   const kpis = [
     ...html.matchAll(
-      /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g,
+      /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a><\/dt><dd[^>]*>(.*?)<\/dd>/g,
     ),
-  ].map((match) => [match[1], match[2]]);
+  ].map((match) => [match[2], match[3], match[1].replaceAll("&amp;", "&")]);
   expect(kpis).toEqual([
-    ["Undangan aktif", "7"],
-    ["Sudah dibuka", "5"],
-    ["Belum dibuka", "2"],
-    ["Diarsipkan", "2"],
+    ["Undangan aktif", "7", "/invitations?status=ACTIVE"],
+    ["Sudah dibuka", "5", "/invitations?status=ACTIVE&opening=opened"],
+    ["Belum dibuka", "2", "/invitations?status=ACTIVE&opening=unopened"],
+    ["Diarsipkan", "2", "/invitations?status=ARCHIVED"],
   ]);
   expect(html.indexOf('data-testid="metric"')).toBeLessThan(
     html.indexOf("Progres RSVP"),
   );
-  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11<\/td>/);
-  expect(html).toMatch(/scope="row"[^>]*>A reception<\/th><td[^>]*>6<\/td>/);
+  expect(html).toMatch(/scope="col"[^>]*>Undangan<\/th>/);
+  expect(html).toMatch(
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>7<\/td><td[^>]*>11<\/td>/,
+  );
+  expect(html).toMatch(
+    /scope="row"[^>]*>A reception<\/th><td[^>]*>4<\/td><td[^>]*>6<\/td>/,
+  );
   expect(html.indexOf("Z ceremony")).toBeLessThan(html.indexOf("A reception"));
   expect(html).not.toContain("Total Opens");
   expect(html).toContain('scope="col"');
@@ -134,7 +148,9 @@ it("presents one wedding without inferring readiness from attendance", () => {
       data={{ ...data, expectedByEvent: [data.expectedByEvent[0]!] }}
     />,
   );
-  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11<\/td>/);
+  expect(html).toMatch(
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11<\/td>/,
+  );
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
 });
@@ -232,6 +248,20 @@ it("renders the generated dashboard response", async () => {
   dashboard.mockResolvedValue({ kind: "ready", data });
   expect(renderToStaticMarkup(await DashboardContent())).toContain(
     "Z ceremony",
+  );
+});
+it("fills the Undangan column from the invitation overview, or a dash without it", async () => {
+  dashboard.mockResolvedValue({ kind: "ready", data });
+  invitations.mockResolvedValue({
+    kind: "ready",
+    data: { overview: { events: [{ id: "b", eligibleHouseholds: 3 }] } },
+  });
+  const html = renderToStaticMarkup(await DashboardContent());
+  expect(html).toMatch(/Z ceremony<\/th><td[^>]*>3<\/td><td[^>]*>11<\/td>/);
+  expect(html).toMatch(/A reception<\/th><td[^>]*>—<\/td><td[^>]*>6<\/td>/);
+  invitations.mockResolvedValue({ kind: "unavailable" });
+  expect(renderToStaticMarkup(await DashboardContent())).toMatch(
+    /Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11<\/td>/,
   );
 });
 it("shell has four exact destinations, current semantics and the account menu", () => {

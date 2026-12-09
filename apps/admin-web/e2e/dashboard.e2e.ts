@@ -43,8 +43,9 @@ test("real DTO fields, exact navigation and backend event order", async ({
     "3 (19%)",
   ]);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveText([
-    "Wedding ceremony11",
-    "Reception6",
+    // Undangan (from the invitation overview), then Akan hadir.
+    "Wedding ceremony1011",
+    "Reception96",
   ]);
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
@@ -62,6 +63,33 @@ test("real DTO fields, exact navigation and backend event order", async ({
   await expect(
     page.getByRole("link", { name: "Tinjau yang belum menjawab" }),
   ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
+});
+test("KPI cards link to their filtered lists with a visible focus ring", async ({
+  page,
+}) => {
+  await login(page);
+  const card = page
+    .getByTestId("metric")
+    .filter({ has: page.getByText("Belum dibuka", { exact: true }) });
+  const link = card.getByRole("link", { name: "Belum dibuka" });
+  await expect(link).toHaveAttribute(
+    "href",
+    "/invitations?status=ACTIVE&opening=unopened",
+  );
+  await link.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(card).toHaveCSS("outline-style", "solid");
+  // The whole tile is the target, not just its label.
+  const box = (await card.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
+  await expect(page).toHaveURL(
+    /\/invitations\?status=ACTIVE&opening=unopened$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Undangan", exact: true }),
+  ).toBeVisible();
 });
 test("zero and empty attendance remain valid data", async ({ page }) => {
   await login(page, "dashboard-empty@example.com");

@@ -176,14 +176,18 @@ createServer(async (request, response) => {
           : [
               {
                 event: {
-                  id: "event-1",
+                  id: "22222222-2222-4222-8222-222222222222",
                   slug: "ceremony",
                   name: "Wedding ceremony",
                 },
                 expectedAttendeeCount: 11,
               },
               {
-                event: { id: "event-2", slug: "reception", name: "Reception" },
+                event: {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  slug: "reception",
+                  name: "Reception",
+                },
                 expectedAttendeeCount: 6,
               },
             ],

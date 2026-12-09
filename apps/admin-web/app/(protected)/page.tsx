@@ -4,7 +4,10 @@ import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { getServerSession } from "../../src/auth/server-session";
 import { Suspense } from "react";
-import { DashboardContent } from "../../components/dashboard-content";
+import {
+  DashboardContent,
+  readEventInvitations,
+} from "../../components/dashboard-content";
 import { DashboardLoading } from "../../components/dashboard";
 import Link from "next/link";
 import { Button } from "../../components/ui/button";
@@ -17,6 +20,7 @@ export default async function DashboardPage() {
   // Next may evaluate pages alongside layouts. Gate this payload too, before
   // producing any protected content for the server-component stream.
   const read = started(getDashboard());
+  const invitations = started(readEventInvitations());
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
@@ -35,7 +39,7 @@ export default async function DashboardPage() {
         }
       />
       <Suspense fallback={<DashboardLoading />}>
-        <DashboardContent read={read} />
+        <DashboardContent read={read} invitations={invitations} />
       </Suspense>
     </>
   );
