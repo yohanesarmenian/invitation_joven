@@ -206,26 +206,53 @@ it.each([
 
 it("withholds override form when supporting invitation context is unavailable", () => {
   const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
-  expect(html).toContain("Ubah RSVP sebagai pemilik");
-  expect(html).toContain("Data undangan terkait belum tersedia");
+  expect(html).toMatch(/<h1[^>]*>Detail RSVP<\/h1>/);
+  // The header action stays in place but cannot open without the invitation.
+  expect(html).toMatch(
+    /data-slot="page-header-actions"[^]*<button[^>]*disabled=""[^>]*>Ubah RSVP<\/button>/,
+  );
+  expect(html).toContain(
+    "Muat ulang detail RSVP sebelum mengubahnya sebagai pemilik.",
+  );
   expect(html).not.toContain("<form");
 });
 
-it("renders RSVP detail sections as shadcn cards titled by their headings", () => {
+it("renders RSVP detail as one summary card plus the tables and history", () => {
   const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
   for (const heading of [
     "Ringkasan RSVP",
-    "Undangan terkait",
     "Tamu dalam RSVP ini",
     "Pilihan acara",
-    "Catatan",
-    "Pembaruan pemilik",
     "Riwayat perubahan RSVP",
-    "Ubah RSVP sebagai pemilik",
   ])
     expect(html).toMatch(
       new RegExp(`<h2 [^>]*data-slot="card-title"[^>]*>${heading}</h2>`),
     );
+  for (const merged of [
+    "Undangan terkait",
+    "Catatan",
+    "Pembaruan pemilik",
+    "Ubah RSVP sebagai pemilik",
+  ])
+    expect(html).not.toMatch(new RegExp(`<h2[^>]*>${merged}</h2>`));
+  // Every fact from the old single-fact cards stays in the summary.
+  for (const label of [
+    "Status",
+    "Dikirim",
+    "Dibuat",
+    "Diperbarui",
+    "Nama undangan",
+    "Status undangan",
+    "Catatan makanan",
+    "Catatan tamu",
+    "Diubah oleh pemilik",
+    "Email pengubah",
+    "Alasan perubahan",
+  ])
+    expect(html).toContain(`>${label}</dt>`);
+  expect(html).toContain(
+    `href="/invitations/${rsvpDetail.rsvp.invitation.id}"`,
+  );
   expect(html).toMatch(
     /<section (?=[^>]*data-slot="card")(?=[^>]*aria-label="Riwayat perubahan RSVP")/,
   );

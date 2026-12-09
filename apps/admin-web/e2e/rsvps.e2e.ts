@@ -154,8 +154,14 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
   });
   await login(page);
   await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
-  await page.getByRole("button", { name: "Ubah RSVP" }).click();
-  await expect(page.getByText("Catatan tamu (hanya baca)")).toBeVisible();
+  // The edit action sits in the page header, like Undangan detail, and opens a sheet.
+  await page
+    .locator("[data-slot=page-header-actions]")
+    .getByRole("button", { name: "Ubah RSVP" })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Ubah RSVP sebagai pemilik" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("Catatan tamu (hanya baca)")).toBeVisible();
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
   await expect(page.getByText("Masukkan alasan perubahan.")).toBeVisible();
   await page
@@ -179,6 +185,7 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
     .locator("[data-sonner-toast]")
     .filter({ hasText: "RSVP disimpan." });
   await expect(receipt).toBeVisible();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByText("Tidak hadir", { exact: true })).toBeVisible();
   await expect(page.getByText("Guest called the owner")).toBeVisible();
   expect(puts).toHaveLength(1);

@@ -7,7 +7,7 @@ export default function Loading() {
   return (
     <CardsSkeleton
       label="Memuat detail RSVP…"
-      header={<PageHeaderSkeleton description />}
+      header={<PageHeaderSkeleton actions={1} description />}
     />
   );
 }
