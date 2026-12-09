@@ -905,12 +905,10 @@ test("OWNER can permanently delete linked records with a confirmation", async ({
     });
     await page.goto("/events");
     const eventCard = (name: string) =>
-      page.getByRole("listitem").filter({
-        has: page.getByRole("heading", { name, exact: true }),
+      page.getByRole("row").filter({
+        has: page.getByRole("rowheader").getByText(name, { exact: true }),
       });
-    await eventCard(event.name)
-      .getByRole("button", { name: "Hapus acara" })
-      .click();
+    await chooseRowAction(eventCard(event.name), "Hapus");
     const eventDialog = page.getByRole("alertdialog", { name: "Hapus acara" });
     await expect(eventDialog).toContainText(event.name);
     await expect(eventDialog).toContainText(

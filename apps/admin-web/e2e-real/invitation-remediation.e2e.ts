@@ -8,7 +8,7 @@ import {
 } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
-import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
+import { chooseRowAction } from "../e2e/helpers/row-menu";
 
 const origins = runnerOrigins();
 
@@ -330,7 +330,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(page).toHaveURL(`${origins.admin}/`);
     await page.goto("/events");
     const pickEvent = (name: string) =>
-      chooseOption(page, "Acara yang akan diubah", eventOption(name));
+      chooseRowAction(
+        page.getByRole("row").filter({
+          has: page.getByRole("rowheader").getByText(name, { exact: true }),
+        }),
+        "Ubah",
+      );
     await pickEvent(fixture.event.name);
     await page.getByLabel("Nama acara").fill(receptionName);
     await page.getByRole("button", { name: "Simpan acara" }).click();
@@ -340,7 +345,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
         .filter({ hasText: "Acara disimpan." })
         .last(),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+    await page.getByRole("button", { name: "Buat acara", exact: true }).click();
     await page.getByLabel("Nama acara").fill(ceremonyName);
     await page
       .getByLabel("Kode acara (slug)", { exact: true })
@@ -390,6 +395,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(page.getByLabel("Nama tempat")).toHaveValue(
       "Synthetic ceremony venue",
     );
+    await page.keyboard.press("Escape");
     await pickEvent(receptionName);
     await expect(page.getByLabel("Nama acara")).toHaveValue(receptionName);
     await expect(page.getByLabel("Nama tempat")).toHaveValue("Synthetic venue");

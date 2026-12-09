@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseOption } from "./helpers/choose-option";
-import { signOutFromMenu } from "./helpers/user-menu";
+import { chooseRowAction } from "./helpers/row-menu";
 
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
@@ -73,9 +72,16 @@ async function stubEventEditors(page: Page) {
 async function dirtyEventForm(page: Page) {
   await sidebarLink(page, "Acara").click();
   await expect(heading(page, "Acara")).toBeVisible();
-  await chooseOption(page, "Acara yang akan diubah", "Resepsi");
+  await chooseRowAction(
+    page.getByRole("row").filter({
+      has: page.getByRole("rowheader").filter({ hasText: "Resepsi" }),
+    }),
+    "Ubah",
+  );
   await page.getByLabel("Nama acara").fill("Resepsi keluarga");
 }
+const eventSheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Ubah acara" });
 const discardDialog = (page: Page) =>
   page.getByRole("alertdialog", {
     name: "Buang perubahan yang belum disimpan?",
@@ -144,22 +150,21 @@ test("a dirty event form asks before any in-app exit; a clean one never does", a
   await expect(heading(page, "Undangan")).toBeVisible();
   await expect(discardDialog(page)).toHaveCount(0);
 
+  // The sheet is modal, so closing it is the in-app exit; it asks first.
   await dirtyEventForm(page);
-  await sidebarLink(page, "Undangan").click();
+  await eventSheet(page)
+    .getByRole("button", { name: "Batal", exact: true })
+    .click();
   await expect(discardDialog(page)).toBeVisible();
   await discardDialog(page).getByRole("button", { name: "Batal" }).click();
   await expect(discardDialog(page)).toHaveCount(0);
-  await expect(heading(page, "Acara")).toBeVisible();
   await expect(page.getByLabel("Nama acara")).toHaveValue("Resepsi keluarga");
-
-  await signOutFromMenu(page);
-  await expect(discardDialog(page)).toBeVisible();
-  await discardDialog(page).getByRole("button", { name: "Batal" }).click();
-  await expect(page.getByLabel("Nama acara")).toHaveValue("Resepsi keluarga");
-
-  await sidebarLink(page, "Undangan").click();
+  await page.keyboard.press("Escape");
   await discardDialog(page).getByRole("button", { name: "Buang" }).click();
+  await expect(eventSheet(page)).toHaveCount(0);
+  await sidebarLink(page, "Undangan").click();
   await expect(heading(page, "Undangan")).toBeVisible();
+  await expect(discardDialog(page)).toHaveCount(0);
 
   await dirtyEventForm(page);
   await page.goBack();

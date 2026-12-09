@@ -1,14 +1,14 @@
 import {
-  CardsSkeleton,
+  ListSkeleton,
   PageHeaderSkeleton,
 } from "../../../components/skeletons";
 
 export default function Loading() {
   return (
-    <CardsSkeleton
+    <ListSkeleton
       label="Memuat acara…"
-      header={<PageHeaderSkeleton description />}
-      cards={[24, 96]}
+      filters={false}
+      header={<PageHeaderSkeleton description actions={2} />}
     />
   );
 }
