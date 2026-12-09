@@ -1,6 +1,5 @@
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { PageHeader } from "../../../../components/page-header";
-import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
@@ -35,11 +34,6 @@ export default async function NewInvitationPage() {
         eyebrow="Undangan pribadi"
         title="Buat undangan"
         description="Tambahkan tamu, periksa detailnya, lalu bagikan tautan undangan."
-        actions={
-          <Link href="/invitations" prefetch={false}>
-            Kembali ke undangan
-          </Link>
-        }
       />
       <Suspense fallback={<p role="status">Memuat acara pernikahan…</p>}>
         <CreateContent csrfToken={session.auth.csrfToken} />

@@ -144,7 +144,7 @@ it("check-in route renders the restricted staff workspace without OWNER navigati
   expect(html).toContain("staff@example.com");
   expect(html).toContain("Keluar");
   expect(html).not.toContain("Wedding Invitation");
-  expect(html).not.toContain("Ringkasan");
+  expect(html).not.toContain("Dashboard");
   expect(html).not.toContain("Undangan");
 });
 it("retired check-in route sends OWNER to the dashboard", async () => {
@@ -167,11 +167,11 @@ it("password-change route renders for forced staff sessions without OWNER shell"
   expect(html).toContain("Ubah kata sandi");
   expect(html).toContain("Kata sandi saat ini");
   expect(html).toContain("Kata sandi baru");
-  expect(html).not.toContain("Ringkasan");
+  expect(html).not.toContain("Dashboard");
   expect(html).not.toContain("Undangan");
 });
 
 it("page renders only after its own session check", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
-  expect(renderToStaticMarkup(await DashboardPage())).toContain("Ringkasan");
+  expect(renderToStaticMarkup(await DashboardPage())).toContain("Dashboard");
 });

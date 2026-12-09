@@ -256,7 +256,6 @@ it("maps detail fields and excludes sensitive values", () => {
     />,
   );
   for (const value of [
-    "Sample household",
     "Internal note",
     "Sample guest",
     "Sample child",
@@ -312,9 +311,26 @@ it.each([
     }),
   );
   expect(html).toContain(copy);
+  expect(html).toMatch(/<h1[^>]*>Detail undangan<\/h1>/);
   expect(html).not.toContain("Private backend diagnostic");
   expect(html).not.toContain("publicUrl");
   expect(html).not.toContain("qrPayload");
+});
+it("titles a loaded detail page with the invitation name", async () => {
+  session.mockResolvedValue({ kind: "authenticated", auth });
+  read
+    .mockResolvedValueOnce({ kind: "ready", data: detail })
+    .mockResolvedValueOnce({ kind: "ready", data: { events } });
+  const html = renderToStaticMarkup(
+    await DetailContent({
+      csrfToken: auth.csrfToken,
+      id: detail.invitation.id,
+    }),
+  );
+  expect(html.match(/<h1[^>]*>([^<]*)<\/h1>/g)).toEqual([
+    expect.stringContaining(`>${detail.invitation.displayName}</h1>`),
+  ]);
+  expect(html).not.toContain("Detail undangan");
 });
 it("renders the shadcn table, pagination and empty state", () => {
   const html = renderToStaticMarkup(

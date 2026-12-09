@@ -365,11 +365,6 @@ export function RsvpDetail({
           </Alert>
         </DetailCard>
       )}
-      <div className="flex flex-wrap items-center gap-4">
-        <Link href="/rsvps" prefetch={false}>
-          Kembali ke RSVP
-        </Link>
-      </div>
     </div>
   );
 }

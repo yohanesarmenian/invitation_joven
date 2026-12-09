@@ -21,7 +21,7 @@ import { metadata as reception } from "../app/reception/page";
 
 // Page names from the copy glossary (docs/design/admin-copy-glossary.md §2 and §5).
 it.each([
-  [dashboard, "Ringkasan"],
+  [dashboard, "Dashboard"],
   [eventContent, "Materi acara"],
   [events, "Acara"],
   [invitations, "Undangan"],

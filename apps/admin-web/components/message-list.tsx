@@ -173,7 +173,7 @@ export function MessageList({
                   ? "Halaman pertama"
                   : filtered
                     ? "Hapus filter"
-                    : "Kembali ke Ringkasan"}
+                    : "Kembali ke Dashboard"}
               </Link>
             </Button>
           </EmptyContent>

@@ -1,6 +1,5 @@
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { PageHeader } from "../../../../components/page-header";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
@@ -29,11 +28,6 @@ export default async function ImportPage() {
       <PageHeader
         title="Impor undangan"
         description="Siapkan daftar, periksa tamu dan acara setiap undangan, lalu buat undangannya."
-        actions={
-          <Link href="/invitations" prefetch={false}>
-            Kembali ke undangan
-          </Link>
-        }
       />
       <GuestImport
         csrfToken={session.auth.csrfToken}

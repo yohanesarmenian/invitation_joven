@@ -9,7 +9,7 @@ import { DashboardLoading } from "../../components/dashboard";
 import Link from "next/link";
 import { Button } from "../../components/ui/button";
 
-export const metadata = { title: "Ringkasan" };
+export const metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   // Next may evaluate pages alongside layouts. Gate this payload too, before
@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Ringkasan"
+        title="Dashboard"
         description="Pantau undangan, RSVP, dan persiapan acara."
         actions={
           <Button asChild>

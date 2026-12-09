@@ -8,7 +8,7 @@ vi.mock(
 );
 
 import { AdminShell } from "../components/admin-shell";
-import { navigationGroups } from "../components/admin-navigation";
+import { navigationGroups } from "../lib/navigation";
 import { NavUser } from "../components/nav-user";
 import { useLogout } from "../components/logout-button";
 import { SidebarProvider } from "../components/ui/sidebar";
@@ -34,14 +34,14 @@ it("keeps every navigation destination inside the labelled nav", () => {
   )?.[1];
   expect(nav).toBeDefined();
   for (const label of [
-    "Ringkasan",
+    "Dashboard",
     "Undangan",
     "RSVP",
     "Ucapan",
     "Laporan",
     "Acara",
     "Materi acara",
-    "Musik undangan",
+    "Musik",
     "Staf",
   ])
     expect(nav).toContain(`>${label}<`);
@@ -67,9 +67,9 @@ it("groups the navigation exactly as the copy glossary names it", () => {
       group.items.map((item) => item.label),
     ]),
   ).toEqual([
-    ["Tamu", ["Ringkasan", "Undangan", "RSVP", "Ucapan"]],
-    ["Perencanaan", ["Laporan"]],
-    ["Pengaturan", ["Acara", "Materi acara", "Musik undangan", "Staf"]],
+    [undefined, ["Dashboard"]],
+    ["Tamu", ["Undangan", "RSVP", "Ucapan", "Laporan"]],
+    ["Pengaturan", ["Acara", "Materi acara", "Musik", "Staf"]],
   ]);
 });
 

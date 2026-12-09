@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
-import { PageHeader } from "../../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
-import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { DetailContent } from "../../../../components/invitation-detail-content";
@@ -24,14 +22,6 @@ export default async function InvitationDetailPage({
   const [{ id }, search] = await Promise.all([params, searchParams]);
   return (
     <>
-      <PageHeader
-        title="Detail undangan"
-        actions={
-          <Link href="/invitations" prefetch={false}>
-            Kembali ke undangan
-          </Link>
-        }
-      />
       {search.updated === "1" && (
         <SuccessToast message="Undangan diperbarui." />
       )}

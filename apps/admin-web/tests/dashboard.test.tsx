@@ -26,7 +26,7 @@ import { InvitationReadError } from "../components/invitation-list";
 import { RsvpReadError } from "../components/rsvp-list";
 import { DashboardContent } from "../components/dashboard-content";
 import { AdminShell } from "../components/admin-shell";
-import { isCurrentSection } from "../components/admin-navigation";
+import { isCurrentSection } from "../lib/navigation";
 import DashboardPage from "../app/(protected)/page";
 
 const data: AdminDashboardResponse = {
@@ -138,12 +138,12 @@ it("presents one wedding without inferring readiness from attendance", () => {
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
 });
-it("titles the page Ringkasan and promotes the create invitation route", async () => {
+it("titles the page Dashboard and promotes the create invitation route", async () => {
   const page = await DashboardPage();
   // Inspect the header without rendering the asynchronous Suspense payload.
   const html = renderToStaticMarkup(page!.props.children[0]);
-  expect(html).toMatch(/<h1 [^>]*>Ringkasan<\/h1>/);
-  expect(html).not.toMatch(/Dashboard|tanggapan|Ringkasan pernikahan/);
+  expect(html).toMatch(/<h1 [^>]*>Dashboard<\/h1>/);
+  expect(html).not.toMatch(/Dasbor|tanggapan|Ringkasan pernikahan/);
   expect(html).toContain('href="/invitations/new">Buat undangan</a>');
 });
 it("renders zero KPIs and an empty attendance aggregate", () => {
@@ -212,7 +212,7 @@ it.each(["unavailable", "forbidden"])(
         ? "Akses tidak tersedia"
         : "Belum dapat memuat ringkasan",
     );
-    expect(html).not.toContain("Dashboard");
+    expect(html).not.toContain("Dasbor");
     expect(html).toContain('href="/"');
     expect(html).not.toContain("<dd>");
   },
@@ -236,7 +236,7 @@ it("shell has four exact destinations, current semantics and the account menu", 
     </AdminShell>,
   );
   for (const [label, path] of [
-    ["Ringkasan", "/"],
+    ["Dashboard", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
     ["Ucapan", "/messages"],

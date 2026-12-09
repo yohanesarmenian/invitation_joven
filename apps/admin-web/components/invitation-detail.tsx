@@ -97,12 +97,9 @@ export function InvitationDetail({
         aria-labelledby="invitation-overview"
       >
         <CardHeader>
-          <CardTitle
-            asChild
-            className="text-2xl leading-tight font-normal wrap-anywhere"
-          >
+          <CardTitle asChild>
             <h2 id="invitation-overview" tabIndex={-1}>
-              {invitation.displayName}
+              Ringkasan
             </h2>
           </CardTitle>
           {invitation.greetingName &&
@@ -362,11 +359,6 @@ export function InvitationDetail({
           publicTokenVersion={invitation.publicTokenVersion}
           status={invitation.status}
         />
-      </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
       </div>
     </div>
   );

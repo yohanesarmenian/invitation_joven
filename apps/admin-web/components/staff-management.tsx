@@ -145,11 +145,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
     }
   }
   return (
-    <div className="mt-6 flex flex-col gap-4">
-      <p>
-        Kedua peran staf dapat masuk dan mengubah kata sandi sendiri. Check-in
-        digital ditutup, jadi tamu menandatangani buku tamu fisik.
-      </p>
+    <div className="flex flex-col gap-4">
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
         <Card

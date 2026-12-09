@@ -12,7 +12,7 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   const href = await page
@@ -29,7 +29,11 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
   try {
     await page.goto(href!, { waitUntil: "commit" });
     await expect(
-      page.getByRole("heading", { name: "Detail undangan", exact: true }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Household 01",
+        exact: true,
+      }),
     ).toBeVisible();
     const edit = page
       .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })

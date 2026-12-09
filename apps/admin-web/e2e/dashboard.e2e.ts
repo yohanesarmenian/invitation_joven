@@ -18,7 +18,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
 }) => {
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   for (const [label, value] of [
     ["Undangan aktif", "7"],
@@ -48,7 +48,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
   ]);
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
-    ["Ringkasan", "/"],
+    ["Dashboard", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
     ["Ucapan", "/messages"],
@@ -57,7 +57,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
       nav.getByRole("link", { name: label!, exact: true }),
     ).toHaveAttribute("href", path!);
   await expect(
-    nav.getByRole("link", { name: "Ringkasan", exact: true }),
+    nav.getByRole("link", { name: "Dashboard", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("link", { name: "Tinjau yang belum menjawab" }),
@@ -115,13 +115,13 @@ for (const width of [320, 375, 412, 768, 1280])
       await expect(navigation).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(
-        page.getByRole("link", { name: "Ringkasan", exact: true }),
+        page.getByRole("link", { name: "Dashboard", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await toggle.click();
-      await page.getByRole("link", { name: "Ringkasan", exact: true }).click();
+      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
     expect(

@@ -33,11 +33,6 @@ export default async function MessagesPage({
       <PageHeader
         title="Ucapan"
         description="Tinjau ucapan dari tamu dan atur visibilitasnya."
-        actions={
-          <Link href="/invitations" prefetch={false}>
-            Kembali ke undangan
-          </Link>
-        }
       />
       {params.deleted === "1" && <SuccessToast message="Ucapan dihapus." />}
       {!query ? (

@@ -16,7 +16,7 @@ async function login(page: Page, email = "list-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 async function form(page: Page, email = "create-owner@example.com") {
@@ -336,7 +336,7 @@ test("pending WhatsApp validation serializes row handoffs and cancels on navigat
       if (exit === "navigate") {
         await first.getByRole("link", { name: "Household 01" }).click();
         await expect(
-          page.getByRole("heading", { name: "Detail undangan" }),
+          page.getByRole("heading", { level: 1, name: "Household 01" }),
         ).toBeVisible();
       } else {
         await signOutFromMenu(page);
@@ -762,7 +762,7 @@ test("detail maps safe projections and loads public link only on demand", async 
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Detail undangan", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Household 01", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Sample guest", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Reception/ })).toBeVisible();
@@ -789,7 +789,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Detail undangan", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Household 01", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: /Old event/ }),
