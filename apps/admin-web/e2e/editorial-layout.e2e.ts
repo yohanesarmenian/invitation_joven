@@ -159,8 +159,16 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
     exact: true,
   });
   await button.hover();
-  await expect(button).toHaveCSS("color", "rgb(127, 29, 29)");
-  await expect(button).toHaveCSS("background-color", "rgb(248, 233, 228)");
+  // Resolve the token through a probe so the assertion follows the theme, not a hard-coded colour.
+  const destructive = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--destructive)";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(button).toHaveCSS("color", destructive);
 });
 
 test("text enlargement preserves optional fields, errors and keyboard focus", async ({

@@ -7,7 +7,7 @@ function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
   return (
     <select
       data-slot="native-select"
-      className={cn(controlLook, "min-h-11", className)}
+      className={cn(controlLook, "min-h-9", className)}
       {...props}
     />
   );
