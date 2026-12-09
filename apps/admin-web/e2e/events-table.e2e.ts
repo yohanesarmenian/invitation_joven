@@ -79,3 +79,28 @@ test("Ubah opens the editor sheet; a dirty close asks first", async ({
     page.getByRole("dialog", { name: "Buat acara" }).getByLabel("Nama acara"),
   ).toHaveValue("");
 });
+
+test("Hapus waktu is an icon button attached to its time field", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/events");
+  await chooseRowAction(row(page, "Resepsi"), "Ubah");
+  const sheet = page.getByRole("dialog", { name: "Ubah acara" });
+  for (const [field, clear] of [
+    ["Mulai (WIB)", "Hapus waktu mulai"],
+    ["Selesai (WIB)", "Hapus waktu selesai"],
+  ] as const) {
+    const input = sheet.getByLabel(field, { exact: true });
+    const button = sheet.getByRole("button", { name: clear, exact: true });
+    await expect(button).toHaveText("");
+    const [a, b] = [await input.boundingBox(), await button.boundingBox()];
+    // Same row, right after the input.
+    expect(
+      Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2)),
+    ).toBeLessThan(2);
+    expect(b!.x).toBeGreaterThanOrEqual(a!.x + a!.width);
+    await button.click();
+    await expect(input).toHaveValue("");
+  }
+});
