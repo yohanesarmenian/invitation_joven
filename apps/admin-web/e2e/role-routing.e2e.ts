@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
+import { signOutFromMenu } from "./helpers/user-menu";
 
 const password = "synthetic test password";
 const replacementPassword = "replacement test password";
@@ -9,7 +10,7 @@ const ownerOnlyMarkers = [
   "Household 01",
   "RSVP Household 01",
   "Message Household 01",
-  "Impor daftar tamu",
+  "Impor undangan",
   "Ubah RSVP sebagai pemilik",
 ];
 const ownerApiPaths = [
@@ -100,7 +101,7 @@ async function expectCheckinHoldingRoute(
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
     page.getByRole("heading", {
-      name: "Pencatatan kehadiran digital ditutup",
+      name: "Check-in digital ditutup",
       exact: true,
       level: 1,
     }),
@@ -113,7 +114,7 @@ async function expectCheckinHoldingRoute(
   await expect(
     page.getByRole("navigation", { name: "Navigasi utama" }),
   ).toHaveCount(0);
-  const account = page.getByRole("navigation", { name: "Akun petugas" });
+  const account = page.getByRole("navigation", { name: "Akun staf" });
   await expect(account.getByRole("link")).toHaveCount(1);
   await expect(
     account.getByRole("link", { name: "Ubah kata sandi", exact: true }),
@@ -132,7 +133,7 @@ test("OWNER login routes to dashboard and existing OWNER navigation remains func
   await signIn(page, "owner@example.com");
   await expect(page).toHaveURL("http://localhost:3001/");
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
   await nav.getByRole("link", { name: "Undangan", exact: true }).click();
@@ -145,10 +146,10 @@ test("OWNER login routes to dashboard and existing OWNER navigation remains func
     }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Household 01");
-  await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await nav.getByRole("link", { name: "Ringkasan", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/");
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 });
 
@@ -205,7 +206,10 @@ test("password change catches a reused or mistyped new password before sending",
   const current = page.getByLabel("Kata sandi saat ini", { exact: true });
   const next = page.getByLabel("Kata sandi baru", { exact: true });
   const confirm = page.getByLabel("Ulangi kata sandi baru", { exact: true });
-  const submit = page.getByRole("button", { name: "Ubah kata sandi", exact: true });
+  const submit = page.getByRole("button", {
+    name: "Ubah kata sandi",
+    exact: true,
+  });
 
   await current.fill(password);
   await next.fill(password);
@@ -274,11 +278,11 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await gotoAllowingRedirectAbort(page, "/checkin");
   await expect(page).toHaveURL("http://localhost:3001/");
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true, level: 1 }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true, level: 1 }),
   ).toBeVisible();
   expect(navigations).toBeLessThanOrEqual(3);
 
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL("http://localhost:3001/login");
   await expect(
     page.getByRole("heading", { name: "Masuk", exact: true }),
@@ -308,20 +312,18 @@ test("voluntary password changes retain a route back and private page titles fol
   page,
 }) => {
   await signIn(page, "owner@example.com");
-  await expect(page).toHaveTitle("Dashboard · HeyJo");
+  await expect(page).toHaveTitle("Ringkasan · HeyJo");
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/account/password");
     await expect(page).toHaveTitle("Ubah kata sandi · HeyJo");
     await expect(
       page.getByLabel("Kata sandi baru", { exact: true }),
-    ).toHaveAccessibleDescription(
-      "Gunakan 15–128 karakter, termasuk spasi.",
-    );
+    ).toHaveAccessibleDescription("Gunakan 15–128 karakter, termasuk spasi.");
     const back = page.getByRole("link", { name: "Kembali ke ruang kerja" });
     await back.focus();
     await back.press("Enter");
-    await expect(page).toHaveTitle("Dashboard · HeyJo");
+    await expect(page).toHaveTitle("Ringkasan · HeyJo");
     await page.goBack();
     await page.reload();
     await expect(page).toHaveTitle("Ubah kata sandi · HeyJo");

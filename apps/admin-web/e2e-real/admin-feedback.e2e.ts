@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
+import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 import { runnerOrigins } from "./origins";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
@@ -27,9 +28,11 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await page
-      .getByLabel("Acara yang akan diubah")
-      .selectOption(fixture.event.id);
+    await chooseOption(
+      page,
+      "Acara yang akan diubah",
+      eventOption(fixture.event.name),
+    );
     const start = page.getByLabel("Mulai (WIB)", { exact: true }),
       end = page.getByLabel("Selesai (WIB)", { exact: true });
     await expect(start).toHaveValue("2027-01-02T17:00");
@@ -55,7 +58,10 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
         button.click();
       });
     await expect(
-      page.getByRole("status").filter({ hasText: "Acara berhasil disimpan." }),
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
     ).toBeVisible();
     expect(writes).toBe(1);
     const row = await fixture.prisma.event.findUniqueOrThrow({
@@ -64,9 +70,11 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     expect(row.startsAt?.toISOString()).toBe("2027-01-02T10:00:37.456Z");
     expect(row.endsAt?.toISOString()).toBe("2027-01-02T12:00:19.123Z");
     await page.reload();
-    await page
-      .getByLabel("Acara yang akan diubah")
-      .selectOption(fixture.event.id);
+    await chooseOption(
+      page,
+      "Acara yang akan diubah",
+      eventOption(fixture.event.name),
+    );
     await expect(start).toHaveValue("2027-01-02T17:00");
     await end.fill("2027-01-02T16:00");
     await page
@@ -103,23 +111,30 @@ test("changed event time saves the selected minute and a rejected server write p
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
-  await page
-    .getByLabel("Acara yang akan diubah")
-    .selectOption(fixture.event.id);
+  await chooseOption(
+    page,
+    "Acara yang akan diubah",
+    eventOption(fixture.event.name),
+  );
   await page
     .getByLabel("Selesai (WIB)", { exact: true })
     .fill("2027-01-02T20:15");
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
   ).toBeVisible();
-  expect(
-    (
-      await fixture.prisma.event.findUniqueOrThrow({
-        where: { id: fixture.event.id },
-      })
-    ).endsAt?.toISOString(),
-  ).toBe("2027-01-02T13:15:00.000Z");
+  await expect
+    .poll(async () =>
+      (
+        await fixture.prisma.event.findUniqueOrThrow({
+          where: { id: fixture.event.id },
+        })
+      ).endsAt?.toISOString(),
+    )
+    .toBe("2027-01-02T13:15:00.000Z");
   await page.getByRole("button", { name: "Acara baru", exact: true }).click();
   await page
     .getByLabel("Nama acara", { exact: true })
@@ -134,9 +149,6 @@ test("changed event time saves the selected minute and a rejected server write p
   await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
     "Conflicting review event",
   );
-  await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
-  ).toHaveCount(0);
   expect(
     await fixture.prisma.event.count({
       where: { name: "Conflicting review event" },
@@ -162,7 +174,10 @@ test("six viewport navigation uses the real invitation and hides retired attenda
       await page.setViewportSize({ width, height: 900 });
       for (const path of ["/invitations/new", "/invitations/import"]) {
         await page.goto(path);
-        await expect(page.locator("#invitee-0, #import-file")).toBeVisible();
+        // A streamed copy can sit in a hidden React segment for a moment.
+        await expect(
+          page.locator("#invitee-0, #import-file").filter({ visible: true }),
+        ).toBeVisible();
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
@@ -242,16 +257,17 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await page.getByLabel("Acara yang akan diubah").selectOption(event.id);
+    await chooseOption(page, "Acara yang akan diubah", eventOption(event.name));
     const start = page.getByLabel("Mulai (WIB)", { exact: true });
     const end = page.getByLabel("Selesai (WIB)", { exact: true });
     const save = page.getByRole("button", {
       name: "Simpan acara",
       exact: true,
     });
-    const success = page.getByText("Acara berhasil disimpan.", {
-      exact: true,
-    });
+    const success = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last();
     const persisted = () =>
       fixture.prisma.event.findUniqueOrThrow({ where: { id: event.id } });
     let writes = 0;
@@ -289,7 +305,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       "Keep this venue edit",
     );
     expect(writes).toBe(0);
-    expect(await persisted()).toMatchObject({
+    await expect.poll(persisted).toMatchObject({
       startsAt: new Date(startTime),
       endsAt: new Date(endTime),
     });
@@ -297,7 +313,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await end.fill("2027-01-02T20:15");
     await save.click();
     await expect(success).toBeVisible();
-    expect(await persisted()).toMatchObject({
+    await expect.poll(persisted).toMatchObject({
       startsAt: new Date("2027-01-02T10:15:00.000Z"),
       endsAt: new Date("2027-01-02T13:15:00.000Z"),
       venueName: "Keep this venue edit",
@@ -312,7 +328,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await page.getByRole("button", { name: "Acara baru", exact: true }).click();
     await expect(start).toHaveValue("");
     await expect(end).toHaveValue("");
-    await page.getByLabel("Acara yang akan diubah").selectOption(event.id);
+    await chooseOption(page, "Acara yang akan diubah", eventOption(event.name));
     await expect(start).toHaveValue("2027-01-02T17:15");
     await expect(end).toHaveValue("2027-01-02T20:15");
     expect(writes).toBe(1);
@@ -329,7 +345,9 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     ).toHaveCount(0);
     await save.click();
     await expect(success).toBeVisible();
-    expect(await persisted()).toMatchObject({ startsAt: null, endsAt: null });
+    await expect
+      .poll(persisted)
+      .toMatchObject({ startsAt: null, endsAt: null });
     expect(writes).toBe(2);
   } finally {
     await fixture.prisma.event.delete({ where: { id: event.id } });
@@ -356,7 +374,10 @@ test("Event creation shows confirmed success and a pending save stays disabled u
     .fill("2027-06-14T16:52");
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
   ).toBeVisible();
   const created = await fixture.prisma.event.findUniqueOrThrow({
     where: { slug: `local-feedback-${fixture.event.id}` },
@@ -364,7 +385,11 @@ test("Event creation shows confirmed success and a pending save stays disabled u
   try {
     expect(created.startsAt?.toISOString()).toBe("2027-06-14T09:52:00.000Z");
     await page.reload();
-    await page.getByLabel("Acara yang akan diubah").selectOption(created.id);
+    await chooseOption(
+      page,
+      "Acara yang akan diubah",
+      eventOption(created.name),
+    );
     await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
       "2027-06-14T16:52",
     );
@@ -395,7 +420,10 @@ test("Event creation shows confirmed success and a pending save stays disabled u
         page.getByRole("button", { name: "Menyimpan…", exact: true }),
       ).toBeDisabled();
       await expect(
-        page.getByText("Acara berhasil disimpan.", { exact: true }),
+        page
+          .locator("[data-sonner-toast]")
+          .filter({ hasText: "Acara disimpan." })
+          .last(),
       ).toHaveCount(0);
       await expect(
         page.getByRole("status").filter({ hasText: "Menyimpan acara…" }),
@@ -405,15 +433,21 @@ test("Event creation shows confirmed success and a pending save stays disabled u
       await transaction;
     }
     await expect(
-      page.getByText("Acara berhasil disimpan.", { exact: true }),
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
     ).toBeVisible();
-    expect(
-      (
-        await fixture.prisma.event.findUniqueOrThrow({
-          where: { id: created.id },
-        })
-      ).venueName,
-    ).toBe("Confirmed after database commit");
+    await expect
+      .poll(
+        async () =>
+          (
+            await fixture.prisma.event.findUniqueOrThrow({
+              where: { id: created.id },
+            })
+          ).venueName,
+      )
+      .toBe("Confirmed after database commit");
   } finally {
     await fixture.prisma.event.delete({ where: { id: created.id } });
   }

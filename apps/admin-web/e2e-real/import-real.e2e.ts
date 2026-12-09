@@ -150,7 +150,7 @@ async function login(page: Page) {
   await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 
@@ -158,7 +158,7 @@ async function openImport(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Impor daftar tamu", exact: true }),
+    page.getByRole("heading", { name: "Impor undangan", exact: true }),
   ).toBeVisible();
 }
 
@@ -228,7 +228,7 @@ test.describe.serial("real guest import integration", () => {
       .getByRole("button", { name: "Periksa berkas", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Pratinjau keluarga" }),
+      page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toBeVisible();
     const uploadRequest = await validateRequest;
     const uploadHeaders = await uploadRequest.allHeaders();
@@ -393,7 +393,7 @@ test.describe.serial("real guest import integration", () => {
       .getByRole("button", { name: "Periksa berkas", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Pratinjau keluarga" }),
+      page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toBeVisible();
     const uploadHeaders = await (await validateRequest).allHeaders();
     expect(uploadHeaders["content-type"]).toMatch(
@@ -560,7 +560,7 @@ test.describe.serial("real guest import integration", () => {
     await page.locator("#import-file").setInputFiles(path);
     await page.getByRole("button", { name: "Periksa berkas" }).click();
     await expect(
-      page.getByRole("heading", { name: "Pratinjau keluarga" }),
+      page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toBeVisible();
     const row = page.getByRole("listitem").filter({
       has: page.getByRole("heading", {

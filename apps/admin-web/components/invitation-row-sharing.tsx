@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
@@ -14,6 +15,8 @@ import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { RowActions } from "./row-actions";
 
 // The clipboard is shared across rows. Keep copy operations in user-visible order.
 let copyInFlight: AbortController | null = null;
@@ -27,10 +30,15 @@ export function InvitationRowSharing({
   invitationId,
   publicInvitationOrigin,
   copyOnly = false,
+  menuLabel = "",
+  children,
 }: {
   invitationId: string;
   publicInvitationOrigin: string;
   copyOnly?: boolean;
+  /** List rows: "Aksi untuk {nama}"; `children` are extra menu items placed before the WhatsApp ones. */
+  menuLabel?: string;
+  children?: ReactNode;
 }) {
   const request = useRef<AbortController | null>(null);
   const hydrated = useHydrated();
@@ -151,7 +159,7 @@ export function InvitationRowSharing({
           setFeedback({
             tone: "warning",
             message:
-              "Tautan undangan berubah. Konfirmasikan lagi untuk membuka WhatsApp dengan tautan terbaru.",
+              "Tautan undangan berubah. Konfirmasikan lagi untuk membuka WhatsApp.",
           });
           return;
         }
@@ -170,7 +178,7 @@ export function InvitationRowSharing({
       try {
         await navigator.clipboard.writeText(link);
         if (!controller.signal.aborted)
-          setFeedback({ tone: "success", message: "Tautan undangan disalin." });
+          toast.success("Tautan undangan disalin.");
       } catch {
         if (controller.signal.aborted) return;
         setPrepared({ link, action });
@@ -193,41 +201,58 @@ export function InvitationRowSharing({
   // Per-row actions stay compact and secondary so the page's primary action keeps the emphasis.
   const rowAction = "w-fit max-w-full justify-start px-2.5 py-2 text-start";
 
+  const copy = (
+    <Button
+      type="button"
+      variant="secondary"
+      className={copyOnly ? undefined : rowAction}
+      disabled={!hydrated || signingOut}
+      aria-disabled={pending}
+      onClick={() => void share("copy")}
+    >
+      Salin tautan
+    </Button>
+  );
+
   return (
     <div
-      className={copyOnly ? "invitation-copy-link" : "invitation-row-sharing"}
+      className={
+        copyOnly
+          ? // Joins the parent sharing grid; extra rows span it.
+            "contents *:not-first:col-span-full *:not-first:justify-self-start"
+          : "flex min-w-0 flex-col items-start gap-1 wrap-anywhere"
+      }
     >
-      <Button
-        type="button"
-        variant="secondary"
-        className={copyOnly ? undefined : rowAction}
-        disabled={!hydrated || signingOut}
-        aria-disabled={pending}
-        onClick={() => void share("copy")}
-      >
-        Salin tautan
-      </Button>
-      {!copyOnly && (
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            className={rowAction}
-            disabled={!hydrated || signingOut}
-            aria-disabled={pending}
-            onClick={() => void share("whatsapp")}
-          >
-            Siapkan WhatsApp
-          </Button>
-          <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
-            Pesan pribadi
-          </Link>
-        </>
+      {copyOnly ? (
+        copy
+      ) : (
+        // nowrap keeps the button's real width in the table's minimum; the menu may wrap below.
+        <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
+          {copy}
+          <RowActions label={menuLabel}>
+            {children}
+            <DropdownMenuItem
+              disabled={!hydrated || signingOut}
+              aria-disabled={pending}
+              onSelect={() => void share("whatsapp")}
+            >
+              Siapkan WhatsApp
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href={`/invitations/${invitationId}#sharing`}
+                prefetch={false}
+              >
+                Pesan WhatsApp
+              </Link>
+            </DropdownMenuItem>
+          </RowActions>
+        </div>
       )}
-      {pending && <p role="status">Memuat tautan terbaru…</p>}
+      {pending && <p role="status">Memuat tautan undangan…</p>}
       {prepared?.action === "copy" && (
-        <Label>
-          Tautan terbaru
+        <Label className="flex w-full max-w-lg min-w-0 flex-col items-start gap-1">
+          Tautan undangan
           <Input
             readOnly
             value={prepared.link}

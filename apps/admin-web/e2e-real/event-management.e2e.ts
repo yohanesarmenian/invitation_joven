@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { signOutFromMenu } from "../e2e/helpers/user-menu";
+import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 const created: string[] = [];
@@ -33,9 +35,11 @@ async function editor(page: Page) {
       .getByRole("region", { name: "Pengaturan acara", exact: true })
       .getByRole("status"),
   ).toHaveText("Data acara telah dimuat.");
-  await page
-    .getByLabel("Acara yang akan diubah", { exact: true })
-    .selectOption(fixture.event.id);
+  await chooseOption(
+    page,
+    "Acara yang akan diubah",
+    eventOption(fixture.event.name),
+  );
 }
 test("OWNER creates an event and edits linked details; guest date, countdown, calendar and venue agree with saved WIB data", async ({
   page,
@@ -58,9 +62,10 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Acara berhasil disimpan.");
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
+  ).toBeVisible();
   const extra = await fixture.prisma.event.findUniqueOrThrow({
     where: { slug },
   });
@@ -73,9 +78,11 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await page
     .getByRole("button", { name: "Muat ulang data acara", exact: true })
     .click();
-  await page
-    .getByLabel("Acara yang akan diubah", { exact: true })
-    .selectOption(fixture.event.id);
+  await chooseOption(
+    page,
+    "Acara yang akan diubah",
+    eventOption(fixture.event.name),
+  );
   await expect(
     page.getByLabel("Kode acara (slug)", { exact: true }),
   ).toBeDisabled();
@@ -95,25 +102,30 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Acara berhasil disimpan.");
-  expect(
-    (
-      await fixture.prisma.event.findUniqueOrThrow({
-        where: { id: fixture.event.id },
-      })
-    ).startsAt?.toISOString(),
-  ).toBe("2028-02-10T17:30:00.000Z");
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
+  ).toBeVisible();
+  await expect
+    .poll(async () =>
+      (
+        await fixture.prisma.event.findUniqueOrThrow({
+          where: { id: fixture.event.id },
+        })
+      ).startsAt?.toISOString(),
+    )
+    .toBe("2028-02-10T17:30:00.000Z");
   await page.reload();
   await expect(
     page
       .getByRole("region", { name: "Pengaturan acara", exact: true })
       .getByRole("status"),
   ).toHaveText("Data acara telah dimuat.");
-  await page
-    .getByLabel("Acara yang akan diubah", { exact: true })
-    .selectOption(fixture.event.id);
+  await chooseOption(
+    page,
+    "Acara yang akan diubah",
+    eventOption(fixture.event.name),
+  );
   await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
     "2028-02-11T00:30",
   );
@@ -193,7 +205,9 @@ test("OWNER confirms event retirement only after the active household is archive
   page.once("dialog", (dialog) => dialog.accept());
   await save.click();
   await expect(
-    page.getByText(/periksa dan arsipkan undangan aktif/),
+    page.getByText(
+      /Tidak dapat mengubah kode acara karena acara ini sudah dipakai/,
+    ),
   ).toBeVisible();
   expect((await eventStatus()).isActive).toBe(true);
 
@@ -213,7 +227,9 @@ test("OWNER confirms event retirement only after the active household is archive
     .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .click();
   await expect(
-    page.getByText("Undangan diarsipkan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Undangan diarsipkan." }),
   ).toBeVisible();
 
   await page.goto("/events?eventId=" + fixture.event.id);
@@ -222,9 +238,12 @@ test("OWNER confirms event retirement only after the active household is archive
   page.once("dialog", (dialog) => dialog.accept());
   await save.click();
   await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
   ).toBeVisible();
-  expect((await eventStatus()).isActive).toBe(false);
+  await expect.poll(async () => (await eventStatus()).isActive).toBe(false);
   expect(
     await fixture.prisma.invitationEvent.count({
       where: { eventId: fixture.event.id, invitationId: household.id },
@@ -249,9 +268,10 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Pengaturan acara", exact: true })
-        .getByRole("status"),
-    ).toHaveText("Acara berhasil disimpan.");
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
+    ).toBeVisible();
     await second
       .getByLabel("Nama tempat", { exact: true })
       .fill("Preserved editor two draft");
@@ -262,7 +282,7 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
       second
         .getByRole("region", { name: "Pengaturan acara", exact: true })
         .getByRole("alert"),
-    ).toContainText("Orang lain telah mengubah acara ini");
+    ).toContainText("Data ini baru diubah di tempat lain");
     await expect(second.getByLabel("Nama tempat", { exact: true })).toHaveValue(
       "Preserved editor two draft",
     );
@@ -425,14 +445,14 @@ test("event overview uses saved readiness and round-trips between exact session 
   const navigation = page.getByRole("navigation", {
     name: "Tindakan untuk acara terpilih",
   });
-  await expect(picker).toHaveValue(fixture.event.id);
+  await expect(picker).toHaveText(eventOption(fixture.event.name));
   await expect(firstCard).toContainText(
     "Tamu undangan yang mengonfirmasi hadir",
   );
   await expect(firstCard.locator("dd").filter({ hasText: /^1$/ })).toHaveCount(
     3,
   );
-  await expect(secondCard).toContainText("Tidak aktif");
+  await expect(secondCard).toContainText("Nonaktif");
   await expect(secondCard).toContainText("23.30");
   await expect(secondCard).toContainText("01.30");
   await expect(page.getByRole("heading", { name: third.name })).toBeVisible();
@@ -461,7 +481,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   expect(assetReads).toBe(0);
   await navigation
     .getByRole("link", {
-      name: "Lihat keluarga dengan undangan aktif untuk sesi ini, termasuk tamu yang mendaftar di lokasi",
+      name: "Lihat undangan aktif untuk acara ini, termasuk tamu yang mendaftar di lokasi",
     })
     .click();
   await expect(page).toHaveURL(
@@ -471,7 +491,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   );
   await expect(page.getByText(household.name, { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(picker).toHaveValue(fixture.event.id);
+  await expect(picker).toHaveText(eventOption(fixture.event.name));
   await navigation
     .getByRole("link", { name: "Lihat jawaban RSVP untuk acara ini" })
     .click();
@@ -480,13 +500,13 @@ test("event overview uses saved readiness and round-trips between exact session 
   );
   await expect(page.getByText(household.name, { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(picker).toHaveValue(fixture.event.id);
+  await expect(picker).toHaveText(eventOption(fixture.event.name));
   await page
     .getByLabel("Nama tempat", { exact: true })
     .fill("Keep this local draft");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await picker.selectOption(second.id);
-  await expect(picker).toHaveValue(fixture.event.id);
+  await chooseOption(page, "Acara yang akan diubah", eventOption(second.name));
+  await expect(picker).toHaveText(eventOption(fixture.event.name));
   page.once("dialog", (dialog) => dialog.dismiss());
   await navigation
     .getByRole("link", { name: "Kelola materi acara" })
@@ -495,7 +515,7 @@ test("event overview uses saved readiness and round-trips between exact session 
     "Keep this local draft",
   );
   page.once("dialog", (dialog) => dialog.accept());
-  await picker.selectOption(second.id);
+  await chooseOption(page, "Acara yang akan diubah", eventOption(second.name));
   await expect(
     page.getByRole("region", { name: "Kesiapan acara" }),
   ).toContainText("Tempat · Belum diisi");
@@ -506,9 +526,9 @@ test("event overview uses saved readiness and round-trips between exact session 
   await expect(materialAction).toBeFocused();
   await materialAction.press("Enter");
   const materialPicker = page.getByLabel("Acara", { exact: true });
-  await expect(materialPicker).toHaveValue(second.id);
+  await expect(materialPicker).toHaveText(eventOption(second.name));
   await page.reload();
-  await expect(materialPicker).toHaveValue(second.id);
+  await expect(materialPicker).toHaveText(eventOption(second.name));
   const back = page.getByRole("link", { name: "Kembali ke pengaturan acara" });
   await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   await expect(materialPicker).toBeDisabled();
@@ -519,11 +539,11 @@ test("event overview uses saved readiness and round-trips between exact session 
   ).toBeChecked();
   await page.getByLabel("Sertakan panduan parkir", { exact: true }).uncheck();
   await back.click();
-  await expect(picker).toHaveValue(second.id);
+  await expect(picker).toHaveText(eventOption(second.name));
   await page.goBack();
-  await expect(materialPicker).toHaveValue(second.id);
+  await expect(materialPicker).toHaveText(eventOption(second.name));
   await page.goForward();
-  await expect(picker).toHaveValue(second.id);
+  await expect(picker).toHaveText(eventOption(second.name));
   await page.goto("/event-content?eventId=invalid");
   await expect(
     page.getByText(
@@ -533,7 +553,7 @@ test("event overview uses saved readiness and round-trips between exact session 
       },
     ),
   ).toBeVisible();
-  await expect(materialPicker).toHaveValue("");
+  await expect(materialPicker).toHaveText("Pilih acara");
   await page.goto(`/events?eventId=${randomUUID()}`);
   await expect(
     page.getByText(
@@ -615,7 +635,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
     .click();
   await expect(
     page.getByLabel("Acara yang akan diubah", { exact: true }),
-  ).toHaveValue(created[0]!);
+  ).toHaveText(eventOption("Synthetic uncertain create"));
   await expect(
     page.getByText("Kode acara ini sudah digunakan.", { exact: false }),
   ).toBeVisible();
@@ -649,9 +669,12 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
     expect((await response.json()).error.code).toBe("CSRF_INVALID");
     await route.fulfill({ response });
   });
-  const signOut = page.getByRole("button", { name: "Keluar", exact: true });
-  await signOut.click();
-  await expect(page.getByText(/Sesi Anda sudah diperbarui/)).toBeVisible();
+  await signOutFromMenu(page);
+  await expect(
+    page
+      .getByText(/Pilih Keluar sekali lagi untuk keluar/)
+      .filter({ visible: true }),
+  ).toBeVisible();
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
   await expect(eventName).toHaveValue(
     "Synthetic draft survives sign-out rejection",
@@ -659,11 +682,11 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
   await expect(start).toHaveValue("2027-01-02T18:30");
   await expect(
     page.getByLabel("Acara yang akan diubah", { exact: true }),
-  ).toHaveValue(fixture.event.id);
+  ).toHaveText(eventOption(fixture.event.name));
   await expect(
     page.getByRole("button", { name: "Simpan acara", exact: true }),
   ).toBeEnabled();
-  await signOut.click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL(new URL("/login", origins.admin).href);
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(401);
   expect(logoutRequests).toBe(2);
@@ -741,14 +764,15 @@ test("published materials visibility follows authoritative reload after another 
     ),
   ).toBeVisible();
   const picker = page.getByLabel("Acara", { exact: true });
-  const selected = picker.locator("option:checked");
-  await expect(selected).toHaveText(fixture.event.name + " (tidak aktif)");
+  // The Select trigger shows the chosen option's text.
+  const selected = picker;
+  await expect(selected).toHaveText(fixture.event.name + " · Nonaktif");
   const hidden = page.getByText(
     "Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini.",
     { exact: false },
   );
   const available = page.getByText(
-    "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan.",
+    "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi yang sudah diterbitkan.",
     { exact: true },
   );
   const before = await fixture.prisma.eventContent.findUniqueOrThrow({
@@ -779,7 +803,7 @@ test("published materials visibility follows authoritative reload after another 
     await expect(
       other.getByRole("region", { name: "Kesiapan acara" }),
     ).toContainText(
-      "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi",
+      "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi",
     );
     expect((await publicRead()).items).toMatchObject([
       { content: { parking, rundown } },
@@ -819,7 +843,7 @@ test("published materials visibility follows authoritative reload after another 
       ).toBeVisible();
       await expect(available).toBeVisible();
       await expect(hidden).toHaveCount(0);
-      await expect(picker).toHaveValue(fixture.event.id);
+      await expect(picker).toHaveText(eventOption(fixture.event.name));
       await expect(selected).toHaveText(fixture.event.name);
     }
     expect(reads).toEqual(["GET", "GET"]);
@@ -871,7 +895,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
     exact: true,
   });
   const available = page.getByText(
-    "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan.",
+    "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi yang sudah diterbitkan.",
     { exact: true },
   );
   const unverified = page.getByText(
@@ -913,7 +937,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
         .getByRole("region", { name: "Penyunting materi acara", exact: true })
         .getByRole("alert"),
     ).toHaveText(
-      "Materi acara gagal dimuat atau disimpan. Muat ulang materi lalu periksa kembali.",
+      "Belum dapat memuat atau menyimpan materi acara. Muat ulang materi, lalu coba lagi.",
     );
     await expect(unverified).toBeVisible();
     await expect(available).toHaveCount(0);
@@ -922,7 +946,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
         /Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini/,
       ),
     ).toHaveCount(0);
-    await expect(picker).toHaveValue(fixture.event.id);
+    await expect(picker).toHaveText(eventOption(fixture.event.name));
     await expect(title).toHaveValue("Unsaved fixture parking");
     await page.unroute(path);
   }
@@ -951,12 +975,12 @@ test("failed or delayed material reloads preserve selection and distinguish unve
   await expect(unverified).toHaveCount(0);
   await expect(title).toHaveValue(content.parking.title);
   await page.unroute(path);
-  await picker.selectOption(second.id);
+  await chooseOption(page, "Acara", eventOption(second.name));
   await expect(
     page.getByText("Versi 0 · Belum diterbitkan", { exact: true }),
   ).toBeVisible();
   await expect(available).toHaveCount(0);
-  await expect(picker).toHaveValue(second.id);
+  await expect(picker).toHaveText(eventOption(second.name));
 
   await fixture.prisma.adminSession.updateMany({
     where: { adminUserId: fixture.owner.id },
@@ -1007,7 +1031,7 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
   }
   await expect(
     page.getByLabel("Acara yang akan diubah", { exact: true }),
-  ).toHaveValue(fixture.event.id);
+  ).toHaveText(eventOption(fixture.event.name));
   const responseGate = Promise.withResolvers<void>();
   const started = Promise.withResolvers<void>();
   await page.route(
@@ -1030,7 +1054,7 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
   } finally {
     responseGate.resolve();
   }
-  await expect(picker).toHaveValue(fixture.event.id);
+  await expect(picker).toHaveText(eventOption(fixture.event.name));
   await expect(
     page.getByRole("link", { name: "Kembali ke pengaturan acara" }),
   ).toHaveAttribute("href", `/events?eventId=${fixture.event.id}`);
@@ -1044,7 +1068,7 @@ test("empty and unavailable catalogs remain distinguishable", async ({
   await page.route(catalog, (route) => route.fulfill({ json: { items: [] } }));
   await page.goto("/events");
   await expect(
-    page.getByText("Belum ada acara tersimpan.", { exact: false }),
+    page.getByText("Belum ada acara. Pilih Acara baru untuk membuatnya."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Acara baru", exact: true }),
@@ -1056,9 +1080,9 @@ test("empty and unavailable catalogs remain distinguishable", async ({
   await page.reload();
   await expect(
     page.getByRole("region", { name: "Pengaturan acara" }).getByRole("alert"),
-  ).toContainText("Data acara gagal dimuat.");
+  ).toContainText("Belum dapat memuat data acara.");
   await expect(
-    page.getByText("Belum ada acara tersimpan.", { exact: false }),
+    page.getByText("Belum ada acara. Pilih Acara baru untuk membuatnya."),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Acara baru", exact: true }),

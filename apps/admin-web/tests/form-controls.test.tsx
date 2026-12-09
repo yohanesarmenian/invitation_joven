@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { NativeSelect } from "../components/ui/native-select";
 import { Textarea } from "../components/ui/textarea";
 
 it("renders the label with its slot and target", () => {
@@ -16,7 +15,6 @@ it("renders the label with its slot and target", () => {
 it.each([
   ["input", <Input key="i" aria-describedby="field-error" />],
   ["textarea", <Textarea key="t" aria-describedby="field-error" />],
-  ["native-select", <NativeSelect key="s" aria-describedby="field-error" />],
 ])("renders the %s control with its slot and error link", (slot, element) => {
   const html = renderToStaticMarkup(element);
   expect(html).toContain(`data-slot="${slot}"`);
@@ -60,6 +58,64 @@ it("uses the shared Label instead of raw labels", () => {
     sources(join(__dirname, "..", dir)).flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/<label\b/g)].map(() => file),
     ),
+  );
+  expect(raw).toEqual([]);
+});
+
+const migrated = () => sources(join(__dirname, "..", "components"));
+
+it("uses Checkbox and Collapsible instead of native checkboxes and details", () => {
+  const raw = migrated().flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/type="checkbox"|<details\b/g)].map(
+      ([match]) => `${file}: ${match}`,
+    ),
+  );
+  expect(raw).toEqual([]);
+});
+
+it("uses Field parts instead of the legacy form classes", () => {
+  const raw = migrated().flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/className="([^"]*)"/g)]
+      .filter(([, names]) =>
+        (names ?? "")
+          .split(/\s+/)
+          .some((name) =>
+            ["field-error", "hint", "checkbox-label"].includes(name),
+          ),
+      )
+      .map(([match]) => `${file}: ${match}`),
+  );
+  expect(raw).toEqual([]);
+});
+
+it("uses Card, Table, Alert and Empty instead of the legacy panel, report and state classes", () => {
+  const legacy = [
+    "panel",
+    "metric",
+    "report-table",
+    "checkin-workspace",
+    "dashboard-error",
+    "notice",
+    "invitation-empty",
+  ];
+  const files = ["components", "app"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir)),
+  );
+  const raw = files.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/className="([^"]*)"/g)]
+      .filter(([, names]) =>
+        (names ?? "").split(/\s+/).some((name) => legacy.includes(name)),
+      )
+      .map(([match]) => `${file}: ${match}`),
+  );
+  expect(raw).toEqual([]);
+});
+
+it("uses Select instead of a native select", () => {
+  const raw = ["components", "app", "src"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir))
+      .filter((file) => /<select\b/.test(readFileSync(file, "utf8")))
+      .map((file) => file),
   );
   expect(raw).toEqual([]);
 });

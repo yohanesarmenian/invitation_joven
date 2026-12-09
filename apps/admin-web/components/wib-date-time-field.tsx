@@ -9,7 +9,7 @@ import {
 } from "../src/forms/wib-date-time";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
+import { Field, FieldDescription, FieldError, FieldLabel } from "./ui/field";
 
 export function WibDateTimeField({
   id: inputId,
@@ -40,8 +40,8 @@ export function WibDateTimeField({
   const message = edit?.kind === "invalid" ? wibMinuteError : error;
 
   return (
-    <div className="field">
-      <Label htmlFor={id}>{label}</Label>
+    <Field data-invalid={Boolean(message) || undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
         ref={input}
@@ -59,15 +59,11 @@ export function WibDateTimeField({
         defaultValue={toWibMinute(original)}
         onInput={(event) => onEdit(readWibMinuteEdit(event.currentTarget))}
       />
-      {help && (
-        <p className="hint" id={`${id}-help`}>
-          {help}
-        </p>
-      )}
+      {help && <FieldDescription id={`${id}-help`}>{help}</FieldDescription>}
       {message && (
-        <p className="field-error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} role={undefined}>
           {message}
-        </p>
+        </FieldError>
       )}
       <Button
         variant="ghost"
@@ -81,6 +77,6 @@ export function WibDateTimeField({
       >
         {clearLabel}
       </Button>
-    </div>
+    </Field>
   );
 }

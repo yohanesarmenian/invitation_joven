@@ -4,6 +4,7 @@ import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { AdminShell } from "../../components/admin-shell";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { accountHome } from "../../src/auth/navigation";
+import { Toaster } from "../../components/ui/sonner";
 export default async function ProtectedLayout({
   children,
 }: {
@@ -17,11 +18,14 @@ export default async function ProtectedLayout({
   if (session.auth.user.role !== "OWNER")
     redirect(accountHome(session.auth.user.role));
   return (
-    <AdminShell
-      email={session.auth.user.email}
-      csrfToken={session.auth.csrfToken}
-    >
-      {children}
-    </AdminShell>
+    <>
+      <AdminShell
+        email={session.auth.user.email}
+        csrfToken={session.auth.csrfToken}
+      >
+        {children}
+      </AdminShell>
+      <Toaster position="top-center" richColors={false} />
+    </>
   );
 }

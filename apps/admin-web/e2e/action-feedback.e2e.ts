@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signOutFromMenu } from "./helpers/user-menu";
+import { chooseOption } from "./helpers/choose-option";
 
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
@@ -8,7 +10,7 @@ async function login(page: Page, email = "owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 
@@ -26,8 +28,10 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
   await email.fill(feedbackOperator);
   await create.click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Akun staf dibuat." }),
-  ).toHaveAttribute("data-variant", "success");
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Akun staf dibuat." }),
+  ).toHaveAttribute("data-type", "success");
   await page
     .getByRole("button", { name: "Tutup kata sandi sementara" })
     .click();
@@ -44,14 +48,14 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
     "error",
   );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "bertentangan dengan data akun",
+    "email sudah dipakai",
   );
   await email.fill("lost-response-feedback-operator@example.com");
   await create.click();
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "Hasil perubahan belum terkonfirmasi" }),
+      .filter({ hasText: "Perubahan akun belum dapat dipastikan" }),
   ).toHaveAttribute("data-variant", "warning");
 });
 
@@ -75,7 +79,7 @@ test("personal message feedback announces preview, successful copy and read fail
   const wording = page.getByLabel("Isi pesan");
   await expect(preview).toHaveValue(/Kepada /);
   await wording.fill((await wording.inputValue()) + "\nCustom wording");
-  await page.getByLabel("Bahasa pesan").selectOption("en");
+  await chooseOption(page, "Bahasa pesan", "English");
   await expect(preview).toHaveValue(/Custom wording/);
   await page.getByRole("button", { name: "Gunakan templat ini" }).click();
   await expect(preview).toHaveValue(/Dear /);
@@ -86,13 +90,11 @@ test("personal message feedback announces preview, successful copy and read fail
   );
   await expect(wording).not.toHaveValue(/\/i\/[A-Za-z0-9_-]{43}/);
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Pesan undangan pribadi disalin." }),
-  ).toHaveAttribute("data-variant", "success");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "Pesan WhatsApp disalin.",
+  );
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain("Catatan khusus");
@@ -110,7 +112,7 @@ test("personal message feedback announces preview, successful copy and read fail
       },
     });
   });
-  await page.getByRole("button", { name: "Salin pesan pribadi" }).click();
+  await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Detail undangan berubah" }),
   ).toBeVisible();
@@ -128,9 +130,9 @@ test("personal message feedback announces preview, successful copy and read fail
       json: { error: { code: "UNAVAILABLE" } },
     });
   });
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(
-    page.getByRole("button", { name: "Salin pesan pribadi" }),
+    page.getByRole("button", { name: "Salin pesan WhatsApp" }),
   ).toBeDisabled();
   await expect(preview).toHaveValue(
     /Tautan terbaru ditambahkan setelah verifikasi/,
@@ -138,20 +140,20 @@ test("personal message feedback announces preview, successful copy and read fail
   await expect(wording).toHaveValue(/Catatan khusus/);
   releaseLogout();
   await expect(
-    page.getByRole("button", { name: "Salin pesan pribadi" }),
+    page.getByRole("button", { name: "Salin pesan WhatsApp" }),
   ).toBeEnabled();
   await page.route("**/api/admin/invitations/*/public-url", (route) =>
     route.fulfill({ status: 503, json: { error: { code: "UNAVAILABLE" } } }),
   );
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveAttribute(
     "data-variant",
     "error",
   );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Tautan atau detail undangan belum dapat dimuat",
+    "Belum dapat memuat tautan atau detail undangan",
   );
   await expect(wording).toHaveValue(/Catatan khusus/);
   await expect(preview).toHaveValue(
@@ -179,7 +181,7 @@ test("personal message clipboard fallback uses a nonfatal warning", async ({
     .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Papan klip tidak tersedia" }),
@@ -195,7 +197,7 @@ test("WhatsApp receives the edited preview only after explicit handoff", async (
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByLabel("Bahasa pesan").selectOption("id");
+  await chooseOption(page, "Bahasa pesan", "Bahasa Indonesia");
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
   await expect(preview).toHaveValue(/Kepada /);
@@ -223,7 +225,7 @@ test("a sharing composer mounted during sign-out stays locked", async ({
     });
   });
   await login(page, "list-owner@example.com");
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
     .getByRole("link", { name: "Undangan", exact: true })
@@ -271,9 +273,11 @@ for (const width of [360, 1440]) {
         exact: true,
       });
       await copy.press("Enter");
-      await expect(sharing.getByRole("status")).toContainText(
-        "Tautan undangan disalin.",
-      );
+      // Review Focus 3: the toast is announced politely and does not steal focus.
+      await expect(
+        page.locator('section[aria-live="polite"] [data-sonner-toast]'),
+      ).toContainText("Tautan undangan disalin.");
+      await expect(copy).toBeFocused();
       const copiedLink = await page.evaluate(() =>
         navigator.clipboard.readText(),
       );
@@ -281,7 +285,7 @@ for (const width of [360, 1440]) {
       expect(publicReads).toEqual([expect.stringMatching(/\/public-url$/)]);
       await expect(preview).toHaveCount(0);
 
-      await sharing.getByLabel("Bahasa pesan").selectOption("en");
+      await chooseOption(sharing, "Bahasa pesan", "English");
       await prepare.press("Enter");
       await expect(preview).toHaveValue(/Dear /);
       await expect(sharing.getByLabel("Isi pesan")).toBeFocused();

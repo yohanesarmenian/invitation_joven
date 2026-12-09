@@ -16,8 +16,9 @@ import {
 } from "../src/messages/query";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
-import { Label } from "./ui/label";
+import { FormSelect } from "./form-select";
+import { Field, FieldError, FieldLabel } from "./ui/field";
+import { ListToolbar } from "./list-toolbar";
 
 export function MessageFilters({ query }: { query: MessageQuery }) {
   const router = useRouter();
@@ -49,66 +50,72 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
   return (
     <form
       ref={formRef}
-      className="invitation-filters message-filters"
+      className="mb-6 flex flex-col gap-2"
       onSubmit={submit}
-      aria-label="Filter pesan tamu"
+      aria-label="Filter ucapan tamu"
     >
       <input
         type="hidden"
         name="invitationId"
         value={query.invitationId ?? ""}
       />
-      <div>
-        <Label htmlFor="hidden">Status moderasi</Label>
-        <NativeSelect id="hidden" name="hidden" defaultValue={query.hidden}>
-          <option value="all">Semua pesan</option>
-          <option value="visible">Tidak disembunyikan</option>
-          <option value="hidden">Hanya yang disembunyikan</option>
-        </NativeSelect>
-      </div>
-      <div>
-        <Label htmlFor="sortOrder">Urutan</Label>
-        <NativeSelect id="sortOrder" name="sortOrder" defaultValue={query.sortOrder}>
-          <option value="desc">Terbaru dahulu</option>
-          <option value="asc">Terlama dahulu</option>
-        </NativeSelect>
-      </div>
-      <div>
-        <Label htmlFor="pageSize">Per halaman</Label>
-        <Input
-          id="pageSize"
-          name="pageSize"
-          type="number"
-          min={1}
-          max={100}
-          step={1}
-          required
-          defaultValue={query.pageSize}
-        />
-      </div>
-      <input type="hidden" name="sortBy" value="createdAt" />
-      <p
-        id="message-filter-error"
-        className="field-error"
-        role={error ? "alert" : undefined}
-      >
-        {error}
-      </p>
-      <div className="invitation-actions">
+      <ListToolbar>
+        <Field className="min-w-48 flex-1">
+          <FieldLabel htmlFor="hidden">Status moderasi</FieldLabel>
+          <FormSelect
+            id="hidden"
+            name="hidden"
+            defaultValue={query.hidden}
+            options={[
+              ["all", "Semua ucapan"],
+              ["visible", "Tidak disembunyikan"],
+              ["hidden", "Hanya yang disembunyikan"],
+            ]}
+          />
+        </Field>
+        <Field className="min-w-48 flex-1">
+          <FieldLabel htmlFor="sortOrder">Urutkan</FieldLabel>
+          <FormSelect
+            id="sortOrder"
+            name="sortOrder"
+            defaultValue={query.sortOrder}
+            options={[
+              ["desc", "Terbaru"],
+              ["asc", "Terlama"],
+            ]}
+          />
+        </Field>
+        <Field className="w-28">
+          <FieldLabel htmlFor="pageSize">Per halaman</FieldLabel>
+          <Input
+            id="pageSize"
+            name="pageSize"
+            type="number"
+            min={1}
+            max={100}
+            step={1}
+            required
+            defaultValue={query.pageSize}
+          />
+        </Field>
+        <input type="hidden" name="sortBy" value="createdAt" />
         <Button disabled={pending}>
           {pending ? "Memuat…" : "Terapkan filter"}
         </Button>
-        <Link
-          href={
-            query.invitationId
-              ? `/messages?invitationId=${query.invitationId}`
-              : "/messages"
-          }
-          prefetch={false}
-        >
-          Atur ulang filter
-        </Link>
-      </div>
+        <Button asChild variant="ghost">
+          <Link
+            href={
+              query.invitationId
+                ? `/messages?invitationId=${query.invitationId}`
+                : "/messages"
+            }
+            prefetch={false}
+          >
+            Atur ulang filter
+          </Link>
+        </Button>
+      </ListToolbar>
+      <FieldError id="message-filter-error">{error}</FieldError>
     </form>
   );
 }

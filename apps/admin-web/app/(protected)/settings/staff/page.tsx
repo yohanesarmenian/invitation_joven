@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../../components/page-header";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { StaffManagement } from "../../../../components/staff-management";
-export const metadata = { title: "Akun staf" };
+export const metadata = { title: "Staf" };
 
 export default async function StaffPage() {
   const session = await getServerSession();
@@ -14,7 +15,7 @@ export default async function StaffPage() {
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Akun staf</h1>
+      <PageHeader title="Staf" />
       <StaffManagement csrfToken={session.auth.csrfToken} />
     </>
   );

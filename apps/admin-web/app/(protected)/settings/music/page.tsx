@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../../components/page-header";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { InvitationMusicSettings } from "../../../../components/invitation-music-settings";
 
-export const metadata = { title: "Musik Undangan" };
+export const metadata = { title: "Musik undangan" };
 
 export default async function InvitationMusicPage() {
   const session = await getServerSession();
@@ -16,7 +17,7 @@ export default async function InvitationMusicPage() {
     return <SessionUnavailable forbidden />;
   return (
     <>
-      <h1>Musik Undangan</h1>
+      <PageHeader title="Musik undangan" />
       <InvitationMusicSettings csrfToken={session.auth.csrfToken} />
     </>
   );

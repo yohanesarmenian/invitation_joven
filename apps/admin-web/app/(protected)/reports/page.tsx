@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../components/page-header";
 import { getServerSession } from "../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
@@ -15,9 +16,11 @@ export default async function ReportsPage() {
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <h1>Laporan</h1>
-      <CateringReports csrfToken={session.auth.csrfToken} />
-      <ReportsWorkspace />
+      <PageHeader title="Laporan" />
+      <div className="flex flex-col gap-6">
+        <CateringReports csrfToken={session.auth.csrfToken} />
+        <ReportsWorkspace />
+      </div>
     </>
   );
 }

@@ -58,7 +58,7 @@ export function ConfirmationDialog({
         <AlertDialogDescription asChild id={describedBy}>
           <div>{children}</div>
         </AlertDialogDescription>
-        <div className="dialog-actions">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <AlertDialogCancel asChild>
             <Button variant="secondary" disabled={pending} type="button">
               Batal

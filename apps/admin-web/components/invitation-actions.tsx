@@ -3,6 +3,7 @@ import { DeleteAdminRecord } from "./delete-admin-record";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import {
   archiveInvitation,
@@ -13,6 +14,15 @@ import {
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { Alert } from "./ui/alert";
+import { FieldDescription } from "./ui/field";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
 
 export function InvitationActions({
   archivedAt,
@@ -33,21 +43,14 @@ export function InvitationActions({
   const [version, setVersion] = useState(publicTokenVersion);
   const [publicUrl, setPublicUrl] = useState("");
   const [message, setMessage] = useState("");
-  const [tone, setTone] = useState<"info" | "success" | "error" | "warning">(
-    "info",
-  );
   const [pending, setPending] = useState<
     "public-url" | "archive" | "regenerate" | "recover" | null
   >(null);
   const [dialog, setDialog] = useState<"archive" | "regenerate" | null>(null);
   const notice = useRef<HTMLDivElement>(null);
   const active = status === "ACTIVE";
-  function notify(
-    message: string,
-    tone: "info" | "success" | "error" | "warning" = "error",
-  ) {
+  function notify(message: string) {
     setMessage(message);
-    setTone(tone);
     requestAnimationFrame(() => notice.current?.focus());
   }
 
@@ -59,7 +62,8 @@ export function InvitationActions({
     if (result.kind === "loaded") {
       setPublicUrl(result.data.publicUrl);
       setVersion(result.data.publicTokenVersion);
-      notify("Tautan publik terbaru sudah dimuat.", "success");
+      setMessage("");
+      toast.success("Tautan undangan dimuat.");
       return;
     }
     if (result.kind === "session-ended") {
@@ -67,13 +71,15 @@ export function InvitationActions({
       return;
     }
     if (result.kind === "archived")
-      notify("Undangan yang diarsipkan tidak memiliki tautan publik aktif.");
+      notify(
+        "Tidak dapat menampilkan tautan karena undangan sudah diarsipkan.",
+      );
     else if (result.kind === "not-found") notify("Undangan tidak ditemukan.");
     else
       notify(
         result.kind === "rejected"
           ? result.message
-          : "Tautan publik terbaru belum dapat dimuat.",
+          : "Belum dapat memuat tautan undangan. Coba lagi.",
       );
   }
 
@@ -81,7 +87,8 @@ export function InvitationActions({
     if (!publicUrl) return;
     try {
       await navigator.clipboard.writeText(publicUrl);
-      notify("Tautan publik disalin.", "success");
+      setMessage("");
+      toast.success("Tautan undangan disalin.");
     } catch {
       notify("Pilih dan salin tautan secara manual.");
     }
@@ -113,7 +120,7 @@ export function InvitationActions({
           ? "Undangan belum dapat diarsipkan. Muat ulang detail terbaru sebelum mencoba lagi."
           : result.kind === "rejected"
             ? result.message
-            : "Hasil pengarsipan belum terkonfirmasi. Muat ulang detail sebelum mencoba lagi.",
+            : "Pengarsipan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru.",
     );
   }
 
@@ -126,7 +133,8 @@ export function InvitationActions({
     if (result.kind === "regenerated") {
       setPublicUrl(result.data.publicUrl);
       setVersion(result.data.publicTokenVersion);
-      notify("Tautan publik baru berhasil dibuat.", "success");
+      setMessage("");
+      toast.success("Tautan undangan diganti.");
       return;
     }
     if (result.kind === "session-ended") {
@@ -140,7 +148,7 @@ export function InvitationActions({
     }
     if (result.kind === "conflict") {
       notify(
-        "Tautan publik telah berubah. Muat ulang tautan terbaru sebelum menggantinya lagi.",
+        "Tautan undangan baru diubah di tempat lain. Muat ulang tautan, lalu ulangi penggantian.",
       );
       return;
     }
@@ -154,112 +162,126 @@ export function InvitationActions({
   }
 
   return (
-    <section className="detail-section lifecycle-section">
-      <div className="section-heading">
-        <h2>Tautan, arsip, dan penghapusan</h2>
-        <p>
-          Tautan publik bersifat pribadi. Tampilkan atau ganti hanya jika
+    <Card className="flex flex-col gap-4 border-t-4 border-t-destructive">
+      <CardHeader>
+        <CardTitle asChild className="text-lg">
+          <h2>Tautan, arsip, dan penghapusan</h2>
+        </CardTitle>
+        <CardDescription>
+          Tautan undangan bersifat pribadi. Tampilkan atau ganti hanya jika
           diperlukan.
-        </p>
-      </div>
-      {archivedAt && (
-        <p className="notice" role="status">
-          Undangan ini telah diarsipkan. Tamu tidak dapat membukanya.
-        </p>
-      )}
-      <div ref={notice} tabIndex={-1}>
-        {message && <ActionFeedback tone={tone}>{message}</ActionFeedback>}
-      </div>
-      <div className="lifecycle-actions">
-        <Button
-          variant="secondary"
-          disabled={!active || pending !== null}
-          onClick={() => viewPublicUrl()}
-          type="button"
-        >
-          {pending === "public-url" ? "Memuat…" : "Lihat tautan publik"}
-        </Button>
-        <Button
-          variant="destructive-outline"
-          disabled={!active || pending !== null}
-          onClick={() => setDialog("regenerate")}
-          type="button"
-        >
-          Ganti tautan publik
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={!active || pending !== null}
-          onClick={() => setDialog("archive")}
-          type="button"
-        >
-          Arsipkan undangan
-        </Button>
-      </div>
-      <DeleteAdminRecord
-        kind="invitation"
-        id={invitationId}
-        name={invitationName}
-        csrfToken={csrf}
-        disabled={pending !== null}
-      />
-      {publicUrl && (
-        <div className="public-url-control">
-          <Label htmlFor="publicUrl">Tautan publik saat ini</Label>
-          <Textarea id="publicUrl" readOnly rows={3} value={publicUrl} />
-          <p className="hint">Versi token saat ini: {version}</p>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {archivedAt && (
+          <Alert role="status" className="my-0">
+            Undangan ini telah diarsipkan. Tamu tidak dapat membukanya.
+          </Alert>
+        )}
+        <div ref={notice} tabIndex={-1}>
+          {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
+        </div>
+        <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
           <Button
             variant="secondary"
-            disabled={pending !== null}
-            onClick={copyPublicUrl}
+            disabled={!active || pending !== null}
+            onClick={() => viewPublicUrl()}
             type="button"
           >
-            Salin tautan publik
+            {pending === "public-url" ? "Memuat…" : "Lihat tautan undangan"}
+          </Button>
+          <Button
+            variant="destructive-outline"
+            disabled={!active || pending !== null}
+            onClick={() => setDialog("regenerate")}
+            type="button"
+          >
+            Ganti tautan undangan
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!active || pending !== null}
+            onClick={() => setDialog("archive")}
+            type="button"
+          >
+            Arsipkan undangan
           </Button>
         </div>
-      )}
-      {message === UNCERTAIN_REGENERATION && (
-        <Button
-          variant="secondary"
+        <DeleteAdminRecord
+          kind="invitation"
+          id={invitationId}
+          name={invitationName}
+          csrfToken={csrf}
           disabled={pending !== null}
-          onClick={() => viewPublicUrl("recover")}
-          type="button"
-        >
-          {pending === "recover" ? "Memuat ulang…" : "Muat ulang tautan"}
-        </Button>
-      )}
-      {dialog === "archive" && (
-        <ConfirmationDialog
-          confirmLabel="Arsipkan undangan"
-          describedBy="archive-desc"
-          heading="Arsipkan undangan"
-          id="archive-title"
-          onCancel={() => setDialog(null)}
-          onConfirm={confirmArchive}
-          pending={pending === "archive"}
-        >
-          <p>
-            Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau
-            meninggalkan pesan. Riwayatnya tetap tersedia di Admin.
-          </p>
-        </ConfirmationDialog>
-      )}
-      {dialog === "regenerate" && (
-        <ConfirmationDialog
-          confirmLabel="Ganti tautan publik"
-          describedBy="regenerate-desc"
-          heading="Ganti tautan publik"
-          id="regenerate-title"
-          onCancel={() => setDialog(null)}
-          onConfirm={confirmRegenerate}
-          pending={pending === "regenerate"}
-        >
-          <p>
-            Setelah tautan baru dibuat, tautan lama langsung berhenti berfungsi.
-            Kirim tautan baru kepada semua tamu yang sudah menerima tautan lama.
-          </p>
-        </ConfirmationDialog>
-      )}
-    </section>
+        />
+        {publicUrl && (
+          <div className="flex flex-col items-start gap-2 max-sm:items-stretch">
+            <Label htmlFor="publicUrl">Tautan undangan saat ini</Label>
+            <Textarea
+              id="publicUrl"
+              readOnly
+              rows={3}
+              value={publicUrl}
+              className="min-h-22 w-full wrap-anywhere"
+            />
+            <FieldDescription>Versi token saat ini: {version}</FieldDescription>
+            <Button
+              variant="secondary"
+              disabled={pending !== null}
+              onClick={copyPublicUrl}
+              type="button"
+            >
+              Salin tautan undangan
+            </Button>
+          </div>
+        )}
+        {message === UNCERTAIN_REGENERATION && (
+          <Button
+            className="self-start"
+            variant="secondary"
+            disabled={pending !== null}
+            onClick={() => viewPublicUrl("recover")}
+            type="button"
+          >
+            {pending === "recover" ? "Memuat ulang…" : "Muat ulang tautan"}
+          </Button>
+        )}
+        {dialog === "archive" && (
+          <ConfirmationDialog
+            confirmLabel="Arsipkan undangan"
+            destructive
+            describedBy="archive-desc"
+            heading="Arsipkan undangan"
+            id="archive-title"
+            onCancel={() => setDialog(null)}
+            onConfirm={confirmArchive}
+            pending={pending === "archive"}
+          >
+            <p>
+              Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau
+              meninggalkan ucapan. Riwayatnya tetap tersedia di Admin.
+            </p>
+          </ConfirmationDialog>
+        )}
+        {dialog === "regenerate" && (
+          <ConfirmationDialog
+            confirmLabel="Ganti tautan undangan"
+            destructive
+            describedBy="regenerate-desc"
+            heading="Ganti tautan undangan"
+            id="regenerate-title"
+            onCancel={() => setDialog(null)}
+            onConfirm={confirmRegenerate}
+            pending={pending === "regenerate"}
+          >
+            <p>
+              Setelah tautan baru dibuat, tautan lama langsung berhenti
+              berfungsi. Kirim tautan baru kepada semua tamu yang sudah menerima
+              tautan lama.
+            </p>
+          </ConfirmationDialog>
+        )}
+      </CardContent>
+    </Card>
   );
 }

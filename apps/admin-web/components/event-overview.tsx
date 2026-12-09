@@ -25,7 +25,7 @@ function materialLabel(state: EventOverview["parking"], isActive: boolean) {
 
 export function publishedMaterialVisibility(isActive: boolean) {
   return isActive
-    ? "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan."
+    ? "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi yang sudah diterbitkan."
     : "Versi terbit tetap tersimpan. Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini.";
 }
 
@@ -37,7 +37,7 @@ export function EventFacts({
   overview?: EventOverview;
 }) {
   return (
-    <dl className="event-facts">
+    <dl className="my-3 grid gap-2.5 [&_dt]:font-semibold">
       <div>
         <dt>Jadwal (WIB)</dt>
         <dd>
@@ -82,11 +82,11 @@ export function EventFacts({
         </dd>
       </div>
       <div>
-        <dt>Keluarga dengan undangan aktif untuk sesi ini</dt>
+        <dt>Undangan aktif untuk acara ini</dt>
         <dd>{overview?.activeEligibleHouseholds ?? "Tidak tersedia"}</dd>
       </div>
       <div>
-        <dt>Keluarga undangan yang mengonfirmasi hadir</dt>
+        <dt>Undangan yang mengonfirmasi hadir</dt>
         <dd>{overview?.acceptedHouseholds ?? "Tidak tersedia"}</dd>
       </div>
       <div>
@@ -122,7 +122,7 @@ export function EventReadiness({
   return (
     <section aria-label="Kesiapan acara">
       <h3>Kesiapan acara</h3>
-      <ul className="event-readiness">
+      <ul className="list-disc ps-5">
         <li>
           Tanggal dan waktu mulai ·{" "}
           {event.startsAt ? "Sudah diatur" : "Belum diisi"}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
@@ -11,8 +12,10 @@ import {
 } from "../../../src/messages/query";
 import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
+import { Alert } from "../../../components/ui/alert";
+import { SuccessToast } from "../../../components/success-toast";
 
-export const metadata = { title: "Pesan" };
+export const metadata = { title: "Ucapan" };
 
 export default async function MessagesPage({
   searchParams,
@@ -27,35 +30,30 @@ export default async function MessagesPage({
   const query = parseMessageQuery(params);
   return (
     <>
-      <header className="dashboard-heading invitation-heading">
-        <div>
-          <p className="eyebrow">Pengelolaan tamu</p>
-          <h1>Pesan</h1>
-          <p>Tinjau pesan dari tamu dan atur visibilitasnya.</p>
-        </div>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </header>
-      {params.deleted === "1" && (
-        <p className="notice" role="status">
-          Pesan sudah dihapus.
-        </p>
-      )}
+      <PageHeader
+        title="Ucapan"
+        description="Tinjau ucapan dari tamu dan atur visibilitasnya."
+        actions={
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        }
+      />
+      {params.deleted === "1" && <SuccessToast message="Ucapan dihapus." />}
       {!query ? (
-        <section className="dashboard-error" role="alert">
-          <h2>Filter pesan tidak valid</h2>
+        <Alert variant="error" className="flex flex-col items-start gap-2">
+          <h2 className="text-lg font-semibold">Filter ucapan tidak valid</h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/messages" prefetch={false}>
-            Atur ulang filter pesan
+            Atur ulang filter ucapan
           </Link>
-        </section>
+        </Alert>
       ) : (
         <>
           <MessageFilters query={query} />
           <Suspense
             key={"results-" + messageQueryString(query)}
-            fallback={<p role="status">Memuat pesan…</p>}
+            fallback={<p role="status">Memuat ucapan…</p>}
           >
             <MessageResults csrfToken={session.auth.csrfToken} query={query} />
           </Suspense>

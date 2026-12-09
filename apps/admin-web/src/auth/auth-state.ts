@@ -3,12 +3,11 @@ import type {
   AdminLoginRequest,
 } from "@wedding-invitation/api-client/src/index";
 
-export const SESSION_ENDED =
-  "Sesi admin Anda telah berakhir. Silakan masuk kembali.";
+export const SESSION_ENDED = "Anda perlu masuk lagi.";
 export const SESSION_ENDED_PATH = "/login?session=ended";
-export const AUTH_UNAVAILABLE =
-  "Sesi admin belum dapat diverifikasi. Coba lagi.";
-export const FORBIDDEN = "Anda tidak memiliki akses untuk melakukan tindakan ini.";
+export const AUTH_UNAVAILABLE = "Belum dapat memeriksa akun Anda. Coba lagi.";
+export const FORBIDDEN =
+  "Anda tidak memiliki akses untuk melakukan tindakan ini.";
 export type SessionResult =
   | { kind: "authenticated"; auth: AdminAuthResponse }
   | { kind: "unauthenticated" | "forbidden" | "unavailable" };
@@ -78,5 +77,5 @@ export function loginFailure(status: number, code?: string): string {
   if (status === 400 && code === "VALIDATION_ERROR")
     return "Periksa email dan kata sandi, lalu coba lagi.";
   if (status === 403) return FORBIDDEN;
-  return "Gagal masuk. Coba lagi.";
+  return "Belum dapat masuk. Coba lagi.";
 }

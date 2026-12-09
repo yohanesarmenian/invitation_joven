@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { rowMenuTrigger } from "./helpers/row-menu";
 
 async function login(page: Page, email = "create-owner@example.com") {
   await page.goto("/login");
@@ -8,7 +9,7 @@ async function login(page: Page, email = "create-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 
@@ -46,7 +47,7 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const dashboard = navigation.getByRole("link", {
-    name: "Dashboard",
+    name: "Ringkasan",
     exact: true,
   });
   await expect(dashboard).toBeVisible();
@@ -59,27 +60,30 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
 });
 
 for (const width of [320, 375, 412, 768, 1280]) {
-  test(`editorial workspace keeps primary tasks and guest identity usable at ${width}px`, async ({
+  test(`admin workspace keeps primary tasks and guest identity usable at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
-    if (width <= 760) {
+    if (width < 768) {
       expect(
-        (await page.locator(".admin-sidebar").boundingBox())!.height,
-      ).toBeLessThanOrEqual(96);
+        (await page.getByRole("banner").boundingBox())!.height,
+      ).toBeLessThanOrEqual(64);
+      await expect(
+        page.getByRole("complementary", { name: "Ruang kerja admin" }),
+      ).toHaveCount(0);
       const toggle = page.getByRole("button", { name: "Buka navigasi" });
       await toggle.click();
       for (const label of [
-        "Dashboard",
+        "Ringkasan",
         "Undangan",
         "RSVP",
-        "Pesan",
+        "Ucapan",
         "Laporan",
         "Acara",
         "Materi acara",
+        "Musik undangan",
         "Staf",
-        "Ubah kata sandi",
       ]) {
         await expect(
           page
@@ -98,7 +102,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("button", { name: "Hapus tamu 1", exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByLabel("Nama undangan / keluarga (opsional)"),
+      page.getByLabel("Nama undangan", { exact: true }),
     ).toBeHidden();
     await page.locator("#invitee-0").fill("Sample Editorial Guest");
     await expect(
@@ -116,17 +120,16 @@ for (const width of [320, 375, 412, 768, 1280]) {
       has: page.getByRole("link", { name: "Household 01", exact: true }),
     });
     const identity = row.getByRole("rowheader");
-    expect((await identity.boundingBox())!.width).toBeGreaterThan(
-      width <= 1100 ? 150 : 120,
-    );
+    // Streamed rows sit in a hidden S:* div first and get swapped; poll until the revealed copy measures.
+    await expect
+      .poll(async () => (await identity.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(width <= 1100 ? 150 : 120);
     if (width <= 1100) {
-      const region = page.getByRole("region", { name: "Tabel undangan" });
-      expect(
-        await region.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-      ).toBe(true);
+      // Narrow screens scroll inside the focusable table region, never the page.
       await expect(
-        row.getByText("Kelola undangan", { exact: false }),
-      ).toBeVisible();
+        page.getByRole("region", { name: "Tabel undangan" }),
+      ).toHaveAttribute("tabindex", "0");
+      await expect(rowMenuTrigger(row)).toBeVisible();
     }
     expect(
       await page.evaluate(
@@ -155,12 +158,40 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   const button = page.getByRole("button", {
-    name: "Ganti tautan publik",
+    name: "Ganti tautan undangan",
     exact: true,
   });
   await button.hover();
-  await expect(button).toHaveCSS("color", "rgb(127, 29, 29)");
-  await expect(button).toHaveCSS("background-color", "rgb(248, 233, 228)");
+  // Resolve the token through a probe so the assertion follows the theme, not a hard-coded colour.
+  const destructive = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--destructive)";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(button).toHaveCSS("color", destructive);
+
+  // Review Focus 4: a destructive confirmation must not look like the plum primary action.
+  await button.click();
+  const confirm = page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Ganti tautan undangan", exact: true });
+  await expect(confirm).toHaveAttribute("data-variant", "destructive");
+  const primary = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--primary)";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  const confirmBackground = await confirm.evaluate(
+    (node) => getComputedStyle(node).backgroundColor,
+  );
+  expect(confirmBackground).not.toBe(primary);
+  expect(confirmBackground).not.toBe("rgba(0, 0, 0, 0)");
 });
 
 test("text enlargement preserves optional fields, errors and keyboard focus", async ({
@@ -169,12 +200,14 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page.setViewportSize({ width: 375, height: 900 });
   await login(page);
   await page.goto("/invitations/new");
+  // The form streams in after load; until React reveals it a hidden copy doubles every text match.
+  await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
+  await page.getByText("Nama undangan (opsional)", { exact: true }).click();
   await page
-    .getByLabel("Nama undangan / keluarga (opsional)")
+    .getByLabel("Nama undangan", { exact: true })
     .fill("Sample household with a deliberately long display name");
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
@@ -206,7 +239,7 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
-  await expect(page.locator("#children")).toBeFocused();
+  await expect(page.locator("#additionalChildren")).toBeFocused();
   await expect(page.locator("#children-error")).toBeVisible();
   expect(
     await page.evaluate(
@@ -215,22 +248,30 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   ).toBe(true);
 });
 
-// A native legend straddles the fieldset's top border; it must render inside the box.
+// A native legend straddles the fieldset's top border; each FieldLegend must render inside its FieldSet box.
 async function expectLegendsInside(page: Page) {
-  await expect(page.locator("fieldset:visible").first()).toBeVisible();
-  const outside = await page.evaluate(() =>
-    [...document.querySelectorAll("fieldset > legend")]
+  await expect(
+    page.locator('[data-slot="field-set"]:visible').first(),
+  ).toBeVisible();
+  const legends = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-slot="field-set"] > [data-slot="field-legend"]',
+      ),
+    ]
       .filter((legend) => legend.getBoundingClientRect().height > 1)
-      .filter((legend) => {
-        const box = legend.parentElement!;
-        const inner =
-          box.getBoundingClientRect().top +
-          parseFloat(getComputedStyle(box).borderTopWidth);
-        return legend.getBoundingClientRect().top < inner - 0.5;
-      })
-      .map((legend) => legend.textContent),
+      .map((legend) => ({
+        text: legend.textContent,
+        inside:
+          legend.getBoundingClientRect().top >=
+          legend.parentElement!.getBoundingClientRect().top - 0.5,
+      })),
   );
-  expect(outside, page.url()).toEqual([]);
+  expect(legends.length, page.url()).toBeGreaterThan(0);
+  expect(
+    legends.filter(({ inside }) => !inside).map(({ text }) => text),
+    page.url(),
+  ).toEqual([]);
 }
 
 test("invitation form legends sit inside their bordered boxes", async ({
@@ -238,6 +279,12 @@ test("invitation form legends sit inside their bordered boxes", async ({
 }) => {
   await login(page, "list-owner@example.com");
   await page.goto("/invitations/new");
+  // The event legend is screen-reader only (the "01 / Acara" step labels it); the deadline legend sits in the details section.
+  await page
+    .getByRole("button", {
+      name: "Sapaan, pendamping, anak, dan batas waktu RSVP",
+    })
+    .click();
   await expectLegendsInside(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
@@ -248,6 +295,21 @@ test("invitation form legends sit inside their bordered boxes", async ({
   await expectLegendsInside(page);
 });
 
+test("invitation table keeps its action column in view beside the sidebar at 1280px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, "list-owner@example.com");
+  await page.goto("/invitations");
+  const table = page.locator('[data-slot="table-container"]').last();
+  await expect(table.getByRole("columnheader", { name: "Aksi" })).toBeVisible();
+  const { client, scroll } = await table.evaluate((node) => ({
+    client: node.clientWidth,
+    scroll: node.scrollWidth,
+  }));
+  expect(scroll).toBeLessThanOrEqual(client);
+});
+
 test("RSVP override legends sit inside their bordered boxes", async ({
   page,
 }) => {
@@ -256,3 +318,67 @@ test("RSVP override legends sit inside their bordered boxes", async ({
   await page.getByRole("button", { name: "Ubah RSVP" }).click();
   await expectLegendsInside(page);
 });
+
+const sweepRoutes = [
+  "/",
+  "/invitations",
+  "/invitations/new",
+  "/invitations/import",
+  "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+  "/rsvps",
+  "/messages",
+  "/reports",
+  "/events",
+  "/event-content",
+  "/settings/music",
+  "/settings/staff",
+  "/account/password",
+];
+
+// The long- prefix makes the mock render a 60-character household name; the email itself is 50 characters.
+const longEmail = "long-names-owner-with-a-longer-mailbox@example.com";
+
+for (const width of [320, 375, 412, 768, 1280]) {
+  test(`every protected route fits ${width}px and has no serious axe violations`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, longEmail);
+    for (const route of sweepRoutes) {
+      // Not networkidle: the music settings page keeps its audio request open.
+      await page.goto(route);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `${route} overflows at ${width}px`,
+      ).toBe(true);
+      await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+      const violations = await page.evaluate(async () => {
+        const { violations } = await (
+          window as unknown as {
+            axe: {
+              run: (context: Document) => Promise<{
+                violations: {
+                  id: string;
+                  impact: string | null;
+                  nodes: { target: string[] }[];
+                }[];
+              }>;
+            };
+          }
+        ).axe.run(document);
+        return violations
+          .filter(({ impact }) => impact === "serious" || impact === "critical")
+          .map(
+            ({ id, nodes }) =>
+              `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+          );
+      });
+      expect(violations, `${route} at ${width}px`).toEqual([]);
+    }
+  });
+}

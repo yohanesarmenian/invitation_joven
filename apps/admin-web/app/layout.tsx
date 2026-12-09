@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import { editorial, interfaceFont } from "./fonts";
+import { sans } from "./fonts";
 
 export const metadata: Metadata = {
   title: { default: "HeyJo — Admin Pernikahan", template: "%s · HeyJo" },
@@ -14,10 +14,9 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className={`${editorial.variable} ${interfaceFont.variable}`}>
-        {children}
-      </body>
+    // The font variable sits on <html> so :root tokens can reference it.
+    <html lang="id" className={sans.variable}>
+      <body>{children}</body>
     </html>
   );
 }

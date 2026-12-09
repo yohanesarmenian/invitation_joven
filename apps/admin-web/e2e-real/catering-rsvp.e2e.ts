@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import type { FreezeCatering } from "../src/reports/client";
 import { runnerOrigins } from "./origins";
+import { chooseOption } from "../e2e/helpers/choose-option";
 
 const origins = runnerOrigins();
 let cleanup: (() => Promise<void>) | undefined;
@@ -70,32 +71,31 @@ test("household report columns match their data and long sessions fit on mobile"
     rows.getByRole("row", { name: /Synthetic catering recovery household/ }),
   ).toContainText("Hadir");
   await expect(rows.getByRole("columnheader")).toHaveCount(4);
-  const session = page
-    .getByRole("group", {
-      name: "Filter data terkini dan versi resmi berikutnya",
-    })
-    .getByRole("combobox");
-  await session.selectOption({ label: longName });
+  const filters = page.getByRole("group", {
+    name: "Filter data terkini dan versi resmi berikutnya",
+  });
+  const session = filters.getByRole("combobox", { name: "Acara", exact: true });
+  await chooseOption(filters, "Acara", longName);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    await expect(session.locator("option:checked")).toHaveText(longName);
+    await expect(session).toHaveText(longName);
   }
-  await page.getByLabel("Jenis laporan").selectOption("CHECKIN");
+  await chooseOption(page, "Jenis laporan", "Riwayat check-in");
   const historical = page.getByRole("table", {
-    name: "Satu baris per undangan dan sesi",
+    name: "Satu baris per undangan dan acara",
   });
   await expect(
     historical.getByRole("columnheader", {
-      name: "Waktu pencatatan kehadiran (WIB)",
+      name: "Waktu check-in (WIB)",
     }),
   ).toBeVisible();
   await expect(
     historical.getByRole("row", { name: /Historical guest/ }),
   ).toContainText("10.47");
-  await page.getByLabel("Jenis laporan").selectOption("NOT_ARRIVED");
+  await chooseOption(page, "Jenis laporan", "Belum check-in");
   await expect(
     historical.getByRole("row", {
       name: /Synthetic catering recovery household/,
@@ -143,9 +143,13 @@ for (const failure of [
       return route.fulfill({ status: 200, json: { version: 1 } });
     });
 
-    await page
-      .getByRole("combobox", { name: "Sesi", exact: true })
-      .selectOption(fixture.event.id);
+    await chooseOption(
+      page.getByRole("group", {
+        name: "Filter data terkini dan versi resmi berikutnya",
+      }),
+      "Acara",
+      fixture.event.name,
+    );
     await page
       .getByRole("checkbox", {
         name: "Sertakan undangan yang diarsipkan dalam laporan katering",
@@ -181,7 +185,7 @@ for (const failure of [
     );
     await checkFreeze(page).click();
     await expect(
-      page.getByText(/Laporan katering V1 tersimpan pada .* WIB/),
+      page.getByText(/Laporan katering V1 disimpan pada .* WIB/),
     ).toBeVisible();
     await expect(checkFreeze(page)).toHaveCount(0);
     expect(attempts).toEqual([original, original]);
@@ -229,7 +233,7 @@ test("freeze recovery resolves a verified conflict and waits for deliberate new 
   expect(winner.status()).toBe(201);
   await checkFreeze(page).click();
   await expect(
-    page.getByText(/Permintaan Anda tidak diterapkan\. V1/),
+    page.getByText(/perubahan Anda tidak diterapkan\. Tinjau V1 /),
   ).toBeVisible();
   expect(conflict).toMatchObject({
     error: {
@@ -246,8 +250,8 @@ test("freeze recovery resolves a verified conflict and waits for deliberate new 
   await expect(checkFreeze(page)).toHaveCount(0);
   await expect(freezeButton(page)).toBeDisabled();
   await page.getByRole("button", { name: "Tinjau versi terbaru" }).click();
-  await expect(page.getByRole("combobox", { name: "Versi resmi" })).toHaveValue(
-    "1",
+  await expect(page.getByRole("combobox", { name: "Versi resmi" })).toHaveText(
+    /^V1 · /,
   );
   await expect(
     page.getByRole("table", { name: "Jumlah tamu pada versi resmi" }),
@@ -259,7 +263,9 @@ test("freeze recovery resolves a verified conflict and waits for deliberate new 
   expect(await fixture.prisma.cateringSnapshot.count()).toBe(1);
   await page.getByRole("button", { name: "Data terkini", exact: true }).click();
   await freezeButton(page).click();
-  await expect(page.getByText(/Laporan katering V2 tersimpan/)).toBeVisible();
+  await expect(
+    page.getByText(/Laporan katering V2 disimpan pada/),
+  ).toBeVisible();
   expect(attempts).toHaveLength(3);
   expect(attempts[2]!.expectedVersion).toBe(1);
   expect(attempts[2]!.operationId).not.toBe(original.operationId);
@@ -292,7 +298,9 @@ test("freeze recovery is not required for an initial CSRF rejection", async ({
     await route.fulfill({ response });
   });
   await freezeButton(page).click();
-  await expect(page.getByText("Sesi diperbarui. Simpan versi resmi sekali lagi.")).toBeVisible();
+  await expect(
+    page.getByText("Halaman diperbarui. Simpan sekali lagi."),
+  ).toBeVisible();
   await expect(checkFreeze(page)).toHaveCount(0);
   await expect(freezeButton(page)).toBeEnabled();
   expect(attempts).toBe(1);
@@ -356,16 +364,16 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/reports");
     await page.getByText("Atur batas waktu RSVP", { exact: true }).click();
-    await page
-      .getByLabel("Batas waktu RSVP awal (WIB)")
-      .fill("2026-01-02T00:30");
+    await page.getByLabel("Batas waktu umum (WIB)").fill("2026-01-02T00:30");
     await page
       .getByRole("checkbox", {
-        name: "Izinkan tamu yang sudah menjawab untuk mengubah RSVP setelah batas waktu awal",
+        name: "Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas waktu umum",
       })
       .check();
     await page.getByRole("button", { name: "Simpan pengaturan RSVP" }).click();
-    await expect(page.getByText("Pengaturan RSVP tersimpan.")).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]")).toContainText(
+      "Pengaturan RSVP disimpan.",
+    );
     expect(
       await fixture.prisma.weddingRsvpPolicy.findUniqueOrThrow({
         where: { id: 1 },
@@ -387,15 +395,19 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       data: { rsvpDeadlineAt: null },
     });
 
-    const session = page.getByRole("combobox", {
-      name: "Sesi",
+    const filters = page.getByRole("group", {
+      name: "Filter data terkini dan versi resmi berikutnya",
+    });
+    const session = filters.getByRole("combobox", {
+      name: "Acara",
       exact: true,
     });
-    await session.selectOption(fixture.event.id, { timeout: 15_000 });
-    await expect(session).toHaveValue(fixture.event.id);
+    await expect(session).toBeEnabled({ timeout: 15_000 });
+    await chooseOption(filters, "Acara", fixture.event.name);
+    await expect(session).toHaveText(fixture.event.name);
     await expect(
       page
-        .getByRole("table", { name: "Jumlah tamu terkini per sesi" })
+        .getByRole("table", { name: "Jumlah tamu terkini per acara" })
         .getByRole("row", { name: new RegExp(fixture.event.name) }),
     ).toContainText("1");
     await page
@@ -478,13 +490,13 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       .click();
     await page.getByRole("button", { name: "Perubahan", exact: true }).click();
     const changes = page.getByRole("table", {
-      name: "Perubahan per undangan dan sesi",
+      name: "Perubahan per undangan dan acara",
     });
     await expect(changes).toContainText("Hadir → Tidak hadir");
     await expect(changes).toContainText("1 → 0 (-1)");
     for (const name of [
       "Unduh ringkasan versi resmi (CSV)",
-      "Unduh rincian undangan dan sesi versi resmi (CSV)",
+      "Unduh rincian undangan dan acara versi resmi (CSV)",
       "Unduh daftar perubahan (CSV)",
     ]) {
       const downloading = page.waitForEvent("download");
