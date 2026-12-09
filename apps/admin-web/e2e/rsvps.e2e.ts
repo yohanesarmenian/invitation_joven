@@ -40,10 +40,14 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Pemilik");
   await expect(page.getByRole("table")).toContainText("Tamu");
-  await page
-    .getByRole("navigation", { name: "Daftar RSVP" })
-    .getByRole("link", { name: "Hadir", exact: true })
-    .click();
+  // Each status tab shows how many RSVPs it holds under the current filters.
+  const tabs = page.getByRole("navigation", { name: "Daftar RSVP" });
+  for (const name of ["Belum menjawab 4", "Hadir 4", "Tidak hadir 4"])
+    await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
+  await expect(
+    tabs.getByRole("link", { name: "Semua RSVP", exact: true }),
+  ).toBeVisible();
+  await tabs.getByRole("link", { name: /^Hadir \d+$/ }).click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByLabel("Cari RSVP", { exact: true }).fill("  Household  ");
   await page.getByLabel("Cari RSVP", { exact: true }).press("Enter");
@@ -66,14 +70,14 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   );
   const queues = page.getByRole("navigation", { name: "Daftar RSVP" });
   await expect(
-    queues.getByRole("link", { name: "Hadir", exact: true }),
+    queues.getByRole("link", { name: /^Hadir \d+$/ }),
   ).toHaveAttribute("aria-current", "page");
   await queues.getByRole("link", { name: "Belum menjawab" }).click();
   await expect(page).toHaveURL(/status=PENDING/);
   await expect(page).toHaveURL(/search=Household/);
   await expect(page).toHaveURL(/eventId=/);
   await expect(page).toHaveURL(/page=1(?:&|$)/);
-  await queues.getByRole("link", { name: "Hadir", exact: true }).click();
+  await queues.getByRole("link", { name: /^Hadir \d+$/ }).click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByRole("table").getByRole("link").first().click();
   await expect(

@@ -29,9 +29,12 @@ const defaultQuery = parseRsvpQuery({})!;
 export function RsvpFilters({
   events,
   query,
+  counts = {},
 }: {
   events: AdminEventsResponse["events"];
   query: RsvpQuery;
+  /** Totals per status tab; a missing status shows no count. */
+  counts?: Partial<Record<NonNullable<RsvpQuery["status"]>, number>>;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -73,9 +76,9 @@ export function RsvpFilters({
         value={shown.status}
         options={[
           [undefined, "Semua RSVP"],
-          ["PENDING", "Belum menjawab"],
-          ["ACCEPTED", "Hadir"],
-          ["DECLINED", "Tidak hadir"],
+          ["PENDING", "Belum menjawab", counts.PENDING],
+          ["ACCEPTED", "Hadir", counts.ACCEPTED],
+          ["DECLINED", "Tidak hadir", counts.DECLINED],
         ]}
         href={(status) => rsvpListHref({ ...query, status }, 1)}
         onChange={(status) => apply({ status: status ?? "" })}
