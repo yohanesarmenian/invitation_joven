@@ -262,9 +262,9 @@ it("maps detail fields and excludes sensitive values", () => {
     "Sample child",
     "Reception",
     "Old event",
-    "Tidak aktif",
+    "Nonaktif",
     "Tambah tamu",
-    "Simpan akses sesi",
+    "Simpan pilihan acara",
     "Hadir",
     "2 seluruhnya, 1 disembunyikan",
   ])
@@ -290,12 +290,12 @@ it("leads with the edit action and reserves danger styling for destructive actio
     />,
   );
   expect(html.indexOf("Ubah undangan")).toBeLessThan(
-    html.indexOf("Tamu dan sesi yang dapat dihadiri"),
+    html.indexOf("Tamu dan acara yang dapat dihadiri"),
   );
   // Archiving is reversible, so it is a neutral action; only delete reads as danger.
   expect(html).toMatch(/data-variant="secondary"[^>]*>Arsipkan undangan/);
   expect(html).toMatch(
-    /data-variant="destructive-outline"[^>]*>Ganti tautan publik/,
+    /data-variant="destructive-outline"[^>]*>Ganti tautan undangan/,
   );
 });
 it.each([

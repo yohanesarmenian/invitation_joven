@@ -43,7 +43,11 @@ it.each([
   ["a.csv", 1, null],
   ["a.XLSX", 5242880, null],
   ["a.xls", 1, "Pilih berkas .csv atau .xlsx."],
-  ["a.csv", 5242881, "Ukuran berkas melebihi batas 5 MiB."],
+  [
+    "a.csv",
+    5242881,
+    "Tidak dapat memakai berkas ini karena ukurannya melebihi 5 MB.",
+  ],
 ])("file policy %s %s", (name, size, expected) => {
   const result = fileProblem({ name: String(name), size: Number(size) });
   if (expected === null) expect(result).toBeNull();

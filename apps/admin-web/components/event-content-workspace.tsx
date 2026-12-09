@@ -18,7 +18,7 @@ import { WibDateTimeField } from "./wib-date-time-field";
 import { publishedMaterialVisibility } from "./event-overview";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
@@ -364,30 +364,21 @@ export function EventContentWorkspace({
       </p>
       <div className="flex max-w-160 flex-col gap-1.5">
         <Label htmlFor="materials-event">Acara</Label>
-        <NativeSelect
+        <FormSelect
           id="materials-event"
           value={eventId}
           disabled={catalogLoading || busy || dirty || blocked || file !== null}
-          onChange={(e) => {
-            if (
-              !hasDraft() &&
-              !blocked &&
-              e.target.value &&
-              e.target.value !== eventId
-            )
-              void load(e.target.value);
+          placeholder="Pilih acara"
+          options={catalog.map((event) => [
+            event.id,
+            (event.id === eventId ? eventIsActive : event.isActive) === false
+              ? `${event.name} · Nonaktif`
+              : event.name,
+          ])}
+          onValueChange={(id) => {
+            if (!hasDraft() && !blocked && id && id !== eventId) void load(id);
           }}
-        >
-          <option value="">Pilih acara</option>
-          {catalog.map((event) => (
-            <option key={event.id} value={event.id}>
-              {event.name}
-              {(event.id === eventId ? eventIsActive : event.isActive) === false
-                ? " (tidak aktif)"
-                : ""}
-            </option>
-          ))}
-        </NativeSelect>
+        />
       </div>
       {eventId || retryTarget ? (
         <Button
@@ -498,28 +489,23 @@ export function EventContentWorkspace({
                 </Label>
                 <div className="flex max-w-160 flex-col gap-1.5">
                   <Label htmlFor="parking-map">Peta parkir</Label>
-                  <NativeSelect
+                  <FormSelect
                     id="parking-map"
                     value={body.parking.mapAssetId ?? ""}
-                    onChange={(e) =>
+                    emptyLabel="Tanpa peta"
+                    options={snapshot.assets
+                      .filter((a) => a.kind === "IMAGE")
+                      .map((a, i) => [
+                        a.id,
+                        `Gambar ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
+                      ])}
+                    onValueChange={(id) =>
                       change({
                         ...body,
-                        parking: {
-                          ...body.parking!,
-                          mapAssetId: e.target.value || null,
-                        },
+                        parking: { ...body.parking!, mapAssetId: id || null },
                       })
                     }
-                  >
-                    <option value="">Tanpa peta</option>
-                    {snapshot.assets
-                      .filter((a) => a.kind === "IMAGE")
-                      .map((a, i) => (
-                        <option key={a.id} value={a.id}>
-                          Gambar {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
-                        </option>
-                      ))}
-                  </NativeSelect>
+                  />
                 </div>
                 <Label className="flex max-w-160 flex-col gap-1.5">
                   Deskripsi peta
@@ -536,28 +522,23 @@ export function EventContentWorkspace({
                 </Label>
                 <div className="flex max-w-160 flex-col gap-1.5">
                   <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
-                  <NativeSelect
+                  <FormSelect
                     id="parking-pdf"
                     value={body.parking.pdfAssetId ?? ""}
-                    onChange={(e) =>
+                    emptyLabel="Tanpa PDF"
+                    options={snapshot.assets
+                      .filter((a) => a.kind === "PDF")
+                      .map((a, i) => [
+                        a.id,
+                        `PDF ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
+                      ])}
+                    onValueChange={(id) =>
                       change({
                         ...body,
-                        parking: {
-                          ...body.parking!,
-                          pdfAssetId: e.target.value || null,
-                        },
+                        parking: { ...body.parking!, pdfAssetId: id || null },
                       })
                     }
-                  >
-                    <option value="">Tanpa PDF</option>
-                    {snapshot.assets
-                      .filter((a) => a.kind === "PDF")
-                      .map((a, i) => (
-                        <option key={a.id} value={a.id}>
-                          PDF {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
-                        </option>
-                      ))}
-                  </NativeSelect>
+                  />
                 </div>
                 <Label className="flex max-w-160 flex-col gap-1.5">
                   Tautan Google Maps untuk parkir

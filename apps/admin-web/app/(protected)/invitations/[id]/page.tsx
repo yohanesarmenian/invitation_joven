@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { DetailContent } from "../../../../components/invitation-detail-content";
-import { Alert } from "../../../../components/ui/alert";
+import { SuccessToast } from "../../../../components/success-toast";
 
 export const metadata = { title: "Detail undangan" };
 
@@ -33,22 +33,22 @@ export default async function InvitationDetailPage({
         }
       />
       {search.updated === "1" && (
-        <Alert role="status">Undangan diperbarui.</Alert>
+        <SuccessToast message="Undangan diperbarui." />
       )}
       {search.archived === "1" && (
-        <Alert role="status">Undangan diarsipkan.</Alert>
+        <SuccessToast message="Undangan diarsipkan." />
       )}
       {search.inviteeCreated === "1" && (
-        <Alert role="status">Tamu ditambahkan.</Alert>
+        <SuccessToast message="Tamu ditambahkan." />
       )}
       {search.inviteeUpdated === "1" && (
-        <Alert role="status">Data tamu diperbarui.</Alert>
+        <SuccessToast message="Data tamu diperbarui." />
       )}
       {search.inviteeDeleted === "1" && (
-        <Alert role="status">Tamu dihapus.</Alert>
+        <SuccessToast message="Tamu dihapus." />
       )}
       {search.eventsUpdated === "1" && (
-        <Alert role="status">Akses sesi diperbarui.</Alert>
+        <SuccessToast message="Pilihan acara disimpan." />
       )}
       <Suspense fallback={<p role="status">Memuat detail undangan…</p>}>
         <DetailContent csrfToken={session.auth.csrfToken} id={id} />

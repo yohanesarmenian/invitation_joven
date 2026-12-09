@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Button } from "./ui/button";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel } from "./ui/field";
@@ -19,6 +19,12 @@ import {
 } from "./ui/table";
 import { sideLabel } from "../src/invitations/side";
 import { RsvpStatusBadge } from "./status-badge";
+
+const reportKindOptions = [
+  ["RSVP", "RSVP dan catatan makanan"],
+  ["CHECKIN", "Riwayat check-in"],
+  ["NOT_ARRIVED", "Belum check-in"],
+] as const;
 
 export function ReportsWorkspace() {
   const router = useRouter(),
@@ -162,24 +168,21 @@ export function ReportsWorkspace() {
           </FieldLabel>
         </Field>
         <Field>
-          <FieldLabel htmlFor="report-event">Sesi acara</FieldLabel>
-          <NativeSelect
+          <FieldLabel htmlFor="report-event">Acara</FieldLabel>
+          <FormSelect
             id="report-event"
             value={eventId}
             disabled={exporting}
-            onChange={(e) => {
+            emptyLabel="Semua acara"
+            options={eventOptions.map((event) => [
+              event.id,
+              event.isActive ? event.name : `${event.name} · Nonaktif`,
+            ])}
+            onValueChange={(id) => {
               changed();
-              setEvent(e.target.value);
+              setEvent(id);
             }}
-          >
-            <option value="">Semua sesi</option>
-            {eventOptions.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.name}
-                {event.isActive ? "" : " (nonaktif)"}
-              </option>
-            ))}
-          </NativeSelect>
+          />
         </Field>
         <Button
           variant="secondary"
@@ -309,21 +312,16 @@ export function ReportsWorkspace() {
             </CardTitle>
             <Field>
               <FieldLabel htmlFor="report-kind">Jenis laporan</FieldLabel>
-              <NativeSelect
+              <FormSelect
                 id="report-kind"
                 value={kind}
                 disabled={exporting}
-                onChange={(e) => {
+                options={reportKindOptions}
+                onValueChange={(next) => {
                   changed();
-                  setKind(e.target.value as api.ReportKind);
+                  setKind(next as api.ReportKind);
                 }}
-              >
-                <option value="RSVP">RSVP dan catatan makanan</option>
-                <option value="CHECKIN">Riwayat kehadiran</option>
-                <option value="NOT_ARRIVED">
-                  Tanpa catatan kehadiran digital
-                </option>
-              </NativeSelect>
+              />
             </Field>
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang sesuai dengan filter ini.</p>

@@ -13,6 +13,7 @@ import {
 import { InvitationResults } from "../../../components/invitation-list";
 import { Button } from "../../../components/ui/button";
 import { Alert } from "../../../components/ui/alert";
+import { SuccessToast } from "../../../components/success-toast";
 export const metadata = { title: "Undangan" };
 
 export default async function InvitationsPage({
@@ -40,7 +41,7 @@ export default async function InvitationsPage({
           <>
             <Button asChild variant="secondary">
               <Link href="/invitations/import" prefetch={false}>
-                Impor daftar tamu
+                Impor undangan
               </Link>
             </Button>
             <Button asChild>
@@ -64,10 +65,10 @@ export default async function InvitationsPage({
       ) : (
         <>
           {params.created === "1" && (
-            <Alert role="status">Undangan berhasil dibuat.</Alert>
+            <SuccessToast message="Undangan dibuat." />
           )}
           {params.deleted === "1" && (
-            <Alert role="status">Undangan sudah dihapus.</Alert>
+            <SuccessToast message="Undangan dihapus." />
           )}
           <Suspense
             key={"results-" + queryString(query)}

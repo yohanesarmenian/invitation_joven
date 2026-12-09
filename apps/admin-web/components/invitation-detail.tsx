@@ -88,7 +88,7 @@ export function InvitationDetail({
       >
         <a href="#invitation-overview">Ringkasan</a>
         <a href="#sharing">Bagikan</a>
-        <a href="#guest-management">Tamu dan sesi</a>
+        <a href="#guest-management">Tamu dan acara</a>
         <a href="#invitation-activity">Aktivitas dan RSVP</a>
         <a href="#invitation-advanced">Pengaturan lanjutan</a>
       </nav>
@@ -134,11 +134,11 @@ export function InvitationDetail({
                 value: rsvpStatus,
               },
               {
-                label: "Sesi yang dapat dihadiri",
+                label: "Acara yang dapat dihadiri",
                 value: (
                   <InvitationSessionLabels
                     sessions={invitation.eligibility.map(({ event }) => event)}
-                    empty="Tidak ada sesi yang dapat dihadiri"
+                    empty="Belum ada acara yang dapat dihadiri"
                   />
                 ),
               },
@@ -189,7 +189,7 @@ export function InvitationDetail({
           tabIndex={-1}
           className="text-lg font-semibold"
         >
-          Tamu dan sesi yang dapat dihadiri
+          Tamu dan acara yang dapat dihadiri
         </h2>
         <InviteeEventManagement
           key={`${invitation.id}:${invitation.eligibility
@@ -224,7 +224,7 @@ export function InvitationDetail({
                 value: (
                   <InvitationSessionLabels
                     sessions={invitation.rsvp?.attendingEvents ?? []}
-                    empty="Belum ada sesi yang dikonfirmasi"
+                    empty="Belum ada acara yang dijawab"
                   />
                 ),
               },
@@ -247,7 +247,7 @@ export function InvitationDetail({
                 ),
               },
               {
-                label: "Pesan tamu",
+                label: "Ucapan tamu",
                 value: (
                   <>
                     {invitation.messages.total} seluruhnya,{" "}
@@ -346,7 +346,7 @@ export function InvitationDetail({
                   value: (
                     <DateValue
                       value={invitation.rsvpDeadlineAt}
-                      empty="Bawaan pernikahan (lihat Laporan)"
+                      empty="Ikuti batas waktu umum"
                     />
                   ),
                 },

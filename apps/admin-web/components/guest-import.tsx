@@ -190,8 +190,8 @@ export function GuestImport({
         </h2>
         {eventSlugs?.length === 0 && (
           <p>
-            Aktifkan minimal satu sesi pernikahan di{" "}
-            <Link href="/events">Acara</Link> untuk mengunduh templat Excel.
+            Aktifkan minimal satu acara di <Link href="/events">Acara</Link>{" "}
+            untuk mengunduh templat Excel.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -230,18 +230,18 @@ export function GuestImport({
         </div>
         <p>
           Isi satu baris per orang. Tulis nama di undangan untuk memulai
-          keluarga baru. Untuk menambahkan orang ke keluarga di atasnya,
-          kosongkan nama di undangan dan sesi.
+          undangan baru. Untuk menambahkan orang ke undangan di atasnya,
+          kosongkan kolom Nama di undangan dan Sesi.
         </p>
         <Collapsible>
-          {disclosure("Lihat contoh dan pilihan sesi")}
+          {disclosure("Lihat contoh dan pilihan acara")}
           <CollapsibleContent
             forceMount
             className="flex flex-col gap-3 pt-2 data-[state=closed]:hidden"
           >
             <Table className="max-w-2xl table-fixed caption-top">
               <TableCaption className="mt-0 mb-2 text-left">
-                Contoh undangan untuk keluarga dan perorangan
+                Contoh undangan bersama dan perorangan
               </TableCaption>
               <TableHeader>
                 <TableRow>
@@ -257,35 +257,35 @@ export function GuestImport({
                   <TableCell>
                     {sessionNames.length === 2
                       ? "Kedua sesi"
-                      : (sessionOptions[0] ?? "Nama sesi")}
+                      : (sessionOptions[0] ?? "Nama acara")}
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell aria-label="Kosong"></TableCell>
                   <TableCell>Sari</TableCell>
-                  <TableCell aria-label="Mengikuti keluarga"></TableCell>
+                  <TableCell aria-label="Mengikuti undangan di atasnya"></TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell>Rina</TableCell>
                   <TableCell>Rina</TableCell>
-                  <TableCell>{sessionOptions[0] ?? "Nama sesi"}</TableCell>
+                  <TableCell>{sessionOptions[0] ?? "Nama acara"}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
             <p>
-              Pilihan sesi: {sessionOptions.join(", ") || "Belum tersedia"}
+              Pilihan acara: {sessionOptions.join(", ") || "Belum tersedia"}
               {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika hanya
-              ada satu sesi, kolom Sesi boleh kosong. Untuk memilih dua sesi
-              tertentu, gunakan Sesi dan Sesi kedua.
+              ada satu acara, kolom Sesi boleh kosong. Untuk memilih dua acara
+              tertentu, gunakan kolom Sesi dan Sesi kedua.
             </p>
             <p>
               Kategori kosong berarti dewasa. Tulis Anak untuk anak yang namanya
               tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak tambahan
-              cukup diisi di baris pertama keluarga.
+              cukup diisi di baris pertama setiap undangan.
             </p>
             <p>
               Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris
-              pertama keluarga. Kosongkan jika belum ditentukan.
+              pertama setiap undangan. Kosongkan jika belum ditentukan.
             </p>
           </CollapsibleContent>
         </Collapsible>
@@ -339,7 +339,7 @@ export function GuestImport({
             </code>
             <p>
               Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu
-              atau dua kolom acara aktif dengan true untuk setiap keluarga. Isi
+              atau dua kolom acara aktif dengan true untuk setiap undangan. Isi
               sisanya dengan false atau kosongkan.
             </p>
             {eventSlugs === null ? (
@@ -394,14 +394,14 @@ export function GuestImport({
             }}
           />
           <FieldDescription id="file-help">
-            CSV atau XLSX, maksimal 5 MiB. Berkas baru diunggah saat Anda
-            memulai pemeriksaan.
+            CSV atau XLSX, maksimal 5 MB. Berkas baru diunggah saat Anda memulai
+            pemeriksaan.
           </FieldDescription>
         </Field>
         {state.file && (
           <p>
             Terpilih: <strong>{state.file.name}</strong> (
-            {state.file.size.toLocaleString("id-ID")} bita)
+            {Math.ceil(state.file.size / 1024).toLocaleString("id-ID")} KB)
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
@@ -450,7 +450,7 @@ export function GuestImport({
           {state.stage === "VALIDATING"
             ? "Memeriksa berkas. Belum ada undangan yang dibuat."
             : state.stage === "COMMITTING"
-              ? "Mengonfirmasi impor. Mohon tunggu."
+              ? "Mengonfirmasi impor…"
               : state.stage === "PREVIEW_READY"
                 ? "Pratinjau siap diperiksa."
                 : ""}
@@ -566,7 +566,7 @@ export function GuestImport({
         <ConfirmationDialog
           id="confirm-import-title"
           describedBy="confirm-import-description"
-          heading="Konfirmasi impor keluarga"
+          heading="Konfirmasi impor undangan"
           confirmLabel={
             state.preview?.templateVersion === 3
               ? `Buat ${state.selected.length} undangan`
@@ -578,7 +578,7 @@ export function GuestImport({
           onConfirm={() => void commit(false)}
         >
           <p>
-            {state.selected.length} keluarga dipilih.{" "}
+            {state.selected.length} undangan dipilih.{" "}
             {
               state.selected.filter((n) => state.acknowledged.includes(n))
                 .length
@@ -586,12 +586,12 @@ export function GuestImport({
             baris dengan peringatan telah diperiksa.
           </p>
           <p>
-            Impor membuat undangan baru untuk seluruh keluarga terpilih. Data
-            keluarga yang sudah ada tidak digabung atau diperbarui. Jika satu
-            baris gagal, seluruh impor dibatalkan.
+            Impor membuat undangan baru untuk setiap undangan terpilih. Undangan
+            yang sudah ada tidak digabung atau diperbarui. Jika satu baris
+            bermasalah, seluruh impor dibatalkan.
           </p>
           {state.stage === "COMMITTING" && (
-            <p role="status">Mengonfirmasi impor. Mohon tunggu.</p>
+            <p role="status">Mengonfirmasi impor…</p>
           )}
         </ConfirmationDialog>
       )}

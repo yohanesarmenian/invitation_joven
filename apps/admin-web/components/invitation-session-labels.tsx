@@ -19,7 +19,7 @@ export function InvitationSessionLabels({
           className="max-w-full min-w-0 rounded-sm bg-muted px-1.5 py-0.5 text-[0.8125rem] wrap-anywhere"
         >
           {session.name}
-          {!session.isActive && <span> · Tidak aktif</span>}
+          {!session.isActive && <span> · Nonaktif</span>}
         </li>
       ))}
     </ul>

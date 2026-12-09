@@ -95,10 +95,10 @@ export function WeddingSessionOption({
           {(current || !session.isActive) && (
             <span className="block font-semibold">
               {session.isActive
-                ? "Sudah diizinkan"
+                ? "Sudah dipilih"
                 : current
-                  ? "Tidak aktif, sudah diizinkan"
-                  : "Tidak aktif, tidak dapat ditambahkan"}
+                  ? "Nonaktif, sudah dipilih"
+                  : "Nonaktif, tidak dapat ditambahkan"}
             </span>
           )}
         </span>

@@ -13,7 +13,10 @@ export const UNCERTAIN_RSVP_OVERRIDE =
 
 export type OverrideRsvpResult =
   | { kind: "overridden"; data: AdminRsvpDetailResponse }
-  | { kind: "conflict" | "validation" | "not-found" | "session-ended" | "uncertain" }
+  | {
+      kind:
+        "conflict" | "validation" | "not-found" | "session-ended" | "uncertain";
+    }
   | { kind: "csrf"; csrfToken: string; message: string }
   | { kind: "rejected"; message: string; reload?: boolean };
 type RetrySession =
@@ -40,14 +43,14 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Sesi Anda sudah diperbarui. Perubahan RSVP tidak diulang. Periksa formulir lalu kirim kembali.",
+        "Halaman diperbarui. Perubahan RSVP belum disimpan; periksa formulir, lalu kirim sekali lagi.",
     };
   return {
     kind: "rejected",
     message:
       session.kind === "forbidden"
         ? FORBIDDEN
-        : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
+        : "Belum dapat memperbarui halaman. Muat ulang halaman, lalu coba lagi.",
     reload: true,
   };
 }

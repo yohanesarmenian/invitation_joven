@@ -37,6 +37,13 @@ const dateFormat = new Intl.DateTimeFormat("id-ID", {
   hourCycle: "h23",
 });
 
+// Actor roles are enums; show the role names the staff page uses.
+const roleLabels: Record<string, string> = {
+  OWNER: "Pemilik",
+  GUEST_MANAGER: "Pengelola tamu",
+  CHECKIN_STAFF: "Penerima tamu",
+};
+
 function DateValue({ empty, value }: { empty: string; value: string | null }) {
   return value ? (
     <time dateTime={value}>{dateFormat.format(new Date(value))}</time>
@@ -107,7 +114,7 @@ export function RsvpDetail({
     <div className="grid max-w-[980px] gap-6">
       <DetailCard
         title="Ringkasan RSVP"
-        description="Tanggapan terakhir yang disimpan untuk keluarga ini."
+        description="RSVP terakhir yang tersimpan untuk undangan ini."
       >
         <DefinitionList
           rows={[
@@ -138,7 +145,7 @@ export function RsvpDetail({
       >
         <DefinitionList
           rows={[
-            { label: "Nama tampilan", value: rsvp.invitation.displayName },
+            { label: "Nama undangan", value: rsvp.invitation.displayName },
             {
               label: "Status undangan",
               value: <InvitationStatusBadge status={rsvp.invitation.status} />,
@@ -158,8 +165,8 @@ export function RsvpDetail({
         />
       </DetailCard>
       <DetailCard
-        title="Tamu dalam tanggapan ini"
-        description="Data tamu saat tanggapan disimpan."
+        title="Tamu dalam RSVP ini"
+        description="Data tamu saat RSVP disimpan."
       >
         {rsvp.attendees.length ? (
           <Table className="min-w-[560px] table-fixed">
@@ -229,7 +236,7 @@ export function RsvpDetail({
                     {selection.event.name}
                     {!selection.event.isActive && (
                       <span className="block text-sm font-normal text-muted-foreground">
-                        Tidak aktif
+                        Nonaktif
                       </span>
                     )}
                   </TableHead>
@@ -245,7 +252,7 @@ export function RsvpDetail({
       </DetailCard>
       <DetailCard
         title="Catatan"
-        description="Catatan RSVP keluarga. Pesan tamu tersedia di menu Pesan."
+        description="Catatan dari RSVP undangan ini. Ucapan tamu ada di menu Ucapan."
       >
         <DefinitionList
           rows={[
@@ -262,16 +269,16 @@ export function RsvpDetail({
       </DetailCard>
       <DetailCard
         title="Pembaruan pemilik"
-        description="Periksa apakah pemilik mengirim tanggapan terbaru."
+        description="Periksa apakah RSVP terbaru diubah oleh pemilik."
       >
         <DefinitionList
           rows={[
             {
-              label: "Dikirim oleh admin",
+              label: "Diubah oleh pemilik",
               value: rsvp.submittedByAdmin ? "Ya" : "Tidak",
             },
             {
-              label: "Akun admin",
+              label: "Email pengubah",
               value: rsvp.adminUser?.email ?? "Tidak ada",
             },
             {
@@ -294,20 +301,21 @@ export function RsvpDetail({
               >
                 <h3 className="font-medium">
                   {entry.action === "INITIAL_SUBMISSION"
-                    ? "Pengiriman RSVP pertama"
+                    ? "RSVP pertama"
                     : entry.action === "OWNER_OVERRIDE"
-                      ? "Perubahan oleh pemilik"
+                      ? "Diubah oleh pemilik"
                       : entry.action === "EVENT_REMOVED"
-                        ? "Sesi dihapus oleh pemilik"
+                        ? "Acara dihapus oleh pemilik"
                         : entry.action === "ON_SITE_RSVP"
                           ? "RSVP di lokasi"
-                          : "Tamu memperbarui RSVP"}
+                          : "Diubah oleh tamu"}
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   <DateValue value={entry.createdAt} empty="" /> WIB —{" "}
                   {entry.actorCategory === "GUEST_LINK"
                     ? "Pemegang tautan undangan"
-                    : `Admin terautentikasi (${entry.actorRole ?? "Admin"})`}
+                    : (roleLabels[entry.actorRole ?? ""] ??
+                      "Pemilik atau staf")}
                 </p>
                 <DefinitionList
                   rows={entry.changes.map((change) => ({

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import {
   readWibMinuteAtSave,
   readWibMinuteEdit,
@@ -25,9 +26,9 @@ import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
-    "Pengaturan RSVP telah diubah di tempat lain. Muat ulang pengaturan sebelum menyimpan lagi.",
+    "Data ini baru diubah di tempat lain. Muat ulang pengaturan, lalu ulangi perubahan Anda.",
   VALIDATION_ERROR:
-    "Pengaturan RSVP ditolak. Periksa kembali batas waktu yang diisi.",
+    "Tidak dapat menyimpan karena batas waktunya tidak valid. Periksa lagi isiannya.",
   FORBIDDEN,
 };
 
@@ -64,7 +65,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         window.location.replace(SESSION_ENDED_PATH);
       } else {
         setFeedback(
-          "Pengaturan RSVP gagal dimuat. Muat ulang pengaturan untuk mencoba lagi.",
+          "Belum dapat memuat pengaturan RSVP. Muat ulang pengaturan.",
         );
       }
     });
@@ -90,7 +91,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       : undefined;
     if (initial?.kind === "invalid" || final?.kind === "invalid") {
       setFeedback(
-        "Lengkapi tanggal dan waktu dalam WIB atau gunakan tombol Hapus untuk mengosongkan batas waktu.",
+        "Isi tanggal dan waktu lengkap dalam WIB, atau kosongkan batas waktunya.",
       );
       return;
     }
@@ -107,7 +108,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       (!initialDeadlineAt || finalEditDeadlineAt < initialDeadlineAt)
     ) {
       setFeedback(
-        "Atur batas waktu RSVP bawaan agar sama dengan atau lebih awal dari batas akhir perubahan.",
+        "Isi batas waktu umum yang sama dengan atau lebih awal dari batas waktu perubahan.",
       );
       return;
     }
@@ -136,7 +137,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
         setCsrf(session.auth.csrfToken);
         locked.current = false;
         setPending(false);
-        setFeedback("Sesi diperbarui. Simpan pengaturan RSVP sekali lagi.");
+        setFeedback("Halaman diperbarui. Simpan sekali lagi.");
         return;
       }
     }
@@ -147,11 +148,12 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       setLate(result.data.allowLateEdits);
       setInitialEdit(undefined);
       setFinalEdit(undefined);
-      setFeedback("Pengaturan RSVP tersimpan.");
+      setFeedback("");
+      toast.success("Pengaturan RSVP disimpan.");
     } else {
       setFeedback(
         saveFailures[result.code] ??
-          "Penyimpanan belum dapat dipastikan. Muat ulang dan periksa pengaturan yang tersimpan sebelum mencoba lagi.",
+          "Penyimpanan belum dapat dipastikan. Muat ulang pengaturan untuk melihat data terbaru.",
       );
     }
   }
@@ -160,17 +162,16 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
     <Card aria-labelledby="rsvp-policy-title">
       <h2 id="rsvp-policy-title">Pengaturan RSVP</h2>
       <p>
-        Semua waktu menggunakan WIB. Undangan yang memiliki batas waktu khusus
-        mengikuti batas tersebut. Undangan lainnya mengikuti batas waktu bawaan
-        pernikahan.
+        Semua waktu dalam WIB. Undangan dengan batas waktu khusus mengikuti
+        batasnya sendiri; undangan lain mengikuti batas waktu umum.
       </p>
       {policy ? (
         <>
           <form onSubmit={(event) => void submit(event)} noValidate>
             <FieldSet disabled={pending}>
-              <FieldLegend>Batas waktu RSVP daring</FieldLegend>
+              <FieldLegend>Batas waktu RSVP</FieldLegend>
               <Label>
-                Batas waktu RSVP awal (WIB)
+                Batas waktu umum (WIB)
                 <Input
                   type="datetime-local"
                   step={60}
@@ -188,7 +189,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                 type="button"
                 onClick={() => setInitialEdit({ kind: "clear", input: "" })}
               >
-                Hapus batas waktu awal
+                Kosongkan batas waktu umum
               </Button>
               <Field orientation="horizontal">
                 <Checkbox
@@ -197,14 +198,14 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                   onCheckedChange={(checked) => setLate(checked === true)}
                 />
                 <FieldLabel htmlFor={lateId}>
-                  Izinkan tamu yang sudah menjawab untuk mengubah RSVP setelah
-                  batas waktu awal
+                  Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas
+                  waktu umum
                 </FieldLabel>
               </Field>
               {late && (
                 <>
                   <Label>
-                    Batas akhir perubahan RSVP (WIB)
+                    Batas waktu perubahan RSVP (WIB)
                     <Input
                       type="datetime-local"
                       step={60}
@@ -223,20 +224,19 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
                     type="button"
                     onClick={() => setFinalEdit({ kind: "clear", input: "" })}
                   >
-                    Hapus batas akhir perubahan
+                    Kosongkan batas waktu perubahan
                   </Button>
                   <p>
                     Kosongkan agar tamu yang sudah menjawab dapat mengubah RSVP
-                    tanpa batas waktu. Jika batas awal suatu undangan lebih
-                    lambat dari batas akhir perubahan ini, tamu tetap dapat
-                    menjawab hingga batas awal undangannya.
+                    tanpa batas waktu. Jika batas waktu khusus suatu undangan
+                    lebih lambat, tamu tetap dapat menjawab hingga batas waktu
+                    undangannya.
                   </p>
                 </>
               )}
               <p>
-                Pada hari pernikahan, tamu mengisi buku tamu fisik. RSVP tetap
-                terkunci untuk undangan yang sudah memiliki catatan kehadiran
-                digital.
+                Pada hari pernikahan, tamu mengisi buku tamu fisik. RSVP
+                terkunci untuk undangan yang sudah check-in.
               </p>
               <Button type="submit">
                 {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
@@ -260,7 +260,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
               ))}
             </ul>
           ) : (
-            <p>Semua undangan aktif mengikuti batas waktu bawaan pernikahan.</p>
+            <p>Semua undangan aktif mengikuti batas waktu umum.</p>
           )}
           {policy.activeExceptionCount > policy.activeExceptions.length && (
             <p>

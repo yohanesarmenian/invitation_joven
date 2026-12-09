@@ -28,7 +28,8 @@ import {
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
+import { categoryOptions } from "../src/invitations/form-state";
 import {
   Table,
   TableBody,
@@ -109,9 +110,9 @@ function mutationMessage(
 ) {
   if (result.kind === "not-found") return "Data undangan tidak ditemukan.";
   if (result.kind === "validation")
-    return "Permintaan ditolak. Periksa isian lalu kirim kembali.";
+    return "Tidak dapat menyimpan karena isian tidak valid. Periksa lagi isiannya.";
   if (result.kind === "rejected") return result.message;
-  return "Hasil belum terkonfirmasi. Muat ulang detail sebelum mengubah lagi.";
+  return "Penyimpanan belum dapat dipastikan. Muat ulang detail untuk melihat data terbaru.";
 }
 
 function eventOptions(
@@ -325,7 +326,7 @@ export function InviteeEventManagement({
     if (handleCommon(result)) return;
     if (result.kind === "conflict") {
       feedback(
-        "Pilihan sesi bertentangan dengan RSVP tersimpan. Pilihan Anda masih tersedia. Muat ulang detail sebelum menggantinya.",
+        "Pilihan acara bertentangan dengan RSVP yang tersimpan. Muat ulang detail, lalu ulangi perubahan Anda.",
       );
       return;
     }
@@ -454,26 +455,24 @@ export function InviteeEventManagement({
             </h2>
           </CardTitle>
           <CardDescription id="edit-session-limit">
-            Pilih maksimal dua sesi. Saat disimpan, pilihan ini menggantikan
-            sesi sebelumnya. Sesi yang sudah tercantum dalam RSVP tidak dapat
-            dihapus.
+            Pilih maksimal dua acara. Pilihan ini menggantikan pilihan
+            sebelumnya. Acara yang sudah ada di RSVP tidak dapat dihapus.
           </CardDescription>
         </CardHeader>
         {initialEventIds.size > MAX_ELIGIBLE_SESSIONS && (
           <Alert variant="warning" role={undefined} className="my-0 text-sm">
-            Undangan ini memiliki lebih dari dua sesi. Tamu baru dapat
-            mengonfirmasi hadir setelah pilihan diperbaiki. Periksa pilihan
-            sebelum menyimpan. Tidak ada sesi yang dihapus otomatis.
+            Undangan ini memiliki lebih dari dua acara, jadi tamu belum dapat
+            menjawab RSVP. Kurangi pilihan menjadi dua, lalu simpan.
           </Alert>
         )}
         <p className="text-sm font-semibold" role="status">
-          {initialEventIds.size} sesi diizinkan saat ini · {selectedEvents.size}{" "}
-          dipilih untuk pembaruan ini
+          {initialEventIds.size} acara saat ini · {selectedEvents.size} dipilih
+          untuk pembaruan ini
         </p>
         <div
           className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2.5"
           role="group"
-          aria-label="Pilihan sesi baru"
+          aria-label="Pilihan acara baru"
         >
           {options.map((event) => {
             const checked = selectedEvents.has(event.id);
@@ -497,12 +496,12 @@ export function InviteeEventManagement({
         </div>
         {selectedEvents.size === 0 && (
           <Alert variant="warning" role={undefined} className="my-0 text-sm">
-            Menyimpan tanpa memilih sesi akan menghapus semua akses sesi yang
-            boleh dihapus.
+            Jika disimpan tanpa acara, semua acara yang boleh dihapus akan
+            dihapus dari undangan ini.
           </Alert>
         )}
         <p role="status" aria-live="polite">
-          {pending === "events" ? "Menyimpan akses sesi…" : ""}
+          {pending === "events" ? "Menyimpan pilihan acara…" : ""}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -510,7 +509,7 @@ export function InviteeEventManagement({
             onClick={saveEvents}
             type="button"
           >
-            {pending === "events" ? "Menyimpan…" : "Simpan akses sesi"}
+            {pending === "events" ? "Menyimpan…" : "Simpan pilihan acara"}
           </Button>
           <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
         </div>
@@ -570,16 +569,14 @@ export function InviteeEventManagement({
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="invitee-category">Kategori</FieldLabel>
-                  <NativeSelect
+                  <FormSelect
                     id="invitee-category"
+                    options={categoryOptions}
                     value={dialog.fields.category}
-                    onChange={(event) =>
-                      setField("category", event.target.value as Category)
+                    onValueChange={(category) =>
+                      setField("category", category as Category)
                     }
-                  >
-                    <option value="ADULT">Dewasa</option>
-                    <option value="CHILD">Anak</option>
-                  </NativeSelect>
+                  />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="invitee-label">Label</FieldLabel>

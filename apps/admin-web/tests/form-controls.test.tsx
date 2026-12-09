@@ -112,3 +112,12 @@ it("uses Card, Table, Alert and Empty instead of the legacy panel, report and st
   );
   expect(raw).toEqual([]);
 });
+
+it("uses Select instead of NativeSelect outside components/ui", () => {
+  const raw = ["components", "app", "src"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir))
+      .filter((file) => /ui[\/]native-select/.test(readFileSync(file, "utf8")))
+      .map((file) => file),
+  );
+  expect(raw).toEqual([]);
+});

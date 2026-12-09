@@ -31,7 +31,9 @@ async function accept(page: Page) {
   await page
     .getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" })
     .check();
-  await page.getByRole("spinbutton", { name: "Berapa anak yang ikut?" }).fill("1");
+  await page
+    .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
+    .fill("1");
   await page
     .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
     .fill("Synthetic no seafood");
@@ -139,8 +141,8 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
       );
     }
     await page.locator("#invitee-0").fill("Synthetic Guest");
-    await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
-    await page.getByLabel("Nama undangan / keluarga (opsional)").fill(name);
+    await page.getByText("Nama undangan (opsional)", { exact: true }).click();
+    await page.getByLabel("Nama undangan", { exact: true }).fill(name);
     await page
       .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
         exact: true,
@@ -153,7 +155,9 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     await page
       .getByLabel("Tanggal batas RSVP (WIB)", { exact: true })
       .fill("2027-12-01");
-    await page.getByLabel("Jam batas RSVP (WIB)", { exact: true }).fill("00:30");
+    await page
+      .getByLabel("Jam batas RSVP (WIB)", { exact: true })
+      .fill("00:30");
     const response = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
@@ -167,7 +171,10 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
       });
     expect((await response).status()).toBe(201);
     await expect(
-      page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
+      page.getByRole("heading", {
+        name: "Undangan berhasil dibuat",
+        exact: true,
+      }),
     ).toBeVisible();
     const invitations = await fixture.prisma.invitation.findMany({
       where: { displayName: name },
@@ -182,7 +189,9 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
         where: { invitationId: invitation.id },
       }),
     ).toBe(0);
-    const url = await page.getByLabel("Tautan undangan publik").inputValue();
+    const url = await page
+      .getByLabel("Tautan undangan", { exact: true })
+      .inputValue();
     expect(new URL(url).origin === publicOrigin).toBe(true);
     const guest = await guestContext.newPage();
     await open(guest, new URL(url).pathname.split("/").at(-1)!);
@@ -226,7 +235,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     });
     await expect(
       history.getByRole("heading", {
-        name: "Pengiriman RSVP pertama",
+        name: "RSVP pertama",
         exact: true,
       }),
     ).toBeVisible();

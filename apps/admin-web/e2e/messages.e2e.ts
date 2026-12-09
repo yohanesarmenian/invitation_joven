@@ -191,7 +191,7 @@ test("permanent message delete confirms once and reloads with a notice", async (
     .dblclick();
   await expect(page).toHaveURL(/pageSize=10.*deleted=1/);
   await expect(
-    page.getByRole("status").filter({ hasText: "Ucapan sudah dihapus." }),
+    page.locator("[data-sonner-toast]").filter({ hasText: "Ucapan dihapus." }),
   ).toBeVisible();
   await expect(page.getByText("11 ucapan dalam")).toBeVisible();
   await expect(page.getByRole("table")).not.toContainText(text);
@@ -306,9 +306,7 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .getByRole("button", { name: "Hapus tanda sembunyi" })
     .click();
   await expect(
-    page.getByText(
-      "Sesi Anda sudah diperbarui. Perubahan visibilitas tidak diulang.",
-    ),
+    page.getByText("Halaman diperbarui. Perubahan visibilitas belum disimpan"),
   ).toBeVisible();
   expect(csrfPatches).toHaveLength(1);
 

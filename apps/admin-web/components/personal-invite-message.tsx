@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
@@ -21,9 +22,14 @@ import {
 } from "../src/invitations/personal-message";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+
+const languageOptions = [
+  ["id", "Bahasa Indonesia"],
+  ["en", "English"],
+] as const;
 
 type Draft = {
   wording: string;
@@ -103,7 +109,7 @@ export function PersonalInviteMessage({
     if (kind === "archived" || kind === "not-found") setDraft(undefined);
     setFeedback({
       tone: "error",
-      text: "Tautan atau detail undangan belum dapat dimuat. Periksa undangan lalu coba lagi.",
+      text: "Belum dapat memuat tautan atau detail undangan. Coba lagi.",
     });
   }
 
@@ -205,11 +211,10 @@ export function PersonalInviteMessage({
       }
       try {
         await navigator.clipboard.writeText(text);
-        if (!controller.signal.aborted)
-          setFeedback({
-            tone: "success",
-            text: "Pesan undangan pribadi disalin.",
-          });
+        if (!controller.signal.aborted) {
+          setFeedback(undefined);
+          toast.success("Pesan WhatsApp disalin.");
+        }
       } catch {
         if (controller.signal.aborted) return;
         setFeedback({
@@ -239,21 +244,13 @@ export function PersonalInviteMessage({
       <div className="grid grid-cols-1 items-end justify-start gap-x-3 gap-y-2 min-[701px]:grid-cols-[repeat(3,auto)]">
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="personal-message-language">Bahasa pesan</Label>
-          <NativeSelect
+          <FormSelect
             id="personal-message-language"
+            options={languageOptions}
             value={language}
             disabled={busy}
-            onChange={(event) =>
-              setLanguage(event.target.value === "id" ? "id" : "en")
-            }
-          >
-            <option value="id" lang="id">
-              Bahasa Indonesia
-            </option>
-            <option value="en" lang="en">
-              English
-            </option>
-          </NativeSelect>
+            onValueChange={(value) => setLanguage(value === "id" ? "id" : "en")}
+          />
         </div>
         <Button
           ref={prepare}
@@ -316,7 +313,7 @@ export function PersonalInviteMessage({
                 disabled={busy}
                 onClick={() => void share("copy")}
               >
-                Salin pesan pribadi
+                Salin pesan WhatsApp
               </Button>
               <Button
                 variant="secondary"

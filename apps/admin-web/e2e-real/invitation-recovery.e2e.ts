@@ -129,7 +129,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
   ]);
   expect(rows[0]!.invitees).toHaveLength(1);
   const publicUrl = await page
-    .getByLabel("Tautan undangan publik")
+    .getByLabel("Tautan undangan", { exact: true })
     .inputValue();
   expect(
     new URL(publicUrl).origin === "http://localhost:3100" &&

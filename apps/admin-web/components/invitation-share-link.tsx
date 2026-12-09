@@ -38,7 +38,7 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
       data-testid="invitation-share"
       className="my-6 grid min-w-0 gap-4 rounded-md bg-muted p-4 sm:p-[22px]"
     >
-      <Label htmlFor="created-public-url">Tautan undangan publik</Label>
+      <Label htmlFor="created-public-url">Tautan undangan</Label>
       <Input
         id="created-public-url"
         readOnly
@@ -49,8 +49,8 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         className="max-w-full min-w-0"
       />
       <FieldDescription>
-        Siapa pun yang memiliki tautan ini dapat membuka undangan keluarga.
-        Bagikan hanya kepada tamu yang dituju.
+        Siapa pun yang memiliki tautan ini dapat membuka undangan ini. Bagikan
+        hanya kepada tamu yang dituju.
       </FieldDescription>
       <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
         <Button type="button" onClick={copy}>

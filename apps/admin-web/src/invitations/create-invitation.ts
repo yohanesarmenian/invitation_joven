@@ -57,7 +57,7 @@ export async function createInvitation(
         message:
           session.kind === "forbidden"
             ? FORBIDDEN
-            : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
+            : "Belum dapat memperbarui halaman. Muat ulang halaman, lalu coba lagi.",
       };
     }
     if (response.status === 403)

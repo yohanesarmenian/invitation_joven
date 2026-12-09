@@ -11,6 +11,7 @@ import {
 import {
   prepareInvitation,
   deadlineToIso,
+  categoryOptions,
   type CreateFields,
   type FormErrors,
 } from "../src/invitations/form-state";
@@ -30,7 +31,7 @@ import {
 } from "./wedding-session-option";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Checkbox } from "./ui/checkbox";
 import {
@@ -52,7 +53,7 @@ import { Alert } from "./ui/alert";
 import { Card } from "./ui/card";
 
 const STORAGE_UNAVAILABLE =
-  "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
+  "Tidak dapat membuat undangan karena penyimpanan browser dimatikan. Aktifkan penyimpanan browser, lalu muat ulang halaman.";
 
 const placeholder = (text: string) => (
   <span
@@ -245,7 +246,7 @@ export function CreateInvitationForm({
     } else if (result.kind === "csrf") {
       token.current = result.csrfToken;
       feedback(
-        "Sesi Anda sudah diperbarui. Undangan belum dibuat. Periksa formulir lalu pilih Buat undangan lagi.",
+        "Halaman diperbarui. Undangan belum dibuat; pilih Buat undangan sekali lagi.",
       );
     } else feedback(result.message);
   }
@@ -369,7 +370,7 @@ export function CreateInvitationForm({
               >
                 {recovery === "list"
                   ? "Periksa daftar undangan"
-                  : "Muat ulang acara dan sesi"}
+                  : "Muat ulang acara"}
               </a>
             </Button>
             {recovery === "list" && (
@@ -426,11 +427,11 @@ export function CreateInvitationForm({
           disabled={pending || locked || checking}
           aria-describedby="create-session-limit"
         >
-          <FieldLegend>Sesi pernikahan</FieldLegend>
-          {step(1, "Sesi")}
+          <FieldLegend>Acara</FieldLegend>
+          {step(1, "Acara")}
           <FieldDescription id="create-session-limit">
-            Pilih satu atau dua sesi yang boleh dihadiri tamu. Untuk mengganti
-            sesi saat dua sesi sudah dipilih, batalkan salah satu pilihan
+            Pilih satu atau dua acara yang boleh dihadiri tamu. Untuk mengganti
+            pilihan saat dua acara sudah dipilih, batalkan salah satunya
             terlebih dahulu.
           </FieldDescription>
           <p className="font-semibold" role="status">
@@ -482,7 +483,7 @@ export function CreateInvitationForm({
             <FieldDescription>
               Tambahkan satu baris untuk setiap tamu yang menggunakan tautan
               ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi
-              nama keluarga di bawah.
+              nama undangan di bawah.
             </FieldDescription>
             {error("invitees")}
             {fields.invitees.map((row, index) => (
@@ -532,11 +533,11 @@ export function CreateInvitationForm({
                       <FieldLabel htmlFor={"category-" + index}>
                         Kategori
                       </FieldLabel>
-                      <NativeSelect
+                      <FormSelect
                         id={"category-" + index}
+                        options={categoryOptions}
                         value={row.category}
-                        onChange={(e) => {
-                          const category = e.target.value;
+                        onValueChange={(category) => {
                           if (category === "ADULT" || category === "CHILD")
                             field(
                               "invitees",
@@ -546,10 +547,7 @@ export function CreateInvitationForm({
                             );
                         }}
                         {...errorProps("category-" + index)}
-                      >
-                        <option value="ADULT">Dewasa</option>
-                        <option value="CHILD">Anak</option>
-                      </NativeSelect>
+                      />
                       {error("category-" + index)}
                     </Field>
                     <Field>
@@ -616,15 +614,13 @@ export function CreateInvitationForm({
               Tambah tamu
             </Button>
             <Collapsible className="create-household">
-              {disclosure("Nama keluarga (opsional)")}
+              {disclosure("Nama undangan (opsional)")}
               <CollapsibleContent
                 forceMount
                 className="data-[state=closed]:hidden"
               >
                 <Field data-invalid={Boolean(errors.displayName) || undefined}>
-                  <FieldLabel htmlFor="displayName">
-                    Nama undangan / keluarga (opsional)
-                  </FieldLabel>
+                  <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
                   <Input
                     id="displayName"
                     value={fields.displayName}
@@ -633,8 +629,8 @@ export function CreateInvitationForm({
                     aria-describedby={`displayName-help${errors.displayName ? " displayName-error" : ""}`}
                   />
                   <FieldDescription id="displayName-help">
-                    Kosongkan untuk menggunakan nama tamu pertama. Untuk
-                    undangan keluarga, isi nama keluarga di sini.
+                    Kosongkan untuk memakai nama tamu pertama, atau isi nama
+                    bersama seperti “Keluarga Bima”.
                   </FieldDescription>
                   {error("displayName")}
                 </Field>
@@ -652,24 +648,16 @@ export function CreateInvitationForm({
             {step(first + 1, "Undangan")}
             <h2 className="text-lg font-semibold">Detail undangan</h2>
             <Field>
-              <FieldLabel htmlFor="side">Pihak tamu</FieldLabel>
-              <NativeSelect
+              <FieldLabel htmlFor="side">Pihak</FieldLabel>
+              <FormSelect
                 id="side"
+                options={Object.entries(sideLabels)}
+                emptyLabel="Belum ditentukan"
                 value={fields.side ?? ""}
-                onChange={(e) =>
-                  field(
-                    "side",
-                    (e.target.value || null) as CreateFields["side"],
-                  )
+                onValueChange={(side) =>
+                  field("side", (side || null) as CreateFields["side"])
                 }
-              >
-                <option value="">Belum ditentukan</option>
-                {Object.entries(sideLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             </Field>
             <Collapsible>
               {disclosure("Sapaan, pendamping, anak, dan batas waktu RSVP")}
@@ -678,15 +666,15 @@ export function CreateInvitationForm({
                 className="flex flex-col gap-4 data-[state=closed]:hidden"
               >
                 <Field>
-                  <FieldLabel htmlFor="greetingName">Nama sapaan</FieldLabel>
+                  <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
                   <Input
                     id="greetingName"
                     value={fields.greetingName ?? ""}
                     onChange={(e) => field("greetingName", e.target.value)}
                   />
                   <FieldDescription>
-                    Sapaan yang ditampilkan kepada tamu. Kosongkan untuk
-                    menggunakan nama undangan atau keluarga.
+                    Sapaan yang ditampilkan kepada tamu. Kosongkan untuk memakai
+                    nama undangan.
                   </FieldDescription>
                 </Field>
                 <Field orientation="horizontal">
@@ -703,11 +691,12 @@ export function CreateInvitationForm({
                 </Field>
                 <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
                   <Field data-invalid={Boolean(errors.children) || undefined}>
-                    <FieldLabel htmlFor="children">
+                    <FieldLabel htmlFor="additionalChildren">
                       Jumlah maksimal anak tambahan
                     </FieldLabel>
+                    {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
                     <Input
-                      id="children"
+                      id="additionalChildren"
                       type="number"
                       min={0}
                       step={1}
@@ -724,7 +713,7 @@ export function CreateInvitationForm({
                 </div>
                 <FieldSet className="min-w-0">
                   <FieldLegend className="text-sm">
-                    Batas waktu RSVP · Asia/Jakarta / WIB
+                    Batas waktu RSVP (WIB)
                   </FieldLegend>
                   <FieldDescription id="deadline-help">
                     Kosongkan kedua kolom jika tidak ada batas waktu khusus.
@@ -771,7 +760,7 @@ export function CreateInvitationForm({
                     onChange={(e) => field("notes", e.target.value)}
                   />
                   <FieldDescription>
-                    Hanya dapat dilihat oleh admin.
+                    Tidak ditampilkan kepada tamu.
                   </FieldDescription>
                 </Field>
               </CollapsibleContent>
@@ -859,7 +848,7 @@ export function CreateInvitationForm({
                 <dd>{fields.children || "0"}</dd>
               </div>
               <div>
-                <dt>Sesi pernikahan</dt>
+                <dt>Acara</dt>
                 <dd>
                   {selectedSessions.length ? (
                     <ul className="flex flex-col gap-2.5">
@@ -871,7 +860,7 @@ export function CreateInvitationForm({
                       ))}
                     </ul>
                   ) : (
-                    placeholder("Pilih minimal satu sesi")
+                    placeholder("Pilih minimal satu acara")
                   )}
                 </dd>
               </div>
@@ -879,7 +868,7 @@ export function CreateInvitationForm({
                 <dt>Batas waktu RSVP</dt>
                 <dd>
                   {!fields.deadline
-                    ? "Bawaan pernikahan"
+                    ? "Ikuti batas waktu umum"
                     : deadlineIso
                       ? `${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(deadlineIso))} WIB`
                       : placeholder("Pilih tanggal dan jam yang valid")}
@@ -888,7 +877,7 @@ export function CreateInvitationForm({
             </dl>
             <FieldDescription>
               Satu undangan akan dibuat untuk tamu terdaftar dan kuota tambahan
-              di atas. Nama keluarga atau sapaan tidak menambah kuota. Bagikan
+              di atas. Nama undangan atau sapaan tidak menambah kuota. Bagikan
               tautan setelah undangan berhasil disimpan.
             </FieldDescription>
           </section>
@@ -900,7 +889,7 @@ export function CreateInvitationForm({
             {checking
               ? "Memeriksa pengiriman sebelumnya…"
               : pending
-                ? "Membuat undangan. Mohon tunggu…"
+                ? "Membuat undangan…"
                 : ""}
           </p>
           <div className="grid grid-cols-1 gap-2">

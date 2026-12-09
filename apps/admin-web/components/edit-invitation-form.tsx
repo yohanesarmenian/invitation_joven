@@ -28,7 +28,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "./ui/field";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { sideLabels, type InvitationSide } from "../src/invitations/side";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -48,8 +48,7 @@ function prepare(
 ): { body: UpdateAdminInvitationRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const nullable = (v: string) => v.trim() || null;
-  if (!fields.displayName.trim())
-    errors.displayName = "Masukkan nama tampilan.";
+  if (!fields.displayName.trim()) errors.displayName = "Isi nama undangan.";
   const maxAdditionalChildren = Number(fields.children);
   if (
     !/^\d+$/.test(fields.children) ||
@@ -211,7 +210,7 @@ export function EditInvitationForm({
         </FieldDescription>
         <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
           <Field data-invalid={Boolean(errors.displayName) || undefined}>
-            <FieldLabel htmlFor="displayName">Nama tampilan (wajib)</FieldLabel>
+            <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
             <Input
               id="displayName"
               required
@@ -222,7 +221,7 @@ export function EditInvitationForm({
             {error("displayName")}
           </Field>
           <Field>
-            <FieldLabel htmlFor="greetingName">Nama sapaan</FieldLabel>
+            <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
             <Input
               id="greetingName"
               value={fields.greetingName}
@@ -230,28 +229,24 @@ export function EditInvitationForm({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="side">Pihak tamu</FieldLabel>
-            <NativeSelect
+            <FieldLabel htmlFor="side">Pihak</FieldLabel>
+            <FormSelect
               id="side"
+              options={Object.entries(sideLabels)}
+              emptyLabel="Belum ditentukan"
               value={fields.side}
-              onChange={(event) =>
-                field("side", event.target.value as EditFields["side"])
+              onValueChange={(side) =>
+                field("side", side as EditFields["side"])
               }
-            >
-              <option value="">Belum ditentukan</option>
-              {Object.entries(sideLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </Field>
           <Field data-invalid={Boolean(errors.children) || undefined}>
-            <FieldLabel htmlFor="children">
+            <FieldLabel htmlFor="additionalChildren">
               Jumlah maksimal anak tambahan (wajib)
             </FieldLabel>
+            {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
             <Input
-              id="children"
+              id="additionalChildren"
               min={0}
               required
               step={1}
@@ -265,12 +260,12 @@ export function EditInvitationForm({
           <WibDateTimeField
             id="deadline"
             label="Batas waktu RSVP"
-            clearLabel="Hapus batas waktu RSVP"
+            clearLabel="Kosongkan batas waktu RSVP"
             clearDisabled={!hydrated}
             original={invitation.rsvpDeadlineAt}
             edit={deadlineEdit}
             onEdit={setDeadlineEdit}
-            help="Asia/Jakarta (UTC+07:00). Clear the explicit deadline to use the wedding default in Reports."
+            help="Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum."
           />
         </div>
         <Field orientation="horizontal">
@@ -293,12 +288,12 @@ export function EditInvitationForm({
             onChange={(event) => field("notes", event.target.value)}
           />
           <FieldDescription id="notes-help">
-            Hanya dapat dilihat oleh admin.
+            Tidak ditampilkan kepada tamu.
           </FieldDescription>
         </Field>
       </FieldSet>
       <p role="status" aria-live="polite">
-        {pending ? "Menyimpan undangan. Mohon tunggu…" : ""}
+        {pending ? "Menyimpan undangan…" : ""}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending} type="submit">

@@ -45,7 +45,7 @@ test("personal message reads the current link without recording an open and dete
   const wording = page.getByLabel("Isi pesan");
   await wording.fill((await wording.inputValue()) + "\nCustom RSVP reminder");
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect
     .poll(() =>
@@ -65,7 +65,7 @@ test("personal message reads the current link without recording an open and dete
   );
   expect(rotation.status()).toBe(200);
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(page.getByText(/Tautan undangan berubah/)).toBeVisible();
   await expect(preview).toHaveValue(/Custom RSVP reminder/);
@@ -73,7 +73,7 @@ test("personal message reads the current link without recording an open and dete
     await page.evaluate(() => Reflect.get(window, "copiedMessages").length),
   ).toBe(1);
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect
     .poll(() =>
@@ -106,7 +106,9 @@ test("real OWNER reset and disable revoke staff sessions; first sign-in enforces
         exact: true,
       })
       .click();
-    await page.getByRole("button", { name: "Konfirmasi perubahan akun staf" }).click();
+    await page
+      .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
+      .click();
     const credential = page.getByRole("region", {
       name: "Akses sementara",
     });
@@ -117,7 +119,9 @@ test("real OWNER reset and disable revoke staff sessions; first sign-in enforces
     );
     await login(staff, fixture.staff.email, temporary, "/account/password");
     await expect(staff).toHaveURL(`${ADMIN_ORIGIN}/account/password`);
-    await staff.getByLabel("Kata sandi saat ini", { exact: true }).fill(temporary);
+    await staff
+      .getByLabel("Kata sandi saat ini", { exact: true })
+      .fill(temporary);
     await staff
       .getByLabel("Kata sandi baru", { exact: true })
       .fill("synthetic changed workflow password");
@@ -134,7 +138,9 @@ test("real OWNER reset and disable revoke staff sessions; first sign-in enforces
         exact: true,
       })
       .click();
-    await page.getByRole("button", { name: "Konfirmasi perubahan akun staf" }).click();
+    await page
+      .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
+      .click();
     await expect(
       page.getByRole("button", {
         name: `Aktifkan ${fixture.staff.email}`,

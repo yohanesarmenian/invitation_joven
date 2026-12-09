@@ -23,7 +23,7 @@ import {
 import type { MessageContext } from "./personal-message";
 
 export const UNCERTAIN_REGENERATION =
-  "Tautan mungkin sudah diganti. Muat ulang tautan publik sebelum menggantinya lagi.";
+  "Penggantian tautan belum dapat dipastikan. Muat ulang tautan untuk melihat yang terbaru.";
 
 type RetrySession =
   | { kind: "csrf"; csrfToken: string; message: string }
@@ -109,14 +109,14 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Sesi Anda sudah diperbarui. Tindakan sebelumnya tidak diulang. Periksa data lalu kirim kembali.",
+        "Halaman diperbarui. Tindakan tadi belum dijalankan; periksa data, lalu kirim sekali lagi.",
     };
   return {
     kind: "rejected",
     message:
       session.kind === "forbidden"
         ? FORBIDDEN
-        : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
+        : "Belum dapat memperbarui halaman. Muat ulang halaman, lalu coba lagi.",
     reload: true,
   };
 }

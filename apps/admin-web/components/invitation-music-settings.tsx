@@ -5,7 +5,7 @@ import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
 import { Button } from "./ui/button";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
@@ -16,6 +16,10 @@ type Draft = Pick<Settings, "enabled" | "volume" | "track">;
 type Feedback = { type: "success" | "error"; text: string };
 
 const endpoint = "/api/admin/invitation-music";
+const trackOptions = [
+  ["default", "Piano & gesek bawaan"],
+  ["uploaded", "MP3 sendiri"],
+] as const;
 const MAX_MUSIC_BYTES = 5 * 1024 * 1024;
 
 function musicSettings(value: unknown): Settings {
@@ -276,26 +280,24 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 Aktifkan musik undangan
               </FieldLabel>
             </Field>
-            <Label className="grid grid-cols-1 gap-1.5">
-              Pilihan musik
-              <NativeSelect
+            <Field>
+              <FieldLabel htmlFor="invitation-music-track">
+                Pilihan musik
+              </FieldLabel>
+              <FormSelect
+                id="invitation-music-track"
+                options={trackOptions}
                 value={draft.track}
-                onChange={(event) => {
+                onValueChange={(track) => {
                   audioRef.current?.pause();
                   setPreviewFailed(false);
                   setDraft({
                     ...draft,
-                    track:
-                      event.currentTarget.value === "default"
-                        ? "default"
-                        : "uploaded",
+                    track: track === "default" ? "default" : "uploaded",
                   });
                 }}
-              >
-                <option value="default">Piano & strings bawaan</option>
-                <option value="uploaded">MP3 sendiri</option>
-              </NativeSelect>
-            </Label>
+              />
+            </Field>
             <Label className="grid grid-cols-1 gap-1.5">
               Unggah MP3
               <input

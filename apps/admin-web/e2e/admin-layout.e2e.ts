@@ -102,7 +102,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("button", { name: "Hapus tamu 1", exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByLabel("Nama undangan / keluarga (opsional)"),
+      page.getByLabel("Nama undangan", { exact: true }),
     ).toBeHidden();
     await page.locator("#invitee-0").fill("Sample Editorial Guest");
     await expect(
@@ -158,7 +158,7 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   const button = page.getByRole("button", {
-    name: "Ganti tautan publik",
+    name: "Ganti tautan undangan",
     exact: true,
   });
   await button.hover();
@@ -177,7 +177,7 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await button.click();
   const confirm = page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Ganti tautan publik", exact: true });
+    .getByRole("button", { name: "Ganti tautan undangan", exact: true });
   await expect(confirm).toHaveAttribute("data-variant", "destructive");
   const primary = await page.evaluate(() => {
     const probe = document.createElement("span");
@@ -205,9 +205,9 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
+  await page.getByText("Nama undangan (opsional)", { exact: true }).click();
   await page
-    .getByLabel("Nama undangan / keluarga (opsional)")
+    .getByLabel("Nama undangan", { exact: true })
     .fill("Sample household with a deliberately long display name");
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
@@ -239,7 +239,7 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
-  await expect(page.locator("#children")).toBeFocused();
+  await expect(page.locator("#additionalChildren")).toBeFocused();
   await expect(page.locator("#children-error")).toBeVisible();
   expect(
     await page.evaluate(

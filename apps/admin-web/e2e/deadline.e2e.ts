@@ -60,7 +60,9 @@ test("incomplete native deadline date, hour and minute never send PATCH", async 
   });
   const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   const notes = page.getByLabel("Catatan internal", { exact: true });
-  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
+  const clear = page.getByRole("button", {
+    name: "Kosongkan batas waktu RSVP",
+  });
   for (const width of [320, 375, 412, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const control of [deadline, clear]) {
@@ -139,7 +141,7 @@ test("unrelated edits preserve precision and valid minute and explicit clear pay
     if (value) await deadline.fill(value);
     else
       await page
-        .getByRole("button", { name: "Hapus batas waktu RSVP" })
+        .getByRole("button", { name: "Kosongkan batas waktu RSVP" })
         .click();
     const pending = page.waitForResponse(
       (response) => response.request().method() === "PATCH",
@@ -168,7 +170,9 @@ test("typing into a cleared deadline blocks Save even without input or change ev
   });
   const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   const notes = page.getByLabel("Catatan internal", { exact: true });
-  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
+  const clear = page.getByRole("button", {
+    name: "Kosongkan batas waktu RSVP",
+  });
   const save = page.getByRole("button", {
     name: "Simpan perubahan",
     exact: true,

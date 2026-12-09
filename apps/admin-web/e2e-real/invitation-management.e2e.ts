@@ -192,12 +192,12 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       page.getByText("Kehadiran sesuai RSVP tersimpan"),
     ).toBeVisible();
     const events = page.getByRole("group", {
-      name: "Pilihan sesi baru",
+      name: "Pilihan acara baru",
     });
     await events.getByRole("checkbox", { name: otherEvent.name }).uncheck();
     await page
       .getByRole("navigation", { name: "Bagian detail undangan" })
-      .getByRole("link", { name: "Tamu dan sesi" })
+      .getByRole("link", { name: "Tamu dan acara" })
       .click();
     await expect(
       events.getByRole("checkbox", { name: otherEvent.name }),
@@ -865,7 +865,9 @@ test("OWNER can permanently delete linked records with a confirmation", async ({
       .click();
     await expect(page).toHaveURL(/\/invitations\?deleted=1$/);
     await expect(
-      page.getByText("Undangan sudah dihapus.", { exact: true }),
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Undangan dihapus." }),
     ).toBeVisible();
     expect(
       await fixture.prisma.invitee.count({ where: { invitationId } }),
