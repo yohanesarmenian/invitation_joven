@@ -12,7 +12,7 @@ export function InvitationSessionLabels({
 }) {
   if (!sessions.length) return <span>{empty}</span>;
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Sesi">
+    <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Acara">
       {sessions.map((session) => (
         <li
           key={session.id}

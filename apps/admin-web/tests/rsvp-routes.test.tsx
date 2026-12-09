@@ -17,6 +17,11 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock(
+  "../components/ui/select",
+  async () => (await import("./inline-ui")).inlineSelect,
+);
+
 import RsvpsPage from "../app/(protected)/rsvps/page";
 import { RsvpDetailContent } from "../components/rsvp-detail-content";
 import { RsvpFilters } from "../components/rsvp-filters";
@@ -55,11 +60,11 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
     ">4<",
     ">1<",
     "Tamu",
-    "OWNER",
+    "Pemilik",
     "02 Okt 2026, 00.30",
   ])
     expect(html).toContain(value);
-  expect(html).toContain("Tanggapan tersimpan");
+  expect(html).toContain("Semua RSVP");
   expect(html).not.toContain("No RSVP");
   expect(html).not.toContain(`>${rsvpList.items[0]!.id}<`);
   expect(html).not.toContain("qrPayload");

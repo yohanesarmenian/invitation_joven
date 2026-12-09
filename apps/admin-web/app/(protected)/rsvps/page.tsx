@@ -85,7 +85,7 @@ async function RsvpPageContent({
       <nav aria-label="Daftar RSVP" className="mb-4 flex flex-wrap gap-2">
         {(
           [
-            ["Semua tanggapan", undefined],
+            ["Semua RSVP", undefined],
             ["Belum menjawab", "PENDING"],
             ["Hadir", "ACCEPTED"],
             ["Tidak hadir", "DECLINED"],

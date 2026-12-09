@@ -17,6 +17,10 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${path}`);
   },
 }));
+vi.mock(
+  "../components/ui/dropdown-menu",
+  async () => (await import("./inline-ui")).inlineDropdownMenu,
+);
 import InvitationsPage from "../app/(protected)/invitations/page";
 import { DetailContent } from "../components/invitation-detail-content";
 import { InvitationDetail } from "../components/invitation-detail";
@@ -80,21 +84,28 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   expect(identities).toHaveLength(list.items.length);
   expect(identities[0]?.match(/<a\b/g)).toHaveLength(1);
   expect(identities[0]).toContain(`href="/invitations/${list.items[0]!.id}"`);
-  expect(html).toContain(`href="/invitations/${list.items[0]!.id}#sharing"`);
+  // Secondary row actions sit in the "Aksi untuk {nama}" menu next to the inline copy action.
+  expect(html).toContain('aria-label="Aksi untuk Sample household"');
+  for (const [href, label] of [
+    [`/invitations/${list.items[0]!.id}`, "Lihat"],
+    [`/invitations/${list.items[0]!.id}/edit`, "Ubah"],
+    [`/invitations/${list.items[0]!.id}#sharing`, "Pesan WhatsApp"],
+  ])
+    expect(html).toContain(`href="${href}">${label}</a>`);
+  expect(html).toMatch(/role="menuitem"[^>]*>Siapkan WhatsApp</);
   expect(identities[0]).toContain(
     '<span data-testid="invitation-name">Sample household</span>',
   );
-  expect(identities[0]).toMatch(/aria-hidden="true">Kelola undangan/);
-  expect(html.match(/Sample household/g)).toHaveLength(1);
+  expect(html.match(/>Sample household</g)).toHaveLength(1);
   expect(html.match(/Dear sample guests/g)).toHaveLength(1);
   for (const label of [
     "Undangan",
     "Status",
-    "Sesi yang dapat dihadiri",
+    "Acara",
     "RSVP",
-    "Tamu terdaftar",
+    "Tamu diundang",
     "Riwayat pembukaan",
-    "Bagikan",
+    "Aksi",
   ])
     expect(html).toMatch(
       new RegExp(`<th [^>]*scope="col" role="columnheader">${label}</th>`),
@@ -142,7 +153,7 @@ it.each([
     expect(html).toMatch(/<td [^>]*role="cell">0<\/td>/);
     expect(html).toMatch(/<td [^>]*role="cell"><span>Belum dibuka<\/span>/);
     expect(html).toContain("Belum dibuka");
-    expect(html).toContain("Bawaan pernikahan");
+    expect(html).toContain("Ikuti batas waktu umum");
     expect(html).not.toContain("Dear sample guests");
     expect(html).not.toContain("<time");
   },
@@ -183,15 +194,23 @@ it("retains filtered totals and query parameters in both pagination links", () =
   );
   expect(html).toMatch(/>Berikutnya<svg [^>]*data-icon="inline-end"/);
 });
+it("links the RSVP summary counts to the matching filter", async () => {
+  read.mockResolvedValue({ kind: "ready", data: list });
+  const html = renderToStaticMarkup(await InvitationResults({ query }));
+  for (const [status, label] of [
+    ["ACCEPTED", "Hadir"],
+    ["PENDING", "Belum menjawab"],
+    ["DECLINED", "Tidak hadir"],
+  ])
+    expect(html).toMatch(
+      new RegExp(
+        `href="/invitations[?]page=1&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;rsvpStatus=${status}#invitation-results-heading"[^>]*><span[^>]*>${label}</span>`,
+      ),
+    );
+});
 it.each([
   [false, 0, "Belum ada undangan", "/invitations/new", "Buat undangan"],
-  [
-    true,
-    0,
-    "Tidak ada undangan yang cocok",
-    "/invitations",
-    "Hapus pencarian dan filter",
-  ],
+  [true, 0, "Tidak ada undangan yang cocok", "/invitations", "Hapus filter"],
   [
     true,
     1,
@@ -215,7 +234,7 @@ it.each([
     expect(html).toContain(`<h3>${heading}</h3>`);
     expect(html).toContain(`href="${href}">${action}</a>`);
     expect(html).not.toContain("<table");
-    expect(html).not.toContain("Kelola undangan");
+    expect(html).not.toContain("Aksi untuk");
   },
 );
 it("late backend 401 redirects; 403 remains bounded", async () => {
@@ -328,9 +347,7 @@ it("renders the shadcn table, pagination and empty state", () => {
     />,
   );
   expect(empty).toMatch(/data-slot="empty"[\s\S]*Belum ada undangan/);
-  expect(empty).toContain(
-    "Buat undangan pertama untuk mulai mengelola daftar tamu.",
-  );
+  expect(empty).toContain("Buat undangan pertama atau impor dari Excel.");
 });
 it("renders every detail section as a shadcn card titled by its original heading", () => {
   const html = renderToStaticMarkup(

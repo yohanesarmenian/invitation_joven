@@ -9,6 +9,8 @@ import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { Button } from "./ui/button";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { RowActions } from "./row-actions";
 
 const failureMessages: Record<string, string> = {
   CONFLICT:
@@ -26,6 +28,7 @@ export function DeleteAdminRecord({
   disabled,
   onDeleted,
   deletedHref = "/invitations?deleted=1",
+  menuLabel,
 }: {
   kind: "invitation" | "event" | "message";
   id: string;
@@ -34,6 +37,8 @@ export function DeleteAdminRecord({
   disabled?: boolean;
   onDeleted?: () => void;
   deletedHref?: string;
+  /** In list rows the delete lives in a row menu with this trigger label. */
+  menuLabel?: string;
 }) {
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
@@ -46,7 +51,7 @@ export function DeleteAdminRecord({
   const label = {
     invitation: "Hapus undangan",
     event: "Hapus acara",
-    message: "Hapus pesan",
+    message: "Hapus ucapan",
   }[kind];
   const headingId = "delete-title-" + id;
   const descriptionId = "delete-description-" + id;
@@ -125,24 +130,39 @@ export function DeleteAdminRecord({
 
   return (
     <div className="mt-2 grid justify-items-start gap-2">
-      <Button
-        variant="destructive-outline"
-        type="button"
-        aria-label={
-          kind === "event"
-            ? label + " " + name
-            : kind === "message"
-              ? `${label} (${name})`
-              : label
-        }
-        disabled={!hydrated || signingOut || disabled || pending || reload}
-        onClick={() => {
-          setMessage("");
-          setConfirming(true);
-        }}
-      >
-        {label}
-      </Button>
+      {menuLabel ? (
+        <RowActions label={menuLabel}>
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={!hydrated || signingOut || disabled || pending || reload}
+            onSelect={() => {
+              setMessage("");
+              setConfirming(true);
+            }}
+          >
+            Hapus
+          </DropdownMenuItem>
+        </RowActions>
+      ) : (
+        <Button
+          variant="destructive-outline"
+          type="button"
+          aria-label={
+            kind === "event"
+              ? label + " " + name
+              : kind === "message"
+                ? `${label} (${name})`
+                : label
+          }
+          disabled={!hydrated || signingOut || disabled || pending || reload}
+          onClick={() => {
+            setMessage("");
+            setConfirming(true);
+          }}
+        >
+          {label}
+        </Button>
+      )}
       {message && <ActionFeedback tone="warning">{message}</ActionFeedback>}
       {reload && (
         <Button

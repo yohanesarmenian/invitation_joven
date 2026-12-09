@@ -14,7 +14,7 @@ import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
 import { Alert } from "../../../components/ui/alert";
 
-export const metadata = { title: "Pesan" };
+export const metadata = { title: "Ucapan" };
 
 export default async function MessagesPage({
   searchParams,
@@ -31,8 +31,8 @@ export default async function MessagesPage({
     <>
       <PageHeader
         eyebrow="Pengelolaan tamu"
-        title="Pesan"
-        description="Tinjau pesan dari tamu dan atur visibilitasnya."
+        title="Ucapan"
+        description="Tinjau ucapan dari tamu dan atur visibilitasnya."
         actions={
           <Link href="/invitations" prefetch={false}>
             Kembali ke undangan
@@ -40,14 +40,14 @@ export default async function MessagesPage({
         }
       />
       {params.deleted === "1" && (
-        <Alert role="status">Pesan sudah dihapus.</Alert>
+        <Alert role="status">Ucapan sudah dihapus.</Alert>
       )}
       {!query ? (
         <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-lg font-semibold">Filter pesan tidak valid</h2>
+          <h2 className="text-lg font-semibold">Filter ucapan tidak valid</h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/messages" prefetch={false}>
-            Atur ulang filter pesan
+            Atur ulang filter ucapan
           </Link>
         </Alert>
       ) : (
@@ -55,7 +55,7 @@ export default async function MessagesPage({
           <MessageFilters query={query} />
           <Suspense
             key={"results-" + messageQueryString(query)}
-            fallback={<p role="status">Memuat pesan…</p>}
+            fallback={<p role="status">Memuat ucapan…</p>}
           >
             <MessageResults csrfToken={session.auth.csrfToken} query={query} />
           </Suspense>
