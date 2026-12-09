@@ -1,79 +1,122 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
 import Link from "next/link";
 import { Button } from "./ui/button";
-import { Table } from "./ui/table";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { Skeleton } from "./ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="metric">
-      <dt>{label}</dt>
-      <dd>{value.toLocaleString("id-ID")}</dd>
-    </div>
+    <Card asChild>
+      <div
+        data-testid="metric"
+        className="flex flex-col gap-1 [&_dd]:text-3xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-sm [&_dt]:text-muted-foreground"
+      >
+        <dt>{label}</dt>
+        <dd>{value.toLocaleString("id-ID")}</dd>
+      </div>
+    </Card>
   );
 }
+
+function SectionHeading({
+  id,
+  title,
+  description,
+}: {
+  id: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <CardHeader className="mb-4">
+      <CardTitle asChild>
+        <h2 id={id} className="text-lg">
+          {title}
+        </h2>
+      </CardTitle>
+      <CardDescription>{description}</CardDescription>
+    </CardHeader>
+  );
+}
+
 export function Dashboard({ data }: { data: AdminDashboardResponse }) {
   const { pending, accepted, declined } = data.rsvp;
   const answered = accepted + declined;
   const total = pending + answered;
   return (
-    <div className="dashboard-sections">
-      <div className="dashboard-columns">
-        <section
-          className="dashboard-section dashboard-rsvp-section"
-          aria-labelledby="rsvp-heading"
-        >
-          <div className="section-heading">
-            <h2 id="rsvp-heading">Tanggapan RSVP</h2>
-            <p>Setiap angka mewakili satu undangan atau keluarga aktif.</p>
-          </div>
-          <dl className="metric-grid rsvp-metrics">
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card aria-labelledby="rsvp-heading">
+          <SectionHeading
+            id="rsvp-heading"
+            title="Tanggapan RSVP"
+            description="Setiap angka mewakili satu undangan atau keluarga aktif."
+          />
+          <dl className="grid gap-4 sm:grid-cols-3">
             <Metric label="Belum menjawab" value={data.rsvp.pending} />
             <Metric label="Hadir" value={data.rsvp.accepted} />
             <Metric label="Tidak hadir" value={data.rsvp.declined} />
           </dl>
-        </section>
-        <aside
-          className="dashboard-tasks"
-          aria-labelledby="dashboard-tasks-heading"
-        >
-          <p className="eyebrow">Langkah berikutnya</p>
-          <h2 id="dashboard-tasks-heading">
-            {total === 0
-              ? "Belum ada undangan aktif"
-              : pending === 0
-                ? "Semua undangan aktif sudah menjawab"
-                : `${pending.toLocaleString("id-ID")} undangan belum menjawab`}
-          </h2>
-          {total > 0 && (
-            <p>
-              {answered.toLocaleString("id-ID")} dari{" "}
-              {total.toLocaleString("id-ID")} undangan aktif sudah menjawab (
-              {Math.round((answered / total) * 100)}%)
+        </Card>
+        <Card asChild>
+          <aside
+            aria-labelledby="dashboard-tasks-heading"
+            className="flex flex-col gap-2"
+          >
+            <p className="text-sm font-medium text-muted-foreground">
+              Langkah berikutnya
             </p>
-          )}
-          {pending > 0 && (
-            <ul className="dashboard-task-links">
-              <li>
-                <Link
-                  href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-                  prefetch={false}
-                >
-                  Tinjau yang belum menjawab
-                </Link>
-              </li>
-            </ul>
-          )}
-        </aside>
+            <h2
+              id="dashboard-tasks-heading"
+              className="text-lg leading-snug font-semibold"
+            >
+              {total === 0
+                ? "Belum ada undangan aktif"
+                : pending === 0
+                  ? "Semua undangan aktif sudah menjawab"
+                  : `${pending.toLocaleString("id-ID")} undangan belum menjawab`}
+            </h2>
+            {total > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {answered.toLocaleString("id-ID")} dari{" "}
+                {total.toLocaleString("id-ID")} undangan aktif sudah menjawab (
+                {Math.round((answered / total) * 100)}%)
+              </p>
+            )}
+            {pending > 0 && (
+              <ul className="mt-2">
+                <li>
+                  <Button asChild variant="secondary">
+                    <Link
+                      href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+                      prefetch={false}
+                    >
+                      Tinjau yang belum menjawab
+                    </Link>
+                  </Button>
+                </li>
+              </ul>
+            )}
+          </aside>
+        </Card>
       </div>
-      <section
-        className="dashboard-section"
-        aria-labelledby="invitations-heading"
-      >
-        <div className="section-heading">
-          <h2 id="invitations-heading">Undangan</h2>
-          <p>Status undangan dan kunjungan pertama ke tautan undangan.</p>
-        </div>
-        <dl className="metric-grid metric-grid--four">
+      <Card aria-labelledby="invitations-heading">
+        <SectionHeading
+          id="invitations-heading"
+          title="Undangan"
+          description="Status undangan dan kunjungan pertama ke tautan undangan."
+        />
+        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Undangan aktif" value={data.invitations.active} />
           <Metric
             label="Undangan diarsipkan"
@@ -88,54 +131,62 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
             value={data.invitations.active - data.invitations.openedActive}
           />
         </dl>
-      </section>
-      <section
-        className="dashboard-section attendance-section"
-        aria-labelledby="attendance-heading"
-      >
-        <div className="section-heading">
-          <h2 id="attendance-heading">Perkiraan kehadiran per acara</h2>
-          <p>Jumlah tamu yang mengonfirmasi hadir melalui undangan aktif.</p>
-        </div>
+      </Card>
+      <Card aria-labelledby="attendance-heading">
+        <SectionHeading
+          id="attendance-heading"
+          title="Perkiraan kehadiran per acara"
+          description="Jumlah tamu yang mengonfirmasi hadir melalui undangan aktif."
+        />
         {data.expectedByEvent.length ? (
-          <Table className="attendance-table">
-            <caption className="sr-only">Perkiraan kehadiran per acara</caption>
-            <thead>
-              <tr>
-                <th scope="col">Acara</th>
-                <th scope="col">Perkiraan jumlah tamu</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableCaption className="sr-only">
+              Perkiraan kehadiran per acara
+            </TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Acara</TableHead>
+                <TableHead scope="col" className="text-right">
+                  Perkiraan jumlah tamu
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.expectedByEvent.map((row) => (
-                <tr key={row.event.id}>
-                  <th scope="row">{row.event.name}</th>
-                  <td>{row.expectedAttendeeCount.toLocaleString("id-ID")}</td>
-                </tr>
+                <TableRow key={row.event.id}>
+                  <TableHead scope="row" className="whitespace-normal">
+                    {row.event.name}
+                  </TableHead>
+                  <TableCell className="text-right tabular-nums">
+                    {row.expectedAttendeeCount.toLocaleString("id-ID")}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
-          <div className="dashboard-empty">
-            <p>Belum ada tamu yang mengonfirmasi hadir.</p>
-            <p>
-              Perkiraan kehadiran muncul setelah tamu mengonfirmasi hadir dan
-              memilih acara.
-            </p>
-          </div>
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada tamu yang mengonfirmasi hadir.</EmptyTitle>
+              <EmptyDescription>
+                Perkiraan kehadiran muncul setelah tamu mengonfirmasi hadir dan
+                memilih acara.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
 
 export function DashboardLoading() {
   return (
-    <div className="dashboard-loading" role="status">
-      <p>Memuat Dashboard…</p>
-      <div className="loading-grid" aria-hidden="true">
+    <div className="flex flex-col gap-4" role="status">
+      <p className="text-muted-foreground">Memuat Dashboard…</p>
+      <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
         {[0, 1, 2].map((index) => (
-          <div key={index} />
+          <Skeleton key={index} className="h-24 rounded-xl" />
         ))}
       </div>
     </div>

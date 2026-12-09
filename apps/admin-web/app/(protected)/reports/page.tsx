@@ -17,8 +17,10 @@ export default async function ReportsPage() {
   return (
     <>
       <PageHeader title="Laporan" />
-      <CateringReports csrfToken={session.auth.csrfToken} />
-      <ReportsWorkspace />
+      <div className="flex flex-col gap-6">
+        <CateringReports csrfToken={session.auth.csrfToken} />
+        <ReportsWorkspace />
+      </div>
     </>
   );
 }

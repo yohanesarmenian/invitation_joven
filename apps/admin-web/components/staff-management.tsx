@@ -136,7 +136,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
     }
   }
   return (
-    <div className="checkin-workspace">
+    <div className="mt-6 flex flex-col gap-4">
       <p>
         Tamu menandatangani buku tamu fisik. Kedua peran staf dapat masuk dan
         mengubah kata sandi sendiri. Pencatatan kehadiran digital ditutup.
@@ -145,8 +145,14 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       </p>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
-        <Card variant="paper" aria-label="Akses sementara">
-          <h2>Kata sandi sementara (hanya ditampilkan sekali)</h2>
+        <Card
+          variant="paper"
+          aria-label="Akses sementara"
+          className="flex flex-col items-start gap-3"
+        >
+          <h2 className="text-lg font-semibold">
+            Kata sandi sementara (hanya ditampilkan sekali)
+          </h2>
           <p>{credential.staff.email}</p>
           <code>{credential.temporaryPassword}</code>
           <p>
@@ -170,9 +176,10 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           Periksa status akun staf
         </Button>
       )}
-      <Card variant="paper">
-        <h2>Tambah staf</h2>
+      <Card variant="paper" className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Tambah staf</h2>
         <form
+          className="grid grid-cols-1 gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             void perform(true);
@@ -189,7 +196,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             disabled={pending || uncertain}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Label>
+          <Label className="flex flex-col gap-1.5">
             Peran penerima tamu
             <NativeSelect
               aria-label="Peran penerima tamu"
@@ -205,14 +212,17 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               </option>
             </NativeSelect>
           </Label>
-          <Button disabled={pending || uncertain || loading}>
+          <Button
+            className="justify-self-start"
+            disabled={pending || uncertain || loading}
+          >
             Buat akun staf
           </Button>
         </form>
       </Card>
-      <Card variant="paper">
-        <h2>Daftar akun</h2>
-        <Label>
+      <Card variant="paper" className="flex flex-col items-start gap-3">
+        <h2 className="text-lg font-semibold">Daftar akun</h2>
+        <Label className="flex w-full flex-col gap-1.5">
           Status
           <NativeSelect
             value={status}
@@ -242,9 +252,12 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             {data.items.length === 0 ? (
               <p>Belum ada akun staf.</p>
             ) : (
-              <ul>
+              <ul className="grid w-full gap-3">
                 {data.items.map((staff) => (
-                  <li key={staff.id}>
+                  <li
+                    key={staff.id}
+                    className="flex flex-col items-start gap-2 border-t pt-3"
+                  >
                     <h3>{staff.email}</h3>
                     <p>
                       {staff.role === "GUEST_MANAGER"
@@ -331,8 +344,12 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
         )}
       </Card>
       {action && !uncertain && (
-        <Card variant="paper" aria-label="Konfirmasi perubahan akun staf">
-          <h2>
+        <Card
+          variant="paper"
+          aria-label="Konfirmasi perubahan akun staf"
+          className="flex flex-col items-start gap-3"
+        >
+          <h2 className="text-lg font-semibold">
             {action.kind === "reset"
               ? "Atur ulang kata sandi?"
               : action.kind === "disable"

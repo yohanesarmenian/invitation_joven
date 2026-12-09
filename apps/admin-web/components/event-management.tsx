@@ -16,6 +16,7 @@ import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { EventFacts, EventReadiness } from "./event-overview";
 import { Button } from "./ui/button";
+import { Card } from "./ui/card";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
@@ -364,57 +365,59 @@ export function EventManagement({
         ) : null}
         <ul className="event-catalog">
           {items.map((event) => (
-            <li className="panel event-catalog-card" key={event.id}>
-              <h3>{event.name}</h3>
-              <p>
-                {event.isActive ? "Aktif" : "Tidak aktif"}
-                {event.id === saved?.id ? " · Dipilih" : ""}
-              </p>
-              <EventFacts event={event} overview={overviews.get(event.id)} />
-              {event.usage.checkins ? (
+            <Card asChild key={event.id}>
+              <li className="flex min-w-0 flex-col gap-2 [&>button]:self-start">
+                <h3>{event.name}</h3>
                 <p>
-                  Kode dan jadwal acara tidak dapat diubah. Periksa undangan
-                  keluarga yang masih aktif sebelum menonaktifkan acara.
+                  {event.isActive ? "Aktif" : "Tidak aktif"}
+                  {event.id === saved?.id ? " · Dipilih" : ""}
                 </p>
-              ) : Object.values(event.usage).some((count) => count > 0) ? (
-                <p>
-                  Kode acara tidak dapat diubah. Periksa undangan keluarga yang
-                  masih aktif sebelum menonaktifkan acara.
-                </p>
-              ) : null}
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={busy || blocked}
-                onClick={() => select(event, true)}
-              >
-                <span aria-hidden="true">Atur sesi</span>
-                <span className="sr-only">Atur {event.name}</span>
-              </Button>
-              <DeleteAdminRecord
-                kind="event"
-                id={event.id}
-                name={event.name}
-                csrfToken={csrf}
-                disabled={busy || blocked || dirty}
-                onDeleted={() => {
-                  const remaining = items.filter(
-                    (item) => item.id !== event.id,
-                  );
-                  setItems(remaining);
-                  if (requested.current === event.id) {
-                    requested.current = null;
-                    replaceEventSelection("/events", undefined);
-                    loadRow(null, remaining);
-                  }
-                  setTone("success");
-                  setMessage("Acara sudah dihapus.");
-                  requestAnimationFrame(() =>
-                    document.getElementById("event-catalog-title")?.focus(),
-                  );
-                }}
-              />
-            </li>
+                <EventFacts event={event} overview={overviews.get(event.id)} />
+                {event.usage.checkins ? (
+                  <p>
+                    Kode dan jadwal acara tidak dapat diubah. Periksa undangan
+                    keluarga yang masih aktif sebelum menonaktifkan acara.
+                  </p>
+                ) : Object.values(event.usage).some((count) => count > 0) ? (
+                  <p>
+                    Kode acara tidak dapat diubah. Periksa undangan keluarga
+                    yang masih aktif sebelum menonaktifkan acara.
+                  </p>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={busy || blocked}
+                  onClick={() => select(event, true)}
+                >
+                  <span aria-hidden="true">Atur sesi</span>
+                  <span className="sr-only">Atur {event.name}</span>
+                </Button>
+                <DeleteAdminRecord
+                  kind="event"
+                  id={event.id}
+                  name={event.name}
+                  csrfToken={csrf}
+                  disabled={busy || blocked || dirty}
+                  onDeleted={() => {
+                    const remaining = items.filter(
+                      (item) => item.id !== event.id,
+                    );
+                    setItems(remaining);
+                    if (requested.current === event.id) {
+                      requested.current = null;
+                      replaceEventSelection("/events", undefined);
+                      loadRow(null, remaining);
+                    }
+                    setTone("success");
+                    setMessage("Acara sudah dihapus.");
+                    requestAnimationFrame(() =>
+                      document.getElementById("event-catalog-title")?.focus(),
+                    );
+                  }}
+                />
+              </li>
+            </Card>
           ))}
         </ul>
       </section>
@@ -439,7 +442,7 @@ export function EventManagement({
         ))}
       </NativeSelect>
       {saved ? (
-        <section className="panel event-summary">
+        <Card className="my-4 flex flex-col gap-2">
           <h2>{saved.name}</h2>
           <p>{saved.isActive ? "Acara aktif" : "Acara tidak aktif"}</p>
           <p>
@@ -479,7 +482,7 @@ export function EventManagement({
               </>
             )}
           </nav>
-        </section>
+        </Card>
       ) : null}
       <form
         ref={form}
