@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { signOutFromMenu } from "./helpers/user-menu";
 import { readFile } from "node:fs/promises";
 import { preview, receipt } from "../tests/import-fixtures";
 import { BASE_HEADERS } from "../src/imports/template";
@@ -28,7 +29,7 @@ async function login(page: Page) {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 async function open(page: Page) {
@@ -402,7 +403,7 @@ test("protected route, logout and protected revisit", async ({ page }) => {
   await page.goto("/invitations/import");
   await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
   await open(page);
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
   await page.goto("/invitations/import");
   await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);

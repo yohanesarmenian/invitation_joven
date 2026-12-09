@@ -3,7 +3,13 @@ import Link from "next/link";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "./ui/empty";
 import { Skeleton } from "./ui/skeleton";
 import {
   Table,
@@ -15,6 +21,8 @@ import {
   TableRow,
 } from "./ui/table";
 
+const count = (value: number) => value.toLocaleString("id-ID");
+
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <Card asChild>
@@ -23,7 +31,7 @@ function Metric({ label, value }: { label: string; value: number }) {
         className="flex flex-col gap-1 [&_dd]:text-3xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-sm [&_dt]:text-muted-foreground"
       >
         <dt>{label}</dt>
-        <dd>{value.toLocaleString("id-ID")}</dd>
+        <dd>{count(value)}</dd>
       </div>
     </Card>
   );
@@ -50,105 +58,163 @@ function SectionHeading({
   );
 }
 
+function RsvpProgress({
+  accepted,
+  declined,
+  pending,
+}: AdminDashboardResponse["rsvp"]) {
+  const total = accepted + declined + pending;
+  const percent = (value: number) => Math.round((value / total) * 100);
+  const parts = [
+    { label: "Hadir", value: accepted, color: "var(--chart-1)" },
+    { label: "Tidak hadir", value: declined, color: "var(--chart-2)" },
+    { label: "Belum menjawab", value: pending, color: "var(--chart-3)" },
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        <span className="text-3xl font-semibold text-foreground tabular-nums">
+          {`${percent(accepted + declined)}%`}
+        </span>{" "}
+        sudah menjawab
+      </p>
+      <div
+        role="img"
+        aria-label={`${count(accepted)} hadir, ${count(declined)} tidak hadir, ${count(pending)} belum menjawab dari ${count(total)} undangan aktif.`}
+        className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
+      >
+        {parts.map((part) => (
+          <div
+            key={part.label}
+            className="h-full"
+            style={{
+              width: `${(part.value / total) * 100}%`,
+              background: part.color,
+            }}
+          />
+        ))}
+      </div>
+      <dl className="grid gap-2 sm:grid-cols-3">
+        {parts.map((part) => (
+          <div key={part.label} className="flex flex-col gap-0.5">
+            <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: part.color }}
+              ></span>
+              {part.label}
+            </dt>
+            <dd className="font-semibold tabular-nums">
+              {count(part.value)} ({percent(part.value)}%)
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 export function Dashboard({ data }: { data: AdminDashboardResponse }) {
   const { pending, accepted, declined } = data.rsvp;
   const answered = accepted + declined;
   const total = pending + answered;
   return (
     <div className="flex flex-col gap-6">
+      <dl
+        aria-label="Undangan"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <Metric label="Undangan aktif" value={data.invitations.active} />
+        <Metric label="Sudah dibuka" value={data.invitations.openedActive} />
+        <Metric
+          label="Belum dibuka"
+          value={data.invitations.active - data.invitations.openedActive}
+        />
+        <Metric label="Diarsipkan" value={data.invitations.archived} />
+      </dl>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card aria-labelledby="rsvp-heading">
           <SectionHeading
             id="rsvp-heading"
-            title="Tanggapan RSVP"
-            description="Setiap angka mewakili satu undangan atau keluarga aktif."
+            title="Progres RSVP"
+            description="Dihitung per undangan aktif."
           />
-          <dl className="grid gap-4 sm:grid-cols-3">
-            <Metric label="Belum menjawab" value={data.rsvp.pending} />
-            <Metric label="Hadir" value={data.rsvp.accepted} />
-            <Metric label="Tidak hadir" value={data.rsvp.declined} />
-          </dl>
+          {total === 0 ? (
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyTitle>Belum ada undangan aktif</EmptyTitle>
+                <EmptyDescription>
+                  Buat undangan pertama atau impor dari Excel.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button asChild variant="secondary">
+                  <Link href="/invitations/import" prefetch={false}>
+                    Impor undangan
+                  </Link>
+                </Button>
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <RsvpProgress {...data.rsvp} />
+          )}
         </Card>
-        <Card asChild>
-          <aside
-            aria-labelledby="dashboard-tasks-heading"
-            className="flex flex-col gap-2"
-          >
-            <p className="text-sm font-medium text-muted-foreground">
-              Langkah berikutnya
-            </p>
-            <h2
-              id="dashboard-tasks-heading"
-              className="text-lg leading-snug font-semibold"
+        {total > 0 && (
+          <Card asChild>
+            <aside
+              aria-labelledby="dashboard-tasks-heading"
+              className="flex flex-col gap-2"
             >
-              {total === 0
-                ? "Belum ada undangan aktif"
-                : pending === 0
-                  ? "Semua undangan aktif sudah menjawab"
-                  : `${pending.toLocaleString("id-ID")} undangan belum menjawab`}
-            </h2>
-            {total > 0 && (
-              <p className="text-sm text-muted-foreground">
-                {answered.toLocaleString("id-ID")} dari{" "}
-                {total.toLocaleString("id-ID")} undangan aktif sudah menjawab (
-                {Math.round((answered / total) * 100)}%)
+              <p className="text-sm font-medium text-muted-foreground">
+                Langkah berikutnya
               </p>
-            )}
-            {pending > 0 && (
-              <ul className="mt-2">
-                <li>
-                  <Button asChild variant="secondary">
-                    <Link
-                      href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-                      prefetch={false}
-                    >
-                      Tinjau yang belum menjawab
-                    </Link>
-                  </Button>
-                </li>
-              </ul>
-            )}
-          </aside>
-        </Card>
+              <h2
+                id="dashboard-tasks-heading"
+                className="text-lg leading-snug font-semibold"
+              >
+                {pending === 0
+                  ? "Semua undangan aktif sudah menjawab"
+                  : `${count(pending)} undangan belum menjawab`}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {count(answered)} dari {count(total)} undangan aktif sudah
+                menjawab ({Math.round((answered / total) * 100)}%)
+              </p>
+              {pending > 0 && (
+                <ul className="mt-2">
+                  <li>
+                    <Button asChild variant="secondary">
+                      <Link
+                        href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+                        prefetch={false}
+                      >
+                        Tinjau yang belum menjawab
+                      </Link>
+                    </Button>
+                  </li>
+                </ul>
+              )}
+            </aside>
+          </Card>
+        )}
       </div>
-      <Card aria-labelledby="invitations-heading">
-        <SectionHeading
-          id="invitations-heading"
-          title="Undangan"
-          description="Status undangan dan kunjungan pertama ke tautan undangan."
-        />
-        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Undangan aktif" value={data.invitations.active} />
-          <Metric
-            label="Undangan diarsipkan"
-            value={data.invitations.archived}
-          />
-          <Metric
-            label="Undangan aktif sudah dibuka"
-            value={data.invitations.openedActive}
-          />
-          <Metric
-            label="Undangan aktif belum dibuka"
-            value={data.invitations.active - data.invitations.openedActive}
-          />
-        </dl>
-      </Card>
       <Card aria-labelledby="attendance-heading">
         <SectionHeading
           id="attendance-heading"
-          title="Perkiraan kehadiran per acara"
-          description="Jumlah tamu yang mengonfirmasi hadir melalui undangan aktif."
+          title="Akan hadir per acara"
+          description="Jumlah tamu dari undangan aktif yang menjawab Hadir."
         />
         {data.expectedByEvent.length ? (
           <Table>
             <TableCaption className="sr-only">
-              Perkiraan kehadiran per acara
+              Akan hadir per acara
             </TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">Acara</TableHead>
                 <TableHead scope="col" className="text-right">
-                  Perkiraan jumlah tamu
+                  Akan hadir
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -159,7 +225,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
                     {row.event.name}
                   </TableHead>
                   <TableCell className="text-right tabular-nums">
-                    {row.expectedAttendeeCount.toLocaleString("id-ID")}
+                    {count(row.expectedAttendeeCount)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -168,10 +234,9 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         ) : (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>Belum ada tamu yang mengonfirmasi hadir.</EmptyTitle>
+              <EmptyTitle>Belum ada tamu yang akan hadir</EmptyTitle>
               <EmptyDescription>
-                Perkiraan kehadiran muncul setelah tamu mengonfirmasi hadir dan
-                memilih acara.
+                Jumlahnya muncul setelah tamu menjawab Hadir dan memilih acara.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -184,7 +249,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
 export function DashboardLoading() {
   return (
     <div className="flex flex-col gap-4" role="status">
-      <p className="text-muted-foreground">Memuat Dashboard…</p>
+      <p className="text-muted-foreground">Memuat ringkasan…</p>
       <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
         {[0, 1, 2].map((index) => (
           <Skeleton key={index} className="h-24 rounded-xl" />
@@ -202,13 +267,11 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
       className="flex flex-col items-start gap-2"
     >
       <h2 id="dashboard-error-title" className="text-lg font-semibold">
-        {forbidden
-          ? "Akses Dashboard tidak tersedia"
-          : "Dashboard belum dapat dimuat"}
+        {forbidden ? "Akses tidak tersedia" : "Belum dapat memuat ringkasan"}
       </h2>
       <p role="alert">
         {forbidden
-          ? "Anda tidak memiliki akses ke Dashboard ini."
+          ? "Akun Anda tidak memiliki akses ke ringkasan ini."
           : "Jumlah terbaru belum dapat dimuat. Coba lagi."}
       </p>
       {/* A full reload must re-run both auth and the failed read, bypassing the router cache. */}

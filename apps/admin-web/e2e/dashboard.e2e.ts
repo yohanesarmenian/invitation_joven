@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signOutFromMenu } from "./helpers/user-menu";
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -17,16 +18,13 @@ test("real DTO fields, exact navigation and backend event order", async ({
 }) => {
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
   for (const [label, value] of [
     ["Undangan aktif", "7"],
-    ["Undangan diarsipkan", "2"],
-    ["Undangan aktif sudah dibuka", "5"],
-    ["Undangan aktif belum dibuka", "2"],
-    ["Belum menjawab", "3"],
-    ["Hadir", "9"],
-    ["Tidak hadir", "4"],
+    ["Sudah dibuka", "5"],
+    ["Belum dibuka", "2"],
+    ["Diarsipkan", "2"],
   ])
     await expect(
       page
@@ -34,48 +32,47 @@ test("real DTO fields, exact navigation and backend event order", async ({
         .filter({ has: page.getByText(label!, { exact: true }) })
         .locator("dd"),
     ).toHaveText(value!);
+  await expect(
+    page.getByRole("img", {
+      name: "9 hadir, 4 tidak hadir, 3 belum menjawab dari 16 undangan aktif.",
+    }),
+  ).toBeVisible();
+  await expect(page.locator("dd").filter({ hasText: "(" })).toHaveText([
+    "9 (56%)",
+    "4 (25%)",
+    "3 (19%)",
+  ]);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveText([
     "Wedding ceremony11",
     "Reception6",
   ]);
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
-    ["Dashboard", "/"],
+    ["Ringkasan", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
-    ["Pesan", "/messages"],
+    ["Ucapan", "/messages"],
   ])
-    await expect(nav.getByRole("link", { name: label!, exact: true })).toHaveAttribute(
-      "href",
-      path!,
-    );
-  await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+    await expect(
+      nav.getByRole("link", { name: label!, exact: true }),
+    ).toHaveAttribute("href", path!);
+  await expect(
+    nav.getByRole("link", { name: "Ringkasan", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("link", { name: "Tinjau yang belum menjawab" }),
   ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
 });
 test("zero and empty attendance remain valid data", async ({ page }) => {
   await login(page, "dashboard-empty@example.com");
-  await expect(page.locator("dd")).toHaveText([
-    "0",
-    "0",
-    "0",
-    "0",
-    "0",
-    "0",
-    "0",
-  ]);
-  await expect(
-    page.getByText("Belum ada tamu yang mengonfirmasi hadir."),
-  ).toBeVisible();
+  await expect(page.locator("dd")).toHaveText(["0", "0", "0", "0"]);
+  await expect(page.getByText("Belum ada undangan aktif")).toBeVisible();
+  await expect(page.getByText("Belum ada tamu yang akan hadir")).toBeVisible();
 });
 for (const [email, title] of [
-  ["dashboard-error@example.com", "Dashboard belum dapat dimuat"],
-  ["dashboard-malformed@example.com", "Dashboard belum dapat dimuat"],
-  ["dashboard-forbidden@example.com", "Akses Dashboard tidak tersedia"],
+  ["dashboard-error@example.com", "Belum dapat memuat ringkasan"],
+  ["dashboard-malformed@example.com", "Belum dapat memuat ringkasan"],
+  ["dashboard-forbidden@example.com", "Akses tidak tersedia"],
 ])
   test(`safe dashboard failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -98,7 +95,7 @@ test("dashboard 401 ends the session", async ({ page }) => {
 });
 test("loading announces progress without fake metrics", async ({ page }) => {
   await login(page, "dashboard-slow@example.com");
-  await expect(page.getByText("Memuat Dashboard…")).toBeVisible();
+  await expect(page.getByText("Memuat ringkasan…")).toBeVisible();
   await expect(page.locator("dd")).toHaveCount(0);
   await expect(page.locator("dd")).toHaveCount(7);
 });
@@ -120,13 +117,13 @@ for (const width of [320, 375, 412, 768, 1280])
       await expect(navigation).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(
-        page.getByRole("link", { name: "Dashboard", exact: true }),
+        page.getByRole("link", { name: "Ringkasan", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await toggle.click();
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Ringkasan", exact: true }).click();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
     expect(
@@ -139,9 +136,7 @@ for (const width of [320, 375, 412, 768, 1280])
       fullPage: true,
       caret: "initial",
     });
-    if (width <= 760)
-      await page.locator("button[aria-controls='primary-navigation']").click();
-    await page.getByRole("button", { name: "Keluar", exact: true }).click();
+    await signOutFromMenu(page);
     await expect(page).toHaveURL("http://localhost:3001/login");
   });
 test("mobile navigation sheet closes when the viewport grows to desktop", async ({

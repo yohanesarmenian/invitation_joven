@@ -58,7 +58,9 @@ it("renders semantic login controls and accessible session notice", () => {
   expect(html).toContain('role="status"');
   expect(html).toContain('method="post"');
   expect(html).toContain('action="/api/admin/auth/login"');
-  expect(html).toContain("Sesi admin Anda telah berakhir. Silakan masuk kembali.");
+  expect(html).toContain(
+    "Sesi admin Anda telah berakhir. Silakan masuk kembali.",
+  );
 });
 it("keeps login controls disabled until hydration attaches the JSON submit handler", () => {
   // A pre-hydration native POST would reach the JSON-only API and show a raw error page.
@@ -72,10 +74,9 @@ it("server renders OWNER shell and content", async () => {
     await ProtectedLayout({ children: <p>Protected child</p> }),
   );
   expect(html).toContain("owner@example.com");
-  expect(html).toContain("Akun pemilik");
+  expect(html).toContain("Menu akun");
   expect(html).toContain("Protected child");
   expect(html).not.toContain("synthetic-owner");
-  expect(html).toContain("Keluar");
 });
 it("redirects before rendering unauthenticated content", async () => {
   session.mockResolvedValue({ kind: "unauthenticated" });
@@ -106,7 +107,7 @@ it.each(["unavailable", "forbidden"])(
       await ProtectedLayout({ children: <p>Protected child</p> }),
     );
     expect(html).not.toContain("Protected child");
-    expect(html).not.toContain("Keluar");
+    expect(html).not.toContain("Menu akun");
     expect(html).toContain("Akses admin tidak tersedia");
   },
 );
@@ -133,7 +134,7 @@ it("check-in route renders the restricted staff workspace without OWNER navigati
   expect(html).toContain("staff@example.com");
   expect(html).toContain("Keluar");
   expect(html).not.toContain("Wedding Invitation");
-  expect(html).not.toContain("Dashboard");
+  expect(html).not.toContain("Ringkasan");
   expect(html).not.toContain("Undangan");
 });
 it("retired check-in route sends OWNER to the dashboard", async () => {
@@ -156,11 +157,11 @@ it("password-change route renders for forced staff sessions without OWNER shell"
   expect(html).toContain("Ubah kata sandi");
   expect(html).toContain("Kata sandi saat ini");
   expect(html).toContain("Kata sandi baru");
-  expect(html).not.toContain("Dashboard");
+  expect(html).not.toContain("Ringkasan");
   expect(html).not.toContain("Undangan");
 });
 
 it("page renders only after its own session check", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
-  expect(renderToStaticMarkup(await DashboardPage())).toContain("Dashboard");
+  expect(renderToStaticMarkup(await DashboardPage())).toContain("Ringkasan");
 });

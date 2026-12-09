@@ -41,9 +41,7 @@ export function useLogout(csrfToken: string) {
     }
     if (result.kind === "retry") {
       setToken(result.csrfToken);
-      setMessage(
-        "Sesi Anda sudah diperbarui. Pilih Keluar sekali lagi untuk melanjutkan.",
-      );
+      setMessage("Pilih Keluar sekali lagi untuk keluar.");
     } else if (result.kind === "failure") {
       setReload(!!result.reload);
       setMessage(result.message);

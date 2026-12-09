@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openUserMenu, signOutFromMenu } from "./helpers/user-menu";
 
 const password = "synthetic test password 💐";
 const ended = "Sesi admin Anda telah berakhir. Silakan masuk kembali.";
@@ -33,7 +34,9 @@ async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
   await fill(page, email);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
 }
 async function noOverflow(page: Page) {
   expect(
@@ -58,27 +61,39 @@ test("Admin sends browser protections on login, redirects and private pages", as
       "referrer-policy": "no-referrer",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "content-security-policy": expect.stringContaining("frame-ancestors 'none'"),
+      "content-security-policy": expect.stringContaining(
+        "frame-ancestors 'none'",
+      ),
     });
   }
   await login(page);
   const reports = await page.goto("/reports");
   expect(reports?.status()).toBe(200);
   expect(reports?.headers()["x-frame-options"]).toBe("DENY");
-  await expect(page.getByRole("heading", { name: "Laporan", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Laporan", exact: true }),
+  ).toBeVisible();
 });
 
-test("sign-in uses the values present in the form when the browser fills them without input events", async ({ page }) => {
+test("sign-in uses the values present in the form when the browser fills them without input events", async ({
+  page,
+}) => {
   await page.goto("/login");
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
-  await page.getByLabel("Email", { exact: true }).evaluate((input: HTMLInputElement) => {
-    input.value = "owner@example.com";
-  });
-  await page.getByLabel("Kata sandi", { exact: true }).evaluate((input: HTMLInputElement, value) => {
-    input.value = value;
-  }, password);
+  await page
+    .getByLabel("Email", { exact: true })
+    .evaluate((input: HTMLInputElement) => {
+      input.value = "owner@example.com";
+    });
+  await page
+    .getByLabel("Kata sandi", { exact: true })
+    .evaluate((input: HTMLInputElement, value) => {
+      input.value = value;
+    }, password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
 });
 
 test("same-origin login, HttpOnly session, refresh, login redirect, logout and denied revisit", async ({
@@ -122,10 +137,12 @@ test("same-origin login, HttpOnly session, refresh, login redirect, logout and d
     await page.evaluate(() => [localStorage.length, sessionStorage.length]),
   ).toEqual([0, 0]);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
   await page.goto("/login");
   await expect(page).toHaveURL("http://localhost:3001/");
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL("http://localhost:3001/login");
   expect(
     (await context.cookies()).some((item) => item.name === "admin_session"),
@@ -162,11 +179,13 @@ test("direct unauthenticated response contains no protected shell or content", a
   expect([307, 308]).toContain(response.status());
   // Dev RSC debug metadata can name DashboardPage; no rendered/payload content.
   expect(html.includes("Invitation management and reporting")).toBe(false);
-  expect(html.includes("<h1>Dashboard</h1>")).toBe(false);
+  expect(html.includes("<h1>Ringkasan</h1>")).toBe(false);
   expect(html.includes("Keluar")).toBe(false);
   await page.goto("/");
   await expect(page.getByText(ended)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("local validation makes no API request, focuses errors, handles code points and spaces", async ({
@@ -184,7 +203,9 @@ test("local validation makes no API request, focuses errors, handles code points
     await fill(page, email);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByText("Masukkan alamat email yang valid, maksimal 254 karakter."),
+      page.getByText(
+        "Masukkan alamat email yang valid, maksimal 254 karakter.",
+      ),
     ).toBeVisible();
   }
   for (const value of [
@@ -197,7 +218,9 @@ test("local validation makes no API request, focuses errors, handles code points
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page.getByLabel("Kata sandi", { exact: true })).toBeFocused();
     await expect(
-      page.getByRole("alert").filter({ hasText: "Gunakan 15–128 karakter, termasuk spasi." }),
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Gunakan 15–128 karakter, termasuk spasi." }),
     ).toBeVisible();
   }
   expect(count).toBe(0);
@@ -207,7 +230,9 @@ test("local validation makes no API request, focuses errors, handles code points
   );
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   expect((await posted).postDataJSON().password === " ".repeat(15)).toBe(true);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
 });
 
 for (const value of [
@@ -223,7 +248,7 @@ for (const value of [
     await fill(page, "owner@example.com", value);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
+      page.getByRole("heading", { name: "Ringkasan", exact: true }),
     ).toBeVisible();
   });
 }
@@ -232,10 +257,7 @@ for (const [email, message] of [
   ["unknown@example.com", "Email atau kata sandi salah."],
   ["disabled@example.com", "Email atau kata sandi salah."],
   ["wrong@example.com", "Email atau kata sandi salah."],
-  [
-    "throttled@example.com",
-    "Terlalu banyak percobaan masuk. Coba lagi nanti.",
-  ],
+  ["throttled@example.com", "Terlalu banyak percobaan masuk. Coba lagi nanti."],
   ["validation@example.com", "Periksa email dan kata sandi, lalu coba lagi."],
   ["unexpected@example.com", "Gagal masuk. Coba lagi."],
 ] as const) {
@@ -285,7 +307,9 @@ test("pending login synchronously blocks duplicate form submits", async ({
   await expect(page.getByLabel("Kata sandi", { exact: true })).toBeDisabled();
   expect(count).toBe(1);
   release();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
 });
 
 test("logout pending guard sends one request with CSRF", async ({ page }) => {
@@ -301,15 +325,18 @@ test("logout pending guard sends one request with CSRF", async ({ page }) => {
     await held;
     await route.continue();
   });
-  const logout = page.getByRole("button", { name: "Keluar", exact: true });
-  await expect(logout).toBeEnabled();
-  await logout.evaluate((button: HTMLButtonElement) => {
-    button.click();
-    button.click();
-  });
+  const menu = await openUserMenu(page);
+  await menu
+    .getByRole("menuitem", { name: "Keluar", exact: true })
+    .evaluate((item: HTMLElement) => {
+      item.click();
+      item.click();
+    });
   await expect(
-    page.getByRole("button", { name: "Sedang keluar…" }),
-  ).toBeDisabled();
+    page
+      .getByRole("complementary", { name: "Ruang kerja admin" })
+      .getByRole("status"),
+  ).toHaveText("Sedang keluar…");
   await expect.poll(() => count).toBe(1);
   release();
   await expect(page).toHaveURL("http://localhost:3001/login");
@@ -324,14 +351,14 @@ test("logout CSRF recovery reads once and waits for explicit retry", async ({
     if (request.url().includes("/api/admin/auth/"))
       methods.push(request.method());
   });
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(
     page
       .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
   ).toContainText("Pilih Keluar sekali lagi");
   expect(methods).toEqual(["POST", "GET"]);
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL("http://localhost:3001/login");
   expect(methods).toEqual(["POST", "GET", "POST"]);
 });
@@ -340,7 +367,7 @@ test("logout 401 shows generic session-ended notice and empty password", async (
   page,
 }) => {
   await login(page, "ended@example.com");
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(page.getByText(ended)).toBeVisible();
   await expect(page.getByLabel("Kata sandi", { exact: true })).toHaveValue("");
   expect(page.url()).toBe("http://localhost:3001/login?session=ended");
@@ -349,13 +376,15 @@ test("forbidden logout stays in shell with authorization error", async ({
   page,
 }) => {
   await login(page, "forbidden@example.com");
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(
     page
       .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
   ).toHaveText("Anda tidak memiliki akses untuk melakukan tindakan ini.");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
 });
 test("malformed me never renders protected shell", async ({ page }) => {
   await page.goto("/login");
@@ -367,7 +396,10 @@ test("malformed me never renders protected shell", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Keluar", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Menu akun/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toHaveCount(0);
 });
 test("lost cookie on protected refresh ends session", async ({
   page,
@@ -406,11 +438,14 @@ test("failed CSRF recovery requires reload without another logout POST", async (
   await page.route("**/api/admin/auth/me", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
   );
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(
-    page.getByRole("button", { name: "Keluar", exact: true }),
-  ).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Muat ulang halaman" })).toBeVisible();
+    page.getByRole("button", { name: "Muat ulang halaman" }),
+  ).toBeVisible();
+  const menu = await openUserMenu(page);
+  await expect(
+    menu.getByRole("menuitem", { name: "Keluar", exact: true }),
+  ).toHaveAttribute("aria-disabled", "true");
   expect(count).toBe(1);
 });
 test("network logout failure keeps shell and requires an explicit retry", async ({
@@ -422,7 +457,7 @@ test("network logout failure keeps shell and requires an explicit retry", async 
     count++;
     await route.abort("connectionfailed");
   });
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(
     page
       .getByRole("complementary", { name: "Ruang kerja admin" })
@@ -430,7 +465,9 @@ test("network logout failure keeps shell and requires an explicit retry", async 
   ).toHaveText(
     "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
   );
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+  ).toBeVisible();
   expect(count).toBe(1);
 });
 
@@ -445,7 +482,11 @@ test("mobile logout failure stays visible after the menu closes", async ({
   const toggle = page.locator("button[aria-controls='primary-navigation']");
   await toggle.click();
   const menu = page.getByRole("dialog", { name: "Menu" });
-  await menu.getByRole("button", { name: "Keluar", exact: true }).click();
+  await menu.getByRole("button", { name: /^Menu akun/ }).click();
+  await page
+    .getByRole("menu")
+    .getByRole("menuitem", { name: "Keluar", exact: true })
+    .click();
   await expect(
     menu
       .getByRole("status")
@@ -476,7 +517,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await fill(page);
     await page.getByLabel("Kata sandi", { exact: true }).press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
+      page.getByRole("heading", { name: "Ringkasan", exact: true }),
     ).toBeVisible();
     await noOverflow(page);
     await page.keyboard.press("Tab");
@@ -488,13 +529,12 @@ for (const width of [320, 375, 412, 768, 1280]) {
       fullPage: true,
       caret: "initial",
     });
-    const logout = page.getByRole("button", { name: "Keluar", exact: true });
-    if (width <= 760) {
+    if (width <= 760)
       // Sign-out lives inside the mobile menu so a header mis-tap cannot end the session.
-      await expect(logout).toBeHidden();
-      await page.locator("button[aria-controls='primary-navigation']").click();
-    }
-    await logout.click();
+      await expect(
+        page.getByRole("button", { name: /^Menu akun/ }),
+      ).toBeHidden();
+    await signOutFromMenu(page);
     await expect(
       page.getByRole("heading", { name: "Masuk", exact: true }),
     ).toBeVisible();

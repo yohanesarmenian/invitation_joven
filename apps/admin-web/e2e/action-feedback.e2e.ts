@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signOutFromMenu } from "./helpers/user-menu";
 
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
@@ -8,7 +9,7 @@ async function login(page: Page, email = "owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 
@@ -128,7 +129,7 @@ test("personal message feedback announces preview, successful copy and read fail
       json: { error: { code: "UNAVAILABLE" } },
     });
   });
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await expect(
     page.getByRole("button", { name: "Salin pesan pribadi" }),
   ).toBeDisabled();
@@ -223,7 +224,7 @@ test("a sharing composer mounted during sign-out stays locked", async ({
     });
   });
   await login(page, "list-owner@example.com");
-  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await signOutFromMenu(page);
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
     .getByRole("link", { name: "Undangan", exact: true })

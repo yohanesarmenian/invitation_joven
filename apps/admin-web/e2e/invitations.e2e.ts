@@ -1,5 +1,6 @@
 import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
+import { signOutFromMenu } from "./helpers/user-menu";
 import { events } from "../tests/invitation-fixtures";
 async function login(page: Page, email = "list-owner@example.com") {
   await page.goto("/login");
@@ -9,7 +10,7 @@ async function login(page: Page, email = "list-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 async function form(page: Page, email = "create-owner@example.com") {
@@ -338,7 +339,7 @@ test("pending WhatsApp validation serializes row handoffs and cancels on navigat
           page.getByRole("heading", { name: "Detail undangan" }),
         ).toBeVisible();
       } else {
-        await page.getByRole("button", { name: "Keluar" }).click();
+        await signOutFromMenu(page);
         await expect(
           page.getByLabel("Kata sandi", { exact: true }),
         ).toBeVisible();
