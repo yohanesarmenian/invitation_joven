@@ -28,6 +28,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "./ui/field";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -46,6 +47,9 @@ type FormErrors = Partial<{
 }>;
 
 const REASON_LIMIT = 500;
+// Floated so the legend sits inside the fieldset border instead of straddling it.
+const legendClass = "float-left w-full font-semibold text-primary";
+const numberLabelClass = "flex flex-col gap-1.5 text-sm font-medium";
 const cpLength = (value: string) => Array.from(value).length;
 const reloadDetail = (rsvpId: string) => `/rsvps/${rsvpId}`;
 const nullableText = (value: string) => {
@@ -418,16 +422,19 @@ function OverrideEditor({
   }
 
   return (
-    <section className="detail-section lifecycle-section rsvp-override">
-      <div className="section-heading management-heading">
-        <div>
-          <h2>Ubah RSVP sebagai pemilik</h2>
-          <p>
+    <Card className="flex flex-col gap-4 border-t-4 border-t-destructive">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <CardHeader>
+          <CardTitle asChild className="text-lg">
+            <h2>Ubah RSVP sebagai pemilik</h2>
+          </CardTitle>
+          <CardDescription>
             Ganti tanggapan RSVP yang tersimpan. Pemilik dapat melewati batas
             waktu tamu. Aturan RSVP lainnya tetap berlaku.
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
         <Button
+          className="max-sm:w-full"
           variant={expanded ? "secondary" : "default"}
           disabled={locked || pending}
           onClick={() => {
@@ -455,7 +462,7 @@ function OverrideEditor({
       {expanded && (
         <form
           aria-label="Ubah RSVP sebagai pemilik"
-          className="rsvp-override-form"
+          className="grid grid-cols-1 gap-4"
           noValidate
           onSubmit={requestConfirmation}
           ref={firstInvalid}
@@ -464,8 +471,11 @@ function OverrideEditor({
             Catatan tamu (hanya baca):{" "}
             {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
           </FieldDescription>
-          <FieldSet disabled={locked || pending}>
-            <FieldLegend>Status baru</FieldLegend>
+          <FieldSet
+            className="min-w-0 rounded-lg border p-4"
+            disabled={locked || pending}
+          >
+            <FieldLegend className={legendClass}>Status baru</FieldLegend>
             <RadioGroup
               disabled={locked || pending}
               name="rsvp-status"
@@ -487,12 +497,13 @@ function OverrideEditor({
           {status === "ACCEPTED" && (
             <>
               <FieldSet
+                className="min-w-0 rounded-lg border p-4"
                 aria-describedby={
                   errors.attendee ? "attendee-error" : undefined
                 }
                 disabled={locked || pending}
               >
-                <FieldLegend>Rincian tamu</FieldLegend>
+                <FieldLegend className={legendClass}>Rincian tamu</FieldLegend>
                 {namedOptions.map((invitee) => (
                   <Field orientation="horizontal" key={invitee.id}>
                     <Checkbox
@@ -505,7 +516,7 @@ function OverrideEditor({
                     <FieldLabel htmlFor={`${idBase}-named-${invitee.id}`}>
                       <span>
                         {invitee.label}
-                        <span className="event-state">
+                        <span className="block text-sm font-normal text-muted-foreground">
                           {invitee.inactive
                             ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
                             : "Tamu terdaftar"}
@@ -514,10 +525,11 @@ function OverrideEditor({
                     </FieldLabel>
                   </Field>
                 ))}
-                <div className="override-grid">
-                  <Label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Label className={numberLabelClass}>
                     Plus-one quantity
                     <Input
+                      className="w-full"
                       inputMode="numeric"
                       min="0"
                       step="1"
@@ -528,9 +540,10 @@ function OverrideEditor({
                       }
                     />
                   </Label>
-                  <Label>
+                  <Label className={numberLabelClass}>
                     Anak tambahan
                     <Input
+                      className="w-full"
                       inputMode="numeric"
                       min="0"
                       step="1"
@@ -548,14 +561,20 @@ function OverrideEditor({
                 )}
               </FieldSet>
               <FieldSet
+                className="min-w-0 rounded-lg border p-4"
                 aria-describedby={
                   errors.eventSelections ? "eventSelections-error" : undefined
                 }
                 disabled={locked || pending}
               >
-                <FieldLegend>Pilihan acara yang dapat dihadiri</FieldLegend>
+                <FieldLegend className={legendClass}>
+                  Pilihan acara yang dapat dihadiri
+                </FieldLegend>
                 {invitation.eligibility.map(({ event }) => (
-                  <div className="event-override-row" key={event.id}>
+                  <div
+                    className="grid grid-cols-1 items-end gap-4 border-t py-3 first-of-type:border-t-0 sm:grid-cols-2"
+                    key={event.id}
+                  >
                     <Field orientation="horizontal">
                       <Checkbox
                         checked={eventFields[event.id]?.attending ?? false}
@@ -570,7 +589,7 @@ function OverrideEditor({
                       <FieldLabel htmlFor={`${idBase}-event-${event.id}`}>
                         <span>
                           {event.name}
-                          <span className="event-state">
+                          <span className="block text-sm font-normal text-muted-foreground">
                             {event.isActive
                               ? "Acara yang diizinkan"
                               : "Acara tidak aktif"}
@@ -578,9 +597,10 @@ function OverrideEditor({
                         </span>
                       </FieldLabel>
                     </Field>
-                    <Label>
+                    <Label className={numberLabelClass}>
                       Perkiraan jumlah tamu
                       <Input
+                        className="w-full"
                         disabled={
                           !(eventFields[event.id]?.attending ?? false) ||
                           !event.isActive
@@ -618,6 +638,7 @@ function OverrideEditor({
                   aria-invalid={Boolean(errors.dietaryNotes)}
                   id={`${idBase}-dietary`}
                   value={dietaryNotes}
+                  className="min-h-24"
                   onChange={(event) => setDietaryNotes(event.target.value)}
                   rows={3}
                 />
@@ -639,6 +660,7 @@ function OverrideEditor({
             <Textarea
               aria-describedby={errors.reason ? "reason-error" : "reason-count"}
               aria-invalid={Boolean(errors.reason)}
+              className="min-h-24"
               id={`${idBase}-reason`}
               required
               rows={4}
@@ -684,6 +706,6 @@ function OverrideEditor({
           <p>Status saat ini: {statusLabel(rsvp.status)}.</p>
         </ConfirmationDialog>
       )}
-    </section>
+    </Card>
   );
 }

@@ -185,12 +185,12 @@ export function EditInvitationForm({
   return (
     <form
       aria-label="Ubah undangan"
-      className="invitation-create invitation-edit"
+      className="grid min-w-0 gap-5 sm:gap-6"
       noValidate
       onSubmit={submit}
       ref={form}
     >
-      <div ref={notice} tabIndex={-1}>
+      <div ref={notice} tabIndex={-1} className="scroll-mt-4 empty:hidden">
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {conflict && (
           <Button asChild variant="secondary">
@@ -200,13 +200,16 @@ export function EditInvitationForm({
           </Button>
         )}
       </div>
-      <FieldSet disabled={pending}>
+      <FieldSet
+        disabled={pending}
+        className="min-w-0 rounded-lg border bg-card p-4 sm:p-6"
+      >
         <FieldLegend>Data undangan yang dapat diubah</FieldLegend>
         <FieldDescription>
           Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
           memeriksa perubahan sebelum menyimpan.
         </FieldDescription>
-        <div className="create-grid">
+        <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
           <Field data-invalid={Boolean(errors.displayName) || undefined}>
             <FieldLabel htmlFor="displayName">Nama tampilan (wajib)</FieldLabel>
             <Input

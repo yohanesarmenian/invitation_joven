@@ -49,12 +49,18 @@ import {
 import { ChevronDownIcon } from "lucide-react";
 import { sideLabel, sideLabels } from "../src/invitations/side";
 import { Alert } from "./ui/alert";
+import { Card } from "./ui/card";
 
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
 
 const placeholder = (text: string) => (
-  <span className="create-summary-empty">{text}</span>
+  <span
+    data-testid="create-summary-empty"
+    className="text-muted-foreground italic"
+  >
+    {text}
+  </span>
 );
 const disclosure = (label: string) => (
   <CollapsibleTrigger asChild>
@@ -68,8 +74,13 @@ const disclosure = (label: string) => (
     </Button>
   </CollapsibleTrigger>
 );
+const fieldsCard =
+  "min-w-0 rounded-lg border bg-card p-[18px] md:p-5 min-[1101px]:p-6";
 const step = (number: number, label: string) => (
-  <p className="create-step">{`${String(number).padStart(2, "0")} / ${label}`}</p>
+  <p
+    data-testid="create-step"
+    className="text-xs font-medium tracking-widest text-muted-foreground uppercase"
+  >{`${String(number).padStart(2, "0")} / ${label}`}</p>
 );
 
 export function CreateInvitationForm({
@@ -251,20 +262,39 @@ export function CreateInvitationForm({
 
   if (created)
     return (
-      <section className="invitation-created" aria-labelledby="created-title">
-        <div ref={notice} tabIndex={-1}>
-          <span className="creation-confirmation" aria-hidden="true">
+      <Card
+        variant="paper"
+        data-testid="invitation-created"
+        className="max-w-[800px] p-[clamp(24px,4vw,40px)]"
+        aria-labelledby="created-title"
+      >
+        <div
+          ref={notice}
+          tabIndex={-1}
+          className="flex scroll-mt-4 flex-col items-start gap-2"
+        >
+          <span
+            className="mb-4 grid size-12 place-items-center rounded-full bg-muted text-2xl text-primary"
+            aria-hidden="true"
+          >
             ✓
           </span>
-          <p className="eyebrow">Siap dibagikan</p>
-          <h2 id="created-title">Undangan berhasil dibuat</h2>
+          <p className="text-sm font-medium text-muted-foreground">
+            Siap dibagikan
+          </p>
+          <h2
+            id="created-title"
+            className="text-3xl font-semibold tracking-tight"
+          >
+            Undangan berhasil dibuat
+          </h2>
           <p role="status">
             Satu undangan sudah tersimpan. Salin tautannya untuk dikirim kepada
             tamu.
           </p>
         </div>
         <InvitationShareLink publicUrl={created.publicUrl} />
-        <div className="invitation-actions">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
           <Button asChild variant="secondary">
             <Link
               href={"/invitations/" + created.invitationId}
@@ -280,11 +310,15 @@ export function CreateInvitationForm({
           >
             Buat undangan lain
           </Button>
-          <Link href="/invitations" prefetch={false}>
+          <Link
+            href="/invitations"
+            prefetch={false}
+            className="inline-flex min-h-11 items-center"
+          >
             Kembali ke undangan
           </Link>
         </div>
-      </section>
+      </Card>
     );
 
   if (prerequisite)
@@ -316,17 +350,17 @@ export function CreateInvitationForm({
 
   return (
     <form
-      className="invitation-create"
+      className="grid min-w-0 gap-5 sm:gap-6"
       ref={formRef}
       onSubmit={submit}
       noValidate
       aria-label="Buat undangan"
       aria-busy={pending || checking}
     >
-      <div ref={notice} tabIndex={-1}>
+      <div ref={notice} tabIndex={-1} className="scroll-mt-4 empty:hidden">
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {recovery && (
-          <div className="create-recovery">
+          <div className="my-4 grid min-w-0 grid-cols-1 gap-4">
             <Button asChild variant="secondary">
               <a
                 href={recovery === "list" ? "/invitations" : "/invitations/new"}
@@ -373,8 +407,11 @@ export function CreateInvitationForm({
         )}
       </div>
       {event ? (
-        <section className="create-event-summary" aria-label="Acara pernikahan">
-          <h2>Acara pernikahan Anda</h2>
+        <section
+          className="flex min-w-0 flex-col gap-1 rounded-lg bg-muted px-[18px] py-4 text-sm wrap-anywhere sm:px-[22px]"
+          aria-label="Acara pernikahan"
+        >
+          <h2 className="font-medium">Acara pernikahan Anda</h2>
           <p>
             <strong>{event.name}</strong> disertakan secara otomatis.
           </p>
@@ -385,7 +422,7 @@ export function CreateInvitationForm({
         </section>
       ) : (
         <FieldSet
-          className="create-event-summary"
+          className="min-w-0 rounded-lg bg-muted px-[18px] py-4 text-sm wrap-anywhere sm:px-[22px]"
           disabled={pending || locked || checking}
           aria-describedby="create-session-limit"
         >
@@ -396,11 +433,11 @@ export function CreateInvitationForm({
             sesi saat dua sesi sudah dipilih, batalkan salah satu pilihan
             terlebih dahulu.
           </FieldDescription>
-          <p className="wedding-session-count" role="status">
+          <p className="font-semibold" role="status">
             {selectedSessions.length} dari {MAX_ELIGIBLE_SESSIONS} dipilih
           </p>
           {error("eventIds")}
-          <div className="wedding-session-grid">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2.5">
             {sessions.map((session) => {
               const checked = fields.eventIds.includes(session.id);
               return (
@@ -433,12 +470,15 @@ export function CreateInvitationForm({
         </FieldSet>
       )}
 
-      <div className="create-columns">
-        <div className="create-fields">
-          <FieldSet disabled={pending || locked || checking}>
-            <FieldLegend>Data tamu</FieldLegend>
+      <div className="grid grid-cols-1 items-start gap-6 min-[1101px]:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.85fr)] min-[1101px]:gap-7">
+        <div className="grid min-w-0 grid-cols-1 gap-[18px]">
+          <FieldSet
+            disabled={pending || locked || checking}
+            className={fieldsCard}
+          >
+            <FieldLegend className="sr-only">Data tamu</FieldLegend>
             {step(first, "Tamu")}
-            <h2>Siapa yang Anda undang?</h2>
+            <h2 className="text-lg font-semibold">Siapa yang Anda undang?</h2>
             <FieldDescription>
               Tambahkan satu baris untuk setiap tamu yang menggunakan tautan
               ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi
@@ -446,8 +486,11 @@ export function CreateInvitationForm({
             </FieldDescription>
             {error("invitees")}
             {fields.invitees.map((row, index) => (
-              <FieldSet key={keys[index]} className="invitee-row">
-                <FieldLegend>Tamu {index + 1}</FieldLegend>
+              <FieldSet
+                key={keys[index]}
+                className={index ? "min-w-0 border-t pt-4" : "min-w-0"}
+              >
+                <FieldLegend className="sr-only">Tamu {index + 1}</FieldLegend>
                 <Field
                   data-invalid={
                     Boolean(errors["invitee-" + index]) || undefined
@@ -479,7 +522,7 @@ export function CreateInvitationForm({
                   {disclosure("Pilihan tamu (bawaan: dewasa)")}
                   <CollapsibleContent
                     forceMount
-                    className="create-grid data-[state=closed]:hidden"
+                    className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 data-[state=closed]:hidden md:grid-cols-2"
                   >
                     <Field
                       data-invalid={
@@ -601,11 +644,13 @@ export function CreateInvitationForm({
 
           <FieldSet
             disabled={pending || locked || checking}
-            className="create-settings"
+            className={`create-settings ${fieldsCard}`}
           >
-            <FieldLegend>Pengaturan undangan opsional</FieldLegend>
+            <FieldLegend className="sr-only">
+              Pengaturan undangan opsional
+            </FieldLegend>
             {step(first + 1, "Undangan")}
-            <h2>Detail undangan</h2>
+            <h2 className="text-lg font-semibold">Detail undangan</h2>
             <Field>
               <FieldLabel htmlFor="side">Pihak tamu</FieldLabel>
               <NativeSelect
@@ -630,7 +675,7 @@ export function CreateInvitationForm({
               {disclosure("Sapaan, pendamping, anak, dan batas waktu RSVP")}
               <CollapsibleContent
                 forceMount
-                className="data-[state=closed]:hidden"
+                className="flex flex-col gap-4 data-[state=closed]:hidden"
               >
                 <Field>
                   <FieldLabel htmlFor="greetingName">Nama sapaan</FieldLabel>
@@ -656,7 +701,7 @@ export function CreateInvitationForm({
                     Izinkan satu pendamping
                   </FieldLabel>
                 </Field>
-                <div className="create-grid">
+                <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
                   <Field data-invalid={Boolean(errors.children) || undefined}>
                     <FieldLabel htmlFor="children">
                       Jumlah maksimal anak tambahan
@@ -677,8 +722,8 @@ export function CreateInvitationForm({
                     </FieldDescription>
                   </Field>
                 </div>
-                <FieldSet className="create-deadline">
-                  <FieldLegend>
+                <FieldSet className="min-w-0">
+                  <FieldLegend className="text-sm">
                     Batas waktu RSVP · Asia/Jakarta / WIB
                   </FieldLegend>
                   <FieldDescription id="deadline-help">
@@ -686,7 +731,7 @@ export function CreateInvitationForm({
                     Jika diisi, RSVP ditutup pada tanggal dan menit yang dipilih
                     dalam WIB (UTC+07:00).
                   </FieldDescription>
-                  <div className="create-grid">
+                  <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
                     <Field data-invalid={Boolean(errors.deadline) || undefined}>
                       <FieldLabel htmlFor="deadline">
                         Tanggal batas RSVP (WIB)
@@ -734,12 +779,12 @@ export function CreateInvitationForm({
           </FieldSet>
         </div>
         <aside
-          className="create-sidebar"
+          className="flex min-w-0 flex-col gap-4"
           aria-label="Pratinjau dan pemeriksaan undangan"
         >
           {step(first + 2, "Periksa")}
           <figure
-            className="create-preview"
+            className="relative isolate hidden grid-cols-[72px_minmax(0,1fr)] overflow-hidden bg-primary text-primary-foreground md:grid min-[1101px]:block min-[1101px]:aspect-[4/4.5] min-[1101px]:after:absolute min-[1101px]:after:inset-0 min-[1101px]:after:bg-linear-to-b min-[1101px]:after:from-transparent min-[1101px]:after:from-20% min-[1101px]:after:to-primary/85"
             aria-label="Contoh tampilan undangan tamu"
           >
             <Image
@@ -748,21 +793,31 @@ export function CreateInvitationForm({
               width={768}
               height={1024}
               sizes="(max-width: 1100px) 72px, 400px"
+              className="h-full min-h-[120px] w-[72px] object-cover object-[50%_48%] min-[1101px]:absolute min-[1101px]:inset-0 min-[1101px]:size-full"
             />
-            <div className="create-preview-copy">
-              <p>Pernikahan</p>
-              <h2>Jo &amp; Venta</h2>
-              <p>Undangan pribadi untuk</p>
-              <strong>
+            <div className="min-w-0 px-[18px] py-[15px] wrap-anywhere min-[1101px]:absolute min-[1101px]:inset-x-0 min-[1101px]:bottom-0 min-[1101px]:z-10 min-[1101px]:bg-primary/90 min-[1101px]:p-4 min-[1101px]:text-center">
+              <p className="text-xs tracking-widest uppercase">Pernikahan</p>
+              <h2 className="mb-1.5 text-2xl font-semibold min-[1101px]:mt-2 min-[1101px]:mb-5 min-[1101px]:text-3xl">
+                Jo &amp; Venta
+              </h2>
+              <p className="text-xs tracking-widest uppercase">
+                Undangan pribadi untuk
+              </p>
+              <strong className="mt-1 block text-sm font-medium min-[1101px]:mt-2 min-[1101px]:text-lg">
                 {fields.greetingName?.trim() ||
                   withGuestDisplayName(fields).displayName ||
                   "Tamu Anda"}
               </strong>
             </div>
           </figure>
-          <section className="create-review" aria-label="Periksa undangan">
-            <h2>Periksa dan buat undangan</h2>
-            <dl className="create-summary">
+          <section
+            className="flex min-w-0 flex-col gap-2.5 wrap-anywhere md:pt-2"
+            aria-label="Periksa undangan"
+          >
+            <h2 className="text-base font-semibold">
+              Periksa dan buat undangan
+            </h2>
+            <dl className="text-sm *:flex *:justify-between *:gap-3 *:py-1 md:*:py-1.5 [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground">
               <div>
                 <dt>Tamu terdaftar</dt>
                 <dd>
@@ -807,7 +862,7 @@ export function CreateInvitationForm({
                 <dt>Sesi pernikahan</dt>
                 <dd>
                   {selectedSessions.length ? (
-                    <ul className="wedding-session-review">
+                    <ul className="flex flex-col gap-2.5">
                       {selectedSessions.map((session) => (
                         <li key={session.id}>
                           <strong>{session.name}</strong>
@@ -837,18 +892,26 @@ export function CreateInvitationForm({
               tautan setelah undangan berhasil disimpan.
             </FieldDescription>
           </section>
-          <p role="status" aria-live="polite">
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-sm text-muted-foreground"
+          >
             {checking
               ? "Memeriksa pengiriman sebelumnya…"
               : pending
                 ? "Membuat undangan. Mohon tunggu…"
                 : ""}
           </p>
-          <div className="invitation-actions">
+          <div className="grid grid-cols-1 gap-2">
             <Button type="submit" disabled={pending || locked || checking}>
               {pending ? "Membuat…" : "Buat undangan"}
             </Button>
-            <Link href="/invitations" prefetch={false}>
+            <Link
+              href="/invitations"
+              prefetch={false}
+              className="inline-flex min-h-11 items-center justify-center"
+            >
               Batal
             </Link>
           </div>

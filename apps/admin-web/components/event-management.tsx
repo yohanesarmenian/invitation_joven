@@ -332,11 +332,11 @@ export function EventManagement({
   }
   return (
     <section
-      className="event-content-workspace event-management-workspace"
+      className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Pengaturan acara"
     >
       <p>Jadwal acara menggunakan WIB.</p>
-      <div className="event-workspace-actions">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           disabled={busy || blocked}
@@ -353,8 +353,15 @@ export function EventManagement({
           Muat ulang data acara
         </Button>
       </div>
-      <section aria-labelledby="event-catalog-title">
-        <h2 id="event-catalog-title" tabIndex={-1}>
+      <section
+        aria-labelledby="event-catalog-title"
+        className="flex flex-col gap-2"
+      >
+        <h2
+          id="event-catalog-title"
+          tabIndex={-1}
+          className="text-xl font-bold"
+        >
           Daftar acara
         </h2>
         {catalogLoaded && !items.length ? (
@@ -363,11 +370,11 @@ export function EventManagement({
         {items.length ? (
           <p>Jumlah tamu per sesi mengikuti jawaban RSVP.</p>
         ) : null}
-        <ul className="event-catalog">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
           {items.map((event) => (
             <Card asChild key={event.id}>
               <li className="flex min-w-0 flex-col gap-2 [&>button]:self-start">
-                <h3>{event.name}</h3>
+                <h3 className="text-[1.0625rem] font-semibold">{event.name}</h3>
                 <p>
                   {event.isActive ? "Aktif" : "Tidak aktif"}
                   {event.id === saved?.id ? " · Dipilih" : ""}
@@ -421,29 +428,31 @@ export function EventManagement({
           ))}
         </ul>
       </section>
-      <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
-      <NativeSelect
-        id="managed-event-picker"
-        disabled={busy || blocked}
-        value={saved?.id ?? ""}
-        onChange={(e) => {
-          if (e.target.value)
-            select(items.find((r) => r.id === e.target.value) ?? null);
-        }}
-      >
-        <option value="" disabled>
-          {creating ? "Acara baru" : "Pilih acara"}
-        </option>
-        {items.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-            {r.isActive ? "" : " (tidak aktif)"}
+      <div className="flex max-w-160 flex-col gap-1.5">
+        <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
+        <NativeSelect
+          id="managed-event-picker"
+          disabled={busy || blocked}
+          value={saved?.id ?? ""}
+          onChange={(e) => {
+            if (e.target.value)
+              select(items.find((r) => r.id === e.target.value) ?? null);
+          }}
+        >
+          <option value="" disabled>
+            {creating ? "Acara baru" : "Pilih acara"}
           </option>
-        ))}
-      </NativeSelect>
+          {items.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+              {r.isActive ? "" : " (tidak aktif)"}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
       {saved ? (
         <Card className="my-4 flex flex-col gap-2">
-          <h2>{saved.name}</h2>
+          <h2 className="text-xl font-bold">{saved.name}</h2>
           <p>{saved.isActive ? "Acara aktif" : "Acara tidak aktif"}</p>
           <p>
             Versi {saved.version} · {saved.usage.invitations} tautan undangan
@@ -458,7 +467,7 @@ export function EventManagement({
           ) : null}
           <nav
             aria-label="Tindakan untuk acara terpilih"
-            className="event-workspace-actions"
+            className="flex flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4"
           >
             {busy || blocked ? (
               <span>
@@ -486,6 +495,7 @@ export function EventManagement({
       ) : null}
       <form
         ref={form}
+        className="flex flex-col gap-4"
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -620,11 +630,11 @@ export function EventManagement({
       >
         {saved || creating ? (
           <>
-            <h2 ref={editorHeading} tabIndex={-1}>
+            <h2 ref={editorHeading} tabIndex={-1} className="text-xl font-bold">
               {saved ? "Ubah acara" : "Buat acara"}
             </h2>
             <FieldSet disabled={busy || blocked} aria-label="Pengaturan sesi">
-              <FieldSet>
+              <FieldSet className="rounded-md border p-4">
                 <FieldLegend>Identitas acara</FieldLegend>
                 {used ? (
                   <p>
@@ -632,7 +642,7 @@ export function EventManagement({
                     undangan, RSVP, atau catatan kehadiran.
                   </p>
                 ) : null}
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Nama acara
                   <Input
                     required
@@ -641,7 +651,7 @@ export function EventManagement({
                     onChange={(e) => change("name", e.target.value)}
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Kode acara (slug)
                   <Input
                     required
@@ -652,7 +662,7 @@ export function EventManagement({
                     onChange={(e) => change("slug", e.target.value)}
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Deskripsi
                   <Textarea
                     maxLength={2000}
@@ -663,7 +673,7 @@ export function EventManagement({
                   />
                 </Label>
               </FieldSet>
-              <FieldSet>
+              <FieldSet className="rounded-md border p-4">
                 <FieldLegend>Jadwal · WIB (Asia/Jakarta)</FieldLegend>
                 {scheduleLocked ? (
                   <p>
@@ -694,9 +704,9 @@ export function EventManagement({
                   error={fieldErrors.endsAt}
                 />
               </FieldSet>
-              <FieldSet>
+              <FieldSet className="rounded-md border p-4">
                 <FieldLegend>Lokasi acara</FieldLegend>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Nama tempat
                   <Input
                     maxLength={300}
@@ -706,7 +716,7 @@ export function EventManagement({
                     }
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Alamat
                   <Textarea
                     maxLength={2000}
@@ -714,7 +724,7 @@ export function EventManagement({
                     onChange={(e) => change("address", e.target.value || null)}
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Tautan Google Maps
                   <Input
                     type="url"
@@ -735,7 +745,7 @@ export function EventManagement({
                   </FieldError>
                 ) : null}
               </FieldSet>
-              <FieldSet>
+              <FieldSet className="rounded-md border p-4">
                 <FieldLegend>Tampilan dan status</FieldLegend>
                 <p>
                   Gunakan nomor urut yang belum dipakai. Tamu akan melihat
@@ -749,7 +759,7 @@ export function EventManagement({
                     tersedia.
                   </p>
                 ) : null}
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Urutan tampilan
                   <Input
                     type="number"
@@ -774,13 +784,13 @@ export function EventManagement({
                   </FieldLabel>
                 </Field>
               </FieldSet>
-              <Button type="submit" disabled={!dirty}>
+              <Button type="submit" disabled={!dirty} className="self-start">
                 {busy ? "Menyimpan…" : "Simpan acara"}
               </Button>
             </FieldSet>
           </>
         ) : null}
-        <div ref={feedback} tabIndex={-1} className="action-feedback-anchor">
+        <div ref={feedback} tabIndex={-1} className="scroll-my-4">
           <ActionFeedback tone={tone}>{message}</ActionFeedback>
         </div>
       </form>

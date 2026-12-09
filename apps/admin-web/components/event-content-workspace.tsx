@@ -355,43 +355,46 @@ export function EventContentWorkspace({
         : null;
   return (
     <section
-      className="event-content-workspace"
+      className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Penyunting materi acara"
     >
       <p>
         Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu.
         Semua waktu menggunakan WIB (Asia/Jakarta).
       </p>
-      <Label htmlFor="materials-event">Acara</Label>
-      <NativeSelect
-        id="materials-event"
-        value={eventId}
-        disabled={catalogLoading || busy || dirty || blocked || file !== null}
-        onChange={(e) => {
-          if (
-            !hasDraft() &&
-            !blocked &&
-            e.target.value &&
-            e.target.value !== eventId
-          )
-            void load(e.target.value);
-        }}
-      >
-        <option value="">Pilih acara</option>
-        {catalog.map((event) => (
-          <option key={event.id} value={event.id}>
-            {event.name}
-            {(event.id === eventId ? eventIsActive : event.isActive) === false
-              ? " (tidak aktif)"
-              : ""}
-          </option>
-        ))}
-      </NativeSelect>
+      <div className="flex max-w-160 flex-col gap-1.5">
+        <Label htmlFor="materials-event">Acara</Label>
+        <NativeSelect
+          id="materials-event"
+          value={eventId}
+          disabled={catalogLoading || busy || dirty || blocked || file !== null}
+          onChange={(e) => {
+            if (
+              !hasDraft() &&
+              !blocked &&
+              e.target.value &&
+              e.target.value !== eventId
+            )
+              void load(e.target.value);
+          }}
+        >
+          <option value="">Pilih acara</option>
+          {catalog.map((event) => (
+            <option key={event.id} value={event.id}>
+              {event.name}
+              {(event.id === eventId ? eventIsActive : event.isActive) === false
+                ? " (tidak aktif)"
+                : ""}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
       {eventId || retryTarget ? (
         <Button
           variant="secondary"
           type="button"
           disabled={busy}
+          className="self-start"
           onClick={() => {
             if (!hasDraft() && !blocked) void load(retryTarget || eventId);
             else setConfirm({ deleteId: "reload" });
@@ -403,7 +406,10 @@ export function EventContentWorkspace({
       {eventId && !disabled ? (
         <p>
           {eventIsActive === false ? "Acara tidak aktif. " : null}
-          <a href={eventHref("/events", eventId)}>
+          <a
+            href={eventHref("/events", eventId)}
+            className="underline underline-offset-4"
+          >
             Kembali ke pengaturan acara
           </a>
         </p>
@@ -433,7 +439,7 @@ export function EventContentWorkspace({
           ) : snapshot.published ? (
             <p>{publishedMaterialVisibility(eventIsActive)}</p>
           ) : null}
-          <FieldSet disabled={disabled}>
+          <FieldSet disabled={disabled} className="rounded-md border p-4">
             <FieldLegend>Parkir</FieldLegend>
             <Field orientation="horizontal">
               <Checkbox
@@ -462,7 +468,7 @@ export function EventContentWorkspace({
             </Field>
             {body.parking ? (
               <>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Judul panduan parkir
                   <Input
                     value={body.parking.title}
@@ -475,7 +481,7 @@ export function EventContentWorkspace({
                     }
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Petunjuk parkir (satu per baris)
                   <Textarea
                     value={body.parking.instructions.join("\n")}
@@ -490,30 +496,32 @@ export function EventContentWorkspace({
                     }
                   />
                 </Label>
-                <Label htmlFor="parking-map">Peta parkir</Label>
-                <NativeSelect
-                  id="parking-map"
-                  value={body.parking.mapAssetId ?? ""}
-                  onChange={(e) =>
-                    change({
-                      ...body,
-                      parking: {
-                        ...body.parking!,
-                        mapAssetId: e.target.value || null,
-                      },
-                    })
-                  }
-                >
-                  <option value="">Tanpa peta</option>
-                  {snapshot.assets
-                    .filter((a) => a.kind === "IMAGE")
-                    .map((a, i) => (
-                      <option key={a.id} value={a.id}>
-                        Gambar {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
-                      </option>
-                    ))}
-                </NativeSelect>
-                <Label>
+                <div className="flex max-w-160 flex-col gap-1.5">
+                  <Label htmlFor="parking-map">Peta parkir</Label>
+                  <NativeSelect
+                    id="parking-map"
+                    value={body.parking.mapAssetId ?? ""}
+                    onChange={(e) =>
+                      change({
+                        ...body,
+                        parking: {
+                          ...body.parking!,
+                          mapAssetId: e.target.value || null,
+                        },
+                      })
+                    }
+                  >
+                    <option value="">Tanpa peta</option>
+                    {snapshot.assets
+                      .filter((a) => a.kind === "IMAGE")
+                      .map((a, i) => (
+                        <option key={a.id} value={a.id}>
+                          Gambar {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
+                        </option>
+                      ))}
+                  </NativeSelect>
+                </div>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Deskripsi peta
                   <Input
                     value={body.parking.mapAlt}
@@ -526,30 +534,32 @@ export function EventContentWorkspace({
                     }
                   />
                 </Label>
-                <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
-                <NativeSelect
-                  id="parking-pdf"
-                  value={body.parking.pdfAssetId ?? ""}
-                  onChange={(e) =>
-                    change({
-                      ...body,
-                      parking: {
-                        ...body.parking!,
-                        pdfAssetId: e.target.value || null,
-                      },
-                    })
-                  }
-                >
-                  <option value="">Tanpa PDF</option>
-                  {snapshot.assets
-                    .filter((a) => a.kind === "PDF")
-                    .map((a, i) => (
-                      <option key={a.id} value={a.id}>
-                        PDF {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
-                      </option>
-                    ))}
-                </NativeSelect>
-                <Label>
+                <div className="flex max-w-160 flex-col gap-1.5">
+                  <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
+                  <NativeSelect
+                    id="parking-pdf"
+                    value={body.parking.pdfAssetId ?? ""}
+                    onChange={(e) =>
+                      change({
+                        ...body,
+                        parking: {
+                          ...body.parking!,
+                          pdfAssetId: e.target.value || null,
+                        },
+                      })
+                    }
+                  >
+                    <option value="">Tanpa PDF</option>
+                    {snapshot.assets
+                      .filter((a) => a.kind === "PDF")
+                      .map((a, i) => (
+                        <option key={a.id} value={a.id}>
+                          PDF {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
+                        </option>
+                      ))}
+                  </NativeSelect>
+                </div>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Tautan Google Maps untuk parkir
                   <Input
                     type="url"
@@ -569,7 +579,11 @@ export function EventContentWorkspace({
               </>
             ) : null}
           </FieldSet>
-          <FieldSet disabled={disabled} ref={rundownFields}>
+          <FieldSet
+            disabled={disabled}
+            ref={rundownFields}
+            className="rounded-md border p-4"
+          >
             <FieldLegend>Susunan acara untuk tamu</FieldLegend>
             <Field orientation="horizontal">
               <Checkbox
@@ -588,7 +602,7 @@ export function EventContentWorkspace({
             </Field>
             {body.rundown ? (
               <>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Judul susunan acara
                   <Input
                     value={body.rundown.title}
@@ -602,7 +616,10 @@ export function EventContentWorkspace({
                   />
                 </Label>
                 {body.rundown.items.map((item, index) => (
-                  <FieldSet key={item.editorKey}>
+                  <FieldSet
+                    key={item.editorKey}
+                    className="rounded-md border p-4"
+                  >
                     <FieldLegend>Kegiatan {index + 1}</FieldLegend>
                     <WibDateTimeField
                       id={`rundown-start-${item.editorKey}`}
@@ -619,7 +636,7 @@ export function EventContentWorkspace({
                         });
                       }}
                     />
-                    <Label>
+                    <Label className="flex max-w-160 flex-col gap-1.5">
                       Judul kegiatan {index + 1}
                       <Input
                         value={item.title}
@@ -634,7 +651,7 @@ export function EventContentWorkspace({
                         }}
                       />
                     </Label>
-                    <Label>
+                    <Label className="flex max-w-160 flex-col gap-1.5">
                       Deskripsi kegiatan {index + 1}
                       <Textarea
                         value={item.description}
@@ -655,6 +672,7 @@ export function EventContentWorkspace({
                     <Button
                       variant="destructive-outline"
                       type="button"
+                      className="self-start"
                       onClick={() =>
                         change({
                           ...body,
@@ -674,6 +692,7 @@ export function EventContentWorkspace({
                 <Button
                   variant="secondary"
                   type="button"
+                  className="self-start"
                   disabled={body.rundown.items.length >= 30}
                   onClick={() =>
                     change({
@@ -749,13 +768,13 @@ export function EventContentWorkspace({
               Sembunyikan materi terbit
             </Button>
           </div>
-          <FieldSet disabled={disabled}>
+          <FieldSet disabled={disabled} className="rounded-md border p-4">
             <FieldLegend>Berkas pendukung</FieldLegend>
             <p>
               Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MiB per berkas dan 8
               berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
             </p>
-            <Label>
+            <Label className="flex max-w-160 flex-col gap-1.5">
               Pilih berkas
               <input
                 ref={uploadInput}
@@ -769,6 +788,7 @@ export function EventContentWorkspace({
             </Label>
             <Button
               type="button"
+              className="self-start"
               disabled={!file || snapshot.assets.length >= 8}
               onClick={() => {
                 if (!file) return;
@@ -791,10 +811,14 @@ export function EventContentWorkspace({
             >
               Unggah berkas pendukung
             </Button>
-            <ul>
+            <ul className="flex flex-col gap-2">
               {snapshot.assets.map((asset, index) => (
-                <li key={asset.id}>
+                <li
+                  key={asset.id}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                >
                   <a
+                    className="underline underline-offset-4"
                     href={`/api/admin/event-content/${snapshot.eventId}/assets/${asset.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -823,8 +847,11 @@ export function EventContentWorkspace({
             </ul>
           </FieldSet>
           {selectedPreview ? (
-            <section aria-label="Pratinjau materi">
-              <h2>
+            <section
+              aria-label="Pratinjau materi"
+              className="flex flex-col gap-2"
+            >
+              <h2 className="text-xl font-bold">
                 {preview === "draft"
                   ? "Pratinjau draf (belum diterbitkan)"
                   : "Pratinjau versi terbit saat ini"}
@@ -833,7 +860,7 @@ export function EventContentWorkspace({
                 Kegiatan dengan waktu yang belum valid tidak muncul dalam
                 pratinjau. Semua kolom akan diperiksa saat materi diterbitkan.
               </p>
-              <div className="venue-admin-preview public-invitation-surface">
+              <div className="public-invitation-surface max-w-120 bg-muted text-foreground wrap-anywhere [&_.invitation-section]:px-5 [&_.invitation-section]:py-8 [&_.parking-map]:relative [&_.parking-map]:block [&_.parking-map]:aspect-[3/2] [&_.parking-map_img]:object-contain [&_.rundown-list>li]:grid [&_.rundown-list>li]:grid-cols-[minmax(0,7rem)_minmax(0,1fr)] [&_.rundown-list>li]:gap-4 [&_.rundown-list>li]:border-t [&_.rundown-list>li]:py-4 [&_.rundown-list_time>*]:block">
                 <VenueInformation
                   content={venueFromApi(
                     [

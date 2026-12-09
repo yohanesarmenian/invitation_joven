@@ -1,7 +1,4 @@
 @import "tailwindcss";
-/* Legacy styles sit in a layer so Tailwind/shadcn utilities can override them. */
-@import "./admin-legacy.css" layer(components);
-@import "./editorial.css" layer(components);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -56,7 +53,8 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* Darker than the shadcn 0.556 so muted text stays AA (4.5:1) on --muted surfaces too. */
+  --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -72,14 +70,23 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: #172b3d;
-  /* Legacy CSS font names, removed with the legacy CSS in the last redesign task. */
-  --font-interface: var(--font-geist-sans);
-  --font-editorial: var(--font-geist-sans);
 }
 
-/* Legacy layer still owns body/outline styling; only give shadcn borders a colour. */
 @layer base {
   * {
     @apply border-border;
+  }
+  body {
+    @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .skip-link {
+    @apply absolute -top-24 z-10 bg-background p-3;
+  }
+  .skip-link:focus {
+    @apply top-0;
   }
 }

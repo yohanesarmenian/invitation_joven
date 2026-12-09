@@ -142,7 +142,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
         </FieldDescription>
         <div aria-live="polite" aria-atomic="true">
           {message && (
-            <p className="form-error" role="alert">
+            <p className="my-2 text-destructive" role="alert">
               {message}
             </p>
           )}

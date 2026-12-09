@@ -186,7 +186,7 @@ export function AdminNavigation({
         <main
           id="main-content"
           tabIndex={-1}
-          className="admin-main min-w-0 flex-1"
+          className="w-full max-w-[1440px] min-w-0 flex-1 px-5 pt-6 pb-8 md:px-10 md:pt-10 md:pb-11"
         >
           {children}
         </main>

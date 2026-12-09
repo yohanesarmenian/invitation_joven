@@ -278,3 +278,67 @@ test("RSVP override legends sit inside their bordered boxes", async ({
   await page.getByRole("button", { name: "Ubah RSVP" }).click();
   await expectLegendsInside(page);
 });
+
+const sweepRoutes = [
+  "/",
+  "/invitations",
+  "/invitations/new",
+  "/invitations/import",
+  "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+  "/rsvps",
+  "/messages",
+  "/reports",
+  "/events",
+  "/event-content",
+  "/settings/music",
+  "/settings/staff",
+  "/account/password",
+];
+
+// The long- prefix makes the mock render a 60-character household name; the email itself is 50 characters.
+const longEmail = "long-names-owner-with-a-longer-mailbox@example.com";
+
+for (const width of [320, 375, 412, 768, 1280]) {
+  test(`every protected route fits ${width}px and has no serious axe violations`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, longEmail);
+    for (const route of sweepRoutes) {
+      // Not networkidle: the music settings page keeps its audio request open.
+      await page.goto(route);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `${route} overflows at ${width}px`,
+      ).toBe(true);
+      await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+      const violations = await page.evaluate(async () => {
+        const { violations } = await (
+          window as unknown as {
+            axe: {
+              run: (context: Document) => Promise<{
+                violations: {
+                  id: string;
+                  impact: string | null;
+                  nodes: { target: string[] }[];
+                }[];
+              }>;
+            };
+          }
+        ).axe.run(document);
+        return violations
+          .filter(({ impact }) => impact === "serious" || impact === "critical")
+          .map(
+            ({ id, nodes }) =>
+              `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+          );
+      });
+      expect(violations, `${route} at ${width}px`).toEqual([]);
+    }
+  });
+}
