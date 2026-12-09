@@ -23,6 +23,7 @@ export function useEditorNavigation(
     // Set once an exit is confirmed (or nothing needs saving) so the way out is not guarded again.
     let leaving = false;
     const warn = (event: BeforeUnloadEvent) => {
+      if (leaving) return;
       const { pending, blocked, dirty } = getState();
       if (pending || blocked || dirty) {
         event.preventDefault();
@@ -67,8 +68,10 @@ export function useEditorNavigation(
       const { pending, blocked, dirty } = getState();
       const leave = () => {
         leaving = true;
-        // Skip the entry under the sentinel too.
-        history.go(pending || blocked || dirty ? -2 : -1);
+        if (!(pending || blocked || dirty)) return history.go(-1);
+        // Skip the entry under the sentinel too; a tab opened on this page has none, so discard in place.
+        if (history.length < 3) location.reload();
+        else history.go(-2);
       };
       if (!pending && !blocked && !dirty) return leave();
       sentinel();

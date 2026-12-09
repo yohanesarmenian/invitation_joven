@@ -158,6 +158,20 @@ it.each([
     expect(html).not.toContain("<time");
   },
 );
+it("names an archived invitation in its row while the Status column is hidden", () => {
+  const archived = { ...list.items[0]!, status: "ARCHIVED" as const };
+  const html = renderToStaticMarkup(
+    <InvitationList
+      query={query}
+      data={{ ...list, items: [archived, list.items[0]!] }}
+    />,
+  );
+  const [archivedRow, activeRow] =
+    html.match(/<th [^>]*scope="row"[\s\S]*?<\/th>/g) ?? [];
+  expect(archivedRow).toMatch(/class="xl:hidden"> · Diarsipkan</);
+  expect(activeRow).not.toContain("Diarsipkan");
+});
+
 it("retains filtered totals and query parameters in both pagination links", () => {
   const filteredQuery = parseInvitationQuery({
     search: "Sample & family",

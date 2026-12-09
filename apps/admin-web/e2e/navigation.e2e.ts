@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { chooseRowAction } from "./helpers/row-menu";
 
 async function login(page: Page, email = "owner@example.com") {
@@ -19,7 +19,7 @@ const sidebarLink = (page: Page, name: string) =>
 
 // The mock API has no event editor endpoints; one event is enough for both editors.
 const eventId = "cccccccc-cccc-4ccc-8ccc-000000000001";
-async function stubEventEditors(page: Page) {
+async function stubEventEditors(page: Pick<BrowserContext, "route">) {
   await page.route(/\/api\/admin\/event-management$/, (route) =>
     route.request().method() === "GET"
       ? route.fulfill({
@@ -181,6 +181,37 @@ test("a dirty event form asks before any in-app exit; a clean one never does", a
   const prompt = page.waitForEvent("dialog");
   await page.close({ runBeforeUnload: true });
   expect((await prompt).type()).toBe("beforeunload");
+});
+
+test("Buang after Back still discards when the tab opened straight on Acara", async ({
+  page,
+  context,
+}) => {
+  await login(page);
+  await stubEventEditors(context);
+  // A link opened in a new tab has no page under Acara, only the guard's own entry.
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    page.evaluate(() => window.open("/events", "_blank")),
+  ]);
+  await chooseRowAction(
+    tab.getByRole("row").filter({
+      has: tab.getByRole("rowheader").filter({ hasText: "Resepsi" }),
+    }),
+    "Ubah",
+  );
+  await tab.getByLabel("Nama acara").fill("Resepsi keluarga");
+  await tab.goBack();
+  await discardDialog(tab).getByRole("button", { name: "Buang" }).click();
+  await expect
+    .poll(() =>
+      tab
+        .getByLabel("Nama acara")
+        .inputValue({ timeout: 500 })
+        .catch(() => "gone"),
+    )
+    .not.toBe("Resepsi keluarga");
+  await expect(heading(tab, "Acara")).toBeVisible();
 });
 
 test("the invitation list skeleton holds the table's place", async ({
