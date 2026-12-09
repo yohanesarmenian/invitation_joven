@@ -332,6 +332,15 @@ test("invitation table keeps its action column in view beside the sidebar at 128
     scroll: node.scrollWidth,
   }));
   expect(scroll).toBeLessThanOrEqual(client);
+  // Linux renders the same text ~20px wider than Windows, so the table needs room to spare.
+  const minContent = await table.evaluate((node) => {
+    const table = node.querySelector("table")!;
+    table.style.width = "min-content";
+    const width = table.offsetWidth;
+    table.style.width = "";
+    return width;
+  });
+  expect(minContent).toBeLessThanOrEqual(client - 24);
 });
 
 test("RSVP override legends sit inside their bordered boxes", async ({
