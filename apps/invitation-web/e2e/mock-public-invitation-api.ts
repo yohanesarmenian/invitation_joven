@@ -138,6 +138,7 @@ const malformedInvitationFixture = {
 
 // Counts public invitation retrievals only; control endpoints never increment.
 let publicInvitationRequestCount = 0;
+let invitationFailing = false;
 let rsvpState: PublicRsvpReadResponse["rsvp"] = null;
 let editBlockedReason: PublicRsvpReadResponse["editBlockedReason"] = null;
 let checkinPass: PublicRsvpReadResponse["checkinPass"] = null;
@@ -224,6 +225,7 @@ const server = createServer(async (request, response) => {
 
   if (request.method === "POST" && pathname === "/__reset") {
     publicInvitationRequestCount = 0;
+    invitationFailing = false;
     wishes = createWishesFixture();
     rsvpState = null;
     editBlockedReason = null;
@@ -241,6 +243,14 @@ const server = createServer(async (request, response) => {
     rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
     response.writeHead(204);
     response.end();
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/__invitation-failure") {
+    let json = "";
+    for await (const chunk of request) json += String(chunk);
+    invitationFailing = (JSON.parse(json) as { failing: boolean }).failing;
+    sendJson(response, 200, { ok: true });
     return;
   }
 
@@ -486,6 +496,17 @@ const server = createServer(async (request, response) => {
 
     if (publicCredential === TEST_UNAVAILABLE_CREDENTIAL) {
       sendJson(response, 404, unavailableEnvelope);
+      return;
+    }
+
+    if (invitationFailing && publicCredential === TEST_PUBLIC_CREDENTIAL) {
+      sendJson(response, 500, {
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Mock outage",
+          details: null,
+        },
+      });
       return;
     }
 

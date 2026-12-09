@@ -86,6 +86,8 @@ describe("server-scoped wishes", () => {
     [409, "conflict"],
     [400, "invalid"],
     [404, "unavailable"],
+    // The API answers 429 before the handler runs, so nothing was saved.
+    [429, "throttled"],
     [500, "uncertain"],
   ])("maps HTTP %i to a bounded write outcome", async (status, kind) => {
     const fetch = vi.fn(async () =>

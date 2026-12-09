@@ -10,7 +10,7 @@ export type WishRead =
 export type WishWrite =
   | WishRead
   | { status: "conflict"; data?: Wishes }
-  | { status: "invalid" | "uncertain" };
+  | { status: "invalid" | "uncertain" | "throttled" };
 export type WishDraft = {
   message: string;
   nameMode: WishNameMode;
