@@ -9,7 +9,7 @@ async function login(page: Page, email = "create-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 
@@ -47,7 +47,7 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const dashboard = navigation.getByRole("link", {
-    name: "Ringkasan",
+    name: "Dashboard",
     exact: true,
   });
   await expect(dashboard).toBeVisible();
@@ -65,7 +65,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
-    if (width < 768) {
+    if (width < 1024) {
       expect(
         (await page.getByRole("banner").boundingBox())!.height,
       ).toBeLessThanOrEqual(64);
@@ -75,14 +75,14 @@ for (const width of [320, 375, 412, 768, 1280]) {
       const toggle = page.getByRole("button", { name: "Buka navigasi" });
       await toggle.click();
       for (const label of [
-        "Ringkasan",
+        "Dashboard",
         "Undangan",
         "RSVP",
         "Ucapan",
         "Laporan",
         "Acara",
         "Materi acara",
-        "Musik undangan",
+        "Musik",
         "Staf",
       ]) {
         await expect(
@@ -148,7 +148,11 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(detailLink).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Detail undangan", exact: true }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Household 01",
+        exact: true,
+      }),
     ).toBeVisible();
   });
 }

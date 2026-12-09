@@ -1,0 +1,74 @@
+import {
+  CalendarDays,
+  ChartColumn,
+  CircleCheck,
+  FolderOpen,
+  LayoutDashboard,
+  Mail,
+  MessageSquare,
+  Music,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+export const navigationGroups: {
+  label?: string;
+  items: { label: string; href: string; icon: LucideIcon }[];
+}[] = [
+  { items: [{ label: "Dashboard", href: "/", icon: LayoutDashboard }] },
+  {
+    label: "Tamu",
+    items: [
+      { label: "Undangan", href: "/invitations", icon: Mail },
+      { label: "RSVP", href: "/rsvps", icon: CircleCheck },
+      { label: "Ucapan", href: "/messages", icon: MessageSquare },
+      { label: "Laporan", href: "/reports", icon: ChartColumn },
+    ],
+  },
+  {
+    label: "Pengaturan",
+    items: [
+      { label: "Acara", href: "/events", icon: CalendarDays },
+      { label: "Materi acara", href: "/event-content", icon: FolderOpen },
+      { label: "Musik", href: "/settings/music", icon: Music },
+      { label: "Staf", href: "/settings/staff", icon: Users },
+    ],
+  },
+];
+
+export function isCurrentSection(pathname: string, href: string) {
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export type Crumb = { label: string; href?: string };
+
+const leaves: Record<string, string> = { import: "Impor", new: "Buat" };
+
+/** Group (text) / section / sub-pages; only ancestors of the current page carry a link. */
+export function breadcrumbTrail(pathname: string): Crumb[] {
+  const group = navigationGroups.find((g) =>
+    g.items.some((item) => isCurrentSection(pathname, item.href)),
+  );
+  const section = group?.items.find((item) =>
+    isCurrentSection(pathname, item.href),
+  );
+  if (!section) return [];
+  const trail: Crumb[] = group?.label ? [{ label: group.label }] : [];
+  trail.push({ label: section.label, href: section.href });
+  const [first, second] = pathname
+    .slice(section.href.length)
+    .split("/")
+    .filter(Boolean);
+  if (first) {
+    trail.push({
+      label: leaves[first] ?? "Detail",
+      href: `${section.href}/${first}`,
+    });
+    if (second === "edit") trail.push({ label: "Ubah" });
+  }
+  const last = trail.at(-1)!;
+  delete last.href;
+  return trail;
+}

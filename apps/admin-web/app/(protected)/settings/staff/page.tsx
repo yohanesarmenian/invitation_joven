@@ -15,7 +15,10 @@ export default async function StaffPage() {
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <PageHeader title="Staf" />
+      <PageHeader
+        title="Staf"
+        description="Kedua peran staf dapat masuk dan mengubah kata sandi sendiri. Check-in digital ditutup, jadi tamu menandatangani buku tamu fisik."
+      />
       <StaffManagement csrfToken={session.auth.csrfToken} />
     </>
   );

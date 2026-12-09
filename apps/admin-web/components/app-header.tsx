@@ -1,14 +1,18 @@
 "use client";
 
-import { PanelLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight, PanelLeft } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
-import { isCurrentSection, navigationGroups } from "./admin-navigation";
+import { Fragment, useSyncExternalStore } from "react";
+import { cn } from "cn";
+import { breadcrumbTrail } from "../lib/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
+  BreadcrumbSeparator,
 } from "./ui/breadcrumb";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
@@ -25,13 +29,11 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
     () => true,
     () => false,
   );
-  // Read at render time: admin-navigation imports this module too.
-  const current =
-    navigationGroups
-      .flatMap((group) => group.items)
-      .find((item) => isCurrentSection(pathname, item.href))?.label ?? "Admin";
+  const trail = breadcrumbTrail(pathname);
+  // Below md only one crumb shows: the parent as a back link, or the page itself at the top level.
+  const back = trail.findLastIndex((crumb) => crumb.href);
   return (
-    <header className="sticky top-0 z-10 flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b bg-background px-4 py-2">
+    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4">
       <Button
         type="button"
         variant="ghost"
@@ -45,12 +47,49 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
         <PanelLeft aria-hidden="true" />
         <span className="sr-only">Buka navigasi</span>
       </Button>
-      <Separator orientation="vertical" className="mr-2 h-4!" />
+      <Separator
+        orientation="vertical"
+        className="mr-2 data-vertical:h-4 data-vertical:self-center"
+      />
       <Breadcrumb className="min-w-0">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbPage className="truncate">{current}</BreadcrumbPage>
-          </BreadcrumbItem>
+        <BreadcrumbList className="flex-nowrap">
+          {trail.map((crumb, index) => {
+            const last = index === trail.length - 1;
+            const mobile = back === -1 ? last : index === back;
+            return (
+              <Fragment key={crumb.label}>
+                {index > 0 && (
+                  <BreadcrumbSeparator className="hidden md:block">
+                    <ChevronRight />
+                  </BreadcrumbSeparator>
+                )}
+                <BreadcrumbItem
+                  className={cn("min-w-0", !mobile && "hidden md:inline-flex")}
+                >
+                  {last ? (
+                    <BreadcrumbPage className="truncate font-medium">
+                      {crumb.label}
+                    </BreadcrumbPage>
+                  ) : crumb.href ? (
+                    <BreadcrumbLink asChild>
+                      <Link
+                        href={crumb.href}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <ChevronLeft
+                          aria-hidden="true"
+                          className="size-4 md:hidden"
+                        />
+                        {crumb.label}
+                      </Link>
+                    </BreadcrumbLink>
+                  ) : (
+                    crumb.label
+                  )}
+                </BreadcrumbItem>
+              </Fragment>
+            );
+          })}
         </BreadcrumbList>
       </Breadcrumb>
       {children}

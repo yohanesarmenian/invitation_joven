@@ -794,7 +794,7 @@ test("streamed invitation detail reaches the current fragment without remounting
 
     await page.goto(path + "?direct=2#unrecognized-section");
     await expect(
-      page.getByRole("heading", { name: "Detail undangan" }),
+      page.getByRole("heading", { level: 1, name: household.name }),
     ).toBeInViewport();
     await expect(eligibility).not.toBeFocused();
     await expect(sharing).not.toBeFocused();

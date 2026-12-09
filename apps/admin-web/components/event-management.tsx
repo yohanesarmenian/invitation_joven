@@ -335,7 +335,6 @@ export function EventManagement({
       className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Pengaturan acara"
     >
-      <p>Jadwal acara menggunakan WIB.</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"

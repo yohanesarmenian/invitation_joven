@@ -127,7 +127,7 @@ export function RsvpList({
                   ? "Halaman pertama"
                   : filtered
                     ? "Hapus filter"
-                    : "Kembali ke Ringkasan"}
+                    : "Kembali ke Dashboard"}
               </Link>
             </Button>
           </EmptyContent>

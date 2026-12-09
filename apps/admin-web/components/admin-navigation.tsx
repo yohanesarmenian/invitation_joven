@@ -1,19 +1,8 @@
 "use client";
 
-import {
-  CalendarDays,
-  ChartColumn,
-  CircleCheck,
-  FolderOpen,
-  LayoutDashboard,
-  Mail,
-  MessageSquare,
-  Music,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isCurrentSection, navigationGroups } from "../lib/navigation";
 import { AppHeader } from "./app-header";
 import { useLogout } from "./logout-button";
 import { NavUser } from "./nav-user";
@@ -31,40 +20,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "./ui/sidebar";
-
-export const navigationGroups: {
-  label: string;
-  items: { label: string; href: string; icon: LucideIcon }[];
-}[] = [
-  {
-    label: "Tamu",
-    items: [
-      { label: "Ringkasan", href: "/", icon: LayoutDashboard },
-      { label: "Undangan", href: "/invitations", icon: Mail },
-      { label: "RSVP", href: "/rsvps", icon: CircleCheck },
-      { label: "Ucapan", href: "/messages", icon: MessageSquare },
-    ],
-  },
-  {
-    label: "Perencanaan",
-    items: [{ label: "Laporan", href: "/reports", icon: ChartColumn }],
-  },
-  {
-    label: "Pengaturan",
-    items: [
-      { label: "Acara", href: "/events", icon: CalendarDays },
-      { label: "Materi acara", href: "/event-content", icon: FolderOpen },
-      { label: "Musik undangan", href: "/settings/music", icon: Music },
-      { label: "Staf", href: "/settings/staff", icon: Users },
-    ],
-  },
-];
-
-export function isCurrentSection(pathname: string, href: string) {
-  return href === "/"
-    ? pathname === "/"
-    : pathname === href || pathname.startsWith(`${href}/`);
-}
 
 // Event editors guard unsaved drafts with beforeunload, so links to and from them are full page loads.
 const eventEditor = (href: string) =>
@@ -109,8 +64,10 @@ export function AdminNavigation({
         <SidebarContent>
           <nav id="primary-navigation" aria-label="Navigasi utama">
             {navigationGroups.map((group) => (
-              <SidebarGroup key={group.label}>
-                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroup key={group.items[0]!.href}>
+                {group.label && (
+                  <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                )}
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const current = isCurrentSection(pathname, item.href);
@@ -158,7 +115,7 @@ export function AdminNavigation({
           <NavUser email={email} logout={logout} />
         </SidebarFooter>
         {isMobile && (
-          // Last in tab order, shown first: the first Tab after opening reaches Ringkasan.
+          // Last in tab order, shown first: the first Tab after opening reaches Dashboard.
           <Button
             variant="ghost"
             type="button"
@@ -179,7 +136,7 @@ export function AdminNavigation({
         <main
           id="main-content"
           tabIndex={-1}
-          className="w-full max-w-[1440px] min-w-0 flex-1 px-5 pt-6 pb-8 md:px-10 md:pt-10 md:pb-11"
+          className="mx-auto w-full max-w-[1400px] min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-8"
         >
           {children}
         </main>

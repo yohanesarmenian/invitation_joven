@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "../../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
-import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { RsvpDetailContent } from "../../../../components/rsvp-detail-content";
@@ -24,11 +23,6 @@ export default async function RsvpDetailPage({
       <PageHeader
         title="Detail RSVP"
         description="Tinjau tamu, acara, dan catatan dalam RSVP undangan ini."
-        actions={
-          <Link href="/rsvps" prefetch={false}>
-            Kembali ke RSVP
-          </Link>
-        }
       />
       <Suspense fallback={<p role="status">Memuat detail RSVP…</p>}>
         <RsvpDetailContent csrfToken={session.auth.csrfToken} id={id} />

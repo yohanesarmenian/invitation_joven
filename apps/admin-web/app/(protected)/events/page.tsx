@@ -20,7 +20,7 @@ export default async function EventsPage({
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <PageHeader title="Acara" />
+      <PageHeader title="Acara" description="Jadwal acara menggunakan WIB." />
       <EventManagement
         csrfToken={session.auth.csrfToken}
         initialSelection={eventSelection((await searchParams).eventId)}

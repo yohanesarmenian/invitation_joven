@@ -72,11 +72,6 @@ export default async function EditInvitationPage({
       <PageHeader
         title="Ubah undangan"
         description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
-        actions={
-          <Link href={`/invitations/${id}`} prefetch={false}>
-            Kembali ke detail
-          </Link>
-        }
       />
       <Suspense fallback={<p role="status">Memuat formulir undangan…</p>}>
         <EditContent csrfToken={session.auth.csrfToken} id={id} />

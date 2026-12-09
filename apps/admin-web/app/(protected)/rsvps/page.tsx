@@ -41,12 +41,14 @@ export default async function RsvpsPage({
       <PageHeader
         title="RSVP"
         actions={
-          <Link
-            href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-            prefetch={false}
-          >
-            Lihat undangan yang belum dijawab
-          </Link>
+          <Button asChild variant="secondary">
+            <Link
+              href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+              prefetch={false}
+            >
+              Lihat undangan yang belum dijawab
+            </Link>
+          </Button>
         }
       />
       {!query ? (
