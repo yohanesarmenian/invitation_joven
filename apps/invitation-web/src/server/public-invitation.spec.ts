@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PUBLIC_LINK_SEGMENT_PATTERN } from "../../../../packages/shared-types/src/public-link.js";
+import {
+  PUBLIC_LINK_SEGMENT_MAX_LENGTH,
+  PUBLIC_LINK_SEGMENT_PATTERN,
+} from "../../../../packages/shared-types/src/public-link.js";
 import {
   INVITATION_API_BASE_URL,
   InvitationApiConfigurationError,
@@ -539,9 +542,12 @@ describe("public invitation retrieval timeout", () => {
 });
 
 describe("isPublicLinkSegment", () => {
-  it("matches the link pattern the API publishes for every public route", () => {
+  it("matches the link pattern and length the API publishes for every public route", () => {
     type Operation = {
-      parameters?: { name: string; schema?: { pattern?: string } }[];
+      parameters?: {
+        name: string;
+        schema?: { pattern?: string; maxLength?: number };
+      }[];
     };
     const openapi = JSON.parse(
       readFileSync(
@@ -554,9 +560,14 @@ describe("isPublicLinkSegment", () => {
         .flatMap((path) => Object.values(path))
         .flatMap((operation) => operation.parameters ?? [])
         .filter((parameter) => parameter.name === "publicCredential")
-        .map((parameter) => parameter.schema?.pattern),
+        .map((parameter) => JSON.stringify(parameter.schema)),
     );
-    expect([...published]).toEqual([PUBLIC_LINK_SEGMENT_PATTERN]);
+    expect([...published].map((schema) => JSON.parse(schema))).toEqual([
+      expect.objectContaining({
+        maxLength: PUBLIC_LINK_SEGMENT_MAX_LENGTH,
+        pattern: PUBLIC_LINK_SEGMENT_PATTERN,
+      }),
+    ]);
   });
 
   it.each([
