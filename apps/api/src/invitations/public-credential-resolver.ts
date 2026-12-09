@@ -12,6 +12,7 @@ import {
   parseShortSegment,
 } from "../security/short-link.js";
 import { InvitationNotAvailableError } from "./invitation-not-available.error.js";
+import { markPublicLinkFailure } from "./public-link-throttle.js";
 
 const UNKNOWN_REFERENCE_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -48,6 +49,8 @@ export async function resolvePublicLookupHash(
     ) {
       return invitation.publicTokenHash as CredentialLookupHash;
     }
+    // Counted even when the guess also fits the legacy shape below.
+    markPublicLinkFailure();
   }
   // A legacy credential can also look like a short segment; try it as one.
   if (LEGACY_PUBLIC_CREDENTIAL_PATTERN.test(segment)) {

@@ -16,8 +16,8 @@ the guest's address on.
 ## Options
 
 - **(a) API throttles failed lookups per client IP; invitation-web forwards the
-  IP.** Counts only failures (404s), so guests with a valid link never use up
-  the budget, even when hundreds of them share one venue NAT.
+  IP.** Counts only links that fail to resolve, so guests with a valid link
+  never use up the budget, even when hundreds of them share one venue NAT.
 - **(b) Traefik `ratelimit` middleware on the invitation-web router.** Counts
   every request (page, `_next` assets, images, audio range requests), so the
   limit is either too loose to stop guessing or tight enough to block a venue
@@ -29,12 +29,21 @@ the guest's address on.
 ## Decision: (a)
 
 - **Where:** Fastify hooks in the API (`registerPublicLinkThrottle`, wired in
-  `configureApp`) on every `/api/public/` path. A 404 response records one
-  failure for the client. A client at the limit gets `429 TOO_MANY_REQUESTS`
-  on every public route until its window ends. A hook covers every public
-  controller and every 404 source (resolver, inactive invitation, framework).
+  `configureApp`) on every `/api/public/` path. `onRequest` charges the client
+  one failure before the handler runs, so a parallel burst cannot outrun the
+  check. The handler runs inside an `AsyncLocalStorage` store (opened in
+  `preValidation`, after body parsing). When `resolvePublicLookupHash`
+  finds no invitation for a short link it marks the store. `onSend` refunds
+  the charge unless the store was marked. A client at the limit gets
+  `429 TOO_MANY_REQUESTS` on every public route until its window ends.
 - **Limit:** 30 failures per client per 15-minute fixed window, per API
   process. That is ~2,900 guesses/day per IP against a 2^41 space.
+- **Only resolver failures count.** A 404 for a link that did resolve (archived
+  invitation, a music track or venue asset the admin just removed) is not a
+  guess, and counting it would let one admin change fill a venue NAT's bucket.
+  A short guess is counted even if it also fits the 43-char legacy shape and
+  falls through to the legacy lookup. Pure legacy credentials are not counted:
+  they are 256-bit random, so guessing them is pointless.
 - **No global cap.** A process-wide limit would let one attacker lock out every
   guest. With per-client buckets only, an attacker can lock out at most their
   own address (and anyone sharing that NAT).
@@ -52,9 +61,14 @@ the guest's address on.
 
 ## Known limits
 
-- Concurrent requests are counted when they finish, so a burst can overshoot
-  the limit by its own concurrency. This is bounded by invitation-web and API
-  throughput and resets every window.
+- A request still in flight counts as a failure until `onSend`. A NAT would
+  need 30 public API requests in flight at once to see a 429, and each lookup
+  takes milliseconds. A request aborted before its reply keeps its charge.
+- The table holds at most 100,000 client windows (a few MB). The Map is in
+  window-expiry order, so eviction drops expired windows first. An attacker
+  with more than 100,000 addresses or /64s active inside one window evicts
+  live windows and is no longer limited. That needs more than a single
+  tunnel-broker /48 (65,536 /64s).
 - Each API process keeps its own counters in memory, and they reset on deploy.
   Production runs one API container.
 - An attacker with many IPv4 addresses or IPv6 /64s gets 30 guesses for each.
@@ -63,5 +77,6 @@ the guest's address on.
 - If a CDN is placed in front of Traefik, every guest shares the CDN's address
   and one bucket. Switch to the CDN's client-IP header then (same note as the
   admin login throttle).
-- Legitimate 404s from a valid link (stale music track, removed venue asset)
-  also count. They are rare and stay far below 30.
+- invitation-web shows its generic error states for a 429; there is no
+  dedicated "try again later" message. Only a client that already made 30
+  failed lookups sees it.
