@@ -16,6 +16,9 @@ type Detail = AdminInvitationDetailResponse["invitation"];
 const created = new Map<string, Row[]>();
 const details = new Map<string, Detail>();
 const publicVersions = new Map<string, number>();
+const templates = new Map<string, string>();
+const mockPublicUrl = (email: string, id: string) =>
+  `http://localhost:3000/i/mock-${id}-${publicVersions.get(stateKey(email, id)) ?? 1}`;
 const stateKey = (email: string, id: string) => `${email}:${id}`;
 
 function cloneDetail(row: Detail): Detail {
@@ -126,7 +129,12 @@ export async function mockInvitations(
 ): Promise<boolean> {
   const url = new URL(request.url!, "http://localhost");
   if (!(
-    ["/api/admin/invitations", "/api/admin/events"].includes(url.pathname) ||
+    [
+      "/api/admin/invitations",
+      "/api/admin/events",
+      "/api/admin/message-template",
+      "/api/admin/message-template/export",
+    ].includes(url.pathname) ||
     /^\/api\/admin\/invitations\/[^/]+(\/(archive|public-url|regenerate-token))?$/.test(
       url.pathname,
     ) ||
@@ -182,6 +190,27 @@ export async function mockInvitations(
       );
       return true;
     }
+    if (url.pathname.startsWith("/api/admin/message-template")) {
+      const template =
+        templates.get(session.email) ?? "Dear [Nama],\n\n[LINK UNDANGAN]";
+      response.end(
+        JSON.stringify(
+          url.pathname.endsWith("/export")
+            ? {
+                template,
+                invitations: rowsFor(session.email)
+                  .filter((row) => row.status === "ACTIVE")
+                  .map((row) => ({
+                    name: row.greetingName ?? row.displayName,
+                    side: row.side,
+                    publicUrl: mockPublicUrl(session.email, row.id),
+                  })),
+              }
+            : { template },
+        ),
+      );
+      return true;
+    }
     if (url.pathname !== "/api/admin/invitations") {
       const parts = url.pathname.split("/");
       const id = parts[4];
@@ -213,7 +242,7 @@ export async function mockInvitations(
           JSON.stringify({
             publicTokenVersion:
               publicVersions.get(stateKey(session.email, current.id)) ?? 1,
-            publicUrl: `http://localhost:3000/i/mock-${current.id}-${publicVersions.get(stateKey(session.email, current.id)) ?? 1}`,
+            publicUrl: mockPublicUrl(session.email, current.id),
           }),
         );
         return true;
@@ -288,6 +317,26 @@ export async function mockInvitations(
         },
       }),
     );
+    return true;
+  }
+  if (
+    request.method === "PUT" &&
+    url.pathname === "/api/admin/message-template"
+  ) {
+    if (
+      request.headers.origin !== "http://localhost:3001" ||
+      request.headers["x-csrf-token"] !== session.csrf
+    ) {
+      fail(403, "CSRF_INVALID");
+      return true;
+    }
+    const { template } = await readBody<{ template?: unknown }>(request);
+    if (typeof template !== "string" || !template.trim()) {
+      fail(400, "VALIDATION_ERROR");
+      return true;
+    }
+    templates.set(session.email, template);
+    response.end(JSON.stringify({ template }));
     return true;
   }
   if (request.method === "POST" && url.pathname === "/api/admin/invitations") {

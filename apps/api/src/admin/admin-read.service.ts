@@ -31,6 +31,7 @@ import {
   type AdminInvitationListResponseDto,
   type AdminInvitationOverviewDto,
   type AdminInvitationPublicUrlResponseDto,
+  type AdminInvitationSide,
   type AdminInvitationSideFilter,
   type AdminInvitationStatus,
   type AdminRsvpDetailResponseDto,
@@ -1024,6 +1025,44 @@ export class AdminReadService {
       conflict("Invitation is archived.");
     }
 
+    return {
+      publicTokenVersion: invitation.publicTokenVersion,
+      publicUrl: this.buildPublicUrl(invitation),
+    };
+  }
+
+  // Bearer links for every active invitation; the caller must not log them.
+  async listActiveInvitationLinks(): Promise<
+    { name: string; side: AdminInvitationSide | null; publicUrl: string }[]
+  > {
+    const invitations = await this.prisma.invitation.findMany({
+      where: { status: InvitationStatus.ACTIVE },
+      orderBy: [{ displayName: "asc" }, { id: "asc" }],
+      select: {
+        displayName: true,
+        greetingName: true,
+        id: true,
+        publicTokenHash: true,
+        publicTokenVersion: true,
+        referenceCode: true,
+        side: true,
+      },
+    });
+    return invitations.map((invitation) => ({
+      name: invitation.greetingName ?? invitation.displayName,
+      side: invitation.side,
+      publicUrl: this.buildPublicUrl(invitation),
+    }));
+  }
+
+  private buildPublicUrl(invitation: {
+    displayName: string;
+    greetingName: string | null;
+    id: string;
+    publicTokenHash: string;
+    publicTokenVersion: number;
+    referenceCode: string;
+  }): string {
     const credential = this.credentialService.deriveCredential({
       namespace: "invitation",
       stableId: invitation.id,
@@ -1035,14 +1074,11 @@ export class AdminReadService {
       throw new Error("Invitation public credential integrity check failed.");
     }
 
-    return {
-      publicTokenVersion: invitation.publicTokenVersion,
-      publicUrl: this.publicBaseUrlService.buildInvitationUrl({
-        credential,
-        referenceCode: invitation.referenceCode,
-        name: invitation.greetingName ?? invitation.displayName,
-      }),
-    };
+    return this.publicBaseUrlService.buildInvitationUrl({
+      credential,
+      referenceCode: invitation.referenceCode,
+      name: invitation.greetingName ?? invitation.displayName,
+    });
   }
 
   private readPublicInvitationOrigin(): string | null {

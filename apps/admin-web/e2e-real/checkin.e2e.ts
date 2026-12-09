@@ -7,6 +7,7 @@ test.beforeAll(async () => {
   fixture = await createWorkflowFixture();
 });
 test.afterAll(async () => {
+  await fixture?.prisma.invitationMessageTemplate.deleteMany();
   await fixture?.cleanup();
 });
 async function login(
@@ -37,13 +38,16 @@ test("personal message reads the current link without recording an open and dete
       },
     });
   });
+  await page.goto("/settings/message-template");
+  await page
+    .getByLabel("Templat pesan")
+    .fill("Halo [nama],\nBuka [Link Undangan] ya.");
+  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await expect(page.getByText("Templat pesan disimpan.")).toBeVisible();
   await page.goto(`/invitations/${household.id}`);
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
-  await expect(preview).toContainText(household.name);
-  await expect(preview).toContainText(fixture.event.name);
-  const wording = page.getByLabel("Isi pesan");
-  await wording.fill((await wording.inputValue()) + "\nCustom RSVP reminder");
+  await expect(preview).toContainText(`Halo ${household.name},`);
   await page
     .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
@@ -52,6 +56,22 @@ test("personal message reads the current link without recording an open and dete
       page.evaluate(() => Reflect.get(window, "copiedMessages").length),
     )
     .toBe(1);
+  const copied: string = await page.evaluate(
+    () => Reflect.get(window, "copiedMessages")[0],
+  );
+  const { publicUrl: link } = await (
+    await page.request.get(`/api/admin/invitations/${household.id}/public-url`)
+  ).json();
+  expect(copied).toBe(`Halo ${household.name},\nBuka ${link} ya.`);
+  const exported = await page.request.get("/api/admin/message-template/export");
+  expect(exported.headers()["cache-control"]).toBe("no-store");
+  const exportBody = await exported.json();
+  expect(exportBody.template).toBe("Halo [nama],\nBuka [Link Undangan] ya.");
+  expect(exportBody.invitations).toContainEqual({
+    name: household.name,
+    side: null,
+    publicUrl: link,
+  });
   const auth = await (await page.request.get("/api/admin/auth/me")).json();
   const rotation = await page.request.post(
     `/api/admin/invitations/${household.id}/regenerate-token`,
@@ -68,7 +88,7 @@ test("personal message reads the current link without recording an open and dete
     .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(page.getByText(/Tautan undangan berubah/)).toBeVisible();
-  await expect(preview).toHaveValue(/Custom RSVP reminder/);
+  await expect(preview).toHaveValue(/^Halo /);
   expect(
     await page.evaluate(() => Reflect.get(window, "copiedMessages").length),
   ).toBe(1);

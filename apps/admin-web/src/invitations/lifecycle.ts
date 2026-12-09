@@ -15,12 +15,11 @@ import { currentSession } from "../auth/browser-client";
 import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import {
   isInvitationDetail,
-  isEvents,
   isInvitationEventsMutation,
   isInviteeMutation,
   isPublicUrl,
 } from "./contract";
-import type { MessageContext } from "./personal-message";
+import { isMessageTemplate } from "./message-template";
 
 export const UNCERTAIN_REGENERATION =
   "Penggantian tautan belum dapat dipastikan. Muat ulang tautan untuk melihat yang terbaru.";
@@ -221,6 +220,8 @@ export async function loadPublicUrl(
   }
 }
 
+export type MessageContext = { name: string; template: string };
+
 export async function loadMessageContext(
   invitationId: string,
   signal: AbortSignal,
@@ -230,31 +231,27 @@ export async function loadMessageContext(
 > {
   try {
     const api = client();
-    const [detail, catalog] = await Promise.all([
+    const [detail, template] = await Promise.all([
       api.GET(invitationPath(invitationId), { signal }),
-      api.GET("/api/admin/events", { signal }),
+      api.GET("/api/admin/message-template", { signal }),
     ]);
-    if (detail.response.status === 401 || catalog.response.status === 401)
+    if (detail.response.status === 401 || template.response.status === 401)
       return { kind: "session-ended" };
     if (
       detail.response.status !== 200 ||
-      catalog.response.status !== 200 ||
+      template.response.status !== 200 ||
       !isInvitationDetail(detail.data) ||
       detail.data.invitation.id !== invitationId ||
-      !isEvents(catalog.data)
+      !isMessageTemplate(template.data)
     )
       return { kind: "unavailable" };
     const { invitation } = detail.data;
-    const { events } = catalog.data;
     if (invitation.status === "ARCHIVED") return { kind: "archived" };
     return {
       kind: "loaded",
       data: {
-        greeting: invitation.greetingName ?? invitation.displayName,
-        deadline: invitation.rsvpDeadlineAt,
-        events: invitation.eligibility.map(
-          ({ event }) => events.find(({ id }) => id === event.id) ?? event,
-        ),
+        name: invitation.greetingName ?? invitation.displayName,
+        template: template.data.template,
       },
     };
   } catch {
