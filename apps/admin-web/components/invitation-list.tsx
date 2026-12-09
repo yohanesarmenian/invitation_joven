@@ -497,8 +497,14 @@ const disabledPage = buttonVariants({
   variant: "ghost",
   className: "pointer-events-none text-muted-foreground",
 });
-export async function InvitationResults({ query }: { query: InvitationQuery }) {
-  const result = await getInvitations(query);
+export async function InvitationResults({
+  query,
+  read = getInvitations(query),
+}: {
+  query: InvitationQuery;
+  read?: ReturnType<typeof getInvitations>;
+}) {
+  const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind !== "ready")
     return (

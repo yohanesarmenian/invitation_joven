@@ -9,15 +9,19 @@ import { getInvitationDetail } from "../../../../../src/invitations/server-invit
 import { InvitationReadError } from "../../../../../components/invitation-list";
 import { EditInvitationForm } from "../../../../../components/edit-invitation-form";
 import { Alert } from "../../../../../components/ui/alert";
+import { CardsSkeleton } from "../../../../../components/skeletons";
+import { started } from "../../../../../src/started";
 
 async function EditContent({
   csrfToken,
   id,
+  read,
 }: {
   csrfToken: string;
   id: string;
+  read: ReturnType<typeof getInvitationDetail>;
 }) {
-  const result = await getInvitationDetail(id);
+  const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
     return (
@@ -62,19 +66,24 @@ export default async function EditInvitationPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
+  const read = started(getInvitationDetail(id));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const { id } = await params;
   return (
     <>
       <PageHeader
         title="Ubah undangan"
         description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
       />
-      <Suspense fallback={<p role="status">Memuat formulir undangan…</p>}>
-        <EditContent csrfToken={session.auth.csrfToken} id={id} />
+      <Suspense
+        fallback={
+          <CardsSkeleton label="Memuat formulir undangan…" cards={[96]} />
+        }
+      >
+        <EditContent csrfToken={session.auth.csrfToken} id={id} read={read} />
       </Suspense>
     </>
   );

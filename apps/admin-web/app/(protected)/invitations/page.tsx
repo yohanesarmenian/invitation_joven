@@ -14,6 +14,9 @@ import { InvitationResults } from "../../../components/invitation-list";
 import { Button } from "../../../components/ui/button";
 import { Alert } from "../../../components/ui/alert";
 import { SuccessToast } from "../../../components/success-toast";
+import { InvitationListSkeleton } from "../../../components/skeletons";
+import { getInvitations } from "../../../src/invitations/server-invitations";
+import { started } from "../../../src/started";
 export const metadata = { title: "Undangan" };
 
 export default async function InvitationsPage({
@@ -21,12 +24,13 @@ export default async function InvitationsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const params = await searchParams;
+  const query = parseInvitationQuery(params);
+  const read = query && started(getInvitations(query));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const params = await searchParams;
-  const query = parseInvitationQuery(params);
   if (
     query &&
     typeof params.search === "string" &&
@@ -72,9 +76,9 @@ export default async function InvitationsPage({
           )}
           <Suspense
             key={"results-" + queryString(query)}
-            fallback={<p role="status">Memuat undangan…</p>}
+            fallback={<InvitationListSkeleton />}
           >
-            <InvitationResults query={query} />
+            <InvitationResults query={query} read={read!} />
           </Suspense>
         </>
       )}

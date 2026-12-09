@@ -139,6 +139,7 @@ it("presents one wedding without inferring readiness from attendance", () => {
   expect(html).not.toMatch(/ready|configured|setup complete/i);
 });
 it("titles the page Dashboard and promotes the create invitation route", async () => {
+  dashboard.mockReturnValue(new Promise(() => {}));
   const page = await DashboardPage();
   // Inspect the header without rendering the asynchronous Suspense payload.
   const html = renderToStaticMarkup(page!.props.children[0]);
