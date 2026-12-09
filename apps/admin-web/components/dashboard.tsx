@@ -102,7 +102,14 @@ function RsvpProgress({
   );
 }
 
-export function Dashboard({ data }: { data: AdminDashboardResponse }) {
+export function Dashboard({
+  data,
+  eligible,
+}: {
+  data: AdminDashboardResponse;
+  /** Active invitations per event id, from the invitation overview; absent when that read failed. */
+  eligible?: Record<string, number>;
+}) {
   const { pending, accepted, declined } = data.rsvp;
   const answered = accepted + declined;
   const total = pending + answered;
@@ -112,16 +119,23 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
         <StatCard
           label="Undangan aktif"
           value={count(data.invitations.active)}
+          href="/invitations?status=ACTIVE"
         />
         <StatCard
           label="Sudah dibuka"
           value={count(data.invitations.openedActive)}
+          href="/invitations?status=ACTIVE&opening=opened"
         />
         <StatCard
           label="Belum dibuka"
           value={count(data.invitations.active - data.invitations.openedActive)}
+          href="/invitations?status=ACTIVE&opening=unopened"
         />
-        <StatCard label="Diarsipkan" value={count(data.invitations.archived)} />
+        <StatCard
+          label="Diarsipkan"
+          value={count(data.invitations.archived)}
+          href="/invitations?status=ARCHIVED"
+        />
       </StatGrid>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card aria-labelledby="rsvp-heading">
@@ -204,6 +218,9 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
               <TableRow>
                 <TableHead scope="col">Acara</TableHead>
                 <TableHead scope="col" className="text-right">
+                  Undangan
+                </TableHead>
+                <TableHead scope="col" className="text-right">
                   Akan hadir
                 </TableHead>
               </TableRow>
@@ -214,6 +231,11 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
                   <TableHead scope="row" className="whitespace-normal">
                     {row.event.name}
                   </TableHead>
+                  <TableCell className="text-right tabular-nums">
+                    {eligible?.[row.event.id] === undefined
+                      ? "—"
+                      : count(eligible[row.event.id]!)}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {count(row.expectedAttendeeCount)}
                   </TableCell>

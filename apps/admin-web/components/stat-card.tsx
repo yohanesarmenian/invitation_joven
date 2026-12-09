@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** One KPI tile inside a `StatGrid`. */
@@ -5,14 +6,32 @@ export function StatCard({
   label,
   value,
   hint,
+  href,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
+  /** Makes the whole tile a link to the matching filtered list. */
+  href?: string;
 }) {
   return (
-    <div data-testid="metric" className="rounded-lg border bg-card p-4">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+    <div
+      data-testid="metric"
+      className="relative rounded-lg border bg-card p-4 transition-colors has-[a:hover]:bg-muted/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-ring"
+    >
+      <dt className="text-sm text-muted-foreground">
+        {href ? (
+          <Link
+            href={href}
+            prefetch={false}
+            className="outline-none after:absolute after:inset-0 after:rounded-lg"
+          >
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums lg:text-3xl">
         {value}
       </dd>
