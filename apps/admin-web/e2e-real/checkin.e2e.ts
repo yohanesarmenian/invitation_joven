@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { chooseRowAction } from "../e2e/helpers/row-menu";
 const { admin: ADMIN_ORIGIN } = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
@@ -100,14 +101,13 @@ test("real OWNER reset and disable revoke staff sessions; first sign-in enforces
     await login(staff, fixture.staff.email);
     await login(page, fixture.owner.email);
     await page.goto("/settings/staff");
+    const staffRow = page
+      .getByRole("row")
+      .filter({ hasText: fixture.staff.email });
+    await chooseRowAction(staffRow, "Atur ulang kata sandi");
     await page
-      .getByRole("button", {
-        name: `Atur ulang kata sandi untuk ${fixture.staff.email}`,
-        exact: true,
-      })
-      .click();
-    await page
-      .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Atur ulang kata sandi", exact: true })
       .click();
     const credential = page.getByRole("region", {
       name: "Akses sementara",
@@ -132,21 +132,12 @@ test("real OWNER reset and disable revoke staff sessions; first sign-in enforces
       .getByRole("button", { name: "Ubah kata sandi", exact: true })
       .click();
     await expect(staff).toHaveURL(`${ADMIN_ORIGIN}/checkin`);
+    await chooseRowAction(staffRow, "Nonaktifkan");
     await page
-      .getByRole("button", {
-        name: `Nonaktifkan ${fixture.staff.email}`,
-        exact: true,
-      })
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Nonaktifkan akun", exact: true })
       .click();
-    await page
-      .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
-      .click();
-    await expect(
-      page.getByRole("button", {
-        name: `Aktifkan ${fixture.staff.email}`,
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(staffRow.getByText("Nonaktif", { exact: true })).toBeVisible();
     expect((await context.request.get("/api/admin/auth/me")).status()).toBe(
       401,
     );

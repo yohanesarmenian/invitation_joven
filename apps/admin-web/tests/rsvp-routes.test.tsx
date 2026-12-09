@@ -64,7 +64,6 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
     "02 Okt 2026, 00.30",
   ])
     expect(html).toContain(value);
-  expect(html).toContain("Semua RSVP");
   expect(html).not.toContain("No RSVP");
   expect(html).not.toContain(`>${rsvpList.items[0]!.id}<`);
   expect(html).not.toContain("qrPayload");
@@ -96,7 +95,7 @@ it("renders the RSVP list on the shadcn table and pagination", () => {
       .replace(/[?+]/g, "\\$&");
     expect(nav).toMatch(
       new RegExp(
-        `<a (?=[^>]*data-slot="pagination-link")(?=[^>]*href="${href}")[^>]*>[\\s\\S]*?${label}<`,
+        `<a (?=[^>]*data-slot="pagination-link")(?=[^>]*href="${href}")(?=[^>]*aria-label="${label}")`,
       ),
     );
   }

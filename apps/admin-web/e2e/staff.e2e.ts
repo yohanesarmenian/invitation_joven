@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseRowAction } from "./helpers/row-menu";
 test.use({ screenshot: "off", trace: "off" });
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
@@ -24,39 +25,22 @@ test("OWNER creates, disables, activates and resets staff with one-time credenti
     .getByRole("button", { name: "Tutup kata sandi sementara" })
     .click();
   await expect(secret).toHaveCount(0);
-  await page
-    .getByRole("button", {
-      name: "Nonaktifkan venue-operator@example.com",
-      exact: true,
-    })
-    .click();
-  await page
-    .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
-    .click();
-  await expect(
-    page.getByRole("button", {
-      name: "Aktifkan venue-operator@example.com",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", {
-      name: "Aktifkan venue-operator@example.com",
-      exact: true,
-    })
-    .click();
-  await page
-    .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
-    .click();
-  await page
-    .getByRole("button", {
-      name: "Atur ulang kata sandi untuk venue-operator@example.com",
-      exact: true,
-    })
-    .click();
-  await page
-    .getByRole("button", { name: "Konfirmasi perubahan akun staf" })
-    .click();
+  const row = page
+    .getByRole("row")
+    .filter({ hasText: "venue-operator@example.com" });
+  const confirm = (name: string) =>
+    page
+      .getByRole("alertdialog")
+      .getByRole("button", { name, exact: true })
+      .click();
+  await chooseRowAction(row, "Nonaktifkan");
+  await confirm("Nonaktifkan akun");
+  await expect(row.getByText("Nonaktif", { exact: true })).toBeVisible();
+  await chooseRowAction(row, "Aktifkan");
+  await confirm("Aktifkan akun");
+  await expect(row.getByText("Aktif", { exact: true })).toBeVisible();
+  await chooseRowAction(row, "Atur ulang kata sandi");
+  await confirm("Atur ulang kata sandi");
   await expect(secret).toContainText("synthetic replacement password");
   await page.reload();
   await expect(secret).toHaveCount(0);
@@ -89,9 +73,8 @@ test("uncertain create is not retried and must be reviewed", async ({
   expect(writes).toBe(1);
   await page.getByRole("button", { name: "Periksa status akun staf" }).click();
   await expect(
-    page.getByRole("heading", {
-      name: "lost-response-operator@example.com",
-      exact: true,
+    page.getByRole("rowheader", {
+      name: /lost-response-operator@example\.com/,
     }),
   ).toBeVisible();
   expect(writes).toBe(1);

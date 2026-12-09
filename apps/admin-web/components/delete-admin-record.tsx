@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { createInvitationApiClient } from "@wedding-invitation/api-client/src/index";
 import { errorCode, SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
@@ -9,7 +10,7 @@ import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { Button } from "./ui/button";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { RowActions } from "./row-actions";
 
 const failureMessages: Record<string, string> = {
@@ -29,6 +30,7 @@ export function DeleteAdminRecord({
   onDeleted,
   deletedHref = "/invitations?deleted=1",
   menuLabel,
+  menuItems,
 }: {
   kind: "invitation" | "event" | "message";
   id: string;
@@ -39,6 +41,8 @@ export function DeleteAdminRecord({
   deletedHref?: string;
   /** In list rows the delete lives in a row menu with this trigger label. */
   menuLabel?: string;
+  /** Row menu items placed before Hapus. */
+  menuItems?: ReactNode;
 }) {
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
@@ -55,6 +59,24 @@ export function DeleteAdminRecord({
   }[kind];
   const headingId = "delete-title-" + id;
   const descriptionId = "delete-description-" + id;
+
+  // List rows never grow: a row menu reports through toasts instead of inline text.
+  function warn(text: string, reloadNeeded: boolean) {
+    setReload(reloadNeeded);
+    if (!menuLabel) return setMessage(text);
+    toast.warning(
+      text,
+      reloadNeeded
+        ? {
+            duration: Infinity,
+            action: {
+              label: "Muat ulang halaman",
+              onClick: () => window.location.reload(),
+            },
+          }
+        : undefined,
+    );
+  }
 
   async function remove() {
     if (request.current || disabled || isSignoutPending()) return;
@@ -104,15 +126,15 @@ export function DeleteAdminRecord({
         }
         if (session.kind === "authenticated") {
           setRecoveredCsrf(session.auth.csrfToken);
-          setMessage(
+          warn(
             "Halaman diperbarui. Periksa data, lalu konfirmasi penghapusan sekali lagi.",
+            false,
           );
           return;
         }
       }
       if (code && failureMessages[code]) {
-        setMessage(failureMessages[code]);
-        setReload(code === "NOT_FOUND");
+        warn(failureMessages[code], code === "NOT_FOUND");
         return;
       }
     } catch {
@@ -122,16 +144,20 @@ export function DeleteAdminRecord({
       setPending(false);
       setConfirming(false);
     }
-    setReload(true);
-    setMessage(
+    warn(
       "Hasil penghapusan belum terkonfirmasi. Muat ulang halaman sebelum mencoba lagi.",
+      true,
     );
   }
 
   return (
-    <div className="mt-2 grid justify-items-start gap-2">
+    <div
+      className={menuLabel ? undefined : "mt-2 grid justify-items-start gap-2"}
+    >
       {menuLabel ? (
         <RowActions label={menuLabel}>
+          {menuItems}
+          {menuItems && <DropdownMenuSeparator />}
           <DropdownMenuItem
             variant="destructive"
             disabled={!hydrated || signingOut || disabled || pending || reload}
@@ -164,7 +190,7 @@ export function DeleteAdminRecord({
         </Button>
       )}
       {message && <ActionFeedback tone="warning">{message}</ActionFeedback>}
-      {reload && (
+      {reload && !menuLabel && (
         <Button
           variant="secondary"
           type="button"

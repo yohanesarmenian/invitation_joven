@@ -1,4 +1,5 @@
-import { ListPageSize } from "./list-page-size";
+import { ListFooter } from "./list-footer";
+import { InfoTip } from "./info-tip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminRsvpListResponse } from "@wedding-invitation/api-client/src/index";
@@ -6,7 +7,6 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getRsvps } from "../src/rsvps/server-rsvps";
 import { rsvpListHref, type RsvpQuery } from "../src/rsvps/query";
 import { Button } from "./ui/button";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -24,12 +24,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "./ui/empty";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from "./ui/pagination";
 import { Alert } from "./ui/alert";
 
 export function RsvpReadError({
@@ -70,9 +64,6 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
 }
 
-const disabledPageLink =
-  "inline-flex min-h-9 items-center gap-1.5 px-4 text-sm font-medium text-muted-foreground";
-
 export function RsvpList({
   data,
   query,
@@ -83,14 +74,7 @@ export function RsvpList({
   const { items, page } = data;
   const filtered = Boolean(query.search || query.status || query.eventId);
   return (
-    <section aria-label="Hasil pencarian RSVP" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">Semua RSVP</h2>
-        <p className="text-sm text-muted-foreground">
-          {page.totalItems} RSVP
-          {filtered ? " sesuai pencarian dan filter" : " seluruhnya"}
-        </p>
-      </div>
+    <section aria-label="Hasil pencarian RSVP" className="flex flex-col gap-3">
       {!items.length ? (
         <Empty className="border">
           <EmptyHeader>
@@ -133,112 +117,142 @@ export function RsvpList({
           </EmptyContent>
         </Empty>
       ) : (
-        <>
-          <p className="text-sm text-muted-foreground" id="rsvp-table-help">
-            Waktu ditampilkan dalam WIB. Pada layar kecil, geser tabel ke
-            samping.
-          </p>
-          <Table
-            containerProps={{
-              role: "region",
-              "aria-label": "Tabel RSVP",
-              "aria-describedby": "rsvp-table-help",
-              tabIndex: 0,
-            }}
-          >
-            <TableCaption className="sr-only">
-              RSVP dan kehadiran tamu per undangan
-            </TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Undangan</TableHead>
-                <TableHead scope="col">RSVP</TableHead>
-                <TableHead scope="col">Akan hadir</TableHead>
-                <TableHead scope="col">Acara</TableHead>
-                <TableHead scope="col">Dikirim oleh</TableHead>
-                <TableHead scope="col">Dibuat</TableHead>
-                <TableHead scope="col">Diperbarui</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableHead
-                    scope="row"
-                    className="h-auto min-w-48 py-2 align-top whitespace-normal"
+        // The region scrolls a too-narrow table so the page itself never scrolls sideways.
+        <Table
+          containerClassName="rounded-lg border"
+          containerProps={{
+            role: "region",
+            "aria-label": "Tabel RSVP",
+            tabIndex: 0,
+          }}
+          role="table"
+        >
+          <TableCaption className="sr-only">
+            RSVP dan kehadiran tamu per undangan
+          </TableCaption>
+          <TableHeader role="rowgroup">
+            <TableRow role="row" className="hover:bg-transparent">
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="md:min-w-48"
+              >
+                Undangan
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="w-px md:w-36"
+              >
+                RSVP
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden w-24 text-right md:table-cell"
+              >
+                Akan hadir
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden w-20 text-right md:table-cell"
+              >
+                Acara
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden w-28 lg:table-cell"
+              >
+                Dikirim oleh
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden w-44 xl:table-cell"
+              >
+                Dibuat
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden w-44 lg:table-cell"
+              >
+                <span className="inline-flex items-center gap-1">
+                  Diperbarui
+                  <InfoTip label="Tentang waktu RSVP" text="Waktu dalam WIB." />
+                </span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody role="rowgroup">
+            {items.map((item) => (
+              <TableRow key={item.id} role="row">
+                <TableHead
+                  scope="row"
+                  role="rowheader"
+                  className="py-2 font-normal whitespace-normal md:min-w-48"
+                >
+                  <Link
+                    className="block font-medium wrap-anywhere"
+                    href={`/rsvps/${item.id}`}
+                    prefetch={false}
                   >
-                    <Link href={`/rsvps/${item.id}`} prefetch={false}>
-                      {item.invitation.displayName}
-                    </Link>
-                    <span className="block font-normal text-muted-foreground">
-                      {item.invitation.status === "ACTIVE"
-                        ? "Undangan aktif"
-                        : "Undangan diarsipkan"}
-                    </span>
-                  </TableHead>
-                  <TableCell>
-                    <RsvpStatusBadge status={item.status} />
-                  </TableCell>
-                  <TableCell>{item.attendeeCount}</TableCell>
-                  <TableCell>{item.attendingEventCount}</TableCell>
-                  <TableCell>
-                    {item.submittedByAdmin ? "Pemilik" : "Tamu"}
-                  </TableCell>
-                  <TableCell>
-                    <DateValue value={item.createdAt} />
-                  </TableCell>
-                  <TableCell>
-                    <DateValue value={item.updatedAt} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </>
+                    {item.invitation.displayName}
+                  </Link>
+                  <span className="block text-xs text-muted-foreground">
+                    {item.invitation.status === "ACTIVE"
+                      ? "Undangan aktif"
+                      : "Undangan diarsipkan"}
+                  </span>
+                </TableHead>
+                <TableCell role="cell">
+                  <RsvpStatusBadge status={item.status} />
+                </TableCell>
+                <TableCell
+                  role="cell"
+                  className="hidden text-right tabular-nums md:table-cell"
+                >
+                  {item.attendeeCount}
+                </TableCell>
+                <TableCell
+                  role="cell"
+                  className="hidden text-right tabular-nums md:table-cell"
+                >
+                  {item.attendingEventCount}
+                </TableCell>
+                <TableCell role="cell" className="hidden lg:table-cell">
+                  {item.submittedByAdmin ? "Pemilik" : "Tamu"}
+                </TableCell>
+                <TableCell
+                  role="cell"
+                  className="hidden whitespace-nowrap tabular-nums xl:table-cell"
+                >
+                  <DateValue value={item.createdAt} />
+                </TableCell>
+                <TableCell
+                  role="cell"
+                  className="hidden whitespace-nowrap tabular-nums lg:table-cell"
+                >
+                  <DateValue value={item.updatedAt} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
-      <Pagination
-        aria-label="Navigasi halaman RSVP"
-        className="flex-wrap items-center justify-between gap-4"
-      >
-        <ListPageSize action="/rsvps" query={query} />
-        <p className="text-sm text-muted-foreground">
-          Halaman {page.number} dari {page.totalPages}
-        </p>
-        <PaginationContent>
-          <PaginationItem>
-            {page.number > 1 ? (
-              <PaginationLink
-                size="default"
-                href={rsvpListHref(query, page.number - 1)}
-              >
-                <ChevronLeftIcon data-icon="inline-start" />
-                Sebelumnya
-              </PaginationLink>
-            ) : (
-              <span aria-disabled="true" className={disabledPageLink}>
-                <ChevronLeftIcon data-icon="inline-start" />
-                Sebelumnya
-              </span>
-            )}
-          </PaginationItem>
-          <PaginationItem>
-            {page.number < page.totalPages ? (
-              <PaginationLink
-                size="default"
-                href={rsvpListHref(query, page.number + 1)}
-              >
-                Berikutnya
-                <ChevronRightIcon data-icon="inline-end" />
-              </PaginationLink>
-            ) : (
-              <span aria-disabled="true" className={disabledPageLink}>
-                Berikutnya
-                <ChevronRightIcon data-icon="inline-end" />
-              </span>
-            )}
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
+      {items.length > 0 && (
+        <ListFooter
+          label="Navigasi halaman RSVP"
+          noun="RSVP"
+          page={page}
+          shown={items.length}
+          href={(n) => rsvpListHref(query, n)}
+          action="/rsvps"
+          query={query}
+        />
+      )}
     </section>
   );
 }
