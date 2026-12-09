@@ -100,7 +100,9 @@ export function InvitationActions({
     const result = await archiveInvitation(invitationId, csrf);
     setPending(null);
     if (result.kind === "archived") {
-      window.location.replace(`/invitations/${invitationId}?archived=1`);
+      window.location.replace(
+        `/invitations/${invitationId}?tab=pengaturan&archived=1`,
+      );
       return;
     }
     setDialog(null);

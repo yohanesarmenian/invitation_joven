@@ -38,6 +38,8 @@ async function open(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Impor undangan", exact: true }),
   ).toBeVisible();
+  // Dev streaming can leave a hidden copy of the form (div#S:n) until React reveals it.
+  await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
 }
 async function validate(page: Page) {
   await page.locator('input[type="file"]').setInputFiles(fixture);

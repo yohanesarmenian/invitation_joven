@@ -12,6 +12,7 @@ vi.mock("../src/invitations/server-invitations", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/invitations",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);

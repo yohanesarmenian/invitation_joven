@@ -36,7 +36,7 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await page.goto("/reports");
-  await page.getByText("Atur batas waktu RSVP").click();
+  await page.getByRole("tab", { name: "RSVP", exact: true }).click();
   const save = page.getByRole("button", { name: "Simpan pengaturan RSVP" });
 
   await save.click();

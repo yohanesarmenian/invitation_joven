@@ -27,22 +27,37 @@ const reportKindOptions = [
   ["NOT_ARRIVED", "Belum check-in"],
 ] as const;
 
-export function ReportsWorkspace() {
+// Column headers stay on one line; row headers (names) may wrap.
+const reportTable = "wrap-normal [&_tbody_th]:whitespace-normal";
+
+export function ReportsWorkspace({
+  initial,
+}: {
+  /** Server-read first paint for the default filters; skips the first browser read. */
+  initial?: { summary: api.Summary; list: api.ReportList };
+} = {}) {
   const router = useRouter(),
     epoch = useRef(0),
     exportLock = useRef(false);
-  const [summary, setSummary] = useState<api.Summary | null>(null),
-    [rows, setRows] = useState<api.ReportList | null>(null),
+  const [summary, setSummary] = useState(initial?.summary ?? null),
+    [rows, setRows] = useState(initial?.list ?? null),
     [eventId, setEvent] = useState(""),
     [archived, setArchived] = useState(false),
     [kind, setKind] = useState<api.ReportKind>("RSVP"),
     [page, setPage] = useState(1),
     [reload, setReload] = useState(0),
-    [loading, setLoading] = useState(true),
+    [loading, setLoading] = useState(!initial),
     [message, setMessage] = useState(""),
     [exporting, setExporting] = useState(false);
-  const [eventOptions, setEventOptions] = useState<api.Summary["events"]>([]);
+  const [eventOptions, setEventOptions] = useState<api.Summary["events"]>(
+    initial?.summary.events ?? [],
+  );
+  const readKey = `${archived}|${eventId}|${kind}|${page}|${reload}`;
+  // A ref, not a flag: StrictMode re-runs the effect and must skip it again.
+  const skip = useRef(initial ? readKey : "");
   useEffect(() => {
+    if (readKey === skip.current) return;
+    skip.current = "";
     let live = true;
     const filter: api.Filters = {
       archived: archived ? "include" : "exclude",
@@ -82,7 +97,7 @@ export function ReportsWorkspace() {
     return () => {
       live = false;
     };
-  }, [archived, eventId, kind, page, reload, router]);
+  }, [archived, eventId, kind, page, reload, router, readKey]);
   function changed() {
     epoch.current++;
     setLoading(true);
@@ -154,48 +169,49 @@ export function ReportsWorkspace() {
             memakai filternya sendiri.
           </CardDescription>
         </CardHeader>
-        <Field orientation="horizontal">
-          <Checkbox
-            id="report-archived"
-            checked={archived}
-            disabled={exporting}
-            onCheckedChange={(checked) => {
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <Field className="sm:w-64">
+            <FieldLabel htmlFor="report-event">Acara</FieldLabel>
+            <FormSelect
+              id="report-event"
+              value={eventId}
+              disabled={exporting}
+              emptyLabel="Semua acara"
+              options={eventOptions.map((event) => [
+                event.id,
+                event.isActive ? event.name : `${event.name} · Nonaktif`,
+              ])}
+              onValueChange={(id) => {
+                changed();
+                setEvent(id);
+              }}
+            />
+          </Field>
+          <Field orientation="horizontal" className="min-h-9 w-auto">
+            <Checkbox
+              id="report-archived"
+              checked={archived}
+              disabled={exporting}
+              onCheckedChange={(checked) => {
+                changed();
+                setArchived(checked === true);
+              }}
+            />
+            <FieldLabel htmlFor="report-archived">
+              Sertakan undangan yang diarsipkan
+            </FieldLabel>
+          </Field>
+          <Button
+            variant="secondary"
+            disabled={loading || exporting}
+            onClick={() => {
               changed();
-              setArchived(checked === true);
+              setReload((n) => n + 1);
             }}
-          />
-          <FieldLabel htmlFor="report-archived">
-            Sertakan undangan yang diarsipkan
-          </FieldLabel>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="report-event">Acara</FieldLabel>
-          <FormSelect
-            id="report-event"
-            value={eventId}
-            disabled={exporting}
-            emptyLabel="Semua acara"
-            options={eventOptions.map((event) => [
-              event.id,
-              event.isActive ? event.name : `${event.name} · Nonaktif`,
-            ])}
-            onValueChange={(id) => {
-              changed();
-              setEvent(id);
-            }}
-          />
-        </Field>
-        <Button
-          variant="secondary"
-          className="self-start"
-          disabled={loading || exporting}
-          onClick={() => {
-            changed();
-            setReload((n) => n + 1);
-          }}
-        >
-          Muat ulang laporan
-        </Button>
+          >
+            Muat ulang laporan
+          </Button>
+        </div>
       </Card>
       <p role="status">
         {loading
@@ -226,16 +242,16 @@ export function ReportsWorkspace() {
                 hanya mencakup catatan digital, bukan buku tamu fisik.
               </CardDescription>
             </CardHeader>
-            <Table className="wrap-normal [&_th]:whitespace-normal">
+            <Table className={reportTable}>
               <TableCaption>Kehadiran per acara</TableCaption>
               <TableHeader>
                 <TableRow>
                   {[
                     "Acara",
-                    "Perkiraan jumlah tamu",
-                    "Sudah datang",
-                    "Perkiraan jumlah undangan hadir",
-                    "Undangan sudah datang",
+                    "Perkiraan tamu",
+                    "Tamu datang",
+                    "Perkiraan undangan",
+                    "Undangan datang",
                     "Belum check-in",
                   ].map((label) => (
                     <TableHead key={label} scope="col">
@@ -259,6 +275,7 @@ export function ReportsWorkspace() {
             </Table>
             {summary.events.length === 0 && <p>Tidak ada acara yang cocok</p>}
             <Button
+              variant="secondary"
               className="self-start"
               disabled={exporting}
               onClick={() => void download("SUMMARY")}
@@ -270,7 +287,7 @@ export function ReportsWorkspace() {
             <CardTitle asChild>
               <h2 className="text-lg">Ringkasan per pihak</h2>
             </CardTitle>
-            <Table className="wrap-normal [&_th]:whitespace-normal">
+            <Table className={reportTable}>
               <TableCaption>RSVP per pihak tamu</TableCaption>
               <TableHeader>
                 <TableRow>
@@ -322,7 +339,7 @@ export function ReportsWorkspace() {
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang cocok</p>
             ) : (
-              <Table className="wrap-normal [&_th]:whitespace-normal">
+              <Table className={reportTable}>
                 <TableCaption>
                   {kind === "RSVP"
                     ? "Satu baris per undangan"
@@ -333,17 +350,11 @@ export function ReportsWorkspace() {
                     {[
                       "Undangan",
                       "RSVP",
-                      "Jumlah tamu dalam RSVP",
+                      "Jumlah tamu",
                       "Catatan makanan",
-                      ...(kind === "RSVP"
-                        ? []
-                        : ["Acara", "Perkiraan jumlah tamu"]),
+                      ...(kind === "RSVP" ? [] : ["Acara", "Perkiraan"]),
                       ...(kind === "CHECKIN"
-                        ? [
-                            "Jumlah tamu sudah datang",
-                            "Waktu check-in (WIB)",
-                            "Metode / staf",
-                          ]
+                        ? ["Tamu datang", "Check-in (WIB)", "Metode / staf"]
                         : []),
                     ].map((label) => (
                       <TableHead scope="col" key={label}>
@@ -427,6 +438,7 @@ export function ReportsWorkspace() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
+                variant="secondary"
                 type="button"
                 disabled={exporting}
                 onClick={() => void download(kind)}

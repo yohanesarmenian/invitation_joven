@@ -9,6 +9,7 @@ import {
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
 import { chooseRowAction } from "../e2e/helpers/row-menu";
+import { openDetailTab } from "../e2e/helpers/detail-tab";
 
 const origins = runnerOrigins();
 
@@ -798,6 +799,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       }),
     ).toBe(0);
     await page.goto(`/invitations/${receptionOnly.id}`);
+    await openDetailTab(page, "Tamu");
     await page.getByRole("checkbox", { name: /Pemberkatan/ }).check();
     await page.getByRole("button", { name: "Simpan pilihan acara" }).click();
     await expect(
@@ -811,6 +813,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       )
       .toEqual([...eventIds].sort());
     await page.reload();
+    await openDetailTab(page, "Tamu");
     await expect(
       page.getByRole("checkbox", { name: /Pemberkatan/ }),
     ).toBeChecked();
@@ -819,6 +822,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       data: { invitationId: receptionOnly.id, eventId: unrelated.id },
     });
     await page.reload();
+    await openDetailTab(page, "Tamu");
     const eligibility = page.getByRole("region", {
       name: "Acara yang dapat dihadiri",
       exact: true,

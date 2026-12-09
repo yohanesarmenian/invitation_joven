@@ -65,7 +65,14 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
 }
 
-export function StaffManagement({ csrfToken }: { csrfToken: string }) {
+export function StaffManagement({
+  csrfToken,
+  initial,
+}: {
+  csrfToken: string;
+  /** Server-read page 1; without it the list reads in the browser. */
+  initial?: AdminStaffListResponse;
+}) {
   const router = useRouter(),
     lock = useRef(false);
   const [staffRole, setStaffRole] = useState<"GUEST_MANAGER" | "CHECKIN_STAFF">(
@@ -73,11 +80,11 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
   );
   const [tone, setTone] = useState<FeedbackTone>("info");
   const [csrf, setCsrf] = useState(csrfToken),
-    [data, setData] = useState<AdminStaffListResponse | null>(null),
+    [data, setData] = useState<AdminStaffListResponse | null>(initial ?? null),
     [page, setPage] = useState(1),
     [status, setStatus] = useState<"" | "ACTIVE" | "DISABLED">(""),
     [reload, setReload] = useState(0),
-    [loading, setLoading] = useState(true),
+    [loading, setLoading] = useState(!initial),
     [pending, setPending] = useState(false),
     [email, setEmail] = useState(""),
     [message, setMessage] = useState(""),
@@ -97,7 +104,12 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       document.removeEventListener("visibilitychange", hide);
     };
   }, []);
+  const readKey = `${page}|${status}|${reload}`;
+  // Holds the key of the server-read list so the first effect run (twice under StrictMode) skips the browser read.
+  const skip = useRef(initial ? readKey : "");
   useEffect(() => {
+    if (readKey === skip.current) return;
+    skip.current = "";
     let live = true;
     void api.listStaff(page, status || undefined).then((result) => {
       if (!live) return;
@@ -114,7 +126,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
     return () => {
       live = false;
     };
-  }, [page, status, reload, router]);
+  }, [page, status, reload, readKey, router]);
   function refresh() {
     setLoading(true);
     setCredential(null);

@@ -1,3 +1,4 @@
+import { openDetailTab } from "./helpers/detail-tab";
 import { expect, test, type Page } from "@playwright/test";
 import { rowMenuTrigger } from "./helpers/row-menu";
 
@@ -178,6 +179,7 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await login(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await openDetailTab(page, "Pengaturan");
   const button = page.getByRole("button", {
     name: "Ganti tautan undangan",
     exact: true,

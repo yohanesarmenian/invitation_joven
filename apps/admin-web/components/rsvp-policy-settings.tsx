@@ -19,7 +19,7 @@ import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { currentSession } from "../src/auth/browser-client";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Card } from "./ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
@@ -38,9 +38,16 @@ const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
-export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
-  const [policy, setPolicy] = useState<RsvpPolicy>();
-  const [late, setLate] = useState(false);
+export function RsvpPolicySettings({
+  csrfToken,
+  initial,
+}: {
+  csrfToken: string;
+  /** Server-read policy; when set, the first browser read is skipped. */
+  initial?: RsvpPolicy;
+}) {
+  const [policy, setPolicy] = useState(initial);
+  const [late, setLate] = useState(initial?.allowLateEdits ?? false);
   const [initialEdit, setInitialEdit] = useState<WibMinuteEdit>();
   const [finalEdit, setFinalEdit] = useState<WibMinuteEdit>();
   const [feedback, setFeedback] = useState("");
@@ -51,8 +58,12 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
   const finalInput = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
   const lateId = useId();
+  // A ref, not a flag: StrictMode re-runs the effect and must skip it again.
+  const skip = useRef(initial ? 0 : -1);
 
   useEffect(() => {
+    if (reload === skip.current) return;
+    skip.current = -1;
     let active = true;
     void rsvpPolicy().then((result) => {
       if (!active) return;
@@ -159,17 +170,21 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
   }
 
   return (
-    <Card aria-labelledby="rsvp-policy-title">
-      <h2 id="rsvp-policy-title">Pengaturan RSVP</h2>
-      <p>
-        Semua waktu dalam WIB. Undangan dengan batas waktu khusus mengikuti
-        batasnya sendiri; undangan lain mengikuti batas waktu umum.
-      </p>
+    <Card aria-labelledby="rsvp-policy-title" className="flex flex-col gap-4">
+      <CardHeader>
+        <CardTitle asChild className="text-lg">
+          <h2 id="rsvp-policy-title">Batas waktu RSVP</h2>
+        </CardTitle>
+        <CardDescription>
+          Semua waktu dalam WIB. Undangan dengan batas waktu khusus mengikuti
+          batasnya sendiri; undangan lain mengikuti batas waktu umum.
+        </CardDescription>
+      </CardHeader>
       {policy ? (
         <>
           <form onSubmit={(event) => void submit(event)} noValidate>
             <FieldSet disabled={pending}>
-              <FieldLegend>Batas waktu RSVP</FieldLegend>
+              <FieldLegend className="sr-only">Batas waktu RSVP</FieldLegend>
               <Label>
                 Batas waktu umum (WIB)
                 <Input

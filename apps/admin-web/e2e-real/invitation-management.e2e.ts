@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { chooseOption } from "../e2e/helpers/choose-option";
+import { openDetailTab } from "../e2e/helpers/detail-tab";
 import {
   chooseRowAction,
   openRowMenu,
@@ -183,22 +184,18 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     await page.keyboard.press("Escape");
 
     await results.getByRole("link", { name: pair.name }).click();
-    await page
-      .getByRole("navigation", { name: "Bagian detail undangan" })
-      .getByRole("link", { name: "Aktivitas dan RSVP" })
-      .click();
-    await expect(page.locator("#invitation-activity")).toBeFocused();
+    await openDetailTab(page, "Aktivitas");
     await expect(
       page.getByText("Kehadiran sesuai RSVP tersimpan"),
     ).toBeVisible();
     const events = page.getByRole("group", {
       name: "Pilihan acara baru",
     });
+    await openDetailTab(page, "Tamu");
     await events.getByRole("checkbox", { name: otherEvent.name }).uncheck();
-    await page
-      .getByRole("navigation", { name: "Bagian detail undangan" })
-      .getByRole("link", { name: "Tamu dan acara" })
-      .click();
+    // Unsaved choices survive a tab switch.
+    await openDetailTab(page, "Aktivitas");
+    await openDetailTab(page, "Tamu");
     await expect(
       events.getByRole("checkbox", { name: otherEvent.name }),
     ).not.toBeChecked();
@@ -800,12 +797,12 @@ test("streamed invitation detail reaches the current fragment without remounting
 
     await page.goto(path + "?direct=1#eligible-events-title");
     await expectReached(eligibility);
-    const sections = page.getByRole("navigation", {
-      name: "Bagian detail undangan",
-    });
-    await sections.getByRole("link", { name: "Aktivitas dan RSVP" }).click();
-    await expect(page.locator("#invitation-activity")).toBeFocused();
-    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    await openDetailTab(page, "Aktivitas");
+    await openDetailTab(page, "Tamu");
+    await chooseRowAction(
+      page.locator("[data-invitation-detail] tbody tr").first(),
+      "Ubah",
+    );
     const draft = page.getByLabel("Nama lengkap (wajib)");
     await draft.fill("Unsaved guest name");
     await page.setViewportSize({ width: 375, height: 800 });
@@ -816,7 +813,11 @@ test("streamed invitation detail reaches the current fragment without remounting
     await expect(
       page.getByRole("heading", { level: 1, name: household.name }),
     ).toBeInViewport();
-    await expect(eligibility).not.toBeFocused();
+    // An unknown fragment stays on the first tab and focuses nothing.
+    await expect(
+      page.getByRole("tab", { name: "Ringkasan", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#eligible-events-title:focus")).toHaveCount(0);
     await expect(sharing).not.toBeFocused();
   } finally {
     release.resolve();
@@ -859,6 +860,7 @@ test("OWNER can permanently delete linked records with a confirmation", async ({
     });
     await signIn(page, fixture);
     await page.goto("/invitations/" + invitationId);
+    await openDetailTab(page, "Pengaturan");
     const deleteInvitation = page.getByRole("button", {
       name: "Hapus undangan",
       exact: true,
