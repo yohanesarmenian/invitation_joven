@@ -903,7 +903,7 @@ test("OWNER can permanently delete linked records with a confirmation", async ({
       .click();
     await expect(eventCard(event.name)).toHaveCount(0);
     await expect(
-      page.getByText("Acara sudah dihapus.", { exact: true }),
+      page.locator("[data-sonner-toast]").filter({ hasText: "Acara dihapus." }),
     ).toBeVisible();
     await expect(eventCard(fixture.event.name)).toBeVisible();
     expect(

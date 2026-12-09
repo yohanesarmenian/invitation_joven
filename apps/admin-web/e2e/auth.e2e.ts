@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openUserMenu, signOutFromMenu } from "./helpers/user-menu";
 
 const password = "synthetic test password 💐";
-const ended = "Sesi admin Anda telah berakhir. Silakan masuk kembali.";
+const ended = "Anda perlu masuk lagi.";
 let pageErrors: string[] = [];
 let consoleErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -259,7 +259,7 @@ for (const [email, message] of [
   ["wrong@example.com", "Email atau kata sandi salah."],
   ["throttled@example.com", "Terlalu banyak percobaan masuk. Coba lagi nanti."],
   ["validation@example.com", "Periksa email dan kata sandi, lalu coba lagi."],
-  ["unexpected@example.com", "Gagal masuk. Coba lagi."],
+  ["unexpected@example.com", "Belum dapat masuk. Coba lagi."],
 ] as const) {
   test(`safe login response ${email.split("@")[0]}`, async ({ page }) => {
     let count = 0;
@@ -391,7 +391,7 @@ test("malformed me never renders protected shell", async ({ page }) => {
   await fill(page, "malformed@example.com");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Akses admin tidak tersedia" }),
+    page.getByRole("heading", { name: "Akses tidak tersedia" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Keluar", exact: true }),
@@ -423,7 +423,7 @@ test("network login failure is safe and never retries automatically", async ({
   await fill(page);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText(
-    "Gagal masuk. Coba lagi.",
+    "Belum dapat masuk. Coba lagi.",
   );
   expect(count).toBe(1);
 });
@@ -462,9 +462,7 @@ test("network logout failure keeps shell and requires an explicit retry", async 
     page
       .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
-  ).toHaveText(
-    "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
-  );
+  ).toHaveText("Keluar belum dapat dipastikan. Pilih Keluar sekali lagi.");
   await expect(
     page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
@@ -490,7 +488,7 @@ test("mobile logout failure stays visible after the menu closes", async ({
   await expect(
     menu
       .getByRole("status")
-      .filter({ hasText: "Proses keluar belum terkonfirmasi" }),
+      .filter({ hasText: "Keluar belum dapat dipastikan" }),
   ).toBeVisible();
   // The menu is a modal sheet: close it from inside, then the header keeps the failure.
   await menu.getByRole("button", { name: "Tutup navigasi" }).click();
@@ -500,7 +498,7 @@ test("mobile logout failure stays visible after the menu closes", async ({
     page
       .getByRole("banner")
       .getByRole("status")
-      .filter({ hasText: "Proses keluar belum terkonfirmasi" }),
+      .filter({ hasText: "Keluar belum dapat dipastikan" }),
   ).toBeVisible();
 });
 

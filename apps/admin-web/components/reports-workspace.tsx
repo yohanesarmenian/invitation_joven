@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
@@ -74,7 +75,7 @@ export function ReportsWorkspace() {
             (result) => result.kind === "error" && result.code === "FORBIDDEN",
           )
             ? "Hanya pemilik yang dapat melihat laporan."
-            : "Laporan gagal dimuat. Periksa koneksi, lalu muat ulang laporan.",
+            : "Belum dapat memuat laporan. Coba lagi.",
         );
       },
     );
@@ -109,10 +110,10 @@ export function ReportsWorkspace() {
       else
         setMessage(
           result.code === "REPORT_TOO_LARGE"
-            ? "Data terlalu banyak untuk diunduh. Pilih satu sesi, lalu coba lagi."
+            ? "Tidak dapat mengunduh karena datanya terlalu banyak. Pilih satu acara, lalu coba lagi."
             : excel
-              ? "File Excel gagal diunduh. Periksa hak akses dan koneksi Anda."
-              : "File CSV gagal diunduh. Periksa hak akses dan koneksi Anda.",
+              ? "Belum dapat mengunduh berkas Excel. Coba lagi."
+              : "Belum dapat mengunduh berkas CSV. Coba lagi.",
         );
       return;
     }
@@ -135,10 +136,10 @@ export function ReportsWorkspace() {
       : `wedding-report-${selected.toLowerCase().replaceAll("_", "-")}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage(
+    toast.success(
       excel
-        ? "File Excel sesuai filter telah diunduh. Jaga kerahasiaan catatan makanan."
-        : "File CSV sesuai filter telah diunduh. Jaga kerahasiaan catatan makanan dan data petugas.",
+        ? "Berkas Excel diunduh. Jaga kerahasiaan catatan makanan."
+        : "Berkas CSV diunduh. Jaga kerahasiaan catatan makanan dan data staf.",
     );
   }
   return (
@@ -212,33 +213,30 @@ export function ReportsWorkspace() {
               dateStyle: "medium",
               timeStyle: "medium",
             }).format(new Date(summary.generatedAt))}{" "}
-            WIB. File yang diunduh kemudian dapat memuat konfirmasi terbaru.
+            WIB. Berkas yang diunduh kemudian dapat memuat RSVP terbaru.
           </p>
           <Card variant="paper" className="flex flex-col gap-4">
             <CardHeader>
               <CardTitle asChild>
-                <h2 className="text-lg">
-                  Perkiraan tamu dan riwayat kehadiran
-                </h2>
+                <h2 className="text-lg">Perkiraan tamu dan riwayat check-in</h2>
               </CardTitle>
               <CardDescription>
-                Perkiraan jumlah tamu berasal dari RSVP tiap sesi. Tamu yang
-                hadir di beberapa sesi dihitung di setiap sesi. Jumlah kehadiran
-                hanya mencakup catatan digital. Catatan di buku tamu fisik tidak
-                termasuk.
+                Perkiraan jumlah tamu berasal dari RSVP tiap acara, jadi tamu
+                yang hadir di beberapa acara dihitung di setiap acara. Check-in
+                hanya mencakup catatan digital, bukan buku tamu fisik.
               </CardDescription>
             </CardHeader>
             <Table className="wrap-normal [&_th]:whitespace-normal">
-              <TableCaption>Kehadiran per sesi</TableCaption>
+              <TableCaption>Kehadiran per acara</TableCaption>
               <TableHeader>
                 <TableRow>
                   {[
-                    "Sesi",
+                    "Acara",
                     "Perkiraan jumlah tamu",
-                    "Tamu tercatat hadir",
+                    "Sudah datang",
                     "Perkiraan jumlah undangan hadir",
-                    "Undangan tercatat hadir",
-                    "Tanpa catatan kehadiran digital",
+                    "Undangan sudah datang",
+                    "Belum check-in",
                   ].map((label) => (
                     <TableHead key={label} scope="col">
                       {label}
@@ -259,15 +257,13 @@ export function ReportsWorkspace() {
                 ))}
               </TableBody>
             </Table>
-            {summary.events.length === 0 && (
-              <p>Tidak ada sesi yang sesuai dengan filter ini.</p>
-            )}
+            {summary.events.length === 0 && <p>Tidak ada acara yang cocok</p>}
             <Button
               className="self-start"
               disabled={exporting}
               onClick={() => void download("SUMMARY")}
             >
-              Unduh ringkasan per sesi (CSV)
+              Unduh ringkasan per acara (CSV)
             </Button>
           </Card>
           <Card variant="paper" className="flex flex-col gap-4">
@@ -324,13 +320,13 @@ export function ReportsWorkspace() {
               />
             </Field>
             {rows.items.length === 0 ? (
-              <p>Tidak ada undangan yang sesuai dengan filter ini.</p>
+              <p>Tidak ada undangan yang cocok</p>
             ) : (
               <Table className="wrap-normal [&_th]:whitespace-normal">
                 <TableCaption>
                   {kind === "RSVP"
                     ? "Satu baris per undangan"
-                    : "Satu baris per undangan dan sesi"}
+                    : "Satu baris per undangan dan acara"}
                 </TableCaption>
                 <TableHeader>
                   <TableRow>
@@ -341,12 +337,12 @@ export function ReportsWorkspace() {
                       "Catatan makanan",
                       ...(kind === "RSVP"
                         ? []
-                        : ["Sesi", "Perkiraan jumlah tamu"]),
+                        : ["Acara", "Perkiraan jumlah tamu"]),
                       ...(kind === "CHECKIN"
                         ? [
-                            "Jumlah tamu tercatat hadir",
-                            "Waktu pencatatan kehadiran (WIB)",
-                            "Metode / petugas",
+                            "Jumlah tamu sudah datang",
+                            "Waktu check-in (WIB)",
+                            "Metode / staf",
                           ]
                         : []),
                     ].map((label) => (
@@ -392,7 +388,7 @@ export function ReportsWorkspace() {
                           </TableCell>
                           <TableCell>
                             {r.method === "MANUAL"
-                              ? "Manual"
+                              ? "Dicatat pemilik"
                               : (r.method ?? "—")}{" "}
                             {r.operatorEmail ?? ""}
                           </TableCell>
@@ -416,7 +412,7 @@ export function ReportsWorkspace() {
                   setPage((n) => n - 1);
                 }}
               >
-                Halaman sebelumnya
+                Sebelumnya
               </Button>
               <Button
                 variant="secondary"
@@ -426,7 +422,7 @@ export function ReportsWorkspace() {
                   setPage((n) => n + 1);
                 }}
               >
-                Halaman berikutnya
+                Berikutnya
               </Button>
             </div>
             <div className="flex flex-wrap gap-2">

@@ -334,7 +334,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await pickEvent(fixture.event.name);
     await page.getByLabel("Nama acara").fill(receptionName);
     await page.getByRole("button", { name: "Simpan acara" }).click();
-    await expect(page.getByText("Acara berhasil disimpan.")).toBeVisible();
+    await expect(
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Acara baru", exact: true }).click();
     await page.getByLabel("Nama acara").fill(ceremonyName);
     await page
@@ -345,7 +350,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       .getByLabel("Alamat", { exact: true })
       .fill("Synthetic ceremony address");
     await page.getByRole("button", { name: "Simpan acara" }).click();
-    await expect(page.getByText("Acara berhasil disimpan.")).toBeVisible();
+    await expect(
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
+    ).toBeVisible();
     const ceremony = await fixture.prisma.event.findUniqueOrThrow({
       where: { slug: ceremonySlug },
     });

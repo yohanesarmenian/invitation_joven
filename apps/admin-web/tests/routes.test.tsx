@@ -58,9 +58,7 @@ it("renders semantic login controls and accessible session notice", () => {
   expect(html).toContain('role="status"');
   expect(html).toContain('method="post"');
   expect(html).toContain('action="/api/admin/auth/login"');
-  expect(html).toContain(
-    "Sesi admin Anda telah berakhir. Silakan masuk kembali.",
-  );
+  expect(html).toContain("Anda perlu masuk lagi.");
 });
 it("keeps login controls disabled until hydration attaches the JSON submit handler", () => {
   // A pre-hydration native POST would reach the JSON-only API and show a raw error page.
@@ -108,7 +106,7 @@ it.each(["unavailable", "forbidden"])(
     );
     expect(html).not.toContain("Protected child");
     expect(html).not.toContain("Menu akun");
-    expect(html).toContain("Akses admin tidak tersedia");
+    expect(html).toContain("Akses tidak tersedia");
   },
 );
 it("authenticated login page redirects server-side", async () => {
@@ -123,12 +121,24 @@ it("public login renders without a session", async () => {
     renderToStaticMarkup(
       await LoginPage({ searchParams: Promise.resolve({ session: "ended" }) }),
     ),
-  ).toContain("Sesi admin Anda telah berakhir. Silakan masuk kembali.");
+  ).toContain("Anda perlu masuk lagi.");
+});
+it("login page follows login-03: the logo sits above one centered card", async () => {
+  session.mockResolvedValue({ kind: "unauthenticated" });
+  const html = renderToStaticMarkup(
+    await LoginPage({ searchParams: Promise.resolve({}) }),
+  );
+  expect(html).toMatch(/^<main[^>]*items-center[^>]*justify-center/);
+  expect(html.match(/data-slot="card"/g)).toHaveLength(1);
+  const logo = html.indexOf("heyjo.");
+  expect(logo).toBeGreaterThan(-1);
+  expect(logo).toBeLessThan(html.indexOf('data-slot="card"'));
+  expect(html).toMatch(/data-slot="card-header"[^>]*text-center/);
 });
 it("check-in route renders the restricted staff workspace without OWNER navigation", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
   const html = renderToStaticMarkup(await CheckinPage());
-  expect(html).toContain("Pencatatan kehadiran digital ditutup");
+  expect(html).toContain("Check-in digital ditutup");
   expect(html).not.toContain("Select an event");
   expect(html).not.toContain("Validate QR");
   expect(html).toContain("staff@example.com");

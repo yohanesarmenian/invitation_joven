@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import Link from "next/link";
 import { ChevronDownIcon } from "lucide-react";
@@ -60,7 +61,7 @@ const reportLabels: Record<string, string> = {
   ACCEPTED: "Hadir",
   DECLINED: "Tidak hadir",
   PENDING: "Belum menjawab",
-  SESSION_ADDED: "Sesi ditambahkan",
+  SESSION_ADDED: "Acara ditambahkan",
   NEW_INVITATION: "Undangan baru",
   ENTERED_SCOPE: "Masuk dalam cakupan laporan",
   LEFT_SCOPE: "Keluar dari cakupan laporan",
@@ -68,7 +69,7 @@ const reportLabels: Record<string, string> = {
   ARCHIVED: "Undangan diarsipkan",
   RESTORED: "Undangan dipulihkan dari arsip",
   RSVP_STATUS_CHANGED: "Status RSVP berubah",
-  SESSION_PARTICIPATION_CHANGED: "Keikutsertaan dalam sesi berubah",
+  SESSION_PARTICIPATION_CHANGED: "Keikutsertaan dalam acara berubah",
   INVITEE_COUNT_CHANGED: "Jumlah tamu terdaftar berubah",
   EXPECTED_INCREASED: "Perkiraan jumlah tamu bertambah",
   EXPECTED_DECREASED: "Perkiraan jumlah tamu berkurang",
@@ -78,7 +79,7 @@ const reportLabels: Record<string, string> = {
   INITIAL_SUBMISSION: "Jawaban pertama",
   GUEST_UPDATE: "Perubahan oleh tamu",
   OWNER_OVERRIDE: "Perubahan oleh pemilik",
-  EVENT_REMOVED: "Sesi dihapus oleh pemilik",
+  EVENT_REMOVED: "Acara dihapus oleh pemilik",
   ON_SITE_RSVP: "RSVP di lokasi",
 };
 
@@ -116,7 +117,7 @@ function exportLinks(version: number) {
       </li>
       <li>
         <a href={path + "households"} download>
-          Unduh rincian undangan dan sesi versi resmi (CSV)
+          Unduh rincian undangan dan acara versi resmi (CSV)
         </a>
       </li>
       <li>
@@ -168,7 +169,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
       setError(
         current.kind === "ok" && history.kind === "ok"
           ? ""
-          : "Laporan katering gagal dimuat. Muat ulang laporan untuk mencoba lagi.",
+          : "Belum dapat memuat laporan katering. Coba lagi.",
       );
     });
     return () => {
@@ -227,27 +228,28 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
       setUncertain(undefined);
       setVersion(result.data.version);
       setView("FROZEN");
-      setFeedback(
-        `Laporan katering V${result.data.version} tersimpan pada ${stamp(result.data.capturedAt)}.`,
+      setFeedback("");
+      toast.success(
+        `Laporan katering V${result.data.version} disimpan pada ${stamp(result.data.capturedAt)}.`,
       );
     } else if (result.kind === "version-conflict") {
       setUncertain(undefined);
       setConflictVersion(result.latestVersion);
       setFeedback(
-        `Versi resmi lain sudah tersimpan. Permintaan Anda tidak diterapkan. V${result.latestVersion} adalah versi terbaru saat diperiksa.`,
+        `Versi resmi lain baru disimpan di tempat lain, jadi perubahan Anda tidak diterapkan. Tinjau V${result.latestVersion} sebagai versi terbaru.`,
       );
     } else if (refreshed && !uncertain) {
-      setFeedback("Sesi diperbarui. Simpan versi resmi sekali lagi.");
+      setFeedback("Halaman diperbarui. Simpan sekali lagi.");
     } else if (result.kind === "uncertain" || uncertain) {
       setUncertain(request);
       setFeedback(
         result.kind === "rejected"
-          ? "Pemeriksaan ditolak. Pastikan Anda masih masuk, lalu periksa kembali hasil penyimpanan."
+          ? "Belum dapat memeriksa hasil penyimpanan. Muat ulang halaman, lalu periksa lagi."
           : "Versi resmi mungkin sudah tersimpan. Periksa hasil penyimpanan sebelum membuat versi baru.",
       );
     } else {
       setFeedback(
-        "Permintaan penyimpanan ditolak. Tinjau daftar versi terbaru dan pastikan Anda masih masuk sebelum menyimpan versi baru.",
+        "Belum dapat menyimpan versi resmi. Tinjau daftar versi terbaru, lalu coba lagi.",
       );
     }
   }
@@ -285,8 +287,8 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           </h2>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Jumlah tamu dihitung per sesi. Satu orang bisa terhitung di beberapa
-          sesi.
+          Jumlah tamu dihitung per acara. Satu orang bisa terhitung di beberapa
+          acara.
         </p>
         <div
           className="flex flex-wrap gap-2"
@@ -343,7 +345,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
         {view === "LIVE" ? (
           <>
             <h3 className="text-base font-medium">
-              Perkiraan jumlah tamu dan riwayat kehadiran
+              Perkiraan jumlah tamu dan riwayat check-in
             </h3>
             <FieldSet disabled={busy || !!uncertain}>
               <FieldLegend>
@@ -382,15 +384,15 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                     ? "Termasuk undangan yang diarsipkan"
                     : "Hanya undangan aktif"}{" "}
                   · Perkiraan katering mengacu pada jumlah tamu dalam RSVP.
-                  Riwayat kehadiran hanya mencakup pencatatan digital. Tamu yang
+                  Riwayat check-in hanya mencakup catatan digital. Tamu yang
                   hanya mengisi buku tamu fisik tidak terhitung.
                 </p>
                 <HouseholdTotals data={live.totals} />
                 <Table className="wrap-normal [&_th]:whitespace-normal">
-                  <TableCaption>Jumlah tamu terkini per sesi</TableCaption>
+                  <TableCaption>Jumlah tamu terkini per acara</TableCaption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead scope="col">Sesi</TableHead>
+                      <TableHead scope="col">Acara</TableHead>
                       <TableHead scope="col">
                         Perkiraan tamu dari RSVP
                       </TableHead>
@@ -465,8 +467,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
             </Field>
             {compareError && (
               <ActionFeedback tone="error">
-                Perbandingan gagal dimuat. Muat ulang laporan untuk mencoba
-                lagi.
+                Belum dapat memuat perbandingan. Coba lagi.
               </ActionFeedback>
             )}
             {selected && (
@@ -477,7 +478,7 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   {selected.snapshot.includeArchived
                     ? "Termasuk undangan yang diarsipkan"
                     : "Hanya undangan aktif"}{" "}
-                  · Perbandingan menggunakan sesi yang dipilih saat versi ini
+                  · Perbandingan menggunakan acara yang dipilih saat versi ini
                   disimpan.
                 </p>
                 {view === "FROZEN" ? (
@@ -491,11 +492,11 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   <TableCaption>
                     {view === "FROZEN"
                       ? "Jumlah tamu pada versi resmi"
-                      : "Perkiraan tamu per sesi saat disimpan dan saat ini"}
+                      : "Perkiraan tamu per acara saat disimpan dan saat ini"}
                   </TableCaption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead scope="col">Sesi</TableHead>
+                      <TableHead scope="col">Acara</TableHead>
                       <TableHead scope="col">Perkiraan saat disimpan</TableHead>
                       {view === "CHANGES" && (
                         <>
@@ -529,12 +530,12 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                   (selected.changes.length ? (
                     <Table className="wrap-normal [&_th]:whitespace-normal">
                       <TableCaption>
-                        Perubahan per undangan dan sesi
+                        Perubahan per undangan dan acara
                       </TableCaption>
                       <TableHeader>
                         <TableRow>
                           <TableHead scope="col">Undangan</TableHead>
-                          <TableHead scope="col">Sesi</TableHead>
+                          <TableHead scope="col">Acara</TableHead>
                           <TableHead scope="col">Status RSVP</TableHead>
                           <TableHead scope="col">
                             Perkiraan jumlah tamu

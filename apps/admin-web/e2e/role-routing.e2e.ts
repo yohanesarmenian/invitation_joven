@@ -101,7 +101,7 @@ async function expectCheckinHoldingRoute(
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
     page.getByRole("heading", {
-      name: "Pencatatan kehadiran digital ditutup",
+      name: "Check-in digital ditutup",
       exact: true,
       level: 1,
     }),
@@ -114,7 +114,7 @@ async function expectCheckinHoldingRoute(
   await expect(
     page.getByRole("navigation", { name: "Navigasi utama" }),
   ).toHaveCount(0);
-  const account = page.getByRole("navigation", { name: "Akun petugas" });
+  const account = page.getByRole("navigation", { name: "Akun staf" });
   await expect(account.getByRole("link")).toHaveCount(1);
   await expect(
     account.getByRole("link", { name: "Ubah kata sandi", exact: true }),

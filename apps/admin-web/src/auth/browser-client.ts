@@ -25,8 +25,7 @@ function client() {
 export async function signIn(
   body: AdminLoginRequest,
 ): Promise<
-  | { ok: true; auth: AdminAuthResponse }
-  | { ok: false; message: string }
+  { ok: true; auth: AdminAuthResponse } | { ok: false; message: string }
 > {
   try {
     const { data, error, response } = await client().POST(
@@ -106,7 +105,7 @@ export async function signOut(csrfToken: string): Promise<LogoutResult> {
         message:
           session.kind === "forbidden"
             ? FORBIDDEN
-            : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
+            : "Belum dapat memperbarui halaman. Muat ulang halaman, lalu coba lagi.",
         reload: true,
       };
     }
@@ -115,13 +114,12 @@ export async function signOut(csrfToken: string): Promise<LogoutResult> {
       message:
         response.status === 403
           ? FORBIDDEN
-          : "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
+          : "Keluar belum dapat dipastikan. Pilih Keluar sekali lagi.",
     };
   } catch {
     return {
       kind: "failure",
-      message:
-        "Proses keluar belum terkonfirmasi. Pilih Keluar lagi untuk memeriksa sesi Anda.",
+      message: "Keluar belum dapat dipastikan. Pilih Keluar sekali lagi.",
     };
   }
 }

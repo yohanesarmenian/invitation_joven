@@ -85,11 +85,11 @@ test("household report columns match their data and long sessions fit on mobile"
   }
   await chooseOption(page, "Jenis laporan", "Riwayat check-in");
   const historical = page.getByRole("table", {
-    name: "Satu baris per undangan dan sesi",
+    name: "Satu baris per undangan dan acara",
   });
   await expect(
     historical.getByRole("columnheader", {
-      name: "Waktu pencatatan kehadiran (WIB)",
+      name: "Waktu check-in (WIB)",
     }),
   ).toBeVisible();
   await expect(
@@ -185,7 +185,7 @@ for (const failure of [
     );
     await checkFreeze(page).click();
     await expect(
-      page.getByText(/Laporan katering V1 tersimpan pada .* WIB/),
+      page.getByText(/Laporan katering V1 disimpan pada .* WIB/),
     ).toBeVisible();
     await expect(checkFreeze(page)).toHaveCount(0);
     expect(attempts).toEqual([original, original]);
@@ -297,7 +297,7 @@ test("freeze recovery is not required for an initial CSRF rejection", async ({
   });
   await freezeButton(page).click();
   await expect(
-    page.getByText("Sesi diperbarui. Simpan versi resmi sekali lagi."),
+    page.getByText("Halaman diperbarui. Simpan sekali lagi."),
   ).toBeVisible();
   await expect(checkFreeze(page)).toHaveCount(0);
   await expect(freezeButton(page)).toBeEnabled();
@@ -405,7 +405,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await expect(session).toHaveText(fixture.event.name);
     await expect(
       page
-        .getByRole("table", { name: "Jumlah tamu terkini per sesi" })
+        .getByRole("table", { name: "Jumlah tamu terkini per acara" })
         .getByRole("row", { name: new RegExp(fixture.event.name) }),
     ).toContainText("1");
     await page
@@ -488,13 +488,13 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       .click();
     await page.getByRole("button", { name: "Perubahan", exact: true }).click();
     const changes = page.getByRole("table", {
-      name: "Perubahan per undangan dan sesi",
+      name: "Perubahan per undangan dan acara",
     });
     await expect(changes).toContainText("Hadir → Tidak hadir");
     await expect(changes).toContainText("1 → 0 (-1)");
     for (const name of [
       "Unduh ringkasan versi resmi (CSV)",
-      "Unduh rincian undangan dan sesi versi resmi (CSV)",
+      "Unduh rincian undangan dan acara versi resmi (CSV)",
       "Unduh daftar perubahan (CSV)",
     ]) {
       const downloading = page.waitForEvent("download");
