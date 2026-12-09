@@ -1,0 +1,148 @@
+# Glosarium & Pedoman Teks Admin (admin-web)
+
+Status: DISETUJUI OWNER 2026-12-09 (keputusan A = Ucapan, B = Ringkasan). Berlaku untuk admin-web saja; invitation-web (halaman tamu) dan template WhatsApp untuk tamu tidak ikut diubah.
+
+Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi). Worker menerapkan aturan di bawah ke **semua** teks admin. Tabel "Lama → Baru" di bagian 5 wajib diikuti persis. Teks lain ditulis ulang mengikuti bagian 1–4.
+
+## 1. Suara & nada
+
+- **Sapaan.** Pakai "Anda" (huruf A besar). Kalimat perintah langsung, tanpa "Silakan" atau "Mohon". Pengecualian: saat menunggu, tulis "Tunggu sebentar…".
+- **Huruf.** Semua judul, label, tombol, dan menu memakai *sentence case*: hanya huruf pertama yang kapital. Nama halaman yang disebut di tengah kalimat ditulis sama persis dengan menu, misalnya "di halaman Acara".
+- **Pendek.** Satu pesan berisi paling banyak dua kalimat: apa yang terjadi, lalu satu langkah berikutnya. Jangan menumpuk "Muat ulang… Coba lagi… Hubungi…".
+- **Tanpa jargon teknis.** Jangan tampilkan nama enum (OWNER, CHECKIN_STAFF), kode HTTP, "token", atau "CSRF". Satuan memakai MB, bukan MiB atau bita.
+- **Bahasa Indonesia penuh.** Bahasa Inggris hanya untuk istilah di daftar §2: RSVP, WhatsApp, Excel, CSV, MP3, dan nama produk.
+
+## 2. Kamus istilah
+
+| Konsep | Pakai | Jangan pakai |
+|---|---|---|
+| Satu rekaman undangan (satu rumah tangga atau keluarga, bisa berisi beberapa orang) | **undangan** | keluarga, penerima undangan, rumah tangga |
+| Orang di dalam undangan | **tamu** | anggota, invitee |
+| Nama yang tampil di undangan | **Nama undangan** | Nama tampilan, Nama di undangan, Nama keluarga, Nama undangan / keluarga |
+| Panggilan di salam pembuka | **Sapaan** | Nama sapaan |
+| Slot pernikahan (pemberkatan, resepsi, dst.) | **acara** | sesi, sesi pernikahan, sesi acara |
+| Seluruh hari pernikahan | **pernikahan** | acara pernikahan |
+| Status login | jangan disebut; tulis akibatnya, misalnya "Anda perlu masuk lagi" | sesi, sesi admin, sesi OWNER |
+| Jawaban tamu soal kehadiran | **RSVP** (kata benda); kata kerjanya **menjawab RSVP** | tanggapan, jawaban, konfirmasi kehadiran |
+| Status RSVP | **Hadir · Tidak hadir · Belum menjawab** | Menerima, Menolak, Pending |
+| Orang tambahan yang dibawa tamu | **pendamping** | plus-one, Plus-one quantity |
+| Pemilik akun utama | **pemilik** | admin, OWNER, Akun pemilik (lihat §5) |
+| Akun pembantu | **staf**; nama perannya **Pengelola tamu** dan **Penerima tamu** | petugas, peran lama |
+| Status akun atau acara yang dimatikan | **Nonaktif** (label); tombolnya **Nonaktifkan** / **Aktifkan** | Tidak aktif, (nonaktif), Dinonaktifkan |
+| Undangan yang disimpan, tidak dipakai | **Diarsipkan**; tombolnya **Arsipkan** / **Pulihkan** | — |
+| Menghapus permanen | **Hapus** | — |
+| Mengosongkan isi kolom | **Kosongkan** | Hapus (untuk isi kolom) |
+| Tautan ke halaman tamu | **tautan undangan** | tautan publik, tautan undangan publik, tautan terbaru |
+| Ucapan atau doa dari tamu | **ucapan** | pesan (untuk ucapan tamu) |
+| Teks yang dikirim ke tamu lewat WhatsApp | **pesan WhatsApp** | pesan pribadi, pesan undangan pribadi |
+| Batas waktu jawaban | **batas waktu RSVP**; nilai bawaannya **batas waktu umum** | batas waktu awal, daring, batas akhir perubahan, bawaan pernikahan |
+| Pihak keluarga | label **Pihak**; nilainya **Pihak Pria · Pihak Wanita · Bersama · Belum ditentukan** | Pihak tamu, Pria/Wanita saja |
+| Dokumen yang diunggah atau diunduh | **berkas** (Excel, CSV, MP3) | file |
+| Halaman utama admin | **Ringkasan** | Dashboard, Dasbor |
+| Jumlah orang di semua undangan | **Tamu diundang** | Tamu terdaftar, Jumlah tamu |
+| Jumlah orang yang menjawab RSVP "Hadir" | **Akan hadir** | Perkiraan kehadiran, Tamu yang mengonfirmasi hadir |
+| Jumlah orang yang tercatat datang di lokasi | **Sudah datang** | Tamu tercatat hadir, Jumlah tamu hadir |
+| Pencatatan kedatangan di lokasi | **check-in** | pencatatan kehadiran (digital), catatan kehadiran |
+
+## 3. Pola komponen
+
+| Komponen | Pola | Contoh |
+|---|---|---|
+| Tombol utama | Kata kerja + objek. Satu tombol utama per layar. | Buat undangan · Simpan acara · Impor tamu |
+| Tombol simpan pada form ubah | Simpan perubahan | — |
+| Tombol batal | Batal | — |
+| Tombol saat proses | Kata kerja + "…" | Menyimpan… · Mengimpor… · Sedang keluar… |
+| Toast sukses | Objek + kata kerja pasif + titik. Tanpa tanda seru. | Acara disimpan. · Undangan diarsipkan. · Ucapan disembunyikan. |
+| Error yang bisa dicoba lagi (Alert) | "Belum dapat {aksi}." + satu langkah pemulihan | Belum dapat menyimpan acara. Coba lagi. |
+| Error yang permanen atau soal izin | "Tidak dapat {aksi} karena {alasan}." | Tidak dapat menghapus acara karena masih dipakai 3 undangan. |
+| Hasil yang belum pasti | "{Aksi} belum dapat dipastikan." + cara mengecek | Penyimpanan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru. |
+| Konflik dengan perubahan lain | "Data ini baru diubah di tempat lain." + langkahnya | Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda. |
+| Error di kolom | Tulis apa yang benar, bukan apa yang salah | Isi nama undangan. · Pilih minimal satu acara. |
+| Empty state | Judul: "Belum ada {objek}". Deskripsi: satu kalimat manfaat. Tombol: aksi utama. | Belum ada undangan · Buat undangan pertama atau impor dari Excel. · [Buat undangan] |
+| Hasil filter kosong | "Tidak ada {objek} yang cocok" + [Hapus filter] | Tidak ada undangan yang cocok |
+| Dialog konfirmasi hapus | Judul: "Hapus {objek}?". Isi: akibatnya dalam satu kalimat. Tombol: "Hapus {objek}" (destructive) dan "Batal". | Hapus acara? · Acara ini akan dihapus permanen. |
+| Menu aksi baris | aria-label "Aksi untuk {nama}". Item berupa kata kerja: Lihat, Ubah, Salin tautan, Arsipkan, Hapus | — |
+| Pagination | Sebelumnya · Berikutnya. aria-label: "Halaman sebelumnya" / "Halaman berikutnya" | — |
+| Urutan | Label "Urutkan". Opsi "Terbaru" / "Terlama" (atau "Nama A–Z") | — |
+| Loading halaman | "Memuat {objek}…" | Memuat undangan… |
+| Waktu | Zona WIB, ditulis "WIB", bukan "Asia/Jakarta (UTC+07:00)" | 12 Des 2026, 18.00 WIB |
+
+## 4. Terjemahan bawaan komponen ui
+
+| Bawaan (Inggris) | Baru |
+|---|---|
+| Toggle Sidebar | Buka/tutup menu |
+| Go to previous page | Halaman sebelumnya |
+| Go to next page | Halaman berikutnya |
+| More pages | Halaman lainnya |
+| More | Lainnya |
+| Loading | Memuat |
+| Close | Tutup |
+| Menu | Menu |
+
+## 5. Lama → Baru (wajib persis)
+
+| Lokasi | Lama | Baru |
+|---|---|---|
+| Nav / h1 / metadata | Dashboard | Ringkasan |
+| Nav grup | Tamu | Tamu |
+| Nav | Pesan | Ucapan |
+| Nav / h1 | Musik Undangan | Musik undangan |
+| Nav | Staf | Staf (h1 "Akun staf" → "Staf") |
+| Nav footer | Akun pemilik | (diganti NavUser: email + menu "Ubah kata sandi", "Keluar") |
+| Eyebrow halaman | Pengelolaan tamu | (dihapus; diganti breadcrumb) |
+| h1 impor | Impor daftar tamu (metadata "Impor undangan") | Impor undangan (h1 dan metadata) |
+| Kalimat | Memuat Dashboard… | Memuat ringkasan… |
+| Tautan | Kembali ke Dashboard | Kembali ke Ringkasan |
+| Heading | Akses Dashboard tidak tersedia / Akses admin tidak tersedia | Akses tidak tersedia |
+| Pesan logout | Sesi Anda sudah diperbarui. Pilih Keluar sekali lagi untuk melanjutkan. | Pilih Keluar sekali lagi untuk keluar. |
+| Pesan login berakhir | Sesi admin telah berakhir | Anda perlu masuk lagi. |
+| Simpan ulang | Sesi diperbarui. Simpan versi resmi sekali lagi. | Halaman diperbarui. Simpan sekali lagi. |
+| Izin | Sesi OWNER perlu diperbarui | Masuk lagi sebagai pemilik untuk melanjutkan. |
+| Label form | Nama tampilan (wajib) / Nama undangan / keluarga (opsional) / Nama di undangan / Nama keluarga (opsional) | Nama undangan |
+| Label form | Nama sapaan | Sapaan |
+| Label RSVP | Plus-one quantity | Jumlah pendamping |
+| Import | Pratinjau keluarga | Pratinjau undangan |
+| Import | Keluarga terpilih | Undangan terpilih |
+| Filter undangan | Semua RSVP | Semua RSVP |
+| Tab RSVP | Semua tanggapan | Semua RSVP |
+| Toast | Tanggapan tersimpan | RSVP disimpan. |
+| Filter laporan | Semua sesi | Semua acara |
+| Kolom laporan | Sesi | Acara |
+| Kolom | Acara yang dihadiri | Acara |
+| Form | Pilih maksimal 2 sesi pernikahan | Pilih maksimal 2 acara. |
+| Form legend | Sesi pernikahan | Acara |
+| Riwayat RSVP | Jawaban pertama / Pengiriman RSVP pertama | RSVP pertama |
+| Riwayat RSVP | Perubahan oleh tamu / Tamu memperbarui RSVP | Diubah oleh tamu |
+| Riwayat RSVP | Perubahan oleh pemilik / Dikirim oleh admin | Diubah oleh pemilik |
+| Riwayat RSVP | RSVP di lokasi | RSVP di lokasi |
+| Detail aksi | Tautan publik | Tautan undangan |
+| Bagikan | Pesan pribadi / Pesan undangan pribadi | Pesan WhatsApp |
+| Status | Tidak aktif / (tidak aktif) / (nonaktif) / Dinonaktifkan | Nonaktif |
+| Kolom | Hapus batas waktu RSVP / Hapus waktu mulai | Kosongkan batas waktu RSVP / Kosongkan waktu mulai |
+| Bantuan form | Asia/Jakarta (UTC+07:00). Clear the explicit deadline to use the wedding default in Reports. | Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum. |
+| Form | Bawaan pernikahan (lihat Laporan) | Ikuti batas waktu umum |
+| Musik | Periksa pilihan track… / Piano & strings bawaan | Periksa pilihan lagu… / Piano & gesek bawaan |
+| Sel laporan | Manual | Dicatat pemilik |
+| Unggah | 5 MiB / bita | 5 MB |
+| Unggah musik | file MP3 | berkas MP3 |
+| Laporan | File Excel/CSV | Berkas Excel/CSV |
+| Urutan pesan | Urutan · Terbaru dahulu / Terlama dahulu | Urutkan · Terbaru / Terlama |
+| Urutan list | Baru dibuat / Lama dibuat | Terbaru / Terlama |
+| Pagination laporan/staf | Halaman sebelumnya / Halaman berikutnya (teks tombol) | Sebelumnya / Berikutnya |
+| Ringkasan | Tamu terdaftar / Jumlah tamu | Tamu diundang |
+| Ringkasan | Perkiraan kehadiran / Tamu yang mengonfirmasi hadir | Akan hadir |
+| Ringkasan | Tamu tercatat hadir / Jumlah tamu hadir | Sudah datang |
+| Filter | Pihak tamu | Pihak |
+| Staf | Petugas penerima tamu (peran lama) / Akun petugas | Penerima tamu / Akun staf |
+| Halaman | Meja penerima tamu | Penerima tamu |
+
+Tetap sama: Masuk, Email, Kata sandi, Keluar, Buat undangan, Simpan perubahan, Simpan acara, Ubah RSVP, Buka undangan, Ubah undangan, Catatan internal, Batas waktu RSVP, Acara, Undangan, RSVP, Laporan, Pengaturan, Materi acara, Ubah kata sandi, Navigasi utama, Langsung ke konten, Hadir, Tidak hadir, Belum menjawab, dan Impor selesai.
+
+## 6. Dilarang (diuji oleh copy guard)
+
+Teks berikut tidak boleh muncul di teks yang dilihat pengguna admin-web (JSX text, `aria-label`, `title`, `placeholder`, `metadata`, dan string toast/alert):
+
+`Dashboard`, `Pengelolaan tamu`, `sesi` / `Sesi` (semua makna), `tanggapan`, `Plus-one`, `OWNER`, `petugas`, `MiB`, `bita`, `Tautan publik`, `Pesan pribadi`, `Tidak aktif`, `(nonaktif)`, `Dinonaktifkan`, `Toggle Sidebar`, `Go to `, `More pages`, `Silakan`, `Mohon`, `gagal`, `Musik Undangan`, `Nama tampilan`, `Nama keluarga`, `Asia/Jakarta`.
+
+Pengecualian: kode yang tidak tampil (enum, nama variabel, URL, test id).
