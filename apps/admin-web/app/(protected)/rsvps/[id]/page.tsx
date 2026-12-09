@@ -22,9 +22,8 @@ export default async function RsvpDetailPage({
   return (
     <>
       <PageHeader
-        eyebrow="Pengelolaan tamu"
         title="Detail RSVP"
-        description="Tinjau tamu, sesi, dan catatan dalam tanggapan keluarga ini."
+        description="Tinjau tamu, acara, dan catatan dalam RSVP undangan ini."
         actions={
           <Link href="/rsvps" prefetch={false}>
             Kembali ke RSVP

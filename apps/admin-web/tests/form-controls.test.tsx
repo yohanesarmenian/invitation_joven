@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { NativeSelect } from "../components/ui/native-select";
 import { Textarea } from "../components/ui/textarea";
 
 it("renders the label with its slot and target", () => {
@@ -16,7 +15,6 @@ it("renders the label with its slot and target", () => {
 it.each([
   ["input", <Input key="i" aria-describedby="field-error" />],
   ["textarea", <Textarea key="t" aria-describedby="field-error" />],
-  ["native-select", <NativeSelect key="s" aria-describedby="field-error" />],
 ])("renders the %s control with its slot and error link", (slot, element) => {
   const html = renderToStaticMarkup(element);
   expect(html).toContain(`data-slot="${slot}"`);
@@ -113,10 +111,10 @@ it("uses Card, Table, Alert and Empty instead of the legacy panel, report and st
   expect(raw).toEqual([]);
 });
 
-it("uses Select instead of NativeSelect outside components/ui", () => {
+it("uses Select instead of a native select", () => {
   const raw = ["components", "app", "src"].flatMap((dir) =>
     sources(join(__dirname, "..", dir))
-      .filter((file) => /ui[\/]native-select/.test(readFileSync(file, "utf8")))
+      .filter((file) => /<select\b/.test(readFileSync(file, "utf8")))
       .map((file) => file),
   );
   expect(raw).toEqual([]);

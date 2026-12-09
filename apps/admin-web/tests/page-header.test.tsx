@@ -5,15 +5,15 @@ import { PageHeader } from "../components/page-header";
 it("renders one h1 with the title, the eyebrow and the description", () => {
   const html = renderToStaticMarkup(
     <PageHeader
-      eyebrow="Pengelolaan tamu"
-      title="Pesan"
-      description="Tinjau pesan dari tamu."
+      eyebrow="Undangan pribadi"
+      title="Ucapan"
+      description="Tinjau ucapan dari tamu."
     />,
   );
   expect(html.match(/<h1\b/g)).toHaveLength(1);
-  expect(html).toMatch(/<h1 [^>]*>Pesan<\/h1>/);
-  expect(html).toMatch(/<p [^>]*>Pengelolaan tamu<\/p>/);
-  expect(html).toMatch(/<p [^>]*>Tinjau pesan dari tamu\.<\/p>/);
+  expect(html).toMatch(/<h1 [^>]*>Ucapan<\/h1>/);
+  expect(html).toMatch(/<p [^>]*>Undangan pribadi<\/p>/);
+  expect(html).toMatch(/<p [^>]*>Tinjau ucapan dari tamu\.<\/p>/);
   expect(html).not.toContain('data-slot="page-header-actions"');
 });
 
