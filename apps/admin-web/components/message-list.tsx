@@ -87,12 +87,24 @@ export function MessageList({
   data: AdminGuestMessageListResponse;
   query: MessageQuery;
 }) {
-  const { items, page } = data;
+  const { page } = data;
+  // shortcut: search covers the loaded page only; needs an API search param to cover every page.
+  const needle = query.search?.toLocaleLowerCase("id-ID");
+  const items = needle
+    ? data.items.filter((item) =>
+        [item.invitation.displayName, item.message, signature(item)].some(
+          (text) => text.toLocaleLowerCase("id-ID").includes(needle),
+        ),
+      )
+    : data.items;
   const scopedInvitation = query.invitationId
-    ? items.find((item) => item.invitation.id === query.invitationId)
+    ? data.items.find((item) => item.invitation.id === query.invitationId)
         ?.invitation
     : undefined;
-  const filtered = query.hidden !== "all" || Boolean(query.invitationId);
+  const filtered =
+    query.hidden !== "all" ||
+    Boolean(query.invitationId) ||
+    Boolean(query.search);
   const refreshHref = messageListHref(query, query.page);
   return (
     <section
@@ -108,12 +120,17 @@ export function MessageList({
           .
         </p>
       )}
+      {query.search && (
+        <p className="text-sm text-muted-foreground">
+          Pencarian hanya mencakup ucapan di halaman ini.
+        </p>
+      )}
       {!items.length ? (
         <Empty className="border">
           <EmptyHeader>
             <EmptyTitle>
               <h3>
-                {page.totalItems > 0
+                {page.totalItems > 0 && !query.search
                   ? "Tidak ada ucapan di halaman ini"
                   : filtered
                     ? "Tidak ada ucapan yang cocok"
@@ -121,7 +138,7 @@ export function MessageList({
               </h3>
             </EmptyTitle>
             <EmptyDescription>
-              {page.totalItems > 0
+              {page.totalItems > 0 && !query.search
                 ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat ucapan."
                 : filtered
                   ? "Coba filter lain atau hapus filter."
@@ -132,7 +149,7 @@ export function MessageList({
             <Button asChild variant="secondary">
               <Link
                 href={
-                  page.totalItems > 0
+                  page.totalItems > 0 && !query.search
                     ? messageListHref(query, 1)
                     : filtered
                       ? "/messages"
@@ -140,7 +157,7 @@ export function MessageList({
                 }
                 prefetch={false}
               >
-                {page.totalItems > 0
+                {page.totalItems > 0 && !query.search
                   ? "Halaman pertama"
                   : filtered
                     ? "Hapus filter"

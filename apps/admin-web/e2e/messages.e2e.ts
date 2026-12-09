@@ -69,6 +69,39 @@ test("message list filters, pagination, scoped context and safe text rendering",
   await expect(page.locator("body")).not.toContainText("Message Household 04");
 });
 
+test("Ucapan search filters the loaded page and keeps the term in the URL", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/messages");
+  const rows = page.getByRole("table").locator("tbody tr");
+  await expect(rows).toHaveCount(12);
+  const search = page.getByLabel("Cari ucapan", { exact: true });
+  await search.fill("archived");
+  await expect(page).toHaveURL(/search=archived/);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Archived household");
+  await expect(
+    page.getByText("Pencarian hanya mencakup ucapan di halaman ini."),
+  ).toBeVisible();
+  // The signature and the message text are searched too.
+  await search.fill("Message Guest 5");
+  await expect(page).toHaveURL(/search=Message\+Guest\+5/);
+  await expect(rows).toHaveCount(1);
+  await search.fill("body 7");
+  await expect(page).toHaveURL(/search=body\+7/);
+  await expect(rows).toHaveCount(1);
+  await page.reload();
+  await expect(search).toHaveValue("body 7");
+  await search.fill("zzz");
+  await expect(
+    page.getByRole("heading", { name: "Tidak ada ucapan yang cocok" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Hapus filter" }).first().click();
+  await expect(page).toHaveURL(/\/messages$/);
+  await expect(rows).toHaveCount(12);
+});
+
 test("message empty, no matches, beyond last and invalid URL are distinct", async ({
   page,
 }) => {

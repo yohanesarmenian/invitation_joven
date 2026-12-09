@@ -5,16 +5,20 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import {
   messageListHref,
+  messageQueryString,
   parseMessageQuery,
   type MessageQuery,
 } from "../src/messages/query";
+import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { ListToolbar } from "./list-toolbar";
+import { ToolbarSearch } from "./toolbar-search";
 
 /** Selects apply at once; the page size lives in the list footer. */
 export function MessageFilters({ query }: { query: MessageQuery }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(query);
 
@@ -48,6 +52,14 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
       onSubmit={(event) => event.preventDefault()}
     >
       <ListToolbar>
+        <ToolbarSearch
+          label="Cari ucapan"
+          placeholder="Nama undangan, ucapan, atau pengirim"
+          value={shown.search ?? ""}
+          at={messageQueryString(shown)}
+          disabled={!hydrated}
+          onSearch={(search) => apply({ search })}
+        />
         <FormSelect
           id="hidden"
           aria-label="Status moderasi"
@@ -60,7 +72,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
             ["hidden", "Tersembunyi"],
           ]}
         />
-        {shown.hidden !== reset.hidden && (
+        {(shown.hidden !== reset.hidden || shown.search) && (
           <Button asChild variant="ghost">
             <Link
               href={resetHref}
