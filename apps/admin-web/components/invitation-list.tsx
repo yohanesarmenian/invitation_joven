@@ -321,7 +321,7 @@ export function InvitationList({
                   </TableCell>
                   <TableCell
                     role="cell"
-                    className="min-w-32"
+                    className="min-w-28"
                     data-testid="invitation-eligibility"
                   >
                     <InvitationSessionLabels
