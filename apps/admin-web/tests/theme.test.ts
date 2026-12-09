@@ -6,10 +6,35 @@ const globals = readFileSync("app/globals.css", "utf8");
 const root = globals.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
 
 describe("admin theme", () => {
-  it("uses the neutral shadcn theme with a navy primary and ring", () => {
-    expect(root).toMatch(/--primary:\s*#172b3d;/);
-    expect(root).toMatch(/--ring:\s*#172b3d;/);
-    expect(root).toMatch(/--radius:\s*0\.625rem;/);
+  it("uses the neutral shadcn theme with the plum accent tokens", () => {
+    const tokens: Record<string, string> = {
+      primary: "#6B2D5C",
+      "primary-foreground": "#FFFFFF",
+      ring: "#6B2D5C",
+      accent: "#F3E8EE",
+      "accent-foreground": "#6B2D5C",
+      "sidebar-primary": "#6B2D5C",
+      "sidebar-accent": "#F3E8EE",
+      "sidebar-accent-foreground": "#6B2D5C",
+      "sidebar-ring": "#6B2D5C",
+      "chart-1": "#6B2D5C",
+      "chart-2": "#8A6A2F",
+      "chart-3": "#71717A",
+      "chart-4": "#D4D4D8",
+      "muted-foreground": "oklch(0.5 0 0)",
+      radius: "0.625rem",
+    };
+    for (const [name, value] of Object.entries(tokens))
+      expect(root.toLowerCase(), name).toContain(
+        `--${name}: ${value};`.toLowerCase(),
+      );
+  });
+
+  it("keeps destructive distinct from primary", () => {
+    const token = (name: string) =>
+      root.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1];
+    expect(token("destructive")).toBeTruthy();
+    expect(token("destructive")).not.toBe(token("primary"));
   });
 
   it("has no dark mode", () => {

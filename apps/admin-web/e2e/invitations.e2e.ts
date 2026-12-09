@@ -167,7 +167,7 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
       second.getByRole("button", { name: "Siapkan WhatsApp" }),
     ).toBeFocused();
     await expect(first).toContainText("Papan klip tidak tersedia");
-    await expect(first).not.toContainText("Tautan undangan disalin.");
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
     await expect(second.getByLabel("Tautan terbaru")).toHaveCount(0);
     expect(calls).toEqual([firstId, secondId]);
     expect(page.url().includes("/i/")).toBe(false);
@@ -1106,7 +1106,7 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
     page
       .getByRole("alertdialog", { name: "Arsipkan undangan" })
       .getByRole("button", { name: "Arsipkan undangan" }),
-  ).toHaveAttribute("data-variant", "default");
+  ).toHaveAttribute("data-variant", "destructive");
   await page
     .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .last()

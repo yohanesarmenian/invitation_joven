@@ -131,11 +131,13 @@ it.each([
     );
     expect(html).toMatch(
       new RegExp(
-        `data-slot="badge" data-variant="${status === "ARCHIVED" ? "muted" : "default"}" class="[^"]*">${statusLabel}</span>`,
+        `data-slot="badge" data-variant="${status === "ARCHIVED" ? "secondary" : "outline"}" class="[^"]*">(<svg[^]*?</svg>)?${statusLabel}</span>`,
       ),
     );
-    expect(html).toContain(
-      `data-rsvp-status="${rsvpStatus}">${rsvpLabel}</span>`,
+    expect(html).toMatch(
+      new RegExp(
+        `data-rsvp-status="${rsvpStatus}"><svg[^>]*aria-hidden="true"[^]*?</svg>${rsvpLabel}</span>`,
+      ),
     );
     expect(html).toMatch(/<td [^>]*role="cell">0<\/td>/);
     expect(html).toMatch(/<td [^>]*role="cell"><span>Belum dibuka<\/span>/);

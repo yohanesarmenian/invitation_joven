@@ -1,6 +1,7 @@
 "use client";
 import { ActionFeedback } from "./action-feedback";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   safeInvitationUrl,
   whatsappInvitationUrl,
@@ -12,7 +13,7 @@ import { FieldDescription } from "./ui/field";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
-  const [tone, setTone] = useState<"info" | "success" | "warning">("info");
+  const [tone, setTone] = useState<"info" | "warning">("info");
   if (!safeInvitationUrl(publicUrl))
     return (
       <p role="alert">
@@ -23,8 +24,8 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(publicUrl);
-      setTone("success");
-      setMessage("Tautan undangan disalin.");
+      setMessage("");
+      toast.success("Tautan undangan disalin.");
     } catch {
       setTone("warning");
       setMessage(

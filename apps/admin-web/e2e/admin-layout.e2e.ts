@@ -173,6 +173,26 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
     return color;
   });
   await expect(button).toHaveCSS("color", destructive);
+
+  // Review Focus 4: a destructive confirmation must not look like the plum primary action.
+  await button.click();
+  const confirm = page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Ganti tautan publik", exact: true });
+  await expect(confirm).toHaveAttribute("data-variant", "destructive");
+  const primary = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--primary)";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  const confirmBackground = await confirm.evaluate(
+    (node) => getComputedStyle(node).backgroundColor,
+  );
+  expect(confirmBackground).not.toBe(primary);
+  expect(confirmBackground).not.toBe("rgba(0, 0, 0, 0)");
 });
 
 test("text enlargement preserves optional fields, errors and keyboard focus", async ({

@@ -3,6 +3,7 @@ import { DeleteAdminRecord } from "./delete-admin-record";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import {
   archiveInvitation,
@@ -90,7 +91,8 @@ export function InvitationActions({
     if (!publicUrl) return;
     try {
       await navigator.clipboard.writeText(publicUrl);
-      notify("Tautan publik disalin.", "success");
+      setMessage("");
+      toast.success("Tautan undangan disalin.");
     } catch {
       notify("Pilih dan salin tautan secara manual.");
     }
@@ -250,6 +252,7 @@ export function InvitationActions({
         {dialog === "archive" && (
           <ConfirmationDialog
             confirmLabel="Arsipkan undangan"
+            destructive
             describedBy="archive-desc"
             heading="Arsipkan undangan"
             id="archive-title"
@@ -266,6 +269,7 @@ export function InvitationActions({
         {dialog === "regenerate" && (
           <ConfirmationDialog
             confirmLabel="Ganti tautan publik"
+            destructive
             describedBy="regenerate-desc"
             heading="Ganti tautan publik"
             id="regenerate-title"
