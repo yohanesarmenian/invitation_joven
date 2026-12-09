@@ -22,7 +22,7 @@ import { RsvpDetailContent } from "../components/rsvp-detail-content";
 import { RsvpFilters } from "../components/rsvp-filters";
 import { RsvpDetail } from "../components/rsvp-detail";
 import { RsvpList, RsvpResults } from "../components/rsvp-list";
-import { parseRsvpQuery } from "../src/rsvps/query";
+import { parseRsvpQuery, rsvpListHref } from "../src/rsvps/query";
 import { auth } from "./fixtures";
 import { rsvpDetail, rsvpEvents, rsvpList } from "./rsvp-fixtures";
 
@@ -32,7 +32,6 @@ beforeEach(() => {
   session.mockReset();
   read.mockReset();
 });
-
 
 it("invalid RSVP URL does not request backend data or echo contents", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
@@ -64,6 +63,38 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
   expect(html).not.toContain("No RSVP");
   expect(html).not.toContain(`>${rsvpList.items[0]!.id}<`);
   expect(html).not.toContain("qrPayload");
+});
+
+it("renders the RSVP list on the shadcn table and pagination", () => {
+  const html = renderToStaticMarkup(
+    <RsvpList
+      query={query}
+      data={{
+        ...rsvpList,
+        page: { ...rsvpList.page, number: 2, totalPages: 3 },
+      }}
+    />,
+  );
+  expect(html).toMatch(
+    /<div data-slot="table-container"[^>]*role="region" aria-label="Tabel RSVP"[^>]*><table data-slot="table"/,
+  );
+  const nav = html.match(
+    /<nav [^>]*aria-label="Navigasi halaman RSVP"[^>]*>[\s\S]*?<\/nav>/,
+  )?.[0];
+  expect(nav).toContain('data-slot="pagination"');
+  for (const [page, label] of [
+    [1, "Sebelumnya"],
+    [3, "Berikutnya"],
+  ] as const) {
+    const href = rsvpListHref(query, page)
+      .replaceAll("&", "&amp;")
+      .replace(/[?+]/g, "\\$&");
+    expect(nav).toMatch(
+      new RegExp(
+        `<a (?=[^>]*data-slot="pagination-link")(?=[^>]*href="${href}")[^>]*>[\\s\\S]*?${label}<`,
+      ),
+    );
+  }
 });
 
 it("late RSVP backend 401 redirects; 403 remains bounded", async () => {

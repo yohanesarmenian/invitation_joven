@@ -64,14 +64,8 @@ it("uses the shared Label instead of raw labels", () => {
   expect(raw).toEqual([]);
 });
 
-// shortcut: files owned by later plan tasks (5: lists, 6: detail/import, 7: reports); each task removes its entries.
+// shortcut: files owned by later plan tasks (6: detail/import, 7: reports); each task removes its entries.
 const pendingMigration = [
-  "invitation-filters.tsx",
-  "invitation-list.tsx",
-  "message-filters.tsx",
-  "message-list.tsx",
-  "rsvp-filters.tsx",
-  "rsvp-list.tsx",
   "guest-import.tsx",
   "import-preview.tsx",
   "invitation-actions.tsx",

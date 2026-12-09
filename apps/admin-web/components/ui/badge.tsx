@@ -3,14 +3,14 @@ import * as React from "react";
 
 import { cn } from "../../lib/utils";
 
-// Trimmed shadcn Badge: the editorial status pill. Font size only, so the line height stays inherited.
+// shadcn Badge on theme tokens; variant names kept so callers need no change.
 const badgeVariants = cva(
-  "inline-block rounded-[20px] px-[9px] py-[3px] text-[0.75rem]",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap",
   {
     variants: {
       variant: {
-        default: "bg-[#e8eee5] text-[#305140]",
-        muted: "bg-[#eef0ed] text-[#596471]",
+        default: "bg-primary text-primary-foreground",
+        muted: "bg-muted text-muted-foreground",
       },
     },
     defaultVariants: { variant: "default" },

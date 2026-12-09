@@ -1,5 +1,5 @@
 import { NativeSelect } from "./ui/native-select";
-import { Label } from "./ui/label";
+import { Field, FieldLabel } from "./ui/field";
 const dateOptions = [
   ["createdAt:desc", "Baru dibuat"],
   ["createdAt:asc", "Lama dibuat"],
@@ -31,8 +31,8 @@ export function ListSort({
   onChange: (value: string) => void;
 }) {
   return (
-    <div>
-      <Label htmlFor="sort">Urutkan</Label>
+    <Field className="min-w-48 flex-1">
+      <FieldLabel htmlFor="sort">Urutkan</FieldLabel>
       <NativeSelect
         id="sort"
         value={value}
@@ -48,6 +48,6 @@ export function ListSort({
           </option>
         ))}
       </NativeSelect>
-    </div>
+    </Field>
   );
 }

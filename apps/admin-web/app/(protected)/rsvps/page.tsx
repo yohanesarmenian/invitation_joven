@@ -14,6 +14,7 @@ import {
 import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
+import { Button } from "../../../components/ui/button";
 
 export const metadata = { title: "RSVP" };
 
@@ -78,7 +79,7 @@ async function RsvpPageContent({
     );
   return (
     <>
-      <nav aria-label="Daftar RSVP" className="invitation-actions rsvp-queues">
+      <nav aria-label="Daftar RSVP" className="mb-4 flex flex-wrap gap-2">
         {(
           [
             ["Semua tanggapan", undefined],
@@ -87,14 +88,19 @@ async function RsvpPageContent({
             ["Tidak hadir", "DECLINED"],
           ] as const
         ).map(([label, status]) => (
-          <Link
+          <Button
             key={label}
-            aria-current={query.status === status ? "page" : undefined}
-            href={rsvpListHref({ ...query, status }, 1)}
-            prefetch={false}
+            asChild
+            variant={query.status === status ? "secondary" : "ghost"}
           >
-            {label}
-          </Link>
+            <Link
+              aria-current={query.status === status ? "page" : undefined}
+              href={rsvpListHref({ ...query, status }, 1)}
+              prefetch={false}
+            >
+              {label}
+            </Link>
+          </Button>
         ))}
       </nav>
       <RsvpFilters

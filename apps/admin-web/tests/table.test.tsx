@@ -20,7 +20,7 @@ describe("Table", () => {
       </Table>,
     );
     expect(html).toMatch(
-      /^<div data-slot="table-container" class="max-w-full overflow-x-auto mt-4" role="region" aria-label="Tabel RSVP" tabindex="0"><table data-slot="table" class="detail-table">/,
+      /^<div data-slot="table-container" class="relative w-full overflow-x-auto mt-4" role="region" aria-label="Tabel RSVP" tabindex="0"><table data-slot="table" class="w-full caption-bottom text-sm detail-table">/,
     );
   });
 

@@ -7,8 +7,30 @@ import { messageListHref, type MessageQuery } from "../src/messages/query";
 import { DeleteAdminRecord } from "./delete-admin-record";
 import { MessageModerationActions } from "./message-moderation-actions";
 import { Button } from "./ui/button";
-import { Table } from "./ui/table";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 import { Badge } from "./ui/badge";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "./ui/empty";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+} from "./ui/pagination";
 
 export function MessageReadError({
   forbidden,
@@ -56,6 +78,9 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
 }
 
+const disabledPageLink =
+  "inline-flex min-h-9 items-center gap-1.5 px-4 text-sm font-medium text-muted-foreground";
+
 function filterDescription(query: MessageQuery) {
   const visibility =
     query.hidden === "all"
@@ -92,15 +117,17 @@ export function MessageList({
   return (
     <section
       aria-label="Hasil pencarian pesan tamu"
-      className="invitation-results"
+      className="flex flex-col gap-4"
     >
-      <div className="results-heading">
-        <h2>{scopedInvitation?.displayName ?? "Pesan tamu"}</h2>
-        <p>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold">
+          {scopedInvitation?.displayName ?? "Pesan tamu"}
+        </h2>
+        <p className="text-sm text-muted-foreground">
           {page.totalItems} pesan dalam {filterDescription(query)}
         </p>
         {query.invitationId && (
-          <p className="hint">
+          <p className="text-sm text-muted-foreground">
             Khusus undangan{" "}
             <Link href={`/invitations/${query.invitationId}`} prefetch={false}>
               {scopedInvitation?.displayName ?? query.invitationId}
@@ -110,147 +137,185 @@ export function MessageList({
         )}
       </div>
       {!items.length ? (
-        <div className="invitation-empty">
-          <h3>
-            {page.totalItems > 0
-              ? "Tidak ada pesan di halaman ini"
-              : filtered
-                ? "Tidak ada pesan yang cocok"
-                : "Belum ada pesan tamu"}
-          </h3>
-          <p>
-            {page.totalItems > 0
-              ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat pesan."
-              : filtered
-                ? "Hapus atau ubah filter pesan."
-                : "Pesan muncul di sini setelah tamu mengirimnya melalui undangan."}
-          </p>
-          <Link
-            href={
-              page.totalItems > 0 || filtered ? messageListHref(query, 1) : "/"
-            }
-            prefetch={false}
-          >
-            {page.totalItems > 0 || filtered
-              ? "Halaman pertama"
-              : "Kembali ke Dashboard"}
-          </Link>
-        </div>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>
+              <h3>
+                {page.totalItems > 0
+                  ? "Tidak ada pesan di halaman ini"
+                  : filtered
+                    ? "Tidak ada pesan yang cocok"
+                    : "Belum ada pesan tamu"}
+              </h3>
+            </EmptyTitle>
+            <EmptyDescription>
+              {page.totalItems > 0
+                ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat pesan."
+                : filtered
+                  ? "Hapus atau ubah filter pesan."
+                  : "Pesan muncul di sini setelah tamu mengirimnya melalui undangan."}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild variant="secondary">
+              <Link
+                href={
+                  page.totalItems > 0 || filtered
+                    ? messageListHref(query, 1)
+                    : "/"
+                }
+                prefetch={false}
+              >
+                {page.totalItems > 0 || filtered
+                  ? "Halaman pertama"
+                  : "Kembali ke Dashboard"}
+              </Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
-          <p className="hint" id="message-table-help">
+          <p className="text-sm text-muted-foreground" id="message-table-help">
             Hanya pesan dari undangan aktif dengan pilihan nama yang dapat
             muncul di galeri. Pesan tersembunyi dan pesan lama yang privat tetap
             di luar galeri. Waktu dalam WIB.
           </p>
           <Table
-            containerClassName="mt-4"
             containerProps={{
               role: "region",
               "aria-label": "Tabel pesan tamu",
               "aria-describedby": "message-table-help",
               tabIndex: 0,
             }}
-            className="invitation-table message-table"
           >
-            <caption className="sr-only">
+            <TableCaption className="sr-only">
               Pesan tamu, undangan terkait, dan pilihan moderasi
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Penerima undangan</th>
-                <th scope="col">Nama pada ucapan</th>
-                <th scope="col">Pesan</th>
-                <th scope="col">Visibilitas</th>
-                <th scope="col">Dibuat</th>
-                <th scope="col">Moderasi</th>
-              </tr>
-            </thead>
-            <tbody>
+            </TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Penerima undangan</TableHead>
+                <TableHead scope="col">Nama pada ucapan</TableHead>
+                <TableHead scope="col">Pesan</TableHead>
+                <TableHead scope="col">Visibilitas</TableHead>
+                <TableHead scope="col">Dibuat</TableHead>
+                <TableHead scope="col">Moderasi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((item) => (
-                <tr key={item.id}>
-                  <th scope="row">
+                <TableRow key={item.id}>
+                  <TableHead
+                    scope="row"
+                    className="h-auto min-w-48 py-2 align-top whitespace-normal"
+                  >
                     <Link
                       href={`/invitations/${item.invitation.id}`}
                       prefetch={false}
                     >
                       {item.invitation.displayName}
                     </Link>
-                    <span className="greeting-name">{item.invitation.id}</span>
-                  </th>
-                  <td>{signature(item)}</td>
-                  <td>
-                    <p className="guest-message-text">{item.message}</p>
-                  </td>
-                  <td>
-                    <Badge>
-                      {item.isHidden ? "Disembunyikan" : "Tidak disembunyikan"}
-                    </Badge>
-                    {item.nameMode === null && (
-                      <span className="greeting-name">Pesan lama · privat</span>
-                    )}
-                  </td>
-                  <td>
+                    <span className="block font-normal wrap-anywhere text-muted-foreground">
+                      {item.invitation.id}
+                    </span>
+                  </TableHead>
+                  <TableCell className="min-w-32">{signature(item)}</TableCell>
+                  <TableCell className="min-w-64">
+                    <p
+                      data-testid="guest-message-text"
+                      className="whitespace-pre-wrap wrap-anywhere"
+                    >
+                      {item.message}
+                    </p>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col items-start gap-1">
+                      <Badge>
+                        {item.isHidden
+                          ? "Disembunyikan"
+                          : "Tidak disembunyikan"}
+                      </Badge>
+                      {item.nameMode === null && (
+                        <span className="text-muted-foreground">
+                          Pesan lama · privat
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     <DateValue value={item.createdAt} />
-                  </td>
-                  <td>
-                    <MessageModerationActions
-                      csrfToken={csrfToken}
-                      isHidden={item.isHidden}
-                      legacy={item.nameMode === null}
-                      messageId={item.id}
-                      refreshHref={refreshHref}
-                    />
-                    <DeleteAdminRecord
-                      kind="message"
-                      id={item.id}
-                      name={`Pesan dari ${item.invitation.displayName}`}
-                      csrfToken={csrfToken}
-                      deletedHref={`${messageListHref(
-                        query,
-                        // The last row of a later page would leave that page empty.
-                        items.length === 1 && page.number > 1
-                          ? page.number - 1
-                          : page.number,
-                      )}&deleted=1`}
-                    />
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col items-start gap-2">
+                      <MessageModerationActions
+                        csrfToken={csrfToken}
+                        isHidden={item.isHidden}
+                        legacy={item.nameMode === null}
+                        messageId={item.id}
+                        refreshHref={refreshHref}
+                      />
+                      <DeleteAdminRecord
+                        kind="message"
+                        id={item.id}
+                        name={`Pesan dari ${item.invitation.displayName}`}
+                        csrfToken={csrfToken}
+                        deletedHref={`${messageListHref(
+                          query,
+                          // The last row of a later page would leave that page empty.
+                          items.length === 1 && page.number > 1
+                            ? page.number - 1
+                            : page.number,
+                        )}&deleted=1`}
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </>
       )}
-      <nav
-        className="invitation-pagination"
+      <Pagination
         aria-label="Navigasi halaman pesan"
+        className="flex-wrap items-center justify-between gap-4"
       >
-        <p>
+        <p className="text-sm text-muted-foreground">
           Halaman {page.number} dari {page.totalPages}
         </p>
-        <div>
-          {page.number > 1 ? (
-            <Link
-              prefetch={false}
-              href={messageListHref(query, page.number - 1)}
-            >
-              Sebelumnya
-            </Link>
-          ) : (
-            <span aria-disabled="true">Sebelumnya</span>
-          )}
-          {page.number < page.totalPages ? (
-            <Link
-              prefetch={false}
-              href={messageListHref(query, page.number + 1)}
-            >
-              Berikutnya
-            </Link>
-          ) : (
-            <span aria-disabled="true">Berikutnya</span>
-          )}
-        </div>
-      </nav>
+        <PaginationContent>
+          <PaginationItem>
+            {page.number > 1 ? (
+              <PaginationLink
+                size="default"
+                href={messageListHref(query, page.number - 1)}
+              >
+                <ChevronLeftIcon data-icon="inline-start" />
+                Sebelumnya
+              </PaginationLink>
+            ) : (
+              <span aria-disabled="true" className={disabledPageLink}>
+                <ChevronLeftIcon data-icon="inline-start" />
+                Sebelumnya
+              </span>
+            )}
+          </PaginationItem>
+          <PaginationItem>
+            {page.number < page.totalPages ? (
+              <PaginationLink
+                size="default"
+                href={messageListHref(query, page.number + 1)}
+              >
+                Berikutnya
+                <ChevronRightIcon data-icon="inline-end" />
+              </PaginationLink>
+            ) : (
+              <span aria-disabled="true" className={disabledPageLink}>
+                Berikutnya
+                <ChevronRightIcon data-icon="inline-end" />
+              </span>
+            )}
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </section>
   );
 }

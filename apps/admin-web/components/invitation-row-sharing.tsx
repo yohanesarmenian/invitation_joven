@@ -195,7 +195,12 @@ export function InvitationRowSharing({
 
   return (
     <div
-      className={copyOnly ? "invitation-copy-link" : "invitation-row-sharing"}
+      className={
+        copyOnly
+          ? // Joins the parent sharing grid; extra rows span it.
+            "contents *:not-first:col-span-full *:not-first:justify-self-start"
+          : "flex min-w-0 flex-col items-start gap-1 wrap-anywhere"
+      }
     >
       <Button
         type="button"
@@ -219,14 +224,18 @@ export function InvitationRowSharing({
           >
             Siapkan WhatsApp
           </Button>
-          <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
+          <Link
+            className="inline-flex min-h-11 items-center"
+            href={`/invitations/${invitationId}#sharing`}
+            prefetch={false}
+          >
             Pesan pribadi
           </Link>
         </>
       )}
       {pending && <p role="status">Memuat tautan terbaru…</p>}
       {prepared?.action === "copy" && (
-        <Label>
+        <Label className="flex w-full max-w-lg min-w-0 flex-col items-start gap-1">
           Tautan terbaru
           <Input
             readOnly

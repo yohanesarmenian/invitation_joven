@@ -15,7 +15,8 @@ import { Button } from "./ui/button";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
-import { Label } from "./ui/label";
+import { Field, FieldError, FieldLabel } from "./ui/field";
+import { ListToolbar } from "./list-toolbar";
 
 export function RsvpFilters({
   events,
@@ -55,93 +56,89 @@ export function RsvpFilters({
 
   return (
     <form
-      className="invitation-filters list-toolbar"
+      className="mb-6 flex flex-col gap-2"
       ref={formRef}
       onSubmit={submit}
       aria-label="Cari dan filter RSVP"
     >
-      <div className="filter-search">
-        <Label htmlFor="search">Cari RSVP</Label>
-        <Input
-          id="search"
-          name="search"
-          defaultValue={query.search ?? ""}
+      <ListToolbar>
+        <Field className="basis-full" data-invalid={Boolean(error)}>
+          <FieldLabel htmlFor="search">Cari RSVP</FieldLabel>
+          <Input
+            id="search"
+            name="search"
+            defaultValue={query.search ?? ""}
+            disabled={!hydrated || pending}
+            placeholder="Nama keluarga, sapaan, atau tamu"
+            aria-describedby={error ? "search-error" : undefined}
+            aria-invalid={Boolean(error)}
+          />
+        </Field>
+        <Field className="min-w-48 flex-1">
+          <FieldLabel htmlFor="eventId">Acara</FieldLabel>
+          <NativeSelect
+            disabled={!hydrated || pending}
+            id="eventId"
+            name="eventId"
+            defaultValue={query.eventId ?? ""}
+          >
+            <option value="">Semua acara</option>
+            {query.eventId &&
+              !events.some((event) => event.id === query.eventId) && (
+                <option value={query.eventId}>Sesi tidak tersedia</option>
+              )}
+            {events.map((event) => (
+              <option key={event.id} value={event.id}>
+                {event.name}
+                {event.isActive ? "" : " (Tidak aktif)"}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field className="min-w-48 flex-1">
+          <FieldLabel htmlFor="side">Pihak tamu</FieldLabel>
+          <NativeSelect
+            disabled={!hydrated || pending}
+            id="side"
+            name="side"
+            defaultValue={query.side ?? ""}
+          >
+            <option value="">Semua pihak</option>
+            {Object.entries(sideLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+            <option value="UNASSIGNED">{unassignedSideLabel}</option>
+          </NativeSelect>
+        </Field>
+        <ListSort
+          value={sort}
+          onChange={setSort}
           disabled={!hydrated || pending}
-          placeholder="Nama keluarga, sapaan, atau tamu"
-          aria-describedby={error ? "search-error" : undefined}
-          aria-invalid={Boolean(error)}
         />
-      </div>
-      <div>
-        <Label htmlFor="eventId">Acara</Label>
-        <NativeSelect
-          disabled={!hydrated || pending}
-          id="eventId"
-          name="eventId"
-          defaultValue={query.eventId ?? ""}
-        >
-          <option value="">Semua acara</option>
-          {query.eventId &&
-            !events.some((event) => event.id === query.eventId) && (
-              <option value={query.eventId}>Sesi tidak tersedia</option>
-            )}
-          {events.map((event) => (
-            <option key={event.id} value={event.id}>
-              {event.name}
-              {event.isActive ? "" : " (Tidak aktif)"}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <div>
-        <Label htmlFor="side">Pihak tamu</Label>
-        <NativeSelect
-          disabled={!hydrated || pending}
-          id="side"
-          name="side"
-          defaultValue={query.side ?? ""}
-        >
-          <option value="">Semua pihak</option>
-          {Object.entries(sideLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-          <option value="UNASSIGNED">{unassignedSideLabel}</option>
-        </NativeSelect>
-      </div>
-      <ListSort
-        value={sort}
-        onChange={setSort}
-        disabled={!hydrated || pending}
-      />
-      <p
-        id="search-error"
-        className="field-error"
-        role={error ? "alert" : undefined}
-      >
-        {error}
-      </p>
-      <div className="invitation-actions">
         <Button disabled={!hydrated || pending}>
           {pending ? "Memuat…" : "Terapkan filter"}
         </Button>
-        <Link
-          href="/rsvps"
-          prefetch={false}
-          onNavigate={(event) => {
-            if (pending) {
-              event.preventDefault();
-              return;
-            }
-            setSort("updatedAt:desc");
-            setError("");
-            formRef.current?.reset();
-          }}
-        >
-          Atur ulang semua
-        </Link>
-      </div>
+        <Button asChild variant="secondary">
+          <Link
+            href="/rsvps"
+            prefetch={false}
+            onNavigate={(event) => {
+              if (pending) {
+                event.preventDefault();
+                return;
+              }
+              setSort("updatedAt:desc");
+              setError("");
+              formRef.current?.reset();
+            }}
+          >
+            Atur ulang semua
+          </Link>
+        </Button>
+      </ListToolbar>
+      <FieldError id="search-error">{error}</FieldError>
     </form>
   );
 }
