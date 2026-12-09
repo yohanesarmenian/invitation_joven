@@ -46,10 +46,12 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
     .click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByLabel("Cari RSVP", { exact: true }).fill("  Household  ");
-  await chooseOption(page, "Acara", rsvpEvents[1]!.name);
-  await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
-  await page.getByRole("button", { name: "Terapkan filter" }).click();
+  await page.getByLabel("Cari RSVP", { exact: true }).press("Enter");
   await expect(page).toHaveURL(/search=Household/);
+  await chooseOption(page, "Acara", rsvpEvents[1]!.name);
+  await expect(page).toHaveURL(/eventId=/);
+  await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
+  await expect(page).toHaveURL(/sortBy=status/);
   await page.getByLabel("Per halaman").fill("2");
   await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
   await expect(page).toHaveURL(/pageSize=2/);
@@ -89,7 +91,10 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await expect(
     page.getByRole("heading", { name: "Tidak ada RSVP yang cocok" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Hapus filter", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Hasil pencarian RSVP" })
+    .getByRole("link", { name: "Hapus filter", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/rsvps$/);
   await expect(
     page.getByRole("heading", { name: "Belum ada RSVP" }),

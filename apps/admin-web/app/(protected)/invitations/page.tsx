@@ -74,10 +74,9 @@ export default async function InvitationsPage({
           {params.deleted === "1" && (
             <SuccessToast message="Undangan dihapus." />
           )}
-          <Suspense
-            key={"results-" + queryString(query)}
-            fallback={<InvitationListSkeleton />}
-          >
+          {/* Unkeyed: a filter change keeps the toolbar mounted (focus, typed search) and the old list,
+              dimmed, until the new one lands. */}
+          <Suspense fallback={<InvitationListSkeleton />}>
             <InvitationResults query={query} read={read!} />
           </Suspense>
         </>

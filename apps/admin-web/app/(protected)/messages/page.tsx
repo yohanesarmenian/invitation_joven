@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../src/auth/server-session";
 import {
-  messageQueryString,
   parseMessageQuery,
   type SearchParams,
 } from "../../../src/messages/query";
@@ -50,8 +49,8 @@ export default async function MessagesPage({
       ) : (
         <>
           <MessageFilters query={query} />
+          {/* Unkeyed: filter changes keep the old list (dimmed) instead of a skeleton. */}
           <Suspense
-            key={"results-" + messageQueryString(query)}
             fallback={<ListSkeleton label="Memuat ucapan…" filters={false} />}
           >
             <MessageResults

@@ -48,7 +48,7 @@ test("message list filters, pagination, scoped context and safe text rendering",
   await chooseOption(page, "Status moderasi", "Hanya yang disembunyikan");
   await chooseOption(page, "Urutkan", "Terlama");
   await page.getByLabel("Per halaman").fill("2");
-  await page.getByRole("button", { name: "Terapkan filter" }).click();
+  await page.getByLabel("Per halaman").press("Enter");
   await expect(page).toHaveURL(/hidden=hidden/);
   await expect(page).toHaveURL(/pageSize=2/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);

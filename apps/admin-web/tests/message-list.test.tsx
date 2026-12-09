@@ -38,7 +38,7 @@ it("labels the message filters with the glossary terms", () => {
   const html = renderToStaticMarkup(<MessageFilters query={query} />);
   for (const label of [
     'aria-label="Filter ucapan tamu"',
-    ">Urutkan<",
+    ">/ halaman<",
     ">Semua ucapan<",
     ">Terbaru<",
     ">Terlama<",

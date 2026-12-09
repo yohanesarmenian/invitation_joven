@@ -54,12 +54,27 @@ const tiles = (count: number, className: string) =>
   ));
 const metricGrid =
   "my-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2";
-const field = (className: string) => (
-  <div className={cn("flex flex-col gap-2", className)}>
-    <Skeleton className="h-5 w-24" />
-    <Skeleton className="h-8 w-full" />
-  </div>
-);
+
+/** The list toolbar: optional status tabs over one row of 36px controls, sort on the right. */
+function ToolbarSkeleton({
+  tabs,
+  controls,
+}: {
+  tabs: boolean;
+  controls: string[];
+}) {
+  return (
+    <div className="mb-4 flex flex-col gap-3">
+      {tabs && <Skeleton className="h-9 w-full max-w-md" />}
+      <div className="flex flex-wrap items-center gap-2">
+        {controls.map((width, index) => (
+          <Skeleton key={index} className={cn("h-9", width)} />
+        ))}
+        <Skeleton className="ml-auto h-9 w-40" />
+      </div>
+    </div>
+  );
+}
 
 /** A results card: heading row, count line and rows at the table's row height. */
 export function TableSkeleton({
@@ -97,25 +112,13 @@ export function InvitationListSkeleton({ header }: { header?: ReactNode }) {
         <Skeleton className="h-5 w-72 max-w-full" />
         <div className={metricGrid}>{tiles(2, "h-[42px]")}</div>
       </Card>
-      <Card className="mb-6">
-        <div className="flex flex-wrap items-end gap-2">
-          {field("min-w-48 flex-[2_1_12rem]")}
-          {field("min-w-36 flex-[1_1_8rem]")}
-          {field("min-w-36 flex-[1_1_8rem]")}
-          {field("min-w-36 flex-[1_1_8rem]")}
-          {/* "Filter lainnya" toggle, then the apply/reset row. */}
-          <div className="basis-full">
-            <Skeleton className="h-[38px] w-36" />
-          </div>
-          <Skeleton className="h-[38px] w-36" />
-        </div>
-      </Card>
+      <ToolbarSkeleton tabs controls={["w-full sm:w-72", "w-36", "w-24"]} />
       <TableSkeleton note />
     </LoadingState>
   );
 }
 
-/** RSVP and Ucapan: optional tabs, a filter card and the results table. */
+/** RSVP and Ucapan: the toolbar (with or without status tabs) and the results table. */
 export function ListSkeleton({
   label,
   tabs = false,
@@ -130,17 +133,13 @@ export function ListSkeleton({
   return (
     <LoadingState label={label}>
       {header}
-      {tabs && (
-        <div className="mb-4 flex flex-wrap gap-2">{tiles(4, "h-9 w-28")}</div>
-      )}
       {filters && (
-        <Card className="mb-6">
-          <div className="flex flex-wrap items-end gap-2">
-            {field("min-w-48 flex-[2_1_12rem]")}
-            {field("min-w-36 flex-[1_1_8rem]")}
-            {field("min-w-36 flex-[1_1_8rem]")}
-          </div>
-        </Card>
+        <ToolbarSkeleton
+          tabs={tabs}
+          controls={
+            tabs ? ["w-full sm:w-72", "w-36", "w-36"] : ["w-48", "w-36"]
+          }
+        />
       )}
       <TableSkeleton />
     </LoadingState>

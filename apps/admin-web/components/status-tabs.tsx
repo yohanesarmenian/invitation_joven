@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { cn } from "cn";
+import { tabsListVariants } from "./ui/tabs";
+
+/**
+ * Tab-styled status filter. Each tab is a link (the status lives in the URL), so it works before
+ * hydration and in a new tab; plain clicks go through `onChange` so the list applies it in place.
+ */
+export function StatusTabs<T extends string | undefined>({
+  label,
+  value,
+  options,
+  href,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [status: T, label: string, count?: number])[];
+  href: (status: T) => string;
+  onChange: (status: T) => void;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className={cn(
+        tabsListVariants(),
+        "h-9 max-w-full justify-start overflow-x-auto",
+      )}
+    >
+      {options.map(([status, text, count]) => (
+        <Link
+          key={text}
+          href={href(status)}
+          prefetch={false}
+          aria-current={status === value ? "page" : undefined}
+          onNavigate={(event) => {
+            event.preventDefault();
+            if (status !== value) onChange(status);
+          }}
+          className="inline-flex h-full items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground/60 no-underline transition-colors hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
+        >
+          {text}
+          {count !== undefined && (
+            <span className="text-muted-foreground tabular-nums">{count}</span>
+          )}
+        </Link>
+      ))}
+    </nav>
+  );
+}
