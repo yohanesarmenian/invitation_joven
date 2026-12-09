@@ -320,7 +320,10 @@ test("failed sign-out preserves material drafts and selected files until the ses
     /Pilih Keluar sekali lagi untuk keluar/,
   ]) {
     await signOutFromMenu(page);
-    await expect(page.getByText(message)).toBeVisible();
+    // The header copy of this status only shows below 768px.
+    await expect(
+      page.getByText(message).filter({ visible: true }),
+    ).toBeVisible();
     expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
     await expect(title).toHaveValue("Synthetic unsaved parking");
     await expect(page.getByLabel("Acara", { exact: true })).toHaveText(
@@ -552,14 +555,16 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     .fill("Renamed second activity");
   await save.click();
   await expect(success).toBeVisible();
-  expect((await persisted()).draft).toMatchObject({
-    rundown: {
-      items: [
-        { startsAt: firstTime },
-        { startsAt: secondTime, title: "Renamed second activity" },
-      ],
-    },
-  });
+  await expect
+    .poll(async () => (await persisted()).draft)
+    .toMatchObject({
+      rundown: {
+        items: [
+          { startsAt: firstTime },
+          { startsAt: secondTime, title: "Renamed second activity" },
+        ],
+      },
+    });
 
   await second.fill("2027-01-02T19:00:45.678");
   await save.click();
@@ -611,27 +616,31 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     .fill("2027-01-02T20:30");
   await save.click();
   await expect(success).toBeVisible();
-  expect((await persisted()).draft).toMatchObject({
-    rundown: {
-      items: [
-        { startsAt: "2027-01-02T12:15:00.000Z" },
-        { startsAt: "" },
-        { startsAt: "2027-01-02T13:30:00.000Z" },
-      ],
-    },
-  });
+  await expect
+    .poll(async () => (await persisted()).draft)
+    .toMatchObject({
+      rundown: {
+        items: [
+          { startsAt: "2027-01-02T12:15:00.000Z" },
+          { startsAt: "" },
+          { startsAt: "2027-01-02T13:30:00.000Z" },
+        ],
+      },
+    });
   await page.getByRole("button", { name: "Hapus waktu kegiatan 1" }).click();
   await save.click();
   await expect(success).toBeVisible();
-  expect((await persisted()).draft).toMatchObject({
-    rundown: {
-      items: [
-        { startsAt: "" },
-        { startsAt: "" },
-        { startsAt: "2027-01-02T13:30:00.000Z" },
-      ],
-    },
-  });
+  await expect
+    .poll(async () => (await persisted()).draft)
+    .toMatchObject({
+      rundown: {
+        items: [
+          { startsAt: "" },
+          { startsAt: "" },
+          { startsAt: "2027-01-02T13:30:00.000Z" },
+        ],
+      },
+    });
   expect((await persisted()).published).toEqual(beforeInvalid.published);
   await page.getByRole("button", { name: "Terbitkan draf tersimpan" }).click();
   await page.getByRole("button", { name: "Konfirmasi tindakan" }).click();

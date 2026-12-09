@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // Picks an option by its visible label from a combobox found by its accessible name.
 export async function chooseOption(
@@ -12,6 +12,8 @@ export async function chooseOption(
   await control.click();
   const page = "page" in scope ? scope.page() : scope;
   await page.getByRole("option", exact(option)).click();
+  // The closing list keeps the rest of the page aria-hidden and then returns focus to the trigger.
+  await expect(page.locator("[data-slot=select-content]")).toHaveCount(0);
 }
 
 // Event pickers append " · Nonaktif" to inactive events.

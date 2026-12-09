@@ -106,13 +106,15 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
       .filter({ hasText: "Acara disimpan." })
       .last(),
   ).toBeVisible();
-  expect(
-    (
-      await fixture.prisma.event.findUniqueOrThrow({
-        where: { id: fixture.event.id },
-      })
-    ).startsAt?.toISOString(),
-  ).toBe("2028-02-10T17:30:00.000Z");
+  await expect
+    .poll(async () =>
+      (
+        await fixture.prisma.event.findUniqueOrThrow({
+          where: { id: fixture.event.id },
+        })
+      ).startsAt?.toISOString(),
+    )
+    .toBe("2028-02-10T17:30:00.000Z");
   await page.reload();
   await expect(
     page
@@ -241,7 +243,7 @@ test("OWNER confirms event retirement only after the active household is archive
       .filter({ hasText: "Acara disimpan." })
       .last(),
   ).toBeVisible();
-  expect((await eventStatus()).isActive).toBe(false);
+  await expect.poll(async () => (await eventStatus()).isActive).toBe(false);
   expect(
     await fixture.prisma.invitationEvent.count({
       where: { eventId: fixture.event.id, invitationId: household.id },
@@ -669,7 +671,9 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
   });
   await signOutFromMenu(page);
   await expect(
-    page.getByText(/Pilih Keluar sekali lagi untuk keluar/),
+    page
+      .getByText(/Pilih Keluar sekali lagi untuk keluar/)
+      .filter({ visible: true }),
   ).toBeVisible();
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
   await expect(eventName).toHaveValue(
