@@ -72,11 +72,11 @@ export function ImportPreview({
   return (
     <section aria-labelledby="preview-title" className="flex flex-col gap-4">
       <h2 id="preview-title" className="text-lg font-semibold">
-        Pratinjau keluarga
+        Pratinjau undangan
       </h2>
       <p>
         {simple
-          ? "Periksa nama dan sesi setiap keluarga. Semua undangan terpilih mengikuti pengaturan RSVP pernikahan."
+          ? "Periksa tamu dan acara setiap undangan. Semua undangan terpilih mengikuti batas waktu umum."
           : "Periksa data di bawah. Undangan dibuat setelah Anda mengonfirmasi impor."}
       </p>
       {simple ? (
@@ -113,14 +113,14 @@ export function ImportPreview({
             </div>
           )}
           <div>
-            <dt>Keluarga terpilih</dt>
+            <dt>Undangan terpilih</dt>
             <dd>{state.selected.length}</dd>
           </div>
         </dl>
       )}
       {!simple && workbook && sessionCounts.size > 0 && (
         <>
-          <h3 className="text-base font-semibold">Sesi pada baris valid</h3>
+          <h3 className="text-base font-semibold">Acara pada baris valid</h3>
           <ul className="list-disc pl-6">
             {[...sessionCounts].map(([slug, session]) => (
               <li key={slug}>
@@ -129,8 +129,8 @@ export function ImportPreview({
             ))}
           </ul>
           <p>
-            {bothSessions} undangan mencakup dua sesi. Setiap undangan dihitung
-            di kedua sesi.
+            {bothSessions} undangan mencakup dua acara. Setiap undangan dihitung
+            di kedua acara.
           </p>
         </>
       )}
@@ -143,7 +143,7 @@ export function ImportPreview({
       </p>
       <ol
         className="flex flex-col gap-4"
-        aria-label="Daftar keluarga dalam pratinjau"
+        aria-label="Daftar undangan dalam pratinjau"
       >
         {preview.rows.map((row) => (
           <Card asChild key={row.rowNumber} className="flex flex-col gap-3">
@@ -192,7 +192,7 @@ export function ImportPreview({
                       .join(", ")}
                   </p>
                   <p>
-                    <strong>Sesi untuk seluruh keluarga</strong> ·{" "}
+                    <strong>Acara untuk seluruh undangan</strong> ·{" "}
                     {row.parsed.eligibleEventNames?.join(" dan ")}
                   </p>
                   {row.parsed.side && (
@@ -219,7 +219,7 @@ export function ImportPreview({
                 <>
                   <dl className={settingsGrid}>
                     <div>
-                      <dt>Nama sapaan</dt>
+                      <dt>Sapaan</dt>
                       <dd>{row.parsed.greetingName ?? "Belum diisi"}</dd>
                     </div>
                     <div>
@@ -245,7 +245,7 @@ export function ImportPreview({
                     <div>
                       <dt>
                         {workbook
-                          ? "Sesi pernikahan yang dapat dihadiri"
+                          ? "Acara yang dapat dihadiri"
                           : "Slug acara yang diizinkan"}
                       </dt>
                       <dd>
@@ -302,7 +302,7 @@ export function ImportPreview({
                                 ? ` · Kolom: ${issue.column}`
                                 : " · Seluruh baris"}
                               {issue.field === "eventIds"
-                                ? " · Sesi pernikahan"
+                                ? " · Acara"
                                 : issue.field
                                   ? ` · Kolom: ${issue.field}`
                                   : ""}
@@ -338,7 +338,7 @@ export function ImportPreview({
                     (i) => i.code === "POSSIBLE_DUPLICATE",
                   ) && (
                     <p>
-                      Keluarga ini mungkin sudah terdaftar. Impor membuat
+                      Undangan ini mungkin sudah terdaftar. Impor membuat
                       undangan baru tanpa menggabungkan atau memperbarui data
                       sebelumnya.
                     </p>

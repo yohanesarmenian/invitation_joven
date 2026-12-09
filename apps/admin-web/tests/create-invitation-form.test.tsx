@@ -13,8 +13,15 @@ const steps = (html: string) =>
   );
 
 it("numbers the session picker as the first step when several sessions exist", () => {
-  const html = renderToStaticMarkup(<CreateInvitationForm events={events} csrfToken="c" />);
-  expect(steps(html)).toEqual(["01 / Sesi", "02 / Tamu", "03 / Undangan", "04 / Periksa"]);
+  const html = renderToStaticMarkup(
+    <CreateInvitationForm events={events} csrfToken="c" />,
+  );
+  expect(steps(html)).toEqual([
+    "01 / Acara",
+    "02 / Tamu",
+    "03 / Undangan",
+    "04 / Periksa",
+  ]);
 });
 
 it("keeps three steps when the single session is included automatically", () => {
@@ -25,8 +32,10 @@ it("keeps three steps when the single session is included automatically", () => 
 });
 
 it("marks unfilled review values as placeholders, not data", () => {
-  const html = renderToStaticMarkup(<CreateInvitationForm events={events} csrfToken="c" />);
-  for (const hint of ["Masukkan nama tamu", "Pilih minimal satu sesi"])
+  const html = renderToStaticMarkup(
+    <CreateInvitationForm events={events} csrfToken="c" />,
+  );
+  for (const hint of ["Masukkan nama tamu", "Pilih minimal satu acara"])
     expect(html).toMatch(
       new RegExp(
         `<span data-testid="create-summary-empty"[^>]*>${hint}</span>`,

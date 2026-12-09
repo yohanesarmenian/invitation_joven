@@ -88,13 +88,11 @@ test("personal message feedback announces preview, successful copy and read fail
   );
   await expect(wording).not.toHaveValue(/\/i\/[A-Za-z0-9_-]{43}/);
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Pesan undangan pribadi disalin." }),
-  ).toHaveAttribute("data-variant", "success");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "Pesan WhatsApp disalin.",
+  );
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain("Catatan khusus");
@@ -112,7 +110,7 @@ test("personal message feedback announces preview, successful copy and read fail
       },
     });
   });
-  await page.getByRole("button", { name: "Salin pesan pribadi" }).click();
+  await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Detail undangan berubah" }),
   ).toBeVisible();
@@ -132,7 +130,7 @@ test("personal message feedback announces preview, successful copy and read fail
   });
   await signOutFromMenu(page);
   await expect(
-    page.getByRole("button", { name: "Salin pesan pribadi" }),
+    page.getByRole("button", { name: "Salin pesan WhatsApp" }),
   ).toBeDisabled();
   await expect(preview).toHaveValue(
     /Tautan terbaru ditambahkan setelah verifikasi/,
@@ -140,20 +138,20 @@ test("personal message feedback announces preview, successful copy and read fail
   await expect(wording).toHaveValue(/Catatan khusus/);
   releaseLogout();
   await expect(
-    page.getByRole("button", { name: "Salin pesan pribadi" }),
+    page.getByRole("button", { name: "Salin pesan WhatsApp" }),
   ).toBeEnabled();
   await page.route("**/api/admin/invitations/*/public-url", (route) =>
     route.fulfill({ status: 503, json: { error: { code: "UNAVAILABLE" } } }),
   );
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveAttribute(
     "data-variant",
     "error",
   );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Tautan atau detail undangan belum dapat dimuat",
+    "Belum dapat memuat tautan atau detail undangan",
   );
   await expect(wording).toHaveValue(/Catatan khusus/);
   await expect(preview).toHaveValue(
@@ -181,7 +179,7 @@ test("personal message clipboard fallback uses a nonfatal warning", async ({
     .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Salin pesan pribadi", exact: true })
+    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Papan klip tidak tersedia" }),

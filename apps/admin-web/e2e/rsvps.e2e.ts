@@ -169,8 +169,8 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
     .getByRole("button", { name: "Ubah RSVP" })
     .dblclick();
   const receipt = page
-    .getByRole("status")
-    .filter({ hasText: "RSVP berhasil diperbarui." });
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "RSVP disimpan." });
   await expect(receipt).toBeVisible();
   await expect(page.getByText("Tidak hadir", { exact: true })).toBeVisible();
   await expect(page.getByText("Guest called the owner")).toBeVisible();
@@ -223,9 +223,9 @@ test("OWNER override stale conflict preserves form values and requires reload", 
   await expect(
     page.getByRole("link", { name: "Muat ulang detail RSVP", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("RSVP berhasil diperbarui.", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("RSVP disimpan.", { exact: true })).toHaveCount(
+    0,
+  );
   expect(puts).toHaveLength(1);
 });
 
@@ -250,7 +250,7 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
   await expect(
-    page.getByText("Sesi Anda sudah diperbarui. Perubahan RSVP tidak diulang."),
+    page.getByText("Halaman diperbarui. Perubahan RSVP belum disimpan"),
   ).toBeVisible();
   expect(csrfPuts).toHaveLength(1);
 

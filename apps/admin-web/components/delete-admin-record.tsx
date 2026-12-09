@@ -105,7 +105,7 @@ export function DeleteAdminRecord({
         if (session.kind === "authenticated") {
           setRecoveredCsrf(session.auth.csrfToken);
           setMessage(
-            "Sesi diperbarui. Periksa data lalu konfirmasi penghapusan sekali lagi.",
+            "Halaman diperbarui. Periksa data, lalu konfirmasi penghapusan sekali lagi.",
           );
           return;
         }
@@ -192,13 +192,13 @@ export function DeleteAdminRecord({
             {kind === "invitation"
               ? "Tautan undangan berhenti berfungsi. Daftar tamu, RSVP, ucapan, dan riwayat undangan ini ikut terhapus."
               : kind === "event"
-                ? "Pilihan sesi, riwayat, dan materi acara ini ikut terhapus. Undangan dan sesi lain tetap ada."
-                : "Tindakan ini tidak dapat dibatalkan. Tamu tetap dapat menulis pesan baru dari undangannya, dan pesan baru itu tidak otomatis tersembunyi. Menyembunyikan pesan sudah cukup untuk menutupnya dari galeri."}
+                ? "Pilihan undangan, riwayat, dan materi acara ini ikut terhapus. Undangan dan acara lain tetap ada."
+                : "Tindakan ini tidak dapat dibatalkan, dan tamu tetap dapat menulis ucapan baru. Untuk menutupnya dari galeri, cukup sembunyikan ucapan."}
           </p>
           {kind === "event" && (
             <p>
-              Jika tamu hanya mengonfirmasi kehadiran untuk sesi ini, RSVP
-              kembali ke Belum menjawab.
+              Jika tamu hanya menjawab RSVP untuk acara ini, RSVP-nya kembali ke
+              Belum menjawab.
             </p>
           )}
           {pending && <p>Sedang menghapus…</p>}

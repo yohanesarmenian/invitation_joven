@@ -13,6 +13,7 @@ import {
 import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
 import { Alert } from "../../../components/ui/alert";
+import { SuccessToast } from "../../../components/success-toast";
 
 export const metadata = { title: "Ucapan" };
 
@@ -39,9 +40,7 @@ export default async function MessagesPage({
           </Link>
         }
       />
-      {params.deleted === "1" && (
-        <Alert role="status">Ucapan sudah dihapus.</Alert>
-      )}
+      {params.deleted === "1" && <SuccessToast message="Ucapan dihapus." />}
       {!query ? (
         <Alert variant="error" className="flex flex-col items-start gap-2">
           <h2 className="text-lg font-semibold">Filter ucapan tidak valid</h2>

@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 
 const origins = runnerOrigins();
 
@@ -152,7 +153,10 @@ test("legacy wishes stay private until their author publishes, and edits update 
     }
 
     const dialog = page.getByRole("dialog");
-    const text = dialog.getByRole("textbox", { name: "Ucapan Anda", exact: true });
+    const text = dialog.getByRole("textbox", {
+      name: "Ucapan Anda",
+      exact: true,
+    });
     const save = dialog.getByRole("button", {
       name: "Simpan perubahan",
       exact: true,
@@ -325,8 +329,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(`${origins.admin}/`);
     await page.goto("/events");
-    const eventPicker = page.getByLabel("Acara yang akan diubah");
-    await eventPicker.selectOption(fixture.event.id);
+    const pickEvent = (name: string) =>
+      chooseOption(page, "Acara yang akan diubah", eventOption(name));
+    await pickEvent(fixture.event.name);
     await page.getByLabel("Nama acara").fill(receptionName);
     await page.getByRole("button", { name: "Simpan acara" }).click();
     await expect(page.getByText("Acara berhasil disimpan.")).toBeVisible();
@@ -365,11 +370,11 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       data: { eventId: ceremony.id },
     });
     await page.reload();
-    await eventPicker.selectOption(ceremony.id);
+    await pickEvent(ceremonyName);
     await expect(page.getByLabel("Nama tempat")).toHaveValue(
       "Synthetic ceremony venue",
     );
-    await eventPicker.selectOption(fixture.event.id);
+    await pickEvent(receptionName);
     await expect(page.getByLabel("Nama acara")).toHaveValue(receptionName);
     await expect(page.getByLabel("Nama tempat")).toHaveValue("Synthetic venue");
     const unrelated = await fixture.prisma.event.create({
@@ -389,7 +394,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     const reportBefore = await catering();
     await page.goto("/invitations/new");
     await expect(
-      page.getByRole("group", { name: "Sesi pernikahan" }),
+      page.getByRole("group", { name: "Acara", exact: true }),
     ).toBeVisible();
     const ceremonyOption = page.getByRole("checkbox", {
       name: ceremonyName,
@@ -402,7 +407,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(ceremonyOption).not.toBeChecked();
     await expect(receptionOption).not.toBeChecked();
     const sessionPicker = page.getByRole("group", {
-      name: "Sesi pernikahan",
+      name: "Acara",
+      exact: true,
     });
     const third = sessionPicker.getByRole("checkbox", {
       name: unrelated.name,
@@ -438,10 +444,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await page.locator("#invitee-0").fill("Synthetic Named A");
     await page.getByRole("button", { name: "Tambah tamu" }).click();
     await page.locator("#invitee-1").fill("Synthetic Named B");
-    await page.getByText("Nama keluarga (opsional)", { exact: true }).click();
-    await page
-      .getByLabel("Nama undangan / keluarga (opsional)")
-      .fill(householdName);
+    await page.getByText("Nama undangan (opsional)", { exact: true }).click();
+    await page.getByLabel("Nama undangan", { exact: true }).fill(householdName);
     await page
       .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
         exact: true,
@@ -465,7 +469,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     expect(
       invitation.invitationEvents.map((entry) => entry.eventId).sort(),
     ).toEqual([...eventIds].sort());
-    const link = await page.getByLabel("Tautan undangan publik").inputValue();
+    const link = await page
+      .getByLabel("Tautan undangan", { exact: true })
+      .inputValue();
     expect(new URL(link).origin === origins.invitation).toBe(true);
     const credential = new URL(link).pathname.split("/").at(-1)!;
     const beforeEligibility = () =>
@@ -553,7 +559,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       name: "Konfirmasi RSVP Anda",
     });
     await expect(savedCard).toBeVisible();
-    await expect(savedCard.getByText("Synthetic Named B", { exact: true })).toHaveCount(0);
+    await expect(
+      savedCard.getByText("Synthetic Named B", { exact: true }),
+    ).toHaveCount(0);
     const first = await readRsvp();
     const namedId = invitation.invitees.find(
       ({ fullName }) => fullName === "Synthetic Named B",
@@ -667,8 +675,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     expect(stale.status()).toBe(409);
     expect(await readRsvp()).toEqual(latest);
     await openInvitation(guest, credential);
-    await expect(savedCard.getByText(ceremony.name, { exact: true })).toBeVisible();
-    await expect(savedCard.getByText("Synthetic Named B", { exact: true })).toHaveCount(0);
+    await expect(
+      savedCard.getByText(ceremony.name, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      savedCard.getByText("Synthetic Named B", { exact: true }),
+    ).toHaveCount(0);
     await expect(
       guest.getByText("Catatan makanan: Synthetic no peanuts", {
         exact: true,
@@ -765,9 +777,11 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     ).toBe(0);
     await page.goto(`/invitations/${receptionOnly.id}`);
     await page.getByRole("checkbox", { name: /Pemberkatan/ }).check();
-    await page.getByRole("button", { name: "Simpan akses sesi" }).click();
+    await page.getByRole("button", { name: "Simpan pilihan acara" }).click();
     await expect(
-      page.getByText("Akses sesi diperbarui.", { exact: true }),
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Pilihan acara disimpan." }),
     ).toBeVisible();
     await expect
       .poll(async () =>
@@ -787,20 +801,20 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       name: "Acara yang dapat dihadiri",
     });
     const proposedSessions = eligibility.getByRole("group", {
-      name: "Pilihan sesi baru",
+      name: "Pilihan acara baru",
     });
     const legacyThird = proposedSessions.getByRole("checkbox", {
       name: unrelated.name,
       exact: true,
     });
     const saveEligibility = page.getByRole("button", {
-      name: "Simpan akses sesi",
+      name: "Simpan pilihan acara",
       exact: true,
     });
     await expect(legacyThird).toBeChecked();
     await expect(saveEligibility).toBeDisabled();
     await expect(
-      page.getByText("Undangan ini memiliki lebih dari dua sesi.", {
+      page.getByText("Undangan ini memiliki lebih dari dua acara", {
         exact: false,
       }),
     ).toBeVisible();
@@ -817,7 +831,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(saveEligibility).toBeEnabled();
     await saveEligibility.click();
     await expect(
-      page.getByText("Hasil belum terkonfirmasi.", { exact: false }),
+      page.getByText("Penyimpanan belum dapat dipastikan.", { exact: false }),
     ).toBeVisible();
     await expect(saveEligibility).toBeDisabled();
     await eligibility
@@ -825,7 +839,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       .click();
     await expect(legacyThird).not.toBeChecked();
     await expect(
-      page.getByText("Undangan ini memiliki lebih dari dua sesi.", {
+      page.getByText("Undangan ini memiliki lebih dari dua acara", {
         exact: false,
       }),
     ).toHaveCount(0);

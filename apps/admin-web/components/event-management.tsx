@@ -18,7 +18,7 @@ import { EventFacts, EventReadiness } from "./event-overview";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
@@ -430,25 +430,17 @@ export function EventManagement({
       </section>
       <div className="flex max-w-160 flex-col gap-1.5">
         <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
-        <NativeSelect
+        <FormSelect
           id="managed-event-picker"
           disabled={busy || blocked}
           value={saved?.id ?? ""}
-          onChange={(e) => {
-            if (e.target.value)
-              select(items.find((r) => r.id === e.target.value) ?? null);
-          }}
-        >
-          <option value="" disabled>
-            {creating ? "Acara baru" : "Pilih acara"}
-          </option>
-          {items.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-              {r.isActive ? "" : " (tidak aktif)"}
-            </option>
-          ))}
-        </NativeSelect>
+          placeholder={creating ? "Acara baru" : "Pilih acara"}
+          options={items.map((r) => [
+            r.id,
+            r.isActive ? r.name : `${r.name} · Nonaktif`,
+          ])}
+          onValueChange={(id) => select(items.find((r) => r.id === id) ?? null)}
+        />
       </div>
       {saved ? (
         <Card className="my-4 flex flex-col gap-2">

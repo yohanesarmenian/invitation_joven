@@ -3,6 +3,7 @@ import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import type {
   AdminInvitationDetailResponse,
   AdminRsvpDetailResponse,
@@ -259,25 +260,16 @@ type OverrideProps = {
 };
 
 export function RsvpOverrideForm(props: OverrideProps) {
-  const [saved, setSaved] = useState(false);
   const router = useRouter();
   return (
-    <>
-      {saved && (
-        <ActionFeedback tone="success">
-          RSVP berhasil diperbarui.
-        </ActionFeedback>
-      )}
-      <OverrideEditor
-        key={`${props.rsvp.id}:${props.rsvp.version}`}
-        {...props}
-        onOpen={() => setSaved(false)}
-        onSaved={() => {
-          setSaved(true);
-          router.refresh();
-        }}
-      />
-    </>
+    <OverrideEditor
+      key={`${props.rsvp.id}:${props.rsvp.version}`}
+      {...props}
+      onSaved={() => {
+        toast.success("RSVP disimpan.");
+        router.refresh();
+      }}
+    />
   );
 }
 
@@ -285,9 +277,8 @@ function OverrideEditor({
   csrfToken,
   invitation,
   rsvp,
-  onOpen,
   onSaved,
-}: OverrideProps & { onOpen: () => void; onSaved: () => void }) {
+}: OverrideProps & { onSaved: () => void }) {
   const token = useRef(csrfToken);
   const notice = useRef<HTMLDivElement>(null);
   const firstInvalid = useRef<HTMLFormElement>(null);
@@ -429,18 +420,15 @@ function OverrideEditor({
             <h2>Ubah RSVP sebagai pemilik</h2>
           </CardTitle>
           <CardDescription>
-            Ganti tanggapan RSVP yang tersimpan. Pemilik dapat melewati batas
-            waktu tamu. Aturan RSVP lainnya tetap berlaku.
+            Ganti RSVP yang tersimpan. Pemilik dapat melewati batas waktu RSVP;
+            aturan RSVP lainnya tetap berlaku.
           </CardDescription>
         </CardHeader>
         <Button
           className="max-sm:w-full"
           variant={expanded ? "secondary" : "default"}
           disabled={locked || pending}
-          onClick={() => {
-            if (!expanded) onOpen();
-            setExpanded(!expanded);
-          }}
+          onClick={() => setExpanded(!expanded)}
           type="button"
         >
           {expanded ? "Tutup perubahan" : "Ubah RSVP"}
@@ -527,7 +515,7 @@ function OverrideEditor({
                 ))}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Label className={numberLabelClass}>
-                    Plus-one quantity
+                    Jumlah pendamping
                     <Input
                       className="w-full"
                       inputMode="numeric"
@@ -592,7 +580,7 @@ function OverrideEditor({
                           <span className="block text-sm font-normal text-muted-foreground">
                             {event.isActive
                               ? "Acara yang diizinkan"
-                              : "Acara tidak aktif"}
+                              : "Acara nonaktif"}
                           </span>
                         </span>
                       </FieldLabel>
@@ -700,8 +688,8 @@ function OverrideEditor({
           onConfirm={submitOverride}
         >
           <p>
-            Tanggapan tersimpan akan diganti. Nama dan alasan Anda akan dicatat.
-            Batas tamu dan sesi tetap berlaku setelah batas waktu RSVP.
+            RSVP yang tersimpan akan diganti, dan nama serta alasan Anda
+            dicatat. Batas jumlah tamu dan acara tetap berlaku.
           </p>
           <p>Status saat ini: {statusLabel(rsvp.status)}.</p>
         </ConfirmationDialog>

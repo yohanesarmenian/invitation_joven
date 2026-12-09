@@ -43,21 +43,14 @@ export function InvitationActions({
   const [version, setVersion] = useState(publicTokenVersion);
   const [publicUrl, setPublicUrl] = useState("");
   const [message, setMessage] = useState("");
-  const [tone, setTone] = useState<"info" | "success" | "error" | "warning">(
-    "info",
-  );
   const [pending, setPending] = useState<
     "public-url" | "archive" | "regenerate" | "recover" | null
   >(null);
   const [dialog, setDialog] = useState<"archive" | "regenerate" | null>(null);
   const notice = useRef<HTMLDivElement>(null);
   const active = status === "ACTIVE";
-  function notify(
-    message: string,
-    tone: "info" | "success" | "error" | "warning" = "error",
-  ) {
+  function notify(message: string) {
     setMessage(message);
-    setTone(tone);
     requestAnimationFrame(() => notice.current?.focus());
   }
 
@@ -69,7 +62,8 @@ export function InvitationActions({
     if (result.kind === "loaded") {
       setPublicUrl(result.data.publicUrl);
       setVersion(result.data.publicTokenVersion);
-      notify("Tautan publik terbaru sudah dimuat.", "success");
+      setMessage("");
+      toast.success("Tautan undangan dimuat.");
       return;
     }
     if (result.kind === "session-ended") {
@@ -77,13 +71,15 @@ export function InvitationActions({
       return;
     }
     if (result.kind === "archived")
-      notify("Undangan yang diarsipkan tidak memiliki tautan publik aktif.");
+      notify(
+        "Tidak dapat menampilkan tautan karena undangan sudah diarsipkan.",
+      );
     else if (result.kind === "not-found") notify("Undangan tidak ditemukan.");
     else
       notify(
         result.kind === "rejected"
           ? result.message
-          : "Tautan publik terbaru belum dapat dimuat.",
+          : "Belum dapat memuat tautan undangan. Coba lagi.",
       );
   }
 
@@ -124,7 +120,7 @@ export function InvitationActions({
           ? "Undangan belum dapat diarsipkan. Muat ulang detail terbaru sebelum mencoba lagi."
           : result.kind === "rejected"
             ? result.message
-            : "Hasil pengarsipan belum terkonfirmasi. Muat ulang detail sebelum mencoba lagi.",
+            : "Pengarsipan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru.",
     );
   }
 
@@ -137,7 +133,8 @@ export function InvitationActions({
     if (result.kind === "regenerated") {
       setPublicUrl(result.data.publicUrl);
       setVersion(result.data.publicTokenVersion);
-      notify("Tautan publik baru berhasil dibuat.", "success");
+      setMessage("");
+      toast.success("Tautan undangan diganti.");
       return;
     }
     if (result.kind === "session-ended") {
@@ -151,7 +148,7 @@ export function InvitationActions({
     }
     if (result.kind === "conflict") {
       notify(
-        "Tautan publik telah berubah. Muat ulang tautan terbaru sebelum menggantinya lagi.",
+        "Tautan undangan baru diubah di tempat lain. Muat ulang tautan, lalu ulangi penggantian.",
       );
       return;
     }
@@ -171,7 +168,7 @@ export function InvitationActions({
           <h2>Tautan, arsip, dan penghapusan</h2>
         </CardTitle>
         <CardDescription>
-          Tautan publik bersifat pribadi. Tampilkan atau ganti hanya jika
+          Tautan undangan bersifat pribadi. Tampilkan atau ganti hanya jika
           diperlukan.
         </CardDescription>
       </CardHeader>
@@ -182,7 +179,7 @@ export function InvitationActions({
           </Alert>
         )}
         <div ref={notice} tabIndex={-1}>
-          {message && <ActionFeedback tone={tone}>{message}</ActionFeedback>}
+          {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         </div>
         <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
           <Button
@@ -191,7 +188,7 @@ export function InvitationActions({
             onClick={() => viewPublicUrl()}
             type="button"
           >
-            {pending === "public-url" ? "Memuat…" : "Lihat tautan publik"}
+            {pending === "public-url" ? "Memuat…" : "Lihat tautan undangan"}
           </Button>
           <Button
             variant="destructive-outline"
@@ -199,7 +196,7 @@ export function InvitationActions({
             onClick={() => setDialog("regenerate")}
             type="button"
           >
-            Ganti tautan publik
+            Ganti tautan undangan
           </Button>
           <Button
             variant="secondary"
@@ -219,7 +216,7 @@ export function InvitationActions({
         />
         {publicUrl && (
           <div className="flex flex-col items-start gap-2 max-sm:items-stretch">
-            <Label htmlFor="publicUrl">Tautan publik saat ini</Label>
+            <Label htmlFor="publicUrl">Tautan undangan saat ini</Label>
             <Textarea
               id="publicUrl"
               readOnly
@@ -234,7 +231,7 @@ export function InvitationActions({
               onClick={copyPublicUrl}
               type="button"
             >
-              Salin tautan publik
+              Salin tautan undangan
             </Button>
           </div>
         )}
@@ -262,16 +259,16 @@ export function InvitationActions({
           >
             <p>
               Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau
-              meninggalkan pesan. Riwayatnya tetap tersedia di Admin.
+              meninggalkan ucapan. Riwayatnya tetap tersedia di Admin.
             </p>
           </ConfirmationDialog>
         )}
         {dialog === "regenerate" && (
           <ConfirmationDialog
-            confirmLabel="Ganti tautan publik"
+            confirmLabel="Ganti tautan undangan"
             destructive
             describedBy="regenerate-desc"
-            heading="Ganti tautan publik"
+            heading="Ganti tautan undangan"
             id="regenerate-title"
             onCancel={() => setDialog(null)}
             onConfirm={confirmRegenerate}

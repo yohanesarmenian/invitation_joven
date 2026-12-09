@@ -10,7 +10,7 @@ import * as api from "../src/staff/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
 
@@ -19,6 +19,15 @@ type Action = {
   email: string;
   kind: "reset" | "disable" | "activate";
 };
+const roleOptions = [
+  ["GUEST_MANAGER", "Pengelola tamu"],
+  ["CHECKIN_STAFF", "Penerima tamu"],
+] as const;
+const statusOptions = [
+  ["ACTIVE", "Aktif"],
+  ["DISABLED", "Nonaktif"],
+] as const;
+
 export function StaffManagement({ csrfToken }: { csrfToken: string }) {
   const router = useRouter(),
     lock = useRef(false);
@@ -196,22 +205,16 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
             disabled={pending || uncertain}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Label className="flex flex-col gap-1.5">
-            Peran penerima tamu
-            <NativeSelect
-              aria-label="Peran penerima tamu"
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="staff-role">Peran</Label>
+            <FormSelect
+              id="staff-role"
               value={staffRole}
               disabled={pending || uncertain}
-              onChange={(event) =>
-                setStaffRole(event.target.value as typeof staffRole)
-              }
-            >
-              <option value="GUEST_MANAGER">Pengelola tamu</option>
-              <option value="CHECKIN_STAFF">
-                Petugas penerima tamu (peran lama)
-              </option>
-            </NativeSelect>
-          </Label>
+              options={roleOptions}
+              onValueChange={(role) => setStaffRole(role as typeof staffRole)}
+            />
+          </div>
           <Button
             className="justify-self-start"
             disabled={pending || uncertain || loading}
@@ -222,24 +225,23 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       </Card>
       <Card variant="paper" className="flex flex-col items-start gap-3">
         <h2 className="text-lg font-semibold">Daftar akun</h2>
-        <Label className="flex w-full flex-col gap-1.5">
-          Status
-          <NativeSelect
+        <div className="flex w-full flex-col gap-1.5">
+          <Label htmlFor="staff-status">Status</Label>
+          <FormSelect
+            id="staff-status"
             value={status}
             disabled={pending}
-            onChange={(e) => {
+            emptyLabel="Semua status"
+            options={statusOptions}
+            onValueChange={(next) => {
               setCredential(null);
               setData(null);
               setLoading(true);
               setPage(1);
-              setStatus(e.target.value as typeof status);
+              setStatus(next as typeof status);
             }}
-          >
-            <option value="">Semua status</option>
-            <option value="ACTIVE">Aktif</option>
-            <option value="DISABLED">Dinonaktifkan</option>
-          </NativeSelect>
-        </Label>
+          />
+        </div>
         <Button variant="secondary" disabled={pending} onClick={refresh}>
           Muat ulang daftar staf
         </Button>

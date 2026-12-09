@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
+import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 import { runnerOrigins } from "./origins";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
@@ -27,9 +28,11 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await page
-      .getByLabel("Acara yang akan diubah")
-      .selectOption(fixture.event.id);
+    await chooseOption(
+      page,
+      "Acara yang akan diubah",
+      eventOption(fixture.event.name),
+    );
     const start = page.getByLabel("Mulai (WIB)", { exact: true }),
       end = page.getByLabel("Selesai (WIB)", { exact: true });
     await expect(start).toHaveValue("2027-01-02T17:00");
@@ -64,9 +67,11 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     expect(row.startsAt?.toISOString()).toBe("2027-01-02T10:00:37.456Z");
     expect(row.endsAt?.toISOString()).toBe("2027-01-02T12:00:19.123Z");
     await page.reload();
-    await page
-      .getByLabel("Acara yang akan diubah")
-      .selectOption(fixture.event.id);
+    await chooseOption(
+      page,
+      "Acara yang akan diubah",
+      eventOption(fixture.event.name),
+    );
     await expect(start).toHaveValue("2027-01-02T17:00");
     await end.fill("2027-01-02T16:00");
     await page
@@ -103,9 +108,11 @@ test("changed event time saves the selected minute and a rejected server write p
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
-  await page
-    .getByLabel("Acara yang akan diubah")
-    .selectOption(fixture.event.id);
+  await chooseOption(
+    page,
+    "Acara yang akan diubah",
+    eventOption(fixture.event.name),
+  );
   await page
     .getByLabel("Selesai (WIB)", { exact: true })
     .fill("2027-01-02T20:15");
@@ -242,7 +249,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await page.getByLabel("Acara yang akan diubah").selectOption(event.id);
+    await chooseOption(page, "Acara yang akan diubah", eventOption(event.name));
     const start = page.getByLabel("Mulai (WIB)", { exact: true });
     const end = page.getByLabel("Selesai (WIB)", { exact: true });
     const save = page.getByRole("button", {
@@ -312,7 +319,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await page.getByRole("button", { name: "Acara baru", exact: true }).click();
     await expect(start).toHaveValue("");
     await expect(end).toHaveValue("");
-    await page.getByLabel("Acara yang akan diubah").selectOption(event.id);
+    await chooseOption(page, "Acara yang akan diubah", eventOption(event.name));
     await expect(start).toHaveValue("2027-01-02T17:15");
     await expect(end).toHaveValue("2027-01-02T20:15");
     expect(writes).toBe(1);
@@ -364,7 +371,11 @@ test("Event creation shows confirmed success and a pending save stays disabled u
   try {
     expect(created.startsAt?.toISOString()).toBe("2027-06-14T09:52:00.000Z");
     await page.reload();
-    await page.getByLabel("Acara yang akan diubah").selectOption(created.id);
+    await chooseOption(
+      page,
+      "Acara yang akan diubah",
+      eventOption(created.name),
+    );
     await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
       "2027-06-14T16:52",
     );

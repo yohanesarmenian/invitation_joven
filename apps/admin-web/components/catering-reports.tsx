@@ -18,7 +18,7 @@ import { currentSession } from "../src/auth/browser-client";
 import { ActionFeedback } from "./action-feedback";
 import { RsvpPolicySettings } from "./rsvp-policy-settings";
 import { Button } from "./ui/button";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Card, CardTitle } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
 import {
@@ -354,19 +354,14 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
                 juga menentukan cakupan versi resmi berikutnya.
               </FieldDescription>
               <Field>
-                <FieldLabel htmlFor="catering-event">Sesi</FieldLabel>
-                <NativeSelect
+                <FieldLabel htmlFor="catering-event">Acara</FieldLabel>
+                <FormSelect
                   id="catering-event"
                   value={eventId}
-                  onChange={(event) => setEventId(event.currentTarget.value)}
-                >
-                  <option value="">Semua sesi</option>
-                  {events.map((event) => (
-                    <option key={event.id} value={event.id}>
-                      {event.name}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  emptyLabel="Semua acara"
+                  options={events.map((event) => [event.id, event.name])}
+                  onValueChange={setEventId}
+                />
               </Field>
               <Field orientation="horizontal">
                 <Checkbox
@@ -457,22 +452,16 @@ export function CateringReports({ csrfToken }: { csrfToken: string }) {
           <>
             <Field>
               <FieldLabel htmlFor="catering-version">Versi resmi</FieldLabel>
-              <NativeSelect
+              <FormSelect
                 id="catering-version"
-                value={version}
-                onChange={(event) =>
-                  setVersion(Number(event.currentTarget.value))
-                }
-              >
-                {!snapshots?.length && (
-                  <option value={0}>Belum ada versi tersimpan</option>
-                )}
-                {snapshots?.map((snapshot) => (
-                  <option value={snapshot.version} key={snapshot.version}>
-                    V{snapshot.version} · {stamp(snapshot.capturedAt)}
-                  </option>
-                ))}
-              </NativeSelect>
+                value={snapshots?.length ? String(version) : ""}
+                placeholder="Belum ada versi tersimpan"
+                options={(snapshots ?? []).map((snapshot) => [
+                  String(snapshot.version),
+                  `V${snapshot.version} · ${stamp(snapshot.capturedAt)}`,
+                ])}
+                onValueChange={(next) => setVersion(Number(next))}
+              />
             </Field>
             {compareError && (
               <ActionFeedback tone="error">

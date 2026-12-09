@@ -41,14 +41,14 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Sesi Anda sudah diperbarui. Perubahan visibilitas tidak diulang. Periksa pesan lalu kirim kembali.",
+        "Halaman diperbarui. Perubahan visibilitas belum disimpan; periksa ucapan, lalu kirim sekali lagi.",
     };
   return {
     kind: "rejected",
     message:
       session.kind === "forbidden"
         ? FORBIDDEN
-        : "Sesi belum dapat diperbarui. Muat ulang halaman sebelum mencoba lagi.",
+        : "Belum dapat memperbarui halaman. Muat ulang halaman, lalu coba lagi.",
     reload: true,
   };
 }

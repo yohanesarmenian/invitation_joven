@@ -10,7 +10,7 @@ const ownerOnlyMarkers = [
   "Household 01",
   "RSVP Household 01",
   "Message Household 01",
-  "Impor daftar tamu",
+  "Impor undangan",
   "Ubah RSVP sebagai pemilik",
 ];
 const ownerApiPaths = [

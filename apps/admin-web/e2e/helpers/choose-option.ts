@@ -33,3 +33,7 @@ export async function chooseOption(
   const page = "page" in scope ? scope.page() : scope;
   await page.getByRole("option", exact(option)).click();
 }
+
+// Event pickers append " · Nonaktif" to inactive events.
+export const eventOption = (name: string) =>
+  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( · Nonaktif)?$`);

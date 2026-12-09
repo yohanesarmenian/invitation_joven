@@ -23,6 +23,8 @@ type FormSelectProps = {
   options: readonly SelectOption[];
   /** Label of the "" choice (e.g. "Semua pihak"); also shown while nothing is chosen. */
   emptyLabel?: string;
+  /** Shown while nothing is chosen, without a "" choice in the list. */
+  placeholder?: string;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -48,6 +50,7 @@ function ManagedSelect({
   name,
   options,
   emptyLabel,
+  placeholder,
   value,
   defaultValue,
   onValueChange,
@@ -70,7 +73,7 @@ function ManagedSelect({
       }}
     >
       <SelectTrigger id={id} className={cn("w-full", className)} {...aria}>
-        <SelectValue placeholder={emptyLabel} />
+        <SelectValue placeholder={emptyLabel ?? placeholder} />
       </SelectTrigger>
       <SelectContent position="popper">
         <SelectGroup>

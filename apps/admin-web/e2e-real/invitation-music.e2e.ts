@@ -53,7 +53,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       mimeType: "audio/mpeg",
       buffer: bytes,
     });
-    await expect(page.getByLabel("Pilihan musik")).toHaveValue("uploaded");
+    await expect(page.getByLabel("Pilihan musik")).toHaveText("MP3 sendiri");
     await play.click();
     await page.getByRole("button", { name: "Jeda pratinjau" }).click();
     const volume = page.getByRole("slider", { name: "Volume awal" });

@@ -14,9 +14,9 @@ export function weddingEventIssue(
     return "Acara pernikahan belum tersedia. Minta pengelola memeriksa pengaturan acara. Belum ada undangan yang dibuat.";
   const active = activeWeddingSessions(events);
   if (!active.length)
-    return "Belum ada sesi pernikahan aktif. Buka Acara untuk memeriksa sesi sebelum membuat undangan.";
+    return "Belum ada acara aktif. Aktifkan acara di halaman Acara sebelum membuat undangan.";
   if (active.some((event) => !event.name.trim() || !event.slug.trim()))
-    return "Nama atau pengenal sesi aktif tidak valid. Buka Acara untuk memeriksa pengaturannya.";
+    return "Tidak dapat membuat undangan karena data acara aktif tidak valid. Periksa di halaman Acara.";
   return null;
 }
 

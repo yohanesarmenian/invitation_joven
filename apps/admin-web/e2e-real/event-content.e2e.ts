@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
 import { signOutFromMenu } from "../e2e/helpers/user-menu";
+import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
@@ -19,9 +20,7 @@ async function editor(page: Page) {
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/event-content");
-  await page
-    .getByLabel("Acara", { exact: true })
-    .selectOption(fixture.event.id);
+  await chooseOption(page, "Acara", eventOption(fixture.event.name));
   await expect(
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
@@ -82,9 +81,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
   try {
     expect((await (await publicRead()).json()).items).toEqual([]);
     await page.reload();
-    await page
-      .getByLabel("Acara", { exact: true })
-      .selectOption(fixture.event.id);
+    await chooseOption(page, "Acara", eventOption(fixture.event.name));
     await expect(
       page.getByLabel("Judul panduan parkir", { exact: true }),
     ).toHaveValue("Reception parking for guests");
@@ -103,9 +100,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     ).toHaveText(
       "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf.",
     );
-    await page
-      .getByLabel("Peta parkir", { exact: true })
-      .selectOption({ index: 1 });
+    await chooseOption(page, "Peta parkir", /^Gambar 1 /);
     await page
       .getByLabel("Deskripsi peta", { exact: true })
       .fill("Guest entrance and parking area");
@@ -338,8 +333,8 @@ test("failed sign-out preserves material drafts and selected files until the ses
     await expect(page.getByText(message)).toBeVisible();
     expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
     await expect(title).toHaveValue("Synthetic unsaved parking");
-    await expect(page.getByLabel("Acara", { exact: true })).toHaveValue(
-      fixture.event.id,
+    await expect(page.getByLabel("Acara", { exact: true })).toHaveText(
+      eventOption(fixture.event.name),
     );
     expect(
       await page
