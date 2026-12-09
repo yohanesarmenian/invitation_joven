@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { getDatabaseUrl } from "../database/database-url.js";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { InvitationStatus } from "../generated/prisma/enums.js";
@@ -92,6 +92,23 @@ describe("resolvePublicLookupHash", () => {
     await expect(
       resolvePublicLookupHash(prisma, credentials, "tamu-999999999k3f9xq2m"),
     ).rejects.toBeInstanceOf(InvitationNotAvailableError);
+  });
+
+  it("does the same derivation work for an unknown reference as for a wrong tag", async () => {
+    const inv = await createInvitation();
+    const wrongTag = inv.tag === "00000000" ? "00000001" : "00000000";
+    const derive = vi.spyOn(credentials, "deriveCredential");
+    for (const guess of [
+      segment("Tamu", inv.referenceCode, wrongTag),
+      "tamu-999999999k3f9xq2m",
+    ]) {
+      derive.mockClear();
+      await expect(
+        resolvePublicLookupHash(prisma, credentials, guess),
+      ).rejects.toBeInstanceOf(InvitationNotAvailableError);
+      expect(derive).toHaveBeenCalledOnce();
+    }
+    derive.mockRestore();
   });
 
   it("rejects segments that match neither shape", async () => {

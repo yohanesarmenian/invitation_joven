@@ -10,6 +10,7 @@ import {
 import type { RsvpResult } from "../rsvp/result";
 import {
   getInvitationApiBaseUrl,
+  guestAddressHeaders,
   type RetrievePublicInvitationOptions,
 } from "./public-invitation";
 
@@ -56,6 +57,7 @@ async function requestRsvp<T extends { checkinPass: unknown }>(
   try {
     const request = {
       cache: "no-store" as const,
+      headers: await guestAddressHeaders(),
       params: { path: { publicCredential } },
       // A timeout lands in the network branch, which already treats a submit as uncertain.
       signal: AbortSignal.timeout(8_000),

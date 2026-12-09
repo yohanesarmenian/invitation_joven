@@ -429,6 +429,64 @@ describe("GET /api/public/invitations/:publicCredential", () => {
     expect(response.json().invitation.greetingName).toBe("Slice 4 Guests");
   });
 
+  it("answers 429 to a client after 30 failed links without blocking other clients", async () => {
+    const fixture = await createFixture();
+    const send = (method: "GET" | "PUT", url: string, address: string) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method,
+          url,
+          headers: { "x-forwarded-for": address },
+          ...(method === "PUT"
+            ? {
+                payload: {
+                  attendees: [],
+                  eventSelections: [],
+                  expectedVersion: null,
+                  status: RSVPStatus.DECLINED,
+                },
+              }
+            : {}),
+        });
+    for (let i = 1; i <= 30; i++) {
+      // Half go through a body-parsing route, where the failure mark must still reach the hook.
+      const guess = await send(
+        i % 2 ? "GET" : "PUT",
+        `/api/public/invitations/guess-${i}zzzzzzzz${i % 2 ? "" : "/rsvp"}`,
+        "198.51.100.66",
+      );
+      expect(guess.statusCode).toBe(404);
+    }
+    const valid = `/api/public/invitations/${fixture.credential}`;
+
+    const blocked = await send("GET", valid, "198.51.100.66");
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().error.code).toBe("TOO_MANY_REQUESTS");
+    expect((await send("GET", valid, "198.51.100.67")).statusCode).toBe(200);
+  });
+
+  it("does not count 404s for a link that resolved", async () => {
+    const archived = await createFixture({ status: InvitationStatus.ARCHIVED });
+    const { referenceCode } = await prisma.invitation.findUniqueOrThrow({
+      where: { id: archived.invitationId },
+      select: { referenceCode: true },
+    });
+    const url = `/api/public/invitations/${formatShortSegment({
+      name: "Slice 4 Guests",
+      referenceCode,
+      tag: deriveShortTag(archived.credential),
+    })}`;
+    for (let i = 0; i < 31; i++) {
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({ url, headers: { "x-forwarded-for": "198.51.100.68" } });
+      expect(response.statusCode).toBe(404);
+    }
+  });
+
   it("treats malformed, unknown, stale, and archived credentials as the same 404 classification", async () => {
     const staleFixture = await createFixture({ tokenVersion: 2 });
     const archivedFixture = await createFixture({

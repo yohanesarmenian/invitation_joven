@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
+import { SHORT_LINK_SEGMENT } from "../../../packages/shared-types/src/public-link";
 
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 const names = ["Synthetic Recovery Guest", "Synthetic Lost Response Guest"];
@@ -130,7 +131,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     .inputValue();
   expect(
     new URL(publicUrl).origin === "http://localhost:3100" &&
-      /^\/i\/(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}$/.test(
+      new RegExp(`^/i/${SHORT_LINK_SEGMENT}$`).test(
         new URL(publicUrl).pathname,
       ),
   ).toBe(true);

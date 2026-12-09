@@ -1,5 +1,8 @@
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
-import { SHORT_LINK_SEGMENT } from "./create-workflow";
+import {
+  LEGACY_LINK_SEGMENT,
+  SHORT_LINK_SEGMENT,
+} from "../../../../packages/shared-types/src/public-link";
 export type MessageContext = {
   greeting: string;
   deadline: string | null;
@@ -11,7 +14,10 @@ export function withoutInvitationLinks(wording: string, origin: string) {
   const escapedOrigin = origin.replace(/[.*+?^$|{}()[\]\\]/g, "\\$&");
   return wording
     .replace(
-      new RegExp(escapedOrigin + "/i/[a-z0-9_-]{43}(?![a-z0-9_-])", "gi"),
+      new RegExp(
+        `${escapedOrigin}/i/${LEGACY_LINK_SEGMENT}(?![A-Za-z0-9_-])`,
+        "gi",
+      ),
       "",
     )
     .replace(
