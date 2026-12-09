@@ -766,7 +766,7 @@ test("published materials visibility follows authoritative reload after another 
     { exact: false },
   );
   const available = page.getByText(
-    "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan.",
+    "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi yang sudah diterbitkan.",
     { exact: true },
   );
   const before = await fixture.prisma.eventContent.findUniqueOrThrow({
@@ -797,7 +797,7 @@ test("published materials visibility follows authoritative reload after another 
     await expect(
       other.getByRole("region", { name: "Kesiapan acara" }),
     ).toContainText(
-      "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi",
+      "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi",
     );
     expect((await publicRead()).items).toMatchObject([
       { content: { parking, rundown } },
@@ -889,7 +889,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
     exact: true,
   });
   const available = page.getByText(
-    "Tamu dengan undangan yang berlaku untuk sesi ini dapat melihat materi yang sudah diterbitkan.",
+    "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi yang sudah diterbitkan.",
     { exact: true },
   );
   const unverified = page.getByText(

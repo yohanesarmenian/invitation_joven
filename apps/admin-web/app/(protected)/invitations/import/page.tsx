@@ -27,7 +27,6 @@ export default async function ImportPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Pengelolaan tamu"
         title="Impor undangan"
         description="Siapkan daftar, periksa tamu dan acara setiap undangan, lalu buat undangannya."
         actions={

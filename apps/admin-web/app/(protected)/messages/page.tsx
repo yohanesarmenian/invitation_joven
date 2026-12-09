@@ -31,7 +31,6 @@ export default async function MessagesPage({
   return (
     <>
       <PageHeader
-        eyebrow="Pengelolaan tamu"
         title="Ucapan"
         description="Tinjau ucapan dari tamu dan atur visibilitasnya."
         actions={

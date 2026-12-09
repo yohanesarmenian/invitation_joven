@@ -70,9 +70,8 @@ export default async function EditInvitationPage({
   return (
     <>
       <PageHeader
-        eyebrow="Pengelolaan tamu"
         title="Ubah undangan"
-        description="Ubah nama keluarga, kuota tamu, atau batas waktu RSVP."
+        description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
         actions={
           <Link href={`/invitations/${id}`} prefetch={false}>
             Kembali ke detail

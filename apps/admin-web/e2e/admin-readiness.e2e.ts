@@ -39,6 +39,8 @@ for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
     await page.goto("/invitations/new");
+    // Streaming can briefly leave a hidden S:* copy of the form, which duplicates #invitee-0.
+    await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
     await page.locator("#invitee-0").fill("Sample Wedding Guest");
     await page
       .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
@@ -74,6 +76,7 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
 }) => {
   await login(page);
   await page.goto("/invitations/new");
+  await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
   await page.locator("#invitee-0").fill("Sample Deadline Guest");
   await page
     .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
