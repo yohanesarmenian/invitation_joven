@@ -31,25 +31,25 @@ describe("status badges", () => {
   const cases = [
     [
       <RsvpStatusBadge key="a" status="ACCEPTED" />,
-      "default",
+      "success",
       "Hadir",
       "circle-check",
     ],
     [
       <RsvpStatusBadge key="d" status="DECLINED" />,
-      "outline",
+      "muted",
       "Tidak hadir",
       "circle-x",
     ],
     [
       <RsvpStatusBadge key="p" status="PENDING" />,
-      "secondary",
+      "warning",
       "Belum menjawab",
       "clock",
     ],
     [
       <InvitationStatusBadge key="r" status="ARCHIVED" />,
-      "secondary",
+      "muted",
       "Diarsipkan",
       "archive",
     ],

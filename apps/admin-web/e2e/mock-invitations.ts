@@ -42,6 +42,9 @@ function rowsFor(email: string) {
             [...events],
           ][index % 5]!,
   }));
+  // A long Indonesian name on page 1 keeps the responsive table honest (it replaces Household 07).
+  baseRows[6]!.displayName =
+    "Keluarga Besar Bapak Raden Mas Soedarsono Hadiwidjojo";
   // Long-text fixture for the layout sweep: a 60-character household name.
   if (email.startsWith("long-"))
     baseRows[0]!.displayName =

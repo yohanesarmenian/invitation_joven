@@ -116,6 +116,18 @@ for (const width of [320, 375, 412, 768, 1280]) {
     ).toBeInViewport();
     await page.goto("/invitations");
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
+    // From 375 the sort shares the side-filter row (the loading skeleton reserves two
+    // toolbar rows); at 320 the three controls cannot fit and wrap.
+    const top = async (name: string) =>
+      (await page.getByRole("combobox", { name }).boundingBox())?.y;
+    // A missing box gives NaN, never 0.
+    if (width >= 375)
+      await expect
+        .poll(
+          async () =>
+            ((await top("Urutkan")) ?? NaN) - ((await top("Pihak")) ?? NaN),
+        )
+        .toBe(0);
     const row = page.getByRole("row").filter({
       has: page.getByRole("link", { name: "Household 01", exact: true }),
     });
@@ -123,20 +135,25 @@ for (const width of [320, 375, 412, 768, 1280]) {
     // Streamed rows sit in a hidden S:* div first and get swapped; poll until the revealed copy measures.
     await expect
       .poll(async () => (await identity.boundingBox())?.width ?? 0)
-      .toBeGreaterThan(width <= 1100 ? 150 : 120);
-    if (width <= 1100) {
-      // Narrow screens scroll inside the focusable table region, never the page.
-      await expect(
-        page.getByRole("region", { name: "Tabel undangan" }),
-      ).toHaveAttribute("tabindex", "0");
-      await expect(rowMenuTrigger(row)).toBeVisible();
-    }
+      // At 320 the RSVP badge sets its column's minimum; the name wraps, never scrolls.
+      .toBeGreaterThan(width < 375 ? 80 : width < 768 ? 100 : 150);
+    // Narrow screens drop secondary columns instead of scrolling; the row menu stays.
+    const table = page.getByRole("region", { name: "Tabel undangan" });
+    await expect(table).toHaveAttribute("tabindex", "0");
+    expect(
+      await table.evaluate(
+        (region) => region.scrollWidth <= region.clientWidth,
+      ),
+    ).toBe(true);
+    await expect(rowMenuTrigger(row)).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(row.getByRole("cell")).toHaveCount(6);
+    await expect(row.getByRole("cell").filter({ visible: true })).toHaveCount(
+      width >= 1280 ? 6 : width >= 768 ? 4 : 2,
+    );
     const detailLink = row.getByRole("link", {
       name: "Household 01",
       exact: true,

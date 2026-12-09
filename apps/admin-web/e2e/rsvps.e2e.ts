@@ -52,8 +52,10 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   await expect(page).toHaveURL(/eventId=/);
   await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
   await expect(page).toHaveURL(/sortBy=status/);
-  await page.getByLabel("Per halaman").fill("2");
-  await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+  await chooseOption(page, "Per halaman", "10 / halaman");
+  await expect(page).toHaveURL(/page=1&pageSize=10/);
+  // The picker offers 10+; a smaller URL size gives this flow a second page.
+  await page.goto(page.url().replace("pageSize=10", "pageSize=2"));
   await expect(page).toHaveURL(/pageSize=2/);
   await expect(page).toHaveURL(/eventId=/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { MoreHorizontalIcon } from "lucide-react";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import {
@@ -31,10 +30,23 @@ export function RowActions({
           aria-label={label}
           disabled={!hydrated}
         >
-          <MoreHorizontalIcon aria-hidden="true" />
+          {/* lucide's ellipsis as one path: three circles per row add up on 25-row lists. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+          >
+            <path d="M5 12h.01M12 12h.01M19 12h.01" />
+          </svg>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
+      <DropdownMenuContent
+        align="end"
+        className="w-max max-w-[calc(100vw-2rem)]"
+      >
         <DropdownMenuGroup>{children}</DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

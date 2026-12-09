@@ -4,9 +4,9 @@ import { Badge } from "./ui/badge";
 
 // Status is never colour alone: each badge carries an icon (decorative) plus the glossary label.
 const rsvp = {
-  ACCEPTED: { variant: "default", Icon: CircleCheck, label: "Hadir" },
-  DECLINED: { variant: "outline", Icon: CircleX, label: "Tidak hadir" },
-  PENDING: { variant: "secondary", Icon: Clock, label: "Belum menjawab" },
+  ACCEPTED: { variant: "success", Icon: CircleCheck, label: "Hadir" },
+  DECLINED: { variant: "muted", Icon: CircleX, label: "Tidak hadir" },
+  PENDING: { variant: "warning", Icon: Clock, label: "Belum menjawab" },
 } as const;
 
 export function RsvpStatusBadge({
@@ -29,9 +29,15 @@ export function InvitationStatusBadge({
   status: "ACTIVE" | "ARCHIVED";
 }) {
   return status === "ACTIVE" ? (
-    <Badge variant="outline">Aktif</Badge>
+    // The dot is a pseudo-element: no extra node per list row.
+    <Badge
+      variant="outline"
+      className="before:size-1.5 before:rounded-full before:bg-success-foreground before:content-['']"
+    >
+      Aktif
+    </Badge>
   ) : (
-    <Badge variant="secondary">
+    <Badge variant="muted">
       <Archive aria-hidden="true" className="size-3" />
       Diarsipkan
     </Badge>

@@ -11,6 +11,7 @@ import {
   EmptyTitle,
 } from "./ui/empty";
 import { Skeleton } from "./ui/skeleton";
+import { StatCard, StatGrid } from "./stat-card";
 import {
   Table,
   TableBody,
@@ -22,20 +23,6 @@ import {
 } from "./ui/table";
 
 const count = (value: number) => value.toLocaleString("id-ID");
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return (
-    <Card asChild>
-      <div
-        data-testid="metric"
-        className="flex flex-col gap-1 [&_dd]:text-3xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-sm [&_dt]:text-muted-foreground"
-      >
-        <dt>{label}</dt>
-        <dd>{count(value)}</dd>
-      </div>
-    </Card>
-  );
-}
 
 function SectionHeading({
   id,
@@ -121,18 +108,21 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
   const total = pending + answered;
   return (
     <div className="flex flex-col gap-6">
-      <dl
-        aria-label="Undangan"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <Metric label="Undangan aktif" value={data.invitations.active} />
-        <Metric label="Sudah dibuka" value={data.invitations.openedActive} />
-        <Metric
-          label="Belum dibuka"
-          value={data.invitations.active - data.invitations.openedActive}
+      <StatGrid label="Undangan">
+        <StatCard
+          label="Undangan aktif"
+          value={count(data.invitations.active)}
         />
-        <Metric label="Diarsipkan" value={data.invitations.archived} />
-      </dl>
+        <StatCard
+          label="Sudah dibuka"
+          value={count(data.invitations.openedActive)}
+        />
+        <StatCard
+          label="Belum dibuka"
+          value={count(data.invitations.active - data.invitations.openedActive)}
+        />
+        <StatCard label="Diarsipkan" value={count(data.invitations.archived)} />
+      </StatGrid>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card aria-labelledby="rsvp-heading">
           <SectionHeading

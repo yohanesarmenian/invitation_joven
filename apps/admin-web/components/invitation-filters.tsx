@@ -154,7 +154,7 @@ export function InvitationFilters({
         <FormSelect
           {...select("side")}
           aria-label="Pihak"
-          className="w-auto min-w-36"
+          className="w-auto sm:min-w-36"
           emptyLabel="Semua pihak"
           options={sideOptions}
         />
@@ -180,7 +180,7 @@ export function InvitationFilters({
           <PopoverContent
             align="start"
             collisionPadding={16}
-            className="w-80 gap-4 p-4"
+            className="max-h-(--radix-popover-content-available-height) w-80 gap-4 overflow-y-auto p-4"
           >
             <Field>
               <FieldLabel htmlFor="status">Status undangan</FieldLabel>

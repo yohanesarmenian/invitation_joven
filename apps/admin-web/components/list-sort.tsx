@@ -30,11 +30,11 @@ export function ListSort({
   onChange: (value: string) => void;
 }) {
   return (
-    // Pushed to the row's end; the toolbar has no visible labels.
+    // Pushed to the row's end; no width floor on phones so it shares the filter row.
     <FormSelect
       id="sort"
       aria-label="Urutkan"
-      className="ml-auto w-auto min-w-40"
+      className="ml-auto w-auto sm:min-w-40"
       value={value}
       disabled={disabled}
       onValueChange={onChange}
