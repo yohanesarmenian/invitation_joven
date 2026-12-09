@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
@@ -12,31 +13,15 @@ import {
 import {
   loadMessageContext,
   loadPublicUrl,
-} from "../src/invitations/lifecycle";
-import {
-  personalMessage,
-  personalWording,
-  withoutInvitationLinks,
   type MessageContext,
-  type MessageLanguage,
-} from "../src/invitations/personal-message";
+} from "../src/invitations/lifecycle";
+import { fillMessageTemplate } from "../src/invitations/message-template";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
-import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 
-const languageOptions = [
-  ["id", "Bahasa Indonesia"],
-  ["en", "English"],
-] as const;
-
-type Draft = {
-  wording: string;
-  context: MessageContext;
-  language: MessageLanguage;
-  version: number;
-};
+type Draft = { context: MessageContext; version: number };
 
 export function PersonalInviteMessage({
   copyLink,
@@ -48,7 +33,6 @@ export function PersonalInviteMessage({
   publicInvitationOrigin: string;
 }) {
   const hydrated = useHydrated();
-  const [language, setLanguage] = useState<MessageLanguage>("id");
   const [draft, setDraft] = useState<Draft>();
   const [link, setLink] = useState<string>();
   const [feedback, setFeedback] = useState<{
@@ -61,13 +45,12 @@ export function PersonalInviteMessage({
   const preview = useRef<HTMLTextAreaElement>(null);
 
   const prepare = useRef<HTMLButtonElement>(null);
-  const wordingInput = useRef<HTMLTextAreaElement>(null);
   const hasDraft = Boolean(draft);
 
   useEffect(() => {
     const active = document.activeElement;
     if (hasDraft && (active === prepare.current || active === document.body)) {
-      wordingInput.current?.focus();
+      preview.current?.focus();
     }
   }, [hasDraft]);
 
@@ -158,12 +141,7 @@ export function PersonalInviteMessage({
       const context = details.data;
       setLink(publicUrl);
       if (action === "template" || !draft) {
-        setDraft({
-          language,
-          context,
-          wording: personalWording(context.greeting, language),
-          version: publicTokenVersion,
-        });
+        setDraft({ context, version: publicTokenVersion });
         setFeedback({
           tone: "info",
           text: "Periksa isi pesan sebelum membagikannya.",
@@ -173,33 +151,25 @@ export function PersonalInviteMessage({
 
       const linkChanged =
         draft.version !== publicTokenVersion || (link && link !== publicUrl);
-      const before = personalMessage(draft.context, "", draft.language);
-      const after = personalMessage(context, "", draft.language);
-      if (linkChanged || before !== after) {
-        const previousWording = personalWording(
-          draft.context.greeting,
-          draft.language,
-        );
-        const wording =
-          draft.wording === previousWording
-            ? personalWording(context.greeting, draft.language)
-            : draft.wording;
-        setDraft({ ...draft, context, wording, version: publicTokenVersion });
+      if (
+        linkChanged ||
+        draft.context.name !== context.name ||
+        draft.context.template !== context.template
+      ) {
+        setDraft({ context, version: publicTokenVersion });
         setFeedback({
           tone: "warning",
           text: linkChanged
             ? "Tautan undangan berubah. Periksa pratinjau terbaru sebelum membagikannya."
-            : "Detail undangan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
+            : "Nama undangan atau templat pesan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
         });
         return;
       }
 
-      const text = personalMessage(
-        context,
-        publicUrl,
-        draft.language,
-        draft.wording,
-      );
+      const text = fillMessageTemplate(context.template, {
+        name: context.name,
+        link: publicUrl,
+      });
       if (action === "whatsapp") {
         const href = whatsappInvitationUrl(publicUrl, text);
         if (!href) return;
@@ -241,64 +211,44 @@ export function PersonalInviteMessage({
   const busy = !hydrated || pending || signingOut;
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
-      <div className="grid grid-cols-1 items-end justify-start gap-x-3 gap-y-2 min-[701px]:grid-cols-[repeat(3,auto)]">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor="personal-message-language">Bahasa pesan</Label>
-          <FormSelect
-            id="personal-message-language"
-            options={languageOptions}
-            value={language}
-            disabled={busy}
-            onValueChange={(value) => setLanguage(value === "id" ? "id" : "en")}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-2 max-[600px]:flex-col max-[600px]:items-stretch">
         <Button
           ref={prepare}
           variant={draft ? "secondary" : "default"}
           disabled={busy}
           onClick={() => void share("template")}
         >
-          {draft ? "Gunakan templat ini" : "Siapkan pesan WhatsApp"}
+          {draft ? "Muat ulang pesan" : "Siapkan pesan WhatsApp"}
         </Button>
         {copyLink}
       </div>
       {draft && (
-        <div className="mt-1 grid min-w-0 grid-cols-1 gap-3 border-t pt-4 min-[851px]:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="personal-message-wording">Isi pesan</Label>
-            <Textarea
-              ref={wordingInput}
-              id="personal-message-wording"
-              lang={draft.language}
-              rows={5}
-              value={draft.wording}
-              readOnly={busy}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  wording: withoutInvitationLinks(
-                    event.target.value,
-                    publicInvitationOrigin,
-                  ),
-                })
-              }
-            />
-          </div>
+        <div className="mt-1 grid min-w-0 grid-cols-1 gap-3 border-t pt-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="personal-message">Pratinjau pesan</Label>
             <Textarea
               ref={preview}
               id="personal-message"
-              lang={draft.language}
-              rows={10}
-              value={personalMessage(
-                draft.context,
-                link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
-                draft.language,
-                draft.wording,
-              )}
+              lang="id"
+              rows={12}
+              className="max-h-96"
+              value={fillMessageTemplate(draft.context.template, {
+                name: draft.context.name,
+                link: link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
+              })}
               readOnly
             />
+            <p className="text-sm text-muted-foreground">
+              Isi pesan mengikuti{" "}
+              <Link
+                href="/settings/message-template"
+                prefetch={false}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                templat pesan
+              </Link>
+              .
+            </p>
           </div>
           <div className="col-span-full flex flex-col gap-2">
             <p className="text-muted-foreground">

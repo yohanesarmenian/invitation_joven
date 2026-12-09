@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signOutFromMenu } from "./helpers/user-menu";
-import { chooseOption } from "./helpers/choose-option";
 
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
@@ -76,19 +75,11 @@ test("personal message feedback announces preview, successful copy and read fail
     page.getByRole("status").filter({ hasText: "Periksa isi pesan" }),
   ).toHaveAttribute("data-variant", "info");
   const preview = page.getByLabel("Pratinjau pesan");
-  const wording = page.getByLabel("Isi pesan");
-  await expect(preview).toHaveValue(/Kepada /);
-  await wording.fill((await wording.inputValue()) + "\nCustom wording");
-  await chooseOption(page, "Bahasa pesan", "English");
-  await expect(preview).toHaveValue(/Custom wording/);
-  await page.getByRole("button", { name: "Gunakan templat ini" }).click();
-  await expect(preview).toHaveValue(/Dear /);
-  const publicLink = (await preview.inputValue()).match(/https?:\/\/\S+$/)?.[0];
-  expect(publicLink).toBeDefined();
-  await wording.fill(
-    (await wording.inputValue()) + "\nCatatan khusus " + publicLink,
+  await expect(preview).toHaveValue(
+    /^Dear Greeting 1,\n\nhttp:\/\/localhost:3000\/i\/\S+$/,
   );
-  await expect(wording).not.toHaveValue(/\/i\/[A-Za-z0-9_-]{43}/);
+  await expect(page.getByLabel("Bahasa pesan")).toHaveCount(0);
+  const text = await preview.inputValue();
   await page
     .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
@@ -96,28 +87,21 @@ test("personal message feedback announces preview, successful copy and read fail
     "Pesan WhatsApp disalin.",
   );
   await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toContain("Catatan khusus");
-  await page.route("**/api/admin/events", async (route) => {
-    const response = await route.fetch();
-    const data = await response.json();
-    await route.fulfill({
-      response,
-      json: {
-        ...data,
-        events: data.events.map((event: object) => ({
-          ...event,
-          venueName: "Updated venue QA",
-        })),
-      },
-    });
-  });
+    .poll(async () =>
+      // The OS clipboard may pad line ends; compare the visible text only.
+      (await page.evaluate(() => navigator.clipboard.readText()))
+        .replace(/\r\n/g, "\n")
+        .replace(/[ \t]+$/gm, ""),
+    )
+    .toBe(text);
+  await page.route("**/api/admin/message-template", (route) =>
+    route.fulfill({ json: { template: "Halo [nama], buka [Link Undangan]" } }),
+  );
   await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Detail undangan berubah" }),
+    page.getByRole("status").filter({ hasText: "templat pesan berubah" }),
   ).toBeVisible();
-  await expect(preview).toHaveValue(/Updated venue QA/);
-  await expect(wording).toHaveValue(/Catatan khusus/);
+  await expect(preview).toHaveValue(/^Halo Greeting 1, buka http/);
 
   let releaseLogout = () => {};
   const heldLogout = new Promise<void>((resolve) => {
@@ -137,7 +121,6 @@ test("personal message feedback announces preview, successful copy and read fail
   await expect(preview).toHaveValue(
     /Tautan terbaru ditambahkan setelah verifikasi/,
   );
-  await expect(wording).toHaveValue(/Catatan khusus/);
   releaseLogout();
   await expect(
     page.getByRole("button", { name: "Salin pesan WhatsApp" }),
@@ -155,7 +138,6 @@ test("personal message feedback announces preview, successful copy and read fail
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Belum dapat memuat tautan atau detail undangan",
   );
-  await expect(wording).toHaveValue(/Catatan khusus/);
   await expect(preview).toHaveValue(
     /Tautan terbaru ditambahkan setelah verifikasi/,
   );
@@ -188,7 +170,7 @@ test("personal message clipboard fallback uses a nonfatal warning", async ({
   ).toHaveAttribute("data-variant", "warning");
 });
 
-test("WhatsApp receives the edited preview only after explicit handoff", async ({
+test("WhatsApp receives the template preview only after explicit handoff", async ({
   page,
 }) => {
   await page.route("https://wa.me/**", (route) =>
@@ -197,12 +179,9 @@ test("WhatsApp receives the edited preview only after explicit handoff", async (
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await chooseOption(page, "Bahasa pesan", "Bahasa Indonesia");
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
-  await expect(preview).toHaveValue(/Kepada /);
-  const wording = page.getByLabel("Isi pesan");
-  await wording.fill((await wording.inputValue()) + "\nCatatan khusus");
+  await expect(preview).toHaveValue(/^Dear Greeting 1,\n\nhttp/);
   const text = await preview.inputValue();
   const handoff = page.waitForRequest("https://wa.me/**");
   await page.getByRole("button", { name: "Buka WhatsApp" }).click();
@@ -285,10 +264,9 @@ for (const width of [360, 1440]) {
       expect(publicReads).toEqual([expect.stringMatching(/\/public-url$/)]);
       await expect(preview).toHaveCount(0);
 
-      await chooseOption(sharing, "Bahasa pesan", "English");
       await prepare.press("Enter");
       await expect(preview).toHaveValue(/Dear /);
-      await expect(sharing.getByLabel("Isi pesan")).toBeFocused();
+      await expect(preview).toBeFocused();
       await expect(
         sharing.getByRole("button", { name: "Buka WhatsApp", exact: true }),
       ).toBeVisible();

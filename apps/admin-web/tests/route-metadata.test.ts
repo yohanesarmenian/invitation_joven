@@ -14,6 +14,7 @@ import { metadata as rsvps } from "../app/(protected)/rsvps/page";
 import { metadata as rsvp } from "../app/(protected)/rsvps/[id]/page";
 import { metadata as music } from "../app/(protected)/settings/music/page";
 import { metadata as staff } from "../app/(protected)/settings/staff/page";
+import { metadata as messageTemplate } from "../app/(protected)/settings/message-template/page";
 import { metadata as password } from "../app/account/password/page";
 import { metadata as checkin } from "../app/checkin/page";
 import { metadata as login } from "../app/login/page";
@@ -35,6 +36,7 @@ it.each([
   [rsvp, "Detail RSVP"],
   [music, "Musik undangan"],
   [staff, "Staf"],
+  [messageTemplate, "Templat pesan"],
   [password, "Ubah kata sandi"],
   [checkin, "Check-in"],
   [login, "Masuk"],
