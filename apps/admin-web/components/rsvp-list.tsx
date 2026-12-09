@@ -30,6 +30,7 @@ import {
   PaginationItem,
   PaginationLink,
 } from "./ui/pagination";
+import { Alert } from "./ui/alert";
 
 export function RsvpReadError({
   forbidden,
@@ -39,8 +40,8 @@ export function RsvpReadError({
   href: string;
 }) {
   return (
-    <section className="dashboard-error" role="alert">
-      <h2>
+    <Alert variant="error" className="flex flex-col items-start gap-2">
+      <h2 className="text-lg font-semibold">
         {forbidden ? "Akses RSVP tidak tersedia" : "RSVP belum dapat dimuat"}
       </h2>
       <p>
@@ -51,7 +52,7 @@ export function RsvpReadError({
       <Button asChild variant="secondary">
         <a href={href}>Coba lagi</a>
       </Button>
-    </section>
+    </Alert>
   );
 }
 

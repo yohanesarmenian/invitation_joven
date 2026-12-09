@@ -7,6 +7,7 @@ import {
 } from "../src/invitations/server-invitations";
 import { InvitationReadError } from "./invitation-list";
 import { InvitationDetail } from "./invitation-detail";
+import { Alert } from "./ui/alert";
 
 export async function DetailContent({
   csrfToken,
@@ -23,13 +24,13 @@ export async function DetailContent({
   if (eventResult.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
     return (
-      <section className="dashboard-error" role="alert">
-        <h2>Undangan tidak ditemukan</h2>
+      <Alert variant="error" className="flex flex-col items-start gap-2">
+        <h2 className="text-lg font-semibold">Undangan tidak ditemukan</h2>
         <p>Undangan ini tidak ditemukan.</p>
         <Link href="/invitations" prefetch={false}>
           Kembali ke undangan
         </Link>
-      </section>
+      </Alert>
     );
   if (result.kind !== "ready")
     return (

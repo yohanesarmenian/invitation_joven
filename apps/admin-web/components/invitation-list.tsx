@@ -46,6 +46,7 @@ import {
 } from "./ui/table";
 import { Badge } from "./ui/badge";
 import { sideLabel } from "../src/invitations/side";
+import { Alert } from "./ui/alert";
 
 export function InvitationReadError({
   forbidden,
@@ -55,8 +56,8 @@ export function InvitationReadError({
   href: string;
 }) {
   return (
-    <section className="dashboard-error" role="alert">
-      <h2>
+    <Alert variant="error" className="flex flex-col items-start gap-2">
+      <h2 className="text-lg font-semibold">
         {forbidden
           ? "Akses undangan tidak tersedia"
           : "Undangan belum dapat dimuat"}
@@ -70,7 +71,7 @@ export function InvitationReadError({
       <Button asChild variant="secondary">
         <a href={href}>Coba lagi</a>
       </Button>
-    </section>
+    </Alert>
   );
 }
 const dateFormat = new Intl.DateTimeFormat("id-ID", {

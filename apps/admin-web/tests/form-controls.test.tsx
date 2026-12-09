@@ -90,9 +90,20 @@ it("uses Field parts instead of the legacy form classes", () => {
   expect(raw).toEqual([]);
 });
 
-it("uses Card and Table instead of the legacy panel, metric and report classes", () => {
-  const legacy = ["panel", "metric", "report-table", "checkin-workspace"];
-  const raw = sources(join(__dirname, "..", "components")).flatMap((file) =>
+it("uses Card, Table, Alert and Empty instead of the legacy panel, report and state classes", () => {
+  const legacy = [
+    "panel",
+    "metric",
+    "report-table",
+    "checkin-workspace",
+    "dashboard-error",
+    "notice",
+    "invitation-empty",
+  ];
+  const files = ["components", "app"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir)),
+  );
+  const raw = files.flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(/className="([^"]*)"/g)]
       .filter(([, names]) =>
         (names ?? "").split(/\s+/).some((name) => legacy.includes(name)),

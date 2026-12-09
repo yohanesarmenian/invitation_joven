@@ -1,5 +1,6 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
 import Link from "next/link";
+import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
@@ -195,11 +196,12 @@ export function DashboardLoading() {
 
 export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
   return (
-    <section
-      className="dashboard-error"
-      aria-labelledby="dashboard-error-title"
+    <Alert
+      variant="error"
+      role={undefined}
+      className="flex flex-col items-start gap-2"
     >
-      <h2 id="dashboard-error-title">
+      <h2 id="dashboard-error-title" className="text-lg font-semibold">
         {forbidden
           ? "Akses Dashboard tidak tersedia"
           : "Dashboard belum dapat dimuat"}
@@ -214,6 +216,6 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/">Coba lagi</a>
       </Button>
-    </section>
+    </Alert>
   );
 }

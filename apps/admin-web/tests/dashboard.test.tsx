@@ -17,7 +17,13 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${path}`);
   },
 }));
-import { Dashboard, DashboardLoading } from "../components/dashboard";
+import {
+  Dashboard,
+  DashboardError,
+  DashboardLoading,
+} from "../components/dashboard";
+import { InvitationReadError } from "../components/invitation-list";
+import { RsvpReadError } from "../components/rsvp-list";
 import { DashboardContent } from "../components/dashboard-content";
 import { AdminShell } from "../components/admin-shell";
 import { isCurrentSection } from "../components/admin-navigation";
@@ -228,3 +234,19 @@ it.each([
 ])("active navigation %s -> %s", (path, href, expected) =>
   expect(isCurrentSection(String(path), String(href))).toBe(expected),
 );
+it("error states render inside the shared Alert with today's copy and retry link", () => {
+  const html = renderToStaticMarkup(<DashboardError />);
+  expect(html).toMatch(
+    /data-slot="alert"[^>]*>[\s\S]*<p role="alert">Jumlah terbaru belum dapat dimuat\. Coba lagi\.<\/p>/,
+  );
+  expect(html).toMatch(/href="\/"[^>]*>Coba lagi<\/a>/);
+  for (const error of [
+    <InvitationReadError key="i" href="/invitations" />,
+    <RsvpReadError key="r" href="/rsvps" />,
+  ]) {
+    const markup = renderToStaticMarkup(error);
+    expect(markup).toMatch(/^<div [^>]*data-slot="alert"/);
+    expect(markup).toContain('role="alert"');
+    expect(markup).not.toContain("dashboard-error");
+  }
+});

@@ -12,6 +12,7 @@ import {
 } from "../../../src/messages/query";
 import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
+import { Alert } from "../../../components/ui/alert";
 
 export const metadata = { title: "Pesan" };
 
@@ -39,18 +40,16 @@ export default async function MessagesPage({
         }
       />
       {params.deleted === "1" && (
-        <p className="notice" role="status">
-          Pesan sudah dihapus.
-        </p>
+        <Alert role="status">Pesan sudah dihapus.</Alert>
       )}
       {!query ? (
-        <section className="dashboard-error" role="alert">
-          <h2>Filter pesan tidak valid</h2>
+        <Alert variant="error" className="flex flex-col items-start gap-2">
+          <h2 className="text-lg font-semibold">Filter pesan tidak valid</h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/messages" prefetch={false}>
             Atur ulang filter pesan
           </Link>
-        </section>
+        </Alert>
       ) : (
         <>
           <MessageFilters query={query} />

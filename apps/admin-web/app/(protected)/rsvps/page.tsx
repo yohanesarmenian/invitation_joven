@@ -15,6 +15,7 @@ import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
 import { Button } from "../../../components/ui/button";
+import { Alert } from "../../../components/ui/alert";
 
 export const metadata = { title: "RSVP" };
 
@@ -49,13 +50,15 @@ export default async function RsvpsPage({
         }
       />
       {!query ? (
-        <section className="dashboard-error" role="alert">
-          <h2>Pencarian atau filter tidak valid</h2>
+        <Alert variant="error" className="flex flex-col items-start gap-2">
+          <h2 className="text-lg font-semibold">
+            Pencarian atau filter tidak valid
+          </h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/rsvps" prefetch={false}>
             Atur ulang pencarian dan filter
           </Link>
-        </section>
+        </Alert>
       ) : (
         <RsvpPageContent query={query} />
       )}

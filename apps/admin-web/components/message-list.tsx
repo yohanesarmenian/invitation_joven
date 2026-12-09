@@ -31,6 +31,7 @@ import {
   PaginationItem,
   PaginationLink,
 } from "./ui/pagination";
+import { Alert } from "./ui/alert";
 
 export function MessageReadError({
   forbidden,
@@ -42,8 +43,8 @@ export function MessageReadError({
   notFound?: boolean;
 }) {
   return (
-    <section className="dashboard-error" role="alert">
-      <h2>
+    <Alert variant="error" className="flex flex-col items-start gap-2">
+      <h2 className="text-lg font-semibold">
         {notFound
           ? "Pesan undangan tidak ditemukan"
           : forbidden
@@ -60,7 +61,7 @@ export function MessageReadError({
       <Button asChild variant="secondary">
         <a href={href}>Coba lagi</a>
       </Button>
-    </section>
+    </Alert>
   );
 }
 
