@@ -205,7 +205,7 @@ export function InvitationList({
               <TableHead
                 scope="col"
                 role="columnheader"
-                className="md:min-w-48"
+                className="md:min-w-48 xl:min-w-44"
               >
                 Undangan
               </TableHead>
@@ -266,11 +266,11 @@ export function InvitationList({
                   <TableHead
                     scope="row"
                     role="rowheader"
-                    className="py-2 font-normal whitespace-normal md:min-w-48"
+                    className="py-2 font-normal whitespace-normal md:min-w-48 xl:min-w-44"
                   >
                     {/* One link keeps the guest-name selector and a single tab stop. */}
                     <Link
-                      className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-56 2xl:max-w-80"
+                      className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80"
                       href={`/invitations/${item.id}`}
                       prefetch={false}
                       title={item.displayName}
@@ -278,7 +278,7 @@ export function InvitationList({
                     >
                       {item.displayName}
                     </Link>
-                    <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-56 2xl:max-w-80">
+                    <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80">
                       {item.greetingName && `${item.greetingName} · `}
                       {sideLabel(item.side)}
                       {/* The Status column only shows from xl. */}
