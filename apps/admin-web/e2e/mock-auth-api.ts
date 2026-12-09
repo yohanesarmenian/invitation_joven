@@ -6,6 +6,7 @@ import { mockMessages } from "./mock-messages";
 import { mockRsvps } from "./mock-rsvps";
 import { mockImports } from "./mock-imports";
 import { mockStaff } from "./mock-staff";
+import { mockEvents } from "./mock-events";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 type TestSession = {
   email: string;
@@ -114,6 +115,7 @@ createServer(async (request, response) => {
     ?.slice("admin_session=".length);
   const session = cookie ? sessions.get(cookie) : undefined;
   if (await mockStaff(request, response, session)) return;
+  if (await mockEvents(request, response, session)) return;
   if (await mockImports(request, response, session)) return;
   if (await mockMessages(request, response, session)) {
     if (session?.email.startsWith("message-ended") && cookie)

@@ -4,6 +4,7 @@ import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture"
 import { runnerOrigins } from "./origins";
 import { signOutFromMenu } from "../e2e/helpers/user-menu";
 import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
+import { chooseRowAction } from "../e2e/helpers/row-menu";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 const created: string[] = [];
@@ -27,19 +28,46 @@ async function login(page: Page, staff = false) {
     new URL(staff ? "/checkin" : "/", origins.admin).href,
   );
 }
-async function editor(page: Page) {
-  await login(page);
-  await page.goto("/events");
+const eventRow = (page: Page, name: string) =>
+  page.getByRole("row").filter({
+    has: page
+      .getByRole("rowheader")
+      .filter({ has: page.getByText(name, { exact: true }) }),
+  });
+// The modal editor sheet; its title is "Ubah acara" or "Buat acara".
+const sheet = (page: Page) =>
+  page.getByRole("dialog", { name: /^(Ubah|Buat) acara$/ });
+const discard = (page: Page) =>
+  page.getByRole("alertdialog", {
+    name: "Buang perubahan yang belum disimpan?",
+  });
+async function openEvent(page: Page, name: string) {
+  await chooseRowAction(eventRow(page, name), "Ubah");
+  await expect(
+    sheet(page).getByLabel("Nama acara", { exact: true }),
+  ).toHaveValue(name);
+}
+async function listLoaded(page: Page) {
   await expect(
     page
       .getByRole("region", { name: "Pengaturan acara", exact: true })
       .getByRole("status"),
   ).toHaveText("Data acara telah dimuat.");
-  await chooseOption(
-    page,
-    "Acara yang akan diubah",
-    eventOption(fixture.event.name),
-  );
+}
+async function editor(page: Page) {
+  await login(page);
+  await page.goto("/events");
+  await listLoaded(page);
+  await openEvent(page, fixture.event.name);
+}
+const headerReload = (page: Page) =>
+  page.getByRole("button", { name: "Muat ulang", exact: true });
+// A blocked sheet offers its own reload; a draft asks before it is discarded.
+async function reloadInSheet(page: Page) {
+  await sheet(page)
+    .getByRole("button", { name: "Muat ulang data acara", exact: true })
+    .click();
+  await discard(page).getByRole("button", { name: "Buang" }).click();
 }
 test("OWNER creates an event and edits linked details; guest date, countdown, calendar and venue agree with saved WIB data", async ({
   page,
@@ -47,13 +75,9 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
 }) => {
   await login(page);
   await page.goto("/events");
-  await expect(
-    page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Data acara telah dimuat.");
+  await listLoaded(page);
   const slug = `browser-${randomUUID()}`;
-  await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+  await page.getByRole("button", { name: "Buat acara", exact: true }).click();
   await page
     .getByLabel("Nama acara", { exact: true })
     .fill("Synthetic additional event");
@@ -75,14 +99,10 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   const household = await fixture.household("Synthetic event guest", {
     pending: true,
   });
-  await page
-    .getByRole("button", { name: "Muat ulang data acara", exact: true })
-    .click();
-  await chooseOption(
-    page,
-    "Acara yang akan diubah",
-    eventOption(fixture.event.name),
-  );
+  await expect(sheet(page)).toHaveCount(0);
+  await headerReload(page).click();
+  await listLoaded(page);
+  await openEvent(page, fixture.event.name);
   await expect(
     page.getByLabel("Kode acara (slug)", { exact: true }),
   ).toBeDisabled();
@@ -115,17 +135,14 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
       ).startsAt?.toISOString(),
     )
     .toBe("2028-02-10T17:30:00.000Z");
+  // An earlier save's toast can still be visible; the closed sheet marks this save as finished.
+  await expect(sheet(page)).toHaveCount(0);
   await page.reload();
-  await expect(
-    page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Data acara telah dimuat.");
-  await chooseOption(
-    page,
-    "Acara yang akan diubah",
-    eventOption(fixture.event.name),
+  await listLoaded(page);
+  await expect(eventRow(page, fixture.event.name)).toContainText(
+    "11 Feb 2028, 00.30–02.30",
   );
+  await openEvent(page, fixture.event.name);
   await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
     "2028-02-11T00:30",
   );
@@ -211,10 +228,7 @@ test("OWNER confirms event retirement only after the active household is archive
   ).toBeVisible();
   expect((await eventStatus()).isActive).toBe(true);
 
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Muat ulang data acara", exact: true })
-    .click();
+  await reloadInSheet(page);
   await expect(active).toBeChecked();
   await page.goto("/invitations/" + household.id);
   const archive = page.getByRole("button", {
@@ -278,21 +292,16 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
     await second
       .getByRole("button", { name: "Simpan acara", exact: true })
       .click();
-    await expect(
-      second
-        .getByRole("region", { name: "Pengaturan acara", exact: true })
-        .getByRole("alert"),
-    ).toContainText("Data ini baru diubah di tempat lain");
+    await expect(sheet(second).getByRole("alert")).toContainText(
+      "Data ini baru diubah di tempat lain",
+    );
     await expect(second.getByLabel("Nama tempat", { exact: true })).toHaveValue(
       "Preserved editor two draft",
     );
     await expect(
       second.getByRole("button", { name: "Simpan acara", exact: true }),
     ).toBeDisabled();
-    second.once("dialog", (d) => d.accept());
-    await second
-      .getByRole("button", { name: "Muat ulang data acara", exact: true })
-      .click();
+    await reloadInSheet(second);
     await expect(second.getByLabel("Nama tempat", { exact: true })).toHaveValue(
       "Editor one venue",
     );
@@ -324,11 +333,9 @@ test("lost save response is not replayed; canonical reload recovers exactly one 
     .getByLabel("Nama tempat", { exact: true })
     .fill("Saved despite response loss");
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
-  await expect(
-    page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toContainText("Penyimpanan belum dapat dipastikan");
+  await expect(sheet(page).getByRole("status")).toContainText(
+    "Penyimpanan belum dapat dipastikan",
+  );
   await expect(
     page.getByRole("button", { name: "Simpan acara", exact: true }),
   ).toBeDisabled();
@@ -338,15 +345,10 @@ test("lost save response is not replayed; canonical reload recovers exactly one 
   });
   expect(after.version).toBe(before.version + 1);
   expect(after.venueName).toBe("Saved despite response loss");
-  page.once("dialog", (d) => d.accept());
-  await page
-    .getByRole("button", { name: "Muat ulang data acara", exact: true })
-    .click();
-  await expect(
-    page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Data acara telah dimuat.");
+  await reloadInSheet(page);
+  await expect(sheet(page).getByRole("status")).toHaveText(
+    "Data acara telah dimuat.",
+  );
   await expect(page.getByLabel("Nama tempat", { exact: true })).toHaveValue(
     "Saved despite response loss",
   );
@@ -434,33 +436,22 @@ test("event overview uses saved readiness and round-trips between exact session 
     )
       assetReads++;
   });
-  await page.goto(`/events?eventId=${fixture.event.id}`);
-  const firstCard = page.getByRole("listitem").filter({
-    has: page.getByRole("heading", { name: fixture.event.name, exact: true }),
-  });
-  const secondCard = page.getByRole("listitem").filter({
-    has: page.getByRole("heading", { name: second.name, exact: true }),
-  });
-  const picker = page.getByLabel("Acara yang akan diubah", { exact: true });
+  // The modal sheet hides the table from assistive tech, so read the table first.
+  await page.goto("/events");
+  const firstRow = eventRow(page, fixture.event.name);
+  const secondRow = eventRow(page, second.name);
+  const name = page.getByLabel("Nama acara", { exact: true });
   const navigation = page.getByRole("navigation", {
     name: "Tindakan untuk acara terpilih",
   });
-  await expect(picker).toHaveText(eventOption(fixture.event.name));
-  await expect(firstCard).toContainText(
-    "Tamu undangan yang mengonfirmasi hadir",
+  // Cells after the row header: Status, Jadwal, Undangan, Hadir, Materi.
+  await expect(firstRow.getByRole("cell").nth(2)).toHaveText("1");
+  await expect(firstRow.getByRole("cell").nth(3)).toHaveText("1");
+  await expect(secondRow).toContainText("Nonaktif");
+  await expect(secondRow).toContainText("23.30–01.30");
+  await expect(eventRow(page, third.name)).toContainText(
+    "Another synthetic venue",
   );
-  await expect(firstCard.locator("dd").filter({ hasText: /^1$/ })).toHaveCount(
-    3,
-  );
-  await expect(secondCard).toContainText("Nonaktif");
-  await expect(secondCard).toContainText("23.30");
-  await expect(secondCard).toContainText("01.30");
-  await expect(page.getByRole("heading", { name: third.name })).toBeVisible();
-  await expect(
-    page.getByRole("listitem").filter({
-      has: page.getByRole("heading", { name: third.name, exact: true }),
-    }),
-  ).toContainText("Another synthetic venue");
   for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -478,6 +469,8 @@ test("event overview uses saved readiness and round-trips between exact session 
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(412);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/events?eventId=${fixture.event.id}`);
+  await expect(name).toHaveValue(fixture.event.name);
   expect(assetReads).toBe(0);
   await navigation
     .getByRole("link", {
@@ -491,7 +484,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   );
   await expect(page.getByText(household.name, { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(picker).toHaveText(eventOption(fixture.event.name));
+  await expect(name).toHaveValue(fixture.event.name);
   await navigation
     .getByRole("link", { name: "Lihat jawaban RSVP untuk acara ini" })
     .click();
@@ -500,25 +493,23 @@ test("event overview uses saved readiness and round-trips between exact session 
   );
   await expect(page.getByText(household.name, { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(picker).toHaveText(eventOption(fixture.event.name));
+  await expect(name).toHaveValue(fixture.event.name);
   await page
     .getByLabel("Nama tempat", { exact: true })
     .fill("Keep this local draft");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await chooseOption(page, "Acara yang akan diubah", eventOption(second.name));
-  await expect(picker).toHaveText(eventOption(fixture.event.name));
-  page.once("dialog", (dialog) => dialog.dismiss());
+  await sheet(page).getByRole("button", { name: "Batal", exact: true }).click();
+  await discard(page).getByRole("button", { name: "Batal" }).click();
   await navigation
     .getByRole("link", { name: "Kelola materi acara" })
     .click({ noWaitAfter: true });
+  await discard(page).getByRole("button", { name: "Batal" }).click();
   await expect(page.getByLabel("Nama tempat", { exact: true })).toHaveValue(
     "Keep this local draft",
   );
-  page.once("dialog", (dialog) => dialog.accept());
-  await chooseOption(page, "Acara yang akan diubah", eventOption(second.name));
-  await expect(
-    page.getByRole("region", { name: "Kesiapan acara" }),
-  ).toContainText("Tempat · Belum diisi");
+  await page.keyboard.press("Escape");
+  await discard(page).getByRole("button", { name: "Buang" }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await openEvent(page, second.name);
   const materialAction = navigation.getByRole("link", {
     name: "Kelola materi acara",
   });
@@ -532,18 +523,18 @@ test("event overview uses saved readiness and round-trips between exact session 
   const back = page.getByRole("link", { name: "Kembali ke pengaturan acara" });
   await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   await expect(materialPicker).toBeDisabled();
-  page.once("dialog", (dialog) => dialog.dismiss());
   await back.click({ noWaitAfter: true });
+  await discard(page).getByRole("button", { name: "Batal" }).click();
   await expect(
     page.getByLabel("Sertakan panduan parkir", { exact: true }),
   ).toBeChecked();
   await page.getByLabel("Sertakan panduan parkir", { exact: true }).uncheck();
   await back.click();
-  await expect(picker).toHaveText(eventOption(second.name));
+  await expect(name).toHaveValue(second.name);
   await page.goBack();
   await expect(materialPicker).toHaveText(eventOption(second.name));
   await page.goForward();
-  await expect(picker).toHaveText(eventOption(second.name));
+  await expect(name).toHaveValue(second.name);
   await page.goto("/event-content?eventId=invalid");
   await expect(
     page.getByText(
@@ -568,8 +559,10 @@ test("event overview uses saved readiness and round-trips between exact session 
 test("an uncertain create stays locked and reload selects the saved slug without replay", async ({
   page,
 }) => {
-  await editor(page);
-  await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+  await login(page);
+  await page.goto("/events");
+  await listLoaded(page);
+  await page.getByRole("button", { name: "Buat acara", exact: true }).click();
   const slug = `uncertain-create-${randomUUID()}`;
   await page
     .getByLabel("Nama acara", { exact: true })
@@ -592,11 +585,14 @@ test("an uncertain create stays locked and reload selects the saved slug without
   try {
     await committed.promise;
     await expect(page.getByLabel("Nama acara", { exact: true })).toBeDisabled();
+    // A pending save cannot be closed away.
+    await sheet(page)
+      .getByRole("button", { name: "Batal", exact: true })
+      .click();
     await expect(
-      page.getByRole("button", { name: "Acara baru", exact: true }),
-    ).toBeDisabled();
-    await page.getByRole("link", { name: "Materi acara", exact: true }).click();
-    await expect(page).toHaveURL(new URL("/events", origins.admin).href);
+      sheet(page).getByText("Tunggu sampai acara selesai disimpan."),
+    ).toBeVisible();
+    await expect(sheet(page)).toBeVisible();
   } finally {
     release.resolve();
   }
@@ -612,30 +608,35 @@ test("an uncertain create stays locked and reload selects the saved slug without
     return dialog.dismiss();
   };
   page.on("dialog", dismiss);
+  // Closing discards the draft, but the uncertain state stays on the page and still blocks leaving.
+  await sheet(page).getByRole("button", { name: "Batal", exact: true }).click();
+  await discard(page).getByRole("button", { name: "Buang" }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(
+    page.getByText("Penyimpanan belum dapat dipastikan.", { exact: false }),
+  ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
-    .getByRole("link", { name: "Acara", exact: true })
+    .getByRole("link", { name: "Materi acara", exact: true })
     .press("Enter");
   await expect(
     page.getByText(
       "Selesaikan tindakan ini atau muat ulang data acara sebelum keluar.",
     ),
   ).toBeVisible();
+  await expect(page).toHaveURL(new URL("/events", origins.admin).href);
   await expect(
-    page.getByRole("button", { name: "Acara baru", exact: true }),
+    page.getByRole("button", { name: "Buat acara", exact: true }),
   ).toBeDisabled();
+  expect(dialogs).toEqual([]);
+  page.off("dialog", dismiss);
+  await headerReload(page).click();
+  await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
+    "Synthetic uncertain create",
+  );
   await expect(
     page.getByLabel("Kode acara (slug)", { exact: true }),
   ).toHaveValue(slug);
-  expect(dialogs).toEqual([]);
-  page.off("dialog", dismiss);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Muat ulang data acara", exact: true })
-    .click();
-  await expect(
-    page.getByLabel("Acara yang akan diubah", { exact: true }),
-  ).toHaveText(eventOption("Synthetic uncertain create"));
   await expect(
     page.getByText("Kode acara ini sudah digunakan.", { exact: false }),
   ).toBeVisible();
@@ -643,17 +644,16 @@ test("an uncertain create stays locked and reload selects the saved slug without
   expect(await fixture.prisma.event.count({ where: { slug } })).toBe(1);
 });
 
-test("rejected sign-out keeps the Events draft and successful retry ends the session", async ({
+// The editor sheet is modal, so sign-out is only reachable with the sheet closed.
+test("rejected sign-out keeps the Events page and successful retry ends the session", async ({
   page,
 }) => {
-  await editor(page);
+  await login(page);
+  await page.goto("/events");
+  await listLoaded(page);
   const before = await fixture.prisma.event.findUniqueOrThrow({
     where: { id: fixture.event.id },
   });
-  const eventName = page.getByLabel("Nama acara", { exact: true });
-  const start = page.getByLabel("Mulai (WIB)", { exact: true });
-  await eventName.fill("Synthetic draft survives sign-out rejection");
-  await start.fill("2027-01-02T18:30");
   let logoutRequests = 0;
   const logoutPath = "**/api/admin/auth/logout";
   await page.route(logoutPath, async (route) => {
@@ -676,16 +676,10 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
       .filter({ visible: true }),
   ).toBeVisible();
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
-  await expect(eventName).toHaveValue(
-    "Synthetic draft survives sign-out rejection",
-  );
-  await expect(start).toHaveValue("2027-01-02T18:30");
-  await expect(
-    page.getByLabel("Acara yang akan diubah", { exact: true }),
-  ).toHaveText(eventOption(fixture.event.name));
-  await expect(
-    page.getByRole("button", { name: "Simpan acara", exact: true }),
-  ).toBeEnabled();
+  await expect(eventRow(page, fixture.event.name)).toBeVisible();
+  await openEvent(page, fixture.event.name);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
   await signOutFromMenu(page);
   await expect(page).toHaveURL(new URL("/login", origins.admin).href);
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(401);
@@ -744,17 +738,17 @@ test("published materials visibility follows authoritative reload after another 
     data: { isActive: false },
   });
   expect((await publicRead()).items).toEqual([]);
-  await editor(page);
-  const readiness = page.getByRole("region", {
-    name: "Kesiapan acara",
-  });
-  await expect(readiness).toContainText(
-    "Versi terbit tersimpan · draf telah berubah · tersembunyi dari tamu",
+  await login(page);
+  await page.goto("/events");
+  await listLoaded(page);
+  await expect(eventRow(page, fixture.event.name)).toContainText(
+    "Parkir: draf",
   );
-  await expect(readiness).toContainText(
+  await openEvent(page, fixture.event.name);
+  await expect(sheet(page)).toContainText(
     "Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini.",
   );
-  await page.getByRole("link", { name: "Kelola materi acara" }).click();
+  await sheet(page).getByRole("link", { name: "Kelola materi acara" }).click();
   await expect(
     page.getByText(
       "Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini.",
@@ -800,9 +794,10 @@ test("published materials visibility follows authoritative reload after another 
       .getByRole("button", { name: "Simpan acara", exact: true })
       .click();
     expect((await update).status()).toBe(200);
-    await expect(
-      other.getByRole("region", { name: "Kesiapan acara" }),
-    ).toContainText(
+    // Saving closes the sheet; reopen to read the saved visibility note.
+    await expect(sheet(other)).toHaveCount(0);
+    await openEvent(other, fixture.event.name);
+    await expect(sheet(other)).toContainText(
       "Tamu dengan undangan yang berlaku untuk acara ini dapat melihat materi",
     );
     expect((await publicRead()).items).toMatchObject([
@@ -1016,11 +1011,9 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
     });
     await intercepted.promise;
     await expect(
-      page.getByRole("button", { name: "Acara baru", exact: true }),
+      page.getByRole("button", { name: "Buat acara", exact: true }),
     ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Muat ulang data acara", exact: true }),
-    ).toBeDisabled();
+    await expect(headerReload(page)).toBeDisabled();
     await expect(
       page.getByRole("button", { name: "Simpan acara", exact: true }),
     ).toHaveCount(0);
@@ -1029,9 +1022,9 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
     await page.waitForLoadState("load");
     await page.unroute(scripts, holdScript);
   }
-  await expect(
-    page.getByLabel("Acara yang akan diubah", { exact: true }),
-  ).toHaveText(eventOption(fixture.event.name));
+  await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
+    fixture.event.name,
+  );
   const responseGate = Promise.withResolvers<void>();
   const started = Promise.withResolvers<void>();
   await page.route(
@@ -1043,7 +1036,7 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
       await route.fulfill({ response });
     },
   );
-  await page.getByRole("link", { name: "Kelola materi acara" }).click();
+  await sheet(page).getByRole("link", { name: "Kelola materi acara" }).click();
   const picker = page.getByLabel("Acara", { exact: true });
   try {
     await started.promise;
@@ -1064,34 +1057,31 @@ test("empty and unavailable catalogs remain distinguishable", async ({
   page,
 }) => {
   await login(page);
-  const catalog = "**/api/admin/event-management";
-  await page.route(catalog, (route) => route.fulfill({ json: { items: [] } }));
   await page.goto("/events");
+  await listLoaded(page);
+  await expect(eventRow(page, fixture.event.name)).toBeVisible();
+  // The first catalog read happens on the server; client reloads are interceptable.
+  const catalog = "**/api/admin/event-management";
+  const empty = page.getByRole("heading", { name: "Belum ada acara" });
+  await page.route(catalog, (route) => route.fulfill({ json: { items: [] } }));
+  await headerReload(page).click();
+  await expect(empty).toBeVisible();
   await expect(
-    page.getByText("Belum ada acara. Pilih Acara baru untuk membuatnya."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Acara baru", exact: true }),
+    page.getByRole("button", { name: "Buat acara", exact: true }).first(),
   ).toBeEnabled();
   await page.unroute(catalog);
   await page.route(catalog, (route) =>
     route.fulfill({ status: 503, json: {} }),
   );
-  await page.reload();
+  await headerReload(page).click();
   await expect(
     page.getByRole("region", { name: "Pengaturan acara" }).getByRole("alert"),
   ).toContainText("Belum dapat memuat data acara.");
+  await expect(empty).toHaveCount(0);
   await expect(
-    page.getByText("Belum ada acara. Pilih Acara baru untuk membuatnya."),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Acara baru", exact: true }),
+    page.getByRole("button", { name: "Buat acara", exact: true }),
   ).toBeDisabled();
   await page.unroute(catalog);
-  await page
-    .getByRole("button", { name: "Muat ulang data acara", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: fixture.event.name, exact: true }),
-  ).toBeVisible();
+  await headerReload(page).click();
+  await expect(eventRow(page, fixture.event.name)).toBeVisible();
 });

@@ -1,8 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
-import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
+import { chooseRowAction } from "../e2e/helpers/row-menu";
 import { runnerOrigins } from "./origins";
 const origins = runnerOrigins();
+async function openEvent(page: Page, name: string) {
+  await chooseRowAction(
+    page.getByRole("row").filter({
+      has: page.getByRole("rowheader").getByText(name, { exact: true }),
+    }),
+    "Ubah",
+  );
+  await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
+    name,
+  );
+}
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
   fixture = await createWorkflowFixture();
@@ -28,11 +39,7 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await chooseOption(
-      page,
-      "Acara yang akan diubah",
-      eventOption(fixture.event.name),
-    );
+    await openEvent(page, fixture.event.name);
     const start = page.getByLabel("Mulai (WIB)", { exact: true }),
       end = page.getByLabel("Selesai (WIB)", { exact: true });
     await expect(start).toHaveValue("2027-01-02T17:00");
@@ -70,11 +77,7 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     expect(row.startsAt?.toISOString()).toBe("2027-01-02T10:00:37.456Z");
     expect(row.endsAt?.toISOString()).toBe("2027-01-02T12:00:19.123Z");
     await page.reload();
-    await chooseOption(
-      page,
-      "Acara yang akan diubah",
-      eventOption(fixture.event.name),
-    );
+    await openEvent(page, fixture.event.name);
     await expect(start).toHaveValue("2027-01-02T17:00");
     await end.fill("2027-01-02T16:00");
     await page
@@ -99,7 +102,7 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
       ),
     ).toBe(true);
     await page
-      .getByRole("region", { name: "Pengaturan acara" })
+      .getByRole("dialog", { name: "Ubah acara" })
       .screenshot({ path: info.outputPath(`event-feedback-${width}.png`) });
   });
 test("changed event time saves the selected minute and a rejected server write preserves the draft with error feedback", async ({
@@ -111,11 +114,7 @@ test("changed event time saves the selected minute and a rejected server write p
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
-  await chooseOption(
-    page,
-    "Acara yang akan diubah",
-    eventOption(fixture.event.name),
-  );
+  await openEvent(page, fixture.event.name);
   await page
     .getByLabel("Selesai (WIB)", { exact: true })
     .fill("2027-01-02T20:15");
@@ -135,7 +134,7 @@ test("changed event time saves the selected minute and a rejected server write p
       ).endsAt?.toISOString(),
     )
     .toBe("2027-01-02T13:15:00.000Z");
-  await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+  await page.getByRole("button", { name: "Buat acara", exact: true }).click();
   await page
     .getByLabel("Nama acara", { exact: true })
     .fill("Conflicting review event");
@@ -144,7 +143,7 @@ test("changed event time saves the selected minute and a rejected server write p
     .fill(fixture.event.slug);
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByRole("region", { name: "Pengaturan acara" }).getByRole("alert"),
+    page.getByRole("dialog", { name: "Buat acara" }).getByRole("alert"),
   ).toContainText("Kode acara atau urutan tampilan sudah digunakan.");
   await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
     "Conflicting review event",
@@ -257,7 +256,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
-    await chooseOption(page, "Acara yang akan diubah", eventOption(event.name));
+    await openEvent(page, event.name);
     const start = page.getByLabel("Mulai (WIB)", { exact: true });
     const end = page.getByLabel("Selesai (WIB)", { exact: true });
     const save = page.getByRole("button", {
@@ -318,17 +317,28 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       endsAt: new Date("2027-01-02T13:15:00.000Z"),
       venueName: "Keep this venue edit",
     });
+    // Saving closes the sheet.
+    await openEvent(page, event.name);
     await start.fill("2027-01-02T18:30");
     await page.getByRole("button", { name: "Hapus waktu selesai" }).click();
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Muat ulang data acara" }).click();
+    // The modal sheet hides the header reload; discarding and reopening shows the saved values.
+    await page.getByRole("button", { name: "Batal", exact: true }).click();
+    await page
+      .getByRole("alertdialog", {
+        name: "Buang perubahan yang belum disimpan?",
+      })
+      .getByRole("button", { name: "Buang" })
+      .click();
+    await openEvent(page, event.name);
     await expect(start).toHaveValue("2027-01-02T17:15");
     await expect(end).toHaveValue("2027-01-02T20:15");
     await expect(save).toBeDisabled();
-    await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Buat acara", exact: true }).click();
     await expect(start).toHaveValue("");
     await expect(end).toHaveValue("");
-    await chooseOption(page, "Acara yang akan diubah", eventOption(event.name));
+    await page.keyboard.press("Escape");
+    await openEvent(page, event.name);
     await expect(start).toHaveValue("2027-01-02T17:15");
     await expect(end).toHaveValue("2027-01-02T20:15");
     expect(writes).toBe(1);
@@ -362,7 +372,7 @@ test("Event creation shows confirmed success and a pending save stays disabled u
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
-  await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+  await page.getByRole("button", { name: "Buat acara", exact: true }).click();
   await page
     .getByLabel("Nama acara", { exact: true })
     .fill("Local feedback creation");
@@ -385,11 +395,7 @@ test("Event creation shows confirmed success and a pending save stays disabled u
   try {
     expect(created.startsAt?.toISOString()).toBe("2027-06-14T09:52:00.000Z");
     await page.reload();
-    await chooseOption(
-      page,
-      "Acara yang akan diubah",
-      eventOption(created.name),
-    );
+    await openEvent(page, created.name);
     await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
       "2027-06-14T16:52",
     );
