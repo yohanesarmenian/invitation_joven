@@ -11,7 +11,7 @@ Labels: **CONFIRMED** = reproduced or read end to end at file:line. **PLAUSIBLE*
 | Severity | Count |
 | --- | --- |
 | Critical | 0 |
-| Important | 3 |
+| Important | 3 (all fixed in `d851c6f`) |
 | Nit | 14 |
 
 There are no critical findings. Guest data stays scoped to the credential. Guest text is always rendered escaped. Every public fetch forwards the guest IP. noindex is set on the page and on every route.
@@ -20,7 +20,8 @@ There are no critical findings. Guest data stays scoped to the credential. Guest
 
 ## Important
 
-### I1. "Coba lagi" on the error page does nothing — CONFIRMED
+### I1. "Coba lagi" on the error page does nothing — CONFIRMED — **FIXED in `d851c6f`**
+- **Fixed:** `error.tsx` calls `retry()`. New e2e test `public-invitation-qa.e2e.ts` ("Coba lagi on the error page fetches the invitation again from the server"): the mock fails the invitation read, recovers, then the click triggers a new API read and the invitation renders. The mock gained a `/__invitation-failure` switch for this.
 - **Where:** `apps/invitation-web/app/i/[publicCredential]/error.tsx:4,16`
 - **Problem:** The button calls `reset()`. In Next 16.4.6, `reset` only re-renders the client boundary. It does not re-fetch the Server Component (see `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/error.md:155-157`, which says to use `retry` for that). The page fails on the server (`PublicInvitationRetrievalError`: API 5xx, timeout, malformed body), so re-rendering the same failed payload changes nothing.
 - **Failure scenario:** The API is restarting during a deploy. A guest opens the link from WhatsApp and sees "Undangan belum bisa dimuat". They tap "Coba lagi" after the API is back, and the error stays. Only a full browser reload (which in-app WhatsApp hides) recovers the page.
@@ -28,14 +29,17 @@ There are no critical findings. Guest data stays scoped to the credential. Guest
 - **Fix:** Take `retry` from the props (as in the Next 16.2+ docs) and call it, or call `router.refresh()` inside `startTransition` and then `reset()`. Add an e2e test: mock returns 500 once, then 200, then click "Coba lagi".
 - **OWNER?** No.
 
-### I2. An RSVP rejected by the throttle (429) says "belum terverifikasi", not "not saved" — CONFIRMED (code path) / PLAUSIBLE (trigger)
+### I2. An RSVP rejected by the throttle (429) says "belum terverifikasi", not "not saved" — CONFIRMED (code path) / PLAUSIBLE (trigger) — **FIXED in `d851c6f`**
+- **Fixed:** `rsvpFailureNotice` maps 429 to "Terlalu banyak percobaan" / "Jawaban ini belum tersimpan … Silakan coba lagi beberapa menit lagi.", with recovery `retry`. There is no "uncertain" lock: the draft stays and the submit button reads "Coba lagi". Covered by `notice.spec.ts` and e2e `public-rsvp.e2e.ts` ("a throttled save says nothing was stored …").
+- **API verified first:** `apps/api/src/invitations/public-link-throttle.ts:115-126` sends the 429 in Fastify `onRequest` and never calls `done()`, so the route handler never runs. The API was not changed.
 - **Where:** `apps/invitation-web/src/rsvp/notice.ts:123-130` (fallback branch), reached from `src/server/public-rsvp.ts` (`{kind:"api", httpStatus:429}`).
 - **Problem:** The API returns 429 in `onRequest`, before the handler runs, so nothing was written. The form treats any unknown status as "uncertain": it shows "Penyimpanan RSVP belum terverifikasi… Muat ulang RSVP… Draf Anda akan diganti dengan jawaban yang tersimpan" and locks the form until a reload. The reload is also throttled, which shows "Jawaban RSVP belum bisa dimuat".
 - **Failure scenario:** Guests on a mobile carrier share a CGNAT IP. Someone on that IP has hit 30 unresolved links in 15 minutes (`public-link-throttle.ts:8-9,115`). A real guest submits a valid RSVP, sees "belum terverifikasi" and is told to reload. The reload fails too. They lose their draft or give up, and up to 15 minutes pass with no clear message.
 - **Fix:** Add a `httpStatus === 429` branch in `rsvpFailureNotice`: "Terlalu banyak percobaan dari jaringan Anda. Jawaban belum tersimpan — coba lagi beberapa menit lagi.", with recovery `retry` (no lock and no draft replacement). Add a unit test.
 - **OWNER?** The copy only.
 
-### I3. A wish rejected with 429 is reported as "uncertain" — CONFIRMED (code path)
+### I3. A wish rejected with 429 is reported as "uncertain" — CONFIRMED (code path) — **FIXED in `d851c6f`**
+- **Fixed:** `savePublicWish` returns `{ status: "throttled" }` on 429, and the form shows "Ucapan belum terkirim karena terlalu banyak percobaan … Silakan coba lagi beberapa menit lagi." with the draft kept and editable. Covered by `public-guest-message.spec.ts` and e2e `public-guest-message.e2e.ts` ("a throttled wish says it was not sent …").
 - **Where:** `apps/invitation-web/src/server/public-guest-message.ts:142-157`
 - **Problem:** `savePublicWish` maps 409/400/422/404/200. A 429 falls through to `{ status: "uncertain" }`, so the guest sees "Status ucapan belum dapat diperiksa" even though the API rejected the request before handling it.
 - **Failure scenario:** Same throttled IP as in I2. The guest's wish was certainly not saved, but the UI asks them to check its status.
@@ -151,6 +155,13 @@ Minor, not separate findings: the calendar route returns 404 with an empty body 
 - `pnpm lint` (invitation-web): 0 warnings
 - `pnpm typecheck`: pass
 - `pnpm test` (vitest): 21 files, 246 tests pass
+
+### Checks after the fix (`d851c6f`)
+
+- `pnpm lint`: 0 warnings. `pnpm typecheck`: pass. `pnpm test`: 21 files, 248 tests pass.
+- `pnpm exec playwright test` (mock API): **156 passed, 1 skipped** (the 3 new tests failed before the fix and pass after it).
+- `pnpm build` (invitation-web): success.
+- `prettier --check` on the changed files: clean.
 
 ## Not checked
 
