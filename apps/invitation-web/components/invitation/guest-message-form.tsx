@@ -205,7 +205,9 @@ export function GuestMessageForm({
       setNotice(
         next.status === "invalid"
           ? "Periksa isi ucapan dan nama, lalu coba lagi."
-          : "Ucapan belum tersimpan. Coba lagi nanti.",
+          : next.status === "throttled"
+            ? "Ucapan belum terkirim karena terlalu banyak percobaan dari jaringan Anda. Draf Anda masih tersedia. Silakan coba lagi beberapa menit lagi."
+            : "Ucapan belum tersimpan. Coba lagi nanti.",
       );
     });
   }

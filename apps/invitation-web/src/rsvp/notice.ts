@@ -109,6 +109,16 @@ export function rsvpFailureNotice(failure: RsvpFailure): RsvpNotice {
         recovery: "correct",
       };
     }
+    // The API throttle answers 429 before any handler runs, so nothing was saved.
+    if (failure.httpStatus === 429) {
+      return {
+        tone: "error",
+        title: "Terlalu banyak percobaan",
+        message:
+          "Jawaban ini belum tersimpan karena terlalu banyak percobaan dari jaringan Anda. Draf Anda masih tersedia. Silakan coba lagi beberapa menit lagi.",
+        recovery: "retry",
+      };
+    }
     if (failure.httpStatus === 400) {
       return {
         tone: "error",
