@@ -48,6 +48,8 @@ import { Badge } from "./ui/badge";
 import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { sideLabel } from "../src/invitations/side";
 import { Alert } from "./ui/alert";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { RowActions } from "./row-actions";
 
 export function InvitationReadError({
   forbidden,
@@ -93,17 +95,22 @@ function DateValue({ value, empty }: { value: string | null; empty: string }) {
 }
 function InvitationOverview({
   overview,
+  query,
 }: {
   overview: AdminInvitationListResponse["overview"];
+  query: InvitationQuery;
 }) {
   const metrics = [
-    ["Keluarga", overview.households],
-    ["Tamu terdaftar", overview.namedGuests],
+    ["Undangan", overview.households],
+    ["Tamu diundang", overview.namedGuests],
     ["Sudah dibuka", overview.opened],
     ["Belum dibuka", overview.unopened],
-    ["Hadir", overview.rsvp.accepted],
-    ["Belum menjawab", overview.rsvp.pending],
-    ["Tidak hadir", overview.rsvp.declined],
+  ] as const;
+  // RSVP counts apply their filter, like the filter form's submit.
+  const rsvpMetrics = [
+    ["Hadir", overview.rsvp.accepted, "ACCEPTED"],
+    ["Belum menjawab", overview.rsvp.pending, "PENDING"],
+    ["Tidak hadir", overview.rsvp.declined, "DECLINED"],
   ] as const;
   return (
     <Card
@@ -115,7 +122,7 @@ function InvitationOverview({
         Ringkasan undangan aktif
       </h2>
       <p className="text-sm text-muted-foreground">
-        Semua keluarga aktif, termasuk yang berada di luar filter atau halaman
+        Semua undangan aktif, termasuk yang berada di luar filter atau halaman
         ini.
       </p>
       <dl className={metricGrid}>
@@ -126,9 +133,26 @@ function InvitationOverview({
           </div>
         ))}
       </dl>
-      <h3 className="text-base font-medium">Keluarga yang diundang per sesi</h3>
+      <ul className={metricGrid} aria-label="RSVP">
+        {rsvpMetrics.map(([label, value, rsvpStatus]) => (
+          <li key={label}>
+            <Link
+              className="flex flex-col rounded-md border p-2.5 hover:bg-muted"
+              href={`${listHref({ ...query, rsvpStatus }, 1)}#invitation-results-heading`}
+              prefetch={false}
+              aria-current={query.rsvpStatus === rsvpStatus || undefined}
+            >
+              <span className="text-sm text-muted-foreground underline underline-offset-4">
+                {label}
+              </span>
+              <span className="text-2xl font-semibold">{value}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <h3 className="text-base font-medium">Undangan per acara</h3>
       <p className="text-sm text-muted-foreground">
-        Satu keluarga bisa diundang ke beberapa sesi.
+        Satu undangan bisa mencakup beberapa acara.
       </p>
       {overview.events.length > 0 ? (
         <ul className={metricGrid}>
@@ -139,14 +163,14 @@ function InvitationOverview({
             >
               <span>
                 {event.name}
-                {!event.isActive && " · Tidak aktif"}
+                {!event.isActive && " · Nonaktif"}
               </span>
               <strong>{event.eligibleHouseholds}</strong>
             </li>
           ))}
         </ul>
       ) : (
-        <p>Belum ada sesi pernikahan dalam daftar acara.</p>
+        <p>Belum ada acara.</p>
       )}
     </Card>
   );
@@ -199,7 +223,7 @@ export function InvitationList({
                 ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat undangan."
                 : filtered
                   ? "Coba pencarian lain atau hapus filter."
-                  : "Buat undangan pertama untuk mulai mengelola daftar tamu."}
+                  : "Buat undangan pertama atau impor dari Excel."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -217,7 +241,7 @@ export function InvitationList({
                 {page.totalItems > 0
                   ? "Halaman pertama"
                   : filtered
-                    ? "Hapus pencarian dan filter"
+                    ? "Hapus filter"
                     : "Buat undangan"}
               </Link>
             </Button>
@@ -226,8 +250,8 @@ export function InvitationList({
       ) : (
         <>
           <p className="text-sm text-muted-foreground" id="table-help">
-            Waktu ditampilkan dalam WIB (UTC+07:00). Pilih undangan untuk
-            mengelola tamu, tautan, dan pengaturannya.
+            Waktu ditampilkan dalam WIB. Pilih undangan untuk mengelola tamu,
+            tautan, dan pengaturannya.
           </p>
           {/* The region scrolls narrow tables so the page itself never scrolls sideways. */}
           <Table
@@ -248,11 +272,11 @@ export function InvitationList({
                 {[
                   "Undangan",
                   "Status",
-                  "Sesi yang dapat dihadiri",
+                  "Acara",
                   "RSVP",
-                  "Tamu terdaftar",
+                  "Tamu diundang",
                   "Riwayat pembukaan",
-                  "Bagikan",
+                  "Aksi",
                 ].map((label) => (
                   <TableHead
                     key={label}
@@ -282,12 +306,6 @@ export function InvitationList({
                       <span data-testid="invitation-name">
                         {item.displayName}
                       </span>
-                      <span
-                        className="text-xs font-normal text-muted-foreground"
-                        aria-hidden="true"
-                      >
-                        Kelola undangan <span>↗</span>
-                      </span>
                     </Link>
                     {item.greetingName && (
                       <span className="mb-1 block font-normal text-muted-foreground">
@@ -308,14 +326,14 @@ export function InvitationList({
                   >
                     <InvitationSessionLabels
                       sessions={item.eligibleEvents}
-                      empty="Tidak ada sesi yang dapat dihadiri"
+                      empty="Tidak ada acara"
                     />
                     {(!item.eligibleEvents.length ||
                       item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS) && (
                       <div className="mt-1 flex flex-col items-start gap-1">
                         {item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS && (
                           <span>
-                            Undangan lama ini mencakup lebih dari dua sesi.
+                            Undangan lama ini mencakup lebih dari dua acara.
                           </span>
                         )}
                         <Link
@@ -324,8 +342,8 @@ export function InvitationList({
                           prefetch={false}
                         >
                           {item.status === "ACTIVE"
-                            ? "Periksa akses sesi"
-                            : "Lihat akses sesi"}
+                            ? "Periksa acara"
+                            : "Lihat acara"}
                         </Link>
                       </div>
                     )}
@@ -372,7 +390,7 @@ export function InvitationList({
                           <dd>
                             <DateValue
                               value={item.rsvpDeadlineAt}
-                              empty="Bawaan pernikahan"
+                              empty="Ikuti batas waktu umum"
                             />
                           </dd>
                         </dl>
@@ -380,15 +398,28 @@ export function InvitationList({
                     </Collapsible>
                   </TableCell>
                   <TableCell role="cell" className="min-w-40">
-                    {item.status !== "ACTIVE" ? (
-                      <span>Tidak tersedia untuk undangan yang diarsipkan</span>
-                    ) : data.publicInvitationOrigin ? (
+                    {item.status === "ACTIVE" && data.publicInvitationOrigin ? (
                       <InvitationRowSharing
                         invitationId={item.id}
                         publicInvitationOrigin={data.publicInvitationOrigin}
-                      />
+                        menuLabel={`Aksi untuk ${item.displayName}`}
+                      >
+                        <RowLinks id={item.id} active />
+                      </InvitationRowSharing>
                     ) : (
-                      <span>Undangan tidak dapat dibagikan</span>
+                      <div className="flex items-start gap-1">
+                        <span className="py-2">
+                          {item.status !== "ACTIVE"
+                            ? "Tidak tersedia untuk undangan yang diarsipkan"
+                            : "Undangan tidak dapat dibagikan"}
+                        </span>
+                        <RowActions label={`Aksi untuk ${item.displayName}`}>
+                          <RowLinks
+                            id={item.id}
+                            active={item.status === "ACTIVE"}
+                          />
+                        </RowActions>
+                      </div>
                     )}
                   </TableCell>
                 </TableRow>
@@ -443,6 +474,25 @@ export function InvitationList({
     </Card>
   );
 }
+// Archived invitations cannot be edited, so their menu only links to the detail page.
+function RowLinks({ id, active }: { id: string; active: boolean }) {
+  return (
+    <>
+      <DropdownMenuItem asChild>
+        <Link href={`/invitations/${id}`} prefetch={false}>
+          Lihat
+        </Link>
+      </DropdownMenuItem>
+      {active && (
+        <DropdownMenuItem asChild>
+          <Link href={`/invitations/${id}/edit`} prefetch={false}>
+            Ubah
+          </Link>
+        </DropdownMenuItem>
+      )}
+    </>
+  );
+}
 const disabledPage = buttonVariants({
   variant: "ghost",
   className: "pointer-events-none text-muted-foreground",
@@ -459,7 +509,7 @@ export async function InvitationResults({ query }: { query: InvitationQuery }) {
     );
   return (
     <>
-      <InvitationOverview overview={result.data.overview} />
+      <InvitationOverview overview={result.data.overview} query={query} />
       <InvitationFilters
         query={query}
         events={result.data.overview.events.map(({ id, name, isActive }) => ({

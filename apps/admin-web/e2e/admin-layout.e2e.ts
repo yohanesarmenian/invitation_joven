@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { rowMenuTrigger } from "./helpers/row-menu";
 
 async function login(page: Page, email = "create-owner@example.com") {
   await page.goto("/login");
@@ -128,9 +129,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       await expect(
         page.getByRole("region", { name: "Tabel undangan" }),
       ).toHaveAttribute("tabindex", "0");
-      await expect(
-        row.getByText("Kelola undangan", { exact: false }),
-      ).toBeVisible();
+      await expect(rowMenuTrigger(row)).toBeVisible();
     }
     expect(
       await page.evaluate(

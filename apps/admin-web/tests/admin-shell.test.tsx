@@ -2,37 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/rsvps" }));
-// Radix renders closed menu content into a portal only on the client; render it inline to inspect the items.
-vi.mock("../components/ui/dropdown-menu", () => {
-  const pass = ({ children }: { children?: React.ReactNode }) => (
-    <>{children}</>
-  );
-  const item = ({
-    children,
-    asChild,
-    ...props
-  }: {
-    children?: React.ReactNode;
-    asChild?: boolean;
-    onSelect?: () => void;
-  }) =>
-    asChild ? (
-      <>{children}</>
-    ) : (
-      <div role="menuitem" {...props}>
-        {children}
-      </div>
-    );
-  return {
-    DropdownMenu: pass,
-    DropdownMenuTrigger: pass,
-    DropdownMenuContent: pass,
-    DropdownMenuGroup: pass,
-    DropdownMenuLabel: pass,
-    DropdownMenuSeparator: () => <hr />,
-    DropdownMenuItem: item,
-  };
-});
+vi.mock(
+  "../components/ui/dropdown-menu",
+  async () => (await import("./inline-ui")).inlineDropdownMenu,
+);
 
 import { AdminShell } from "../components/admin-shell";
 import { navigationGroups } from "../components/admin-navigation";

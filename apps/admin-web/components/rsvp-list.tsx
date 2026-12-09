@@ -85,7 +85,7 @@ export function RsvpList({
   return (
     <section aria-label="Hasil pencarian RSVP" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">Tanggapan tersimpan</h2>
+        <h2 className="text-lg font-semibold">Semua RSVP</h2>
         <p className="text-sm text-muted-foreground">
           {page.totalItems} RSVP
           {filtered ? " sesuai pencarian dan filter" : " seluruhnya"}
@@ -100,7 +100,7 @@ export function RsvpList({
                   ? "Tidak ada RSVP di halaman ini"
                   : filtered
                     ? "Tidak ada RSVP yang cocok"
-                    : "Belum ada tanggapan"}
+                    : "Belum ada RSVP"}
               </h3>
             </EmptyTitle>
             <EmptyDescription>
@@ -108,7 +108,7 @@ export function RsvpList({
                 ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat RSVP."
                 : filtered
                   ? "Coba pencarian lain atau hapus filter."
-                  : "Tanggapan tamu akan muncul di sini. Buka Undangan untuk menindaklanjuti keluarga yang belum menjawab."}
+                  : "RSVP tamu akan muncul di sini. Buka Undangan untuk melihat siapa yang belum menjawab."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -127,7 +127,7 @@ export function RsvpList({
                   ? "Halaman pertama"
                   : filtered
                     ? "Hapus filter"
-                    : "Kembali ke Dashboard"}
+                    : "Kembali ke Ringkasan"}
               </Link>
             </Button>
           </EmptyContent>
@@ -135,8 +135,8 @@ export function RsvpList({
       ) : (
         <>
           <p className="text-sm text-muted-foreground" id="rsvp-table-help">
-            Waktu ditampilkan dalam WIB (UTC+07:00). Pada layar kecil, geser
-            tabel ke samping.
+            Waktu ditampilkan dalam WIB. Pada layar kecil, geser tabel ke
+            samping.
           </p>
           <Table
             containerProps={{
@@ -147,14 +147,14 @@ export function RsvpList({
             }}
           >
             <TableCaption className="sr-only">
-              Tanggapan dan kehadiran tamu per undangan
+              RSVP dan kehadiran tamu per undangan
             </TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">Undangan</TableHead>
                 <TableHead scope="col">RSVP</TableHead>
-                <TableHead scope="col">Jumlah tamu</TableHead>
-                <TableHead scope="col">Acara yang dihadiri</TableHead>
+                <TableHead scope="col">Akan hadir</TableHead>
+                <TableHead scope="col">Acara</TableHead>
                 <TableHead scope="col">Dikirim oleh</TableHead>
                 <TableHead scope="col">Dibuat</TableHead>
                 <TableHead scope="col">Diperbarui</TableHead>
@@ -182,7 +182,7 @@ export function RsvpList({
                   <TableCell>{item.attendeeCount}</TableCell>
                   <TableCell>{item.attendingEventCount}</TableCell>
                   <TableCell>
-                    {item.submittedByAdmin ? "OWNER" : "Tamu"}
+                    {item.submittedByAdmin ? "Pemilik" : "Tamu"}
                   </TableCell>
                   <TableCell>
                     <DateValue value={item.createdAt} />

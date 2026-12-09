@@ -19,16 +19,16 @@ function messageForResult(result: ModerateMessageResult) {
     case "validation":
       return "Perubahan visibilitas ditolak. Muat ulang daftar sebelum mencoba lagi.";
     case "not-found":
-      return "Pesan ini tidak ditemukan. Muat ulang daftar untuk melihat data terbaru.";
+      return "Ucapan ini tidak ditemukan. Muat ulang daftar untuk melihat data terbaru.";
     case "session-ended":
-      return "Sesi admin telah berakhir. Masuk kembali sebelum mengubah pesan.";
+      return "Anda perlu masuk lagi.";
     case "uncertain":
       return UNCERTAIN_MESSAGE_MODERATION;
     case "updated":
       return result.data.isHidden
-        ? "Pesan disembunyikan. Memperbarui daftar."
+        ? "Ucapan disembunyikan. Memperbarui daftar."
         : result.data.nameMode === null
-          ? "Tanda sembunyi dihapus. Pesan lama ini tetap privat."
+          ? "Tanda sembunyi dihapus. Ucapan lama ini tetap privat."
           : "Tanda sembunyi dihapus.";
   }
 }
@@ -56,7 +56,7 @@ export function MessageModerationActions({
   const noticeRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
   const targetHidden = !isHidden;
-  const action = targetHidden ? "Sembunyikan pesan" : "Hapus tanda sembunyi";
+  const action = targetHidden ? "Sembunyikan ucapan" : "Hapus tanda sembunyi";
 
   async function confirm() {
     if (pendingRef.current || message === UNCERTAIN_MESSAGE_MODERATION) return;
@@ -99,7 +99,7 @@ export function MessageModerationActions({
       </div>
       {message === UNCERTAIN_MESSAGE_MODERATION && (
         <Button asChild variant="secondary">
-          <a href={refreshHref}>Muat ulang daftar pesan</a>
+          <a href={refreshHref}>Muat ulang daftar ucapan</a>
         </Button>
       )}
       {open && (
@@ -114,10 +114,10 @@ export function MessageModerationActions({
         >
           <p>
             {legacy
-              ? "Pesan lama ini tetap privat, apa pun status moderasinya."
+              ? "Ucapan lama ini tetap privat, apa pun status moderasinya."
               : targetHidden
-                ? "Pesan akan disembunyikan dari galeri dan tetap tersembunyi meski tamu mengeditnya."
-                : "Setelah tanda sembunyi dihapus, pesan dapat muncul di galeri jika undangan asalnya aktif."}
+                ? "Ucapan akan disembunyikan dari galeri dan tetap tersembunyi meski tamu mengeditnya."
+                : "Setelah tanda sembunyi dihapus, ucapan dapat muncul di galeri jika undangan asalnya aktif."}
           </p>
         </ConfirmationDialog>
       )}

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { messageItem } from "../tests/message-fixtures";
+import { chooseOption } from "./helpers/choose-option";
+import { chooseRowAction } from "./helpers/row-menu";
 
 async function login(page: Page, email = "message-owner@example.com") {
   await page.goto("/login");
@@ -43,8 +45,8 @@ test("message list filters, pagination, scoped context and safe text rendering",
   await expect(
     page.getByRole("cell", { name: "Tanpa nama" }).first(),
   ).toBeVisible();
-  await page.getByLabel("Status moderasi").selectOption("hidden");
-  await page.getByLabel("Urutan").selectOption("asc");
+  await chooseOption(page, "Status moderasi", "Hanya yang disembunyikan");
+  await chooseOption(page, "Urutkan", "Terlama");
   await page.getByLabel("Per halaman").fill("2");
   await page.getByRole("button", { name: "Terapkan filter" }).click();
   await expect(page).toHaveURL(/hidden=hidden/);
@@ -67,7 +69,7 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
   await login(page, "message-empty@example.com");
   await page.goto("/messages");
   await expect(
-    page.getByRole("heading", { name: "Belum ada pesan tamu" }),
+    page.getByRole("heading", { name: "Belum ada ucapan" }),
   ).toBeVisible();
   await page.context().clearCookies();
   await login(page);
@@ -75,15 +77,15 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
     "/messages?hidden=hidden&invitationId=dddddddd-dddd-4ddd-8ddd-dddddddddddd",
   );
   await expect(
-    page.getByRole("heading", { name: "Tidak ada pesan yang cocok" }),
+    page.getByRole("heading", { name: "Tidak ada ucapan yang cocok" }),
   ).toBeVisible();
   await page.goto("/messages?hidden=maybe");
   await expect(
-    page.getByRole("heading", { name: "Filter pesan tidak valid" }),
+    page.getByRole("heading", { name: "Filter ucapan tidak valid" }),
   ).toBeVisible();
   await page.goto("/messages?page=99");
   await expect(
-    page.getByRole("heading", { name: "Tidak ada pesan di halaman ini" }),
+    page.getByRole("heading", { name: "Tidak ada ucapan di halaman ini" }),
   ).toBeVisible();
 });
 
@@ -116,7 +118,7 @@ test("separates invitation origin, signature and moderation from publication", a
   ).toBeVisible();
   await expect(archived).toContainText("Message Guest 4");
   for (const [row, explanation] of [
-    [legacy, "Pesan lama ini tetap privat"],
+    [legacy, "Ucapan lama ini tetap privat"],
     [archived, "jika undangan asalnya aktif"],
   ] as const) {
     await row.getByRole("button", { name: "Hapus tanda sembunyi" }).click();
@@ -127,11 +129,11 @@ test("separates invitation origin, signature and moderation from publication", a
       row.getByText("Tidak disembunyikan", { exact: true }),
     ).toBeVisible();
     await expect(
-      row.getByRole("button", { name: "Sembunyikan pesan" }),
+      row.getByRole("button", { name: "Sembunyikan ucapan" }),
     ).toBeEnabled();
     await expect(row).not.toContainText("Ditampilkan");
   }
-  await expect(legacy).toContainText("Pesan lama · privat");
+  await expect(legacy).toContainText("Ucapan lama · privat");
 });
 
 test("message moderation hides once with exact payload and authoritative refresh", async ({
@@ -147,10 +149,13 @@ test("message moderation hides once with exact payload and authoritative refresh
   });
   await login(page);
   await page.goto("/messages?hidden=visible&pageSize=10");
-  await page.getByRole("button", { name: "Sembunyikan pesan" }).first().click();
   await page
-    .getByRole("alertdialog", { name: "Sembunyikan pesan" })
-    .getByRole("button", { name: "Sembunyikan pesan" })
+    .getByRole("button", { name: "Sembunyikan ucapan" })
+    .first()
+    .click();
+  await page
+    .getByRole("alertdialog", { name: "Sembunyikan ucapan" })
+    .getByRole("button", { name: "Sembunyikan ucapan" })
     .dblclick();
   await expect(page.getByRole("table")).not.toContainText(
     "Congratulations from <script>",
@@ -172,21 +177,23 @@ test("permanent message delete confirms once and reloads with a notice", async (
   });
   await login(page, "message-delete@example.com");
   await page.goto("/messages?pageSize=10");
-  await expect(page.getByText("12 pesan dalam")).toBeVisible();
+  await expect(page.getByText("12 ucapan dalam")).toBeVisible();
   const text = await page
     .locator("tbody tr")
     .first()
     .getByTestId("guest-message-text")
     .innerText();
-  await page.getByRole("button", { name: "Hapus pesan" }).first().click();
-  const dialog = page.getByRole("alertdialog", { name: "Hapus pesan" });
+  await chooseRowAction(page.locator("tbody tr").first(), "Hapus");
+  const dialog = page.getByRole("alertdialog", { name: "Hapus ucapan" });
   await expect(dialog).toContainText("tidak dapat dibatalkan");
-  await dialog.getByRole("button", { name: "Hapus pesan permanen" }).dblclick();
+  await dialog
+    .getByRole("button", { name: "Hapus ucapan permanen" })
+    .dblclick();
   await expect(page).toHaveURL(/pageSize=10.*deleted=1/);
   await expect(
-    page.getByRole("status").filter({ hasText: "Pesan sudah dihapus." }),
+    page.getByRole("status").filter({ hasText: "Ucapan sudah dihapus." }),
   ).toBeVisible();
-  await expect(page.getByText("11 pesan dalam")).toBeVisible();
+  await expect(page.getByText("11 ucapan dalam")).toBeVisible();
   await expect(page.getByRole("table")).not.toContainText(text);
   expect(deletes).toHaveLength(1);
 });
@@ -197,14 +204,10 @@ test("deleting the only row on the last page returns to the previous page", asyn
   await login(page, "message-delete-last@example.com");
   await page.goto("/messages?page=2&pageSize=11");
   await expect(page.locator("tbody tr")).toHaveCount(1);
+  await chooseRowAction(page.locator("tbody tr").first(), "Hapus");
   await page
-    .getByRole("button", {
-      name: "Hapus pesan (Pesan dari Sample household)",
-    })
-    .click();
-  await page
-    .getByRole("alertdialog", { name: "Hapus pesan" })
-    .getByRole("button", { name: "Hapus pesan permanen" })
+    .getByRole("alertdialog", { name: "Hapus ucapan" })
+    .getByRole("button", { name: "Hapus ucapan permanen" })
     .click();
   await expect(page).toHaveURL(/page=1&.*deleted=1/);
   await expect(page.locator("tbody tr")).toHaveCount(11);
@@ -223,7 +226,7 @@ test("moderation confirm stays open while saving and then focuses the outcome", 
     if (route.request().method() === "PATCH") await held;
     await route.continue();
   });
-  const action = "Sembunyikan pesan";
+  const action = "Sembunyikan ucapan";
   await page.getByRole("button", { name: action, exact: true }).first().click();
   const dialog = page.getByRole("alertdialog", { name: action, exact: true });
   await dialog.getByRole("button", { name: action, exact: true }).click();
@@ -236,7 +239,7 @@ test("moderation confirm stays open while saving and then focuses the outcome", 
   await expect(dialog).toHaveCount(0);
   await expect(
     page.locator('[data-testid="message-action-notice"]:focus'),
-  ).toContainText("Pesan disembunyikan");
+  ).toContainText("Ucapan disembunyikan");
 });
 
 test("moderation becomes actionable only after a full reload hydrates", async ({
@@ -331,10 +334,10 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .click();
   await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Muat ulang daftar pesan", exact: true }),
+    page.getByRole("link", { name: "Muat ulang daftar ucapan", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  const reload = page.getByRole("link", { name: "Muat ulang daftar pesan" });
+  const reload = page.getByRole("link", { name: "Muat ulang daftar ucapan" });
   const row = page.getByRole("row").filter({ has: reload });
   await expect(
     row.getByRole("button", { name: "Hapus tanda sembunyi" }),
@@ -363,9 +366,9 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
 });
 
 for (const [email, title] of [
-  ["message-error@example.com", "Pesan belum dapat dimuat"],
-  ["message-forbidden@example.com", "Akses pesan tidak tersedia"],
-  ["message-malformed@example.com", "Pesan belum dapat dimuat"],
+  ["message-error@example.com", "Ucapan belum dapat dimuat"],
+  ["message-forbidden@example.com", "Akses ucapan tidak tersedia"],
+  ["message-malformed@example.com", "Ucapan belum dapat dimuat"],
 ])
   test(`bounded message read failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -391,7 +394,7 @@ test("message list fits all required widths", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/messages");
     await expect(
-      page.getByRole("heading", { name: "Pesan", exact: true }),
+      page.getByRole("heading", { name: "Ucapan", exact: true }),
     ).toBeVisible();
     const bodyWidth = await page
       .locator("body")

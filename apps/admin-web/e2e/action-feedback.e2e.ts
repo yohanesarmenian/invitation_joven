@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signOutFromMenu } from "./helpers/user-menu";
+import { chooseOption } from "./helpers/choose-option";
 
 async function login(page: Page, email = "owner@example.com") {
   await page.goto("/login");
@@ -76,7 +77,7 @@ test("personal message feedback announces preview, successful copy and read fail
   const wording = page.getByLabel("Isi pesan");
   await expect(preview).toHaveValue(/Kepada /);
   await wording.fill((await wording.inputValue()) + "\nCustom wording");
-  await page.getByLabel("Bahasa pesan").selectOption("en");
+  await chooseOption(page, "Bahasa pesan", "English");
   await expect(preview).toHaveValue(/Custom wording/);
   await page.getByRole("button", { name: "Gunakan templat ini" }).click();
   await expect(preview).toHaveValue(/Dear /);
@@ -196,7 +197,7 @@ test("WhatsApp receives the edited preview only after explicit handoff", async (
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByLabel("Bahasa pesan").selectOption("id");
+  await chooseOption(page, "Bahasa pesan", "Bahasa Indonesia");
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
   await expect(preview).toHaveValue(/Kepada /);
@@ -284,7 +285,7 @@ for (const width of [360, 1440]) {
       expect(publicReads).toEqual([expect.stringMatching(/\/public-url$/)]);
       await expect(preview).toHaveCount(0);
 
-      await sharing.getByLabel("Bahasa pesan").selectOption("en");
+      await chooseOption(sharing, "Bahasa pesan", "English");
       await prepare.press("Enter");
       await expect(preview).toHaveValue(/Dear /);
       await expect(sharing.getByLabel("Isi pesan")).toBeFocused();

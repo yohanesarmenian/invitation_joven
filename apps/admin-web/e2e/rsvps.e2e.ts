@@ -1,6 +1,7 @@
 import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { rsvpEvents } from "../tests/rsvp-fixtures";
+import { chooseOption } from "./helpers/choose-option";
 
 async function login(page: Page, email = "rsvp-owner@example.com") {
   await page.goto("/login");
@@ -37,7 +38,7 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   await expect(
     page.getByRole("rowheader", { name: /RSVP Household 01/ }),
   ).toBeVisible();
-  await expect(page.getByRole("table")).toContainText("OWNER");
+  await expect(page.getByRole("table")).toContainText("Pemilik");
   await expect(page.getByRole("table")).toContainText("Tamu");
   await page
     .getByRole("navigation", { name: "Daftar RSVP" })
@@ -45,10 +46,8 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
     .click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByLabel("Cari RSVP", { exact: true }).fill("  Household  ");
-  await page
-    .getByLabel("Acara", { exact: true })
-    .selectOption(rsvpEvents[1]!.id);
-  await page.getByLabel("Urutkan", { exact: true }).selectOption("status:asc");
+  await chooseOption(page, "Acara", rsvpEvents[1]!.name);
+  await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
   await page.getByRole("button", { name: "Terapkan filter" }).click();
   await expect(page).toHaveURL(/search=Household/);
   await page.getByLabel("Per halaman").fill("2");
@@ -84,7 +83,7 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await login(page, "rsvp-empty@example.com");
   await page.goto("/rsvps");
   await expect(
-    page.getByRole("heading", { name: "Belum ada tanggapan" }),
+    page.getByRole("heading", { name: "Belum ada RSVP" }),
   ).toBeVisible();
   await page.goto("/rsvps?search=absent");
   await expect(
@@ -93,7 +92,7 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await page.getByRole("link", { name: "Hapus filter", exact: true }).click();
   await expect(page).toHaveURL(/\/rsvps$/);
   await expect(
-    page.getByRole("heading", { name: "Belum ada tanggapan" }),
+    page.getByRole("heading", { name: "Belum ada RSVP" }),
   ).toBeVisible();
   await page.goto("/rsvps?status=invalid");
   await expect(

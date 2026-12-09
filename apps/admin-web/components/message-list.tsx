@@ -46,10 +46,10 @@ export function MessageReadError({
     <Alert variant="error" className="flex flex-col items-start gap-2">
       <h2 className="text-lg font-semibold">
         {notFound
-          ? "Pesan undangan tidak ditemukan"
+          ? "Undangan tidak ditemukan"
           : forbidden
-            ? "Akses pesan tidak tersedia"
-            : "Pesan belum dapat dimuat"}
+            ? "Akses ucapan tidak tersedia"
+            : "Ucapan belum dapat dimuat"}
       </h2>
       <p>
         {notFound
@@ -117,15 +117,15 @@ export function MessageList({
   const refreshHref = messageListHref(query, query.page);
   return (
     <section
-      aria-label="Hasil pencarian pesan tamu"
+      aria-label="Hasil pencarian ucapan tamu"
       className="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">
-          {scopedInvitation?.displayName ?? "Pesan tamu"}
+          {scopedInvitation?.displayName ?? "Ucapan tamu"}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {page.totalItems} pesan dalam {filterDescription(query)}
+          {page.totalItems} ucapan dalam {filterDescription(query)}
         </p>
         {query.invitationId && (
           <p className="text-sm text-muted-foreground">
@@ -143,33 +143,37 @@ export function MessageList({
             <EmptyTitle>
               <h3>
                 {page.totalItems > 0
-                  ? "Tidak ada pesan di halaman ini"
+                  ? "Tidak ada ucapan di halaman ini"
                   : filtered
-                    ? "Tidak ada pesan yang cocok"
-                    : "Belum ada pesan tamu"}
+                    ? "Tidak ada ucapan yang cocok"
+                    : "Belum ada ucapan"}
               </h3>
             </EmptyTitle>
             <EmptyDescription>
               {page.totalItems > 0
-                ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat pesan."
+                ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat ucapan."
                 : filtered
-                  ? "Hapus atau ubah filter pesan."
-                  : "Pesan muncul di sini setelah tamu mengirimnya melalui undangan."}
+                  ? "Coba filter lain atau hapus filter."
+                  : "Ucapan muncul di sini setelah tamu mengirimnya melalui undangan."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild variant="secondary">
               <Link
                 href={
-                  page.totalItems > 0 || filtered
+                  page.totalItems > 0
                     ? messageListHref(query, 1)
-                    : "/"
+                    : filtered
+                      ? "/messages"
+                      : "/"
                 }
                 prefetch={false}
               >
-                {page.totalItems > 0 || filtered
+                {page.totalItems > 0
                   ? "Halaman pertama"
-                  : "Kembali ke Dashboard"}
+                  : filtered
+                    ? "Hapus filter"
+                    : "Kembali ke Ringkasan"}
               </Link>
             </Button>
           </EmptyContent>
@@ -177,26 +181,26 @@ export function MessageList({
       ) : (
         <>
           <p className="text-sm text-muted-foreground" id="message-table-help">
-            Hanya pesan dari undangan aktif dengan pilihan nama yang dapat
-            muncul di galeri. Pesan tersembunyi dan pesan lama yang privat tetap
-            di luar galeri. Waktu dalam WIB.
+            Hanya ucapan dari undangan aktif dengan pilihan nama yang dapat
+            muncul di galeri. Ucapan tersembunyi dan ucapan lama yang privat
+            tetap di luar galeri. Waktu dalam WIB.
           </p>
           <Table
             containerProps={{
               role: "region",
-              "aria-label": "Tabel pesan tamu",
+              "aria-label": "Tabel ucapan tamu",
               "aria-describedby": "message-table-help",
               tabIndex: 0,
             }}
           >
             <TableCaption className="sr-only">
-              Pesan tamu, undangan terkait, dan pilihan moderasi
+              Ucapan tamu, undangan terkait, dan pilihan moderasi
             </TableCaption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">Penerima undangan</TableHead>
                 <TableHead scope="col">Nama pada ucapan</TableHead>
-                <TableHead scope="col">Pesan</TableHead>
+                <TableHead scope="col">Ucapan</TableHead>
                 <TableHead scope="col">Visibilitas</TableHead>
                 <TableHead scope="col">Dibuat</TableHead>
                 <TableHead scope="col">Moderasi</TableHead>
@@ -237,7 +241,7 @@ export function MessageList({
                       </Badge>
                       {item.nameMode === null && (
                         <span className="text-muted-foreground">
-                          Pesan lama · privat
+                          Ucapan lama · privat
                         </span>
                       )}
                     </div>
@@ -257,7 +261,8 @@ export function MessageList({
                       <DeleteAdminRecord
                         kind="message"
                         id={item.id}
-                        name={`Pesan dari ${item.invitation.displayName}`}
+                        name={`Ucapan dari ${item.invitation.displayName}`}
+                        menuLabel={`Aksi untuk ucapan dari ${item.invitation.displayName}`}
                         csrfToken={csrfToken}
                         deletedHref={`${messageListHref(
                           query,
@@ -276,7 +281,7 @@ export function MessageList({
         </>
       )}
       <Pagination
-        aria-label="Navigasi halaman pesan"
+        aria-label="Navigasi halaman ucapan"
         className="flex-wrap items-center justify-between gap-4"
       >
         <p className="text-sm text-muted-foreground">

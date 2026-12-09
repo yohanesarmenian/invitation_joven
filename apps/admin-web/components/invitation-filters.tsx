@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
-  type ChangeEvent,
   useEffect,
   useRef,
   useState,
@@ -28,8 +27,9 @@ import {
 } from "./ui/collapsible";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
-import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect, type SelectOption } from "./form-select";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { SearchIcon } from "lucide-react";
 type EventOption = { id: string; name: string; isActive: boolean };
 type FilterDraft = Record<
   Exclude<keyof InvitationQuery, "page" | "pageSize">,
@@ -74,40 +74,34 @@ export function InvitationFilters({
   ).some((name) => draft[name] !== applied[name]);
   const needsEvents =
     draft.eligibility === "exact" || draft.eligibility === "includes";
+  function update(name: keyof FilterDraft, value: string) {
+    if (pending || submitting.current) return;
+    setDraft((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "eligibility" && value !== "exact" && value !== "includes"
+        ? { eventId: "", secondEventId: "" }
+        : {}),
+    }));
+  }
+  // Handlers stay inline at each control: the React compiler rejects ref-reading callbacks built during render.
   function field(name: keyof FilterDraft) {
     return {
       id: name,
       name,
       value: draft[name],
       disabled: !hydrated || pending,
-      onChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
-        if (pending || submitting.current) return;
-        const value = event.currentTarget.value;
-        setDraft((current) => ({
-          ...current,
-          [name]: value,
-          ...(name === "eligibility" &&
-          value !== "exact" &&
-          value !== "includes"
-            ? { eventId: "", secondEventId: "" }
-            : {}),
-        }));
-      },
     };
   }
-  const eventOptions = (selected: string | undefined) => (
-    <>
-      {selected && !events.some(({ id }) => id === selected) && (
-        <option value={selected}>Sesi tidak tersedia</option>
-      )}
-      {events.map(({ id, name, isActive }) => (
-        <option key={id} value={id}>
-          {name}
-          {isActive ? "" : " (Tidak aktif)"}
-        </option>
-      ))}
-    </>
-  );
+  const eventOptions = (selected: string | undefined): SelectOption[] => [
+    ...(selected && !events.some(({ id }) => id === selected)
+      ? [[selected, "Acara tidak tersedia"] as const]
+      : []),
+    ...events.map(
+      ({ id, name, isActive }) =>
+        [id, isActive ? name : `${name} · Nonaktif`] as const,
+    ),
+  ];
   useEffect(() => {
     if (!pending) submitting.current = false;
   }, [pending]);
@@ -127,7 +121,7 @@ export function InvitationFilters({
       setError(
         [...draft.search.trim()].length > 100
           ? "Gunakan maksimal 100 karakter untuk pencarian."
-          : "Pilih sesi yang berbeda untuk sesi kedua.",
+          : "Pilih acara yang berbeda untuk acara kedua.",
       );
       return;
     }
@@ -144,32 +138,41 @@ export function InvitationFilters({
         <ListToolbar>
           <Field className="w-auto min-w-48 flex-[2_1_12rem]">
             <FieldLabel htmlFor="search">Cari undangan</FieldLabel>
-            <Input
-              {...field("search")}
-              placeholder="Nama keluarga, sapaan, atau tamu"
-              aria-describedby={error ? "search-error" : undefined}
-            />
+            <InputGroup>
+              <InputGroupAddon>
+                <SearchIcon aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                {...field("search")}
+                onChange={(event) =>
+                  update("search", event.currentTarget.value)
+                }
+                placeholder="Nama undangan, sapaan, atau tamu"
+                aria-describedby={error ? "search-error" : undefined}
+              />
+            </InputGroup>
           </Field>
           <Field className={filterField}>
             <FieldLabel htmlFor="rsvpStatus">Status RSVP</FieldLabel>
-            <NativeSelect {...field("rsvpStatus")}>
-              <option value="">Semua RSVP</option>
-              <option value="PENDING">Belum menjawab</option>
-              <option value="ACCEPTED">Hadir</option>
-              <option value="DECLINED">Tidak hadir</option>
-            </NativeSelect>
+            <FormSelect
+              {...field("rsvpStatus")}
+              onValueChange={(value) => update("rsvpStatus", value)}
+              emptyLabel="Semua RSVP"
+              options={[
+                ["PENDING", "Belum menjawab"],
+                ["ACCEPTED", "Hadir"],
+                ["DECLINED", "Tidak hadir"],
+              ]}
+            />
           </Field>
           <Field className={filterField}>
-            <FieldLabel htmlFor="side">Pihak tamu</FieldLabel>
-            <NativeSelect {...field("side")}>
-              <option value="">Semua pihak</option>
-              {Object.entries(sideLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-              <option value="UNASSIGNED">{unassignedSideLabel}</option>
-            </NativeSelect>
+            <FieldLabel htmlFor="side">Pihak</FieldLabel>
+            <FormSelect
+              {...field("side")}
+              onValueChange={(value) => update("side", value)}
+              emptyLabel="Semua pihak"
+              options={sideOptions}
+            />
           </Field>
           <ListSort
             invitations
@@ -204,53 +207,70 @@ export function InvitationFilters({
             >
               <Field className={filterField}>
                 <FieldLabel htmlFor="status">Status undangan</FieldLabel>
-                <NativeSelect {...field("status")}>
-                  <option value="">Semua status</option>
-                  <option value="ACTIVE">Aktif</option>
-                  <option value="ARCHIVED">Diarsipkan</option>
-                </NativeSelect>
+                <FormSelect
+                  {...field("status")}
+                  onValueChange={(value) => update("status", value)}
+                  emptyLabel="Semua status"
+                  options={[
+                    ["ACTIVE", "Aktif"],
+                    ["ARCHIVED", "Diarsipkan"],
+                  ]}
+                />
               </Field>
               <Field className={filterField}>
                 <FieldLabel htmlFor="opening">Riwayat pembukaan</FieldLabel>
-                <NativeSelect {...field("opening")}>
-                  <option value="">Semua riwayat pembukaan</option>
-                  <option value="opened">Sudah dibuka</option>
-                  <option value="unopened">Belum dibuka</option>
-                </NativeSelect>
+                <FormSelect
+                  {...field("opening")}
+                  onValueChange={(value) => update("opening", value)}
+                  emptyLabel="Semua riwayat pembukaan"
+                  options={[
+                    ["opened", "Sudah dibuka"],
+                    ["unopened", "Belum dibuka"],
+                  ]}
+                />
               </Field>
               <FieldSet className="min-w-0 basis-full flex-row flex-wrap items-end gap-2">
                 <FieldLegend variant="label">
-                  Sesi yang dapat dihadiri
+                  Acara yang dapat dihadiri
                 </FieldLegend>
                 <Field className={filterField}>
-                  <FieldLabel htmlFor="eligibility">Kriteria sesi</FieldLabel>
-                  <NativeSelect {...field("eligibility")}>
-                    <option value="">Semua pilihan sesi</option>
-                    <option value="includes">Mencakup sesi terpilih</option>
-                    <option value="exact">Hanya sesi terpilih</option>
-                    <option value="none">
-                      Tidak ada sesi yang dapat dihadiri
-                    </option>
-                    <option value="legacy">Lebih dari dua sesi</option>
-                  </NativeSelect>
+                  <FieldLabel htmlFor="eligibility">Kriteria acara</FieldLabel>
+                  <FormSelect
+                    {...field("eligibility")}
+                    onValueChange={(value) => update("eligibility", value)}
+                    emptyLabel="Semua pilihan acara"
+                    options={[
+                      ["includes", "Mencakup acara terpilih"],
+                      ["exact", "Hanya acara terpilih"],
+                      ["none", "Tidak ada acara yang dapat dihadiri"],
+                      ["legacy", "Lebih dari dua acara"],
+                    ]}
+                  />
                 </Field>
                 {needsEvents && (
                   <>
                     <Field className={filterField}>
-                      <FieldLabel htmlFor="eventId">Sesi</FieldLabel>
-                      <NativeSelect {...field("eventId")} required>
-                        <option value="">Pilih sesi</option>
-                        {eventOptions(query.eventId)}
-                      </NativeSelect>
+                      <FieldLabel htmlFor="eventId">Acara</FieldLabel>
+                      <FormSelect
+                        {...field("eventId")}
+                        onValueChange={(value) => update("eventId", value)}
+                        required
+                        emptyLabel="Pilih acara"
+                        options={eventOptions(query.eventId)}
+                      />
                     </Field>
                     <Field className={filterField}>
                       <FieldLabel htmlFor="secondEventId">
-                        Sesi kedua (opsional)
+                        Acara kedua (opsional)
                       </FieldLabel>
-                      <NativeSelect {...field("secondEventId")}>
-                        <option value="">Satu sesi saja</option>
-                        {eventOptions(query.secondEventId)}
-                      </NativeSelect>
+                      <FormSelect
+                        {...field("secondEventId")}
+                        onValueChange={(value) =>
+                          update("secondEventId", value)
+                        }
+                        emptyLabel="Satu acara saja"
+                        options={eventOptions(query.secondEventId)}
+                      />
                     </Field>
                   </>
                 )}
@@ -284,22 +304,24 @@ export function InvitationFilters({
                 Atur ulang semua
               </span>
             ) : (
-              <Link
-                href="/invitations"
-                prefetch={false}
-                onClick={(event) => {
-                  if (submitting.current) event.preventDefault();
-                }}
-                onNavigate={() => {
-                  // A reset on the default query may keep this form mounted.
-                  if (queryString(query) === queryString(defaultQuery)) {
-                    setDraft(filterDraft(defaultQuery));
-                    setError("");
-                  }
-                }}
-              >
-                Atur ulang semua
-              </Link>
+              <Button asChild variant="ghost">
+                <Link
+                  href="/invitations"
+                  prefetch={false}
+                  onClick={(event) => {
+                    if (submitting.current) event.preventDefault();
+                  }}
+                  onNavigate={() => {
+                    // A reset on the default query may keep this form mounted.
+                    if (queryString(query) === queryString(defaultQuery)) {
+                      setDraft(filterDraft(defaultQuery));
+                      setError("");
+                    }
+                  }}
+                >
+                  Atur ulang semua
+                </Link>
+              </Button>
             )}
           </div>
         </ListToolbar>
@@ -315,3 +337,7 @@ export function InvitationFilters({
   );
 }
 const filterField = "w-auto min-w-36 flex-[1_1_8rem]";
+const sideOptions: SelectOption[] = [
+  ...Object.entries(sideLabels),
+  ["UNASSIGNED", unassignedSideLabel],
+];

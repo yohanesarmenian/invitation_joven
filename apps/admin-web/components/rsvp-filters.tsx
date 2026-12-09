@@ -13,10 +13,16 @@ import {
 } from "../src/rsvps/query";
 import { Button } from "./ui/button";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
-import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect, type SelectOption } from "./form-select";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { SearchIcon } from "lucide-react";
 import { Field, FieldError, FieldLabel } from "./ui/field";
 import { ListToolbar } from "./list-toolbar";
+
+const sideOptions: SelectOption[] = [
+  ...Object.entries(sideLabels),
+  ["UNASSIGNED", unassignedSideLabel],
+];
 
 export function RsvpFilters({
   events,
@@ -64,53 +70,51 @@ export function RsvpFilters({
       <ListToolbar>
         <Field className="basis-full" data-invalid={Boolean(error)}>
           <FieldLabel htmlFor="search">Cari RSVP</FieldLabel>
-          <Input
-            id="search"
-            name="search"
-            defaultValue={query.search ?? ""}
-            disabled={!hydrated || pending}
-            placeholder="Nama keluarga, sapaan, atau tamu"
-            aria-describedby={error ? "search-error" : undefined}
-            aria-invalid={Boolean(error)}
-          />
+          <InputGroup>
+            <InputGroupAddon>
+              <SearchIcon aria-hidden="true" />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="search"
+              name="search"
+              defaultValue={query.search ?? ""}
+              disabled={!hydrated || pending}
+              placeholder="Nama undangan, sapaan, atau tamu"
+              aria-describedby={error ? "search-error" : undefined}
+              aria-invalid={Boolean(error)}
+            />
+          </InputGroup>
         </Field>
         <Field className="min-w-48 flex-1">
           <FieldLabel htmlFor="eventId">Acara</FieldLabel>
-          <NativeSelect
+          <FormSelect
             disabled={!hydrated || pending}
             id="eventId"
             name="eventId"
             defaultValue={query.eventId ?? ""}
-          >
-            <option value="">Semua acara</option>
-            {query.eventId &&
-              !events.some((event) => event.id === query.eventId) && (
-                <option value={query.eventId}>Sesi tidak tersedia</option>
-              )}
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.name}
-                {event.isActive ? "" : " (Tidak aktif)"}
-              </option>
-            ))}
-          </NativeSelect>
+            emptyLabel="Semua acara"
+            options={[
+              ...(query.eventId &&
+              !events.some((event) => event.id === query.eventId)
+                ? [[query.eventId, "Acara tidak tersedia"] as const]
+                : []),
+              ...events.map(
+                ({ id, name, isActive }) =>
+                  [id, isActive ? name : `${name} · Nonaktif`] as const,
+              ),
+            ]}
+          />
         </Field>
         <Field className="min-w-48 flex-1">
-          <FieldLabel htmlFor="side">Pihak tamu</FieldLabel>
-          <NativeSelect
+          <FieldLabel htmlFor="side">Pihak</FieldLabel>
+          <FormSelect
             disabled={!hydrated || pending}
             id="side"
             name="side"
             defaultValue={query.side ?? ""}
-          >
-            <option value="">Semua pihak</option>
-            {Object.entries(sideLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-            <option value="UNASSIGNED">{unassignedSideLabel}</option>
-          </NativeSelect>
+            emptyLabel="Semua pihak"
+            options={sideOptions}
+          />
         </Field>
         <ListSort
           value={sort}
@@ -120,7 +124,7 @@ export function RsvpFilters({
         <Button disabled={!hydrated || pending}>
           {pending ? "Memuat…" : "Terapkan filter"}
         </Button>
-        <Button asChild variant="secondary">
+        <Button asChild variant="ghost">
           <Link
             href="/rsvps"
             prefetch={false}
