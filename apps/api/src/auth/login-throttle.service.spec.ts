@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LoginThrottleService, loginClientAddress } from "./login-throttle.service.js";
+import { clientAddress } from "../common/client-address.js";
+import { LoginThrottleService } from "./login-throttle.service.js";
 
 describe("LoginThrottleService", () => {
   let currentTime = new Date("2026-09-30T00:00:00.000Z");
@@ -118,17 +119,23 @@ describe("LoginThrottleService", () => {
   });
 });
 
-describe("loginClientAddress", () => {
-  it("uses the entry appended by the nearest proxy, not a client-supplied one", () => {
-    expect(
-      loginClientAddress({ "x-forwarded-for": "10.9.9.9, 203.0.113.7" }, "172.18.0.4"),
-    ).toBe("203.0.113.7");
-  });
+describe("login client key behind Cloudflare", () => {
+  it("locks out only the guessing admin, not others on the same edge", () => {
+    const throttle = new LoginThrottleService(() => new Date("2026-12-09T00:00:00Z"));
+    const viaEdge = (visitor: string) =>
+      clientAddress(
+        { "x-forwarded-for": "172.70.12.34", "cf-connecting-ip": visitor },
+        "10.0.1.5",
+      );
+    for (let i = 0; i < 20; i += 1) {
+      throttle.recordFailure(`guess-${i}@example.com`, viaEdge("203.0.113.66"));
+    }
 
-  it("falls back to the socket address without a forwarded header", () => {
-    expect(loginClientAddress({}, "172.18.0.4")).toBe("172.18.0.4");
-    expect(loginClientAddress({ "x-forwarded-for": " " }, "172.18.0.4")).toBe(
-      "172.18.0.4",
-    );
+    expect(() =>
+      throttle.assertAllowed("x@example.com", viaEdge("203.0.113.66")),
+    ).toThrow();
+    expect(() =>
+      throttle.assertAllowed("owner@example.com", viaEdge("198.51.100.7")),
+    ).not.toThrow();
   });
 });

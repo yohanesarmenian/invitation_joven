@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { isIPv6 } from "node:net";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { loginClientAddress } from "../auth/login-throttle.service.js";
+import { clientAddress } from "../common/client-address.js";
 import { ensureRequestId } from "../common/request-id.js";
 
 // Design: docs/superpowers/specs/2026-12-09-public-link-rate-limit-design.md
@@ -108,7 +108,7 @@ export function registerPublicLinkThrottle(
   fastify.addHook("onRequest", (request, reply, done) => {
     // Without a forwarded address every guest would share invitation-web's bucket.
     const address = PUBLIC_PATH.test(request.url)
-      ? loginClientAddress(request.headers, undefined)
+      ? clientAddress(request.headers, undefined)
       : undefined;
     if (!address) return done();
     const key = publicLinkClientBucket(address);
