@@ -451,12 +451,13 @@ test("mobile logout failure stays visible after the menu closes", async ({
       .getByRole("status")
       .filter({ hasText: "Proses keluar belum terkonfirmasi" }),
   ).toBeVisible();
-  // The menu is a modal sheet: close it from inside, then the sidebar keeps the failure.
+  // The menu is a modal sheet: close it from inside, then the header keeps the failure.
   await menu.getByRole("button", { name: "Tutup navigasi" }).click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
   await expect(
     page
-      .getByRole("complementary", { name: "Ruang kerja admin" })
+      .getByRole("banner")
       .getByRole("status")
       .filter({ hasText: "Proses keluar belum terkonfirmasi" }),
   ).toBeVisible();

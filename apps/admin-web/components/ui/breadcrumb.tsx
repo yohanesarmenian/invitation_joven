@@ -59,8 +59,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="breadcrumb-page"
-      role="link"
-      aria-disabled="true"
+      // No role="link": it would duplicate the nav link names that E2E and screen readers rely on.
       aria-current="page"
       className={cn("font-normal text-foreground", className)}
       {...props}

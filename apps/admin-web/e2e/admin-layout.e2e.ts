@@ -59,15 +59,18 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
 });
 
 for (const width of [320, 375, 412, 768, 1280]) {
-  test(`editorial workspace keeps primary tasks and guest identity usable at ${width}px`, async ({
+  test(`admin workspace keeps primary tasks and guest identity usable at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
-    if (width <= 760) {
+    if (width < 768) {
       expect(
-        (await page.locator(".admin-sidebar").boundingBox())!.height,
-      ).toBeLessThanOrEqual(96);
+        (await page.getByRole("banner").boundingBox())!.height,
+      ).toBeLessThanOrEqual(64);
+      await expect(
+        page.getByRole("complementary", { name: "Ruang kerja admin" }),
+      ).toHaveCount(0);
       const toggle = page.getByRole("button", { name: "Buka navigasi" });
       await toggle.click();
       for (const label of [
@@ -177,6 +180,8 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page.setViewportSize({ width: 375, height: 900 });
   await login(page);
   await page.goto("/invitations/new");
+  // The form streams in after load; until React reveals it a hidden copy doubles every text match.
+  await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
