@@ -52,8 +52,6 @@ const tiles = (count: number, className: string) =>
   Array.from({ length: count }, (_, index) => (
     <Skeleton key={index} className={className} />
   ));
-const metricGrid =
-  "my-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2";
 
 /** The list toolbar: optional status tabs over one row of 36px controls, sort on the right. */
 function ToolbarSkeleton({
@@ -103,18 +101,37 @@ export function InvitationListSkeleton({ header }: { header?: ReactNode }) {
   return (
     <LoadingState label="Memuat undangan…">
       {header}
-      <Card variant="paper" className="mb-6 flex flex-col gap-2">
-        <Skeleton className="h-7 w-56" />
-        <Skeleton className="h-5 w-full max-w-lg" />
-        <div className={metricGrid}>{tiles(4, "h-[74px]")}</div>
-        <div className={metricGrid}>{tiles(3, "h-[74px]")}</div>
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-5 w-72 max-w-full" />
-        <div className={metricGrid}>{tiles(2, "h-[42px]")}</div>
-      </Card>
-      <ToolbarSkeleton tabs controls={["w-full sm:w-72", "w-36", "w-24"]} />
-      <TableSkeleton note />
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        {tiles(4, "h-[110px] lg:h-[114px] rounded-lg")}
+      </div>
+      <ToolbarSkeleton tabs controls={["w-full sm:w-72", "w-36"]} />
+      <DataTableSkeleton rows={8} />
     </LoadingState>
+  );
+}
+
+/** The bordered data table: a 36px header bar and rows at the 52px row height. */
+function DataTableSkeleton({ rows }: { rows: number }) {
+  return (
+    <div
+      data-slot="table-skeleton"
+      className="mb-6 overflow-hidden rounded-lg border"
+    >
+      <div className="h-9 border-b bg-muted/40" />
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          className="flex h-[53px] items-center gap-6 border-b px-3 last:border-0"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-4 w-48 max-w-full" />
+            <Skeleton className="h-3 w-32 max-w-full" />
+          </div>
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="size-8" />
+        </div>
+      ))}
+    </div>
   );
 }
 

@@ -22,6 +22,10 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -62,6 +66,11 @@
   --accent: #f3e8ee;
   --accent-foreground: #6b2d5c;
   --destructive: oklch(0.577 0.245 27.325);
+  /* Status tints: dark text on a light tint, 6.8:1 (success) and 6.4:1 (warning). */
+  --success: #ecfdf3;
+  --success-foreground: #166534;
+  --warning: #fef7e6;
+  --warning-foreground: #854d0e;
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #6b2d5c;

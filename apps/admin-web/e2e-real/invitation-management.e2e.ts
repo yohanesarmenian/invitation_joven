@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { chooseOption } from "../e2e/helpers/choose-option";
-import { chooseRowAction } from "../e2e/helpers/row-menu";
+import {
+  chooseRowAction,
+  openRowMenu,
+  rowMenuTrigger,
+} from "../e2e/helpers/row-menu";
 import { runnerOrigins } from "./origins";
 
 const origins = runnerOrigins();
@@ -104,8 +108,8 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     });
     const row = (name: string) =>
       results.getByRole("row").filter({ hasText: name });
-    await expect(results).toContainText("6 undangan sesuai pencarian");
-    const overview = page.getByRole("region", {
+    await expect(results).toContainText("1–6 dari 6 undangan");
+    const overview = page.getByRole("group", {
       name: "Ringkasan undangan aktif",
     });
     const overviewBefore = await overview.innerText();
@@ -113,11 +117,18 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       "Undangan lama ini mencakup lebih dari dua acara",
     );
     await expect(
-      row(zero.name).getByRole("link", { name: "Periksa acara" }),
+      (await openRowMenu(row(zero.name))).getByRole("menuitem", {
+        name: "Periksa acara",
+      }),
     ).toHaveAttribute("href", `/invitations/${zero.id}#eligible-events-title`);
+    await page.keyboard.press("Escape");
+    // Archived rows keep the same menu with sharing disabled.
     await expect(
-      row(archived.name).getByRole("button", { name: "Salin tautan" }),
-    ).toHaveCount(0);
+      (await openRowMenu(row(archived.name))).getByRole("menuitem", {
+        name: "Salin tautan",
+      }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
     expect(privateReads).toEqual([]);
     expect((await page.content()).includes(first.publicCredential)).toBe(false);
 
@@ -128,9 +139,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
           () => document.documentElement.scrollWidth <= innerWidth + 1,
         ),
       ).toBe(true);
-      await expect(
-        row(last.name).getByRole("button", { name: "Salin tautan" }),
-      ).toBeVisible();
+      await expect(rowMenuTrigger(row(last.name))).toBeVisible();
       if (width >= 1280) {
         const bounds = await row(pair.name)
           .getByTestId("invitation-eligibility")
@@ -157,23 +166,13 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       element.parentNode?.removeChild(element),
     );
 
-    const history = row(pair.name).getByText("Riwayat dan batas waktu", {
-      exact: true,
-    });
-    await history.focus();
-    await history.press("Enter");
-    await expect(
-      row(pair.name).getByText("Batas waktu RSVP", { exact: true }),
-    ).toBeVisible();
-    await history.press("Enter");
-
     await page.getByRole("button", { name: /^Filter lainnya/ }).click();
     await chooseOption(page, "Kriteria acara", "Hanya acara terpilih");
     await chooseOption(page, "Acara", "Ceremony at North Hall");
     await chooseOption(page, "Acara kedua (opsional)", otherEvent.name);
     await chooseOption(page, "Riwayat pembukaan", "Sudah dibuka");
     await expect(page).toHaveURL(/opening=opened/);
-    await expect(results).toContainText("1 undangan sesuai pencarian");
+    await expect(results).toContainText("1–1 dari 1 undangan");
     await expect(results.getByRole("link", { name: pair.name })).toBeVisible();
     await expect(overview).toHaveText(overviewBefore, { useInnerText: true });
     await page.reload();
@@ -236,10 +235,12 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     expect(currentUrl.endsWith(first.publicCredential)).toBe(false);
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await row(first.name).getByRole("button", { name: "Salin tautan" }).click();
-    await expect(page.locator("[data-sonner-toast]")).toContainText(
-      "Tautan undangan disalin.",
-    );
+    await chooseRowAction(row(first.name), "Salin tautan");
+    await expect(
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Tautan undangan disalin." }),
+    ).toBeVisible();
     expect(
       (await page.evaluate(() => navigator.clipboard.readText())) ===
         currentUrl,
@@ -267,17 +268,17 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
     );
     expect(archive.status()).toBe(200);
     await chooseRowAction(row(first.name), "Siapkan WhatsApp");
-    await expect(row(first.name).getByRole("alert")).toContainText(
-      "sudah diarsipkan",
-    );
     await expect(
-      row(first.name).getByRole("button", { name: "Buka WhatsApp" }),
-    ).toHaveCount(0);
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "sudah diarsipkan" }),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await fixture.prisma.adminSession.deleteMany({
       where: { adminUserId: fixture.owner.id },
     });
-    await row(pair.name).getByRole("button", { name: "Salin tautan" }).click();
+    await chooseRowAction(row(pair.name), "Salin tautan");
     await expect(page).toHaveURL(/\/login\?session=ended$/);
   } finally {
     await fixture.prisma.invitationEvent.deleteMany({
@@ -416,7 +417,9 @@ test("applied eligibility controls follow the real query through delayed navigat
       expect(query.get("page") ?? "1").toBe(pageNumber);
       expect(query.get("eventId") ?? "").toBe(selected[0] ?? "");
       expect(query.get("secondEventId") ?? "").toBe(selected[1] ?? "");
-      await expect(results).toContainText(`${total} undangan sesuai pencarian`);
+      await expect(
+        page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
+      ).toContainText(`${total} undangan`);
       await expect(results.getByTestId("invitation-name")).toHaveText(
         rows.map(({ name }) => name),
       );
@@ -561,8 +564,10 @@ test("applied eligibility controls follow the real query through delayed navigat
     await expect(page).toHaveURL(/rsvpStatus=PENDING/);
     await choose("Urutkan", "Nama Z–A");
     await expect(page).toHaveURL(/sortOrder=desc/);
-    await page.getByLabel("Per halaman").fill("1");
-    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    await choose("Per halaman", "10 / halaman");
+    await expect(page).toHaveURL(/page=1&pageSize=10/);
+    // The picker offers 10+; one row per page needs the URL, which the picker then shows.
+    await page.goto(page.url().replace("pageSize=10", "pageSize=1"));
     await expect(page).toHaveURL(/pageSize=1(?:&|$)/);
     await expectApplied({
       mode: "includes",
@@ -591,7 +596,9 @@ test("applied eligibility controls follow the real query through delayed navigat
     await expect(
       page.getByRole("combobox", { name: "Urutkan", exact: true }),
     ).toHaveText("Nama Z–A");
-    await expect(page.getByLabel("Per halaman")).toHaveValue("1");
+    await expect(
+      page.getByRole("combobox", { name: "Per halaman", exact: true }),
+    ).toHaveText("1 / halaman");
     await resetLink.click();
     await expect(page).toHaveURL(`${origins.admin}/invitations`);
     await expect(searchField).toHaveValue("");
@@ -645,8 +652,9 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       page.getByRole("row").filter({ hasText: name });
     const prepare = (name: string) =>
       chooseRowAction(row(name), "Siapkan WhatsApp");
-    const handoff = (name: string) =>
-      row(name).getByRole("button", { name: "Buka WhatsApp" });
+    // The prepared link opens in a dialog, one at a time.
+    const handoff = () =>
+      page.getByRole("dialog").getByRole("button", { name: "Buka WhatsApp" });
     const session = await (await page.request.get("/api/admin/auth/me")).json();
     const headers = {
       Origin: origins.admin,
@@ -665,7 +673,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       await route.fulfill({ body: "Intercepted WhatsApp handoff" });
     });
     await prepare(archiving.name);
-    await expect(handoff(archiving.name)).toBeVisible();
+    await expect(handoff()).toBeVisible();
     const archived = await page.request.post(
       lifecyclePath(archiving.id, "archive"),
       {
@@ -674,15 +682,17 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       },
     );
     expect(archived.status()).toBe(200);
-    await handoff(archiving.name).click();
-    await expect(row(archiving.name).getByRole("alert")).toContainText(
-      "sudah diarsipkan",
-    );
-    await expect(handoff(archiving.name)).toHaveCount(0);
+    await handoff().click();
+    await expect(
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "sudah diarsipkan" }),
+    ).toBeVisible();
+    await expect(handoff()).toHaveCount(0);
     expect(handoffs).toBe(0);
 
     await prepare(rotating.name);
-    await expect(handoff(rotating.name)).toBeVisible();
+    await expect(handoff()).toBeVisible();
     let credential = rotating.publicCredential;
     for (const version of [1, 2]) {
       const rotated = await page.request.post(
@@ -696,24 +706,24 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       );
       expect(obsolete.status()).toBe(404);
       credential = new URL(validUrl).pathname.split("/").at(-1)!;
-      await handoff(rotating.name).click();
+      await handoff().click();
       await expect(
-        row(rotating.name).getByText(/Konfirmasikan lagi/),
+        page.getByRole("dialog").getByText(/Konfirmasikan lagi/),
       ).toBeVisible();
-      await expect(handoff(rotating.name)).toBeEnabled();
+      await expect(handoff()).toBeEnabled();
       expect(handoffs).toBe(0);
     }
-    await handoff(rotating.name).click();
+    await handoff().click();
     await expect(page.getByText("Intercepted WhatsApp handoff")).toBeVisible();
     expect(handoffs).toBe(1);
     await page.goBack();
-    await expect(handoff(rotating.name)).toHaveCount(0);
+    await expect(handoff()).toHaveCount(0);
     await prepare(rotating.name);
-    await expect(handoff(rotating.name)).toBeVisible();
+    await expect(handoff()).toBeVisible();
     await fixture.prisma.adminSession.deleteMany({
       where: { adminUserId: fixture.owner.id },
     });
-    await handoff(rotating.name).click();
+    await handoff().click();
     await expect(page).toHaveURL(/\/login\?session=ended$/);
     expect(handoffs).toBe(1);
   } finally {
@@ -767,7 +777,7 @@ test("streamed invitation detail reaches the current fragment without remounting
           { times: 1 },
         );
       }
-      await row.getByRole("link", { name: "Periksa acara" }).click();
+      await chooseRowAction(row, "Periksa acara");
       if (width === 375) {
         await requested.promise;
         await expect(eligibility).toHaveCount(0);

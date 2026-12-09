@@ -178,7 +178,7 @@ it("escapes event text", () => {
     ),
   ).toContain("&lt;script&gt;");
 });
-it("renders metrics as cards and loading as skeletons", () => {
+it("renders metrics as StatCards in one labelled list and loading as skeletons", () => {
   const html = renderToStaticMarkup(
     <Dashboard
       data={{
@@ -190,7 +190,11 @@ it("renders metrics as cards and loading as skeletons", () => {
   );
   const metrics = html.match(/<div [^>]*data-testid="metric"[^>]*>/g) ?? [];
   expect(metrics).toHaveLength(4);
-  for (const metric of metrics) expect(metric).toContain('data-slot="card"');
+  // One description list holds the KPI row; each tile pairs a dt label with a dd value.
+  // axe dlitem: a dl with a role orphans its dt/dd, so the name sits on a wrapper.
+  expect(html).toMatch(
+    /<div role="group" aria-label="Undangan"><dl data-testid="stat-grid"/,
+  );
   expect(html).toContain('data-slot="empty"');
   expect(html).not.toMatch(/class="[^"]*\b(metric|panel|report-table)\b/);
   const loading = renderToStaticMarkup(<DashboardLoading />);
