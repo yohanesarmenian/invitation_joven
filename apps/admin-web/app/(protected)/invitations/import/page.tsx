@@ -1,4 +1,5 @@
 import { SessionUnavailable } from "../../../../components/session-unavailable";
+import { PageHeader } from "../../../../components/page-header";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
@@ -25,17 +26,15 @@ export default async function ImportPage() {
     return <InvitationReadError forbidden href="/invitations/import" />;
   return (
     <>
-      <header className="dashboard-heading">
-        <p className="eyebrow">Pengelolaan tamu</p>
-        <h1>Impor daftar tamu</h1>
-        <p>
-          Siapkan daftar, periksa anggota keluarga dan sesi, lalu buat
-          undangannya.
-        </p>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </header>
+      <PageHeader
+        title="Impor undangan"
+        description="Siapkan daftar, periksa tamu dan acara setiap undangan, lalu buat undangannya."
+        actions={
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        }
+      />
       <GuestImport
         csrfToken={session.auth.csrfToken}
         deadlineHint={deadlineHint}

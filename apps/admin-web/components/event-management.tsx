@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
@@ -16,10 +17,19 @@ import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { EventFacts, EventReadiness } from "./event-overview";
 import { Button } from "./ui/button";
+import { Card } from "./ui/card";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import {
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  Field,
+} from "./ui/field";
 
 type ScheduleField = "startsAt" | "endsAt";
 const empty = (): api.EventFields => ({
@@ -36,16 +46,16 @@ const empty = (): api.EventFields => ({
 });
 const messages: Record<string, string> = {
   EVENT_VERSION_CONFLICT:
-    "Orang lain telah mengubah acara ini. Draf Anda masih tersimpan di formulir. Muat ulang data acara sebelum melanjutkan.",
+    "Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda.",
   EVENT_IN_USE:
-    "Kode acara (slug) sudah dipakai dan tidak dapat diubah. Sebelum menonaktifkan acara, periksa dan arsipkan undangan aktif yang masih terhubung.",
+    "Tidak dapat mengubah kode acara karena acara ini sudah dipakai. Sebelum menonaktifkan acara, arsipkan undangan aktif yang masih terhubung.",
   EVENT_SCHEDULE_LOCKED:
-    "Pencatatan kehadiran sudah dimulai. Jadwal acara tidak dapat diubah.",
+    "Tidak dapat mengubah jadwal karena check-in sudah dimulai.",
   EVENT_UNIQUE_CONFLICT:
     "Kode acara atau urutan tampilan sudah digunakan. Gunakan nilai lain.",
   VALIDATION_ERROR:
-    "Periksa waktu selesai dan tautan peta. Waktu selesai harus setelah waktu mulai. Gunakan tautan HTTPS Google Maps yang didukung.",
-  CSRF_INVALID: "Sesi telah diperbarui. Periksa formulir, lalu simpan kembali.",
+    "Periksa waktu dan tautan peta. Waktu selesai harus setelah waktu mulai, dan tautan harus berupa tautan HTTPS Google Maps.",
+  CSRF_INVALID: "Halaman diperbarui. Simpan sekali lagi.",
   FORBIDDEN: "Hanya pemilik yang dapat mengelola acara.",
 };
 export function EventManagement({
@@ -160,7 +170,7 @@ export function EventManagement({
     if (result.kind === "uncertain") {
       setBlocked(true);
       setMessage(
-        "Penyimpanan belum dapat dipastikan. Jangan simpan ulang. Muat ulang data acara untuk memeriksa hasilnya. Draf Anda masih terlihat di formulir.",
+        "Penyimpanan belum dapat dipastikan. Muat ulang data acara untuk memeriksa hasilnya sebelum menyimpan lagi.",
       );
     } else {
       if (result.csrfToken) setCsrf(result.csrfToken);
@@ -184,8 +194,7 @@ export function EventManagement({
       )
         setBlocked(true);
       setMessage(
-        messages[result.code] ??
-          "Data acara gagal dimuat. Muat ulang data acara untuk melanjutkan.",
+        messages[result.code] ?? "Belum dapat memuat data acara. Coba lagi.",
       );
     }
   }
@@ -323,13 +332,11 @@ export function EventManagement({
   }
   return (
     <section
-      className="event-content-workspace event-management-workspace"
+      className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Pengaturan acara"
     >
-      <p>
-        Jadwal acara menggunakan WIB.
-      </p>
-      <div className="event-workspace-actions">
+      <p>Jadwal acara menggunakan WIB.</p>
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           disabled={busy || blocked}
@@ -346,100 +353,101 @@ export function EventManagement({
           Muat ulang data acara
         </Button>
       </div>
-      <section aria-labelledby="event-catalog-title">
-        <h2 id="event-catalog-title" tabIndex={-1}>Daftar acara</h2>
+      <section
+        aria-labelledby="event-catalog-title"
+        className="flex flex-col gap-2"
+      >
+        <h2
+          id="event-catalog-title"
+          tabIndex={-1}
+          className="text-xl font-bold"
+        >
+          Daftar acara
+        </h2>
         {catalogLoaded && !items.length ? (
-          <p>Belum ada acara tersimpan. Pilih Acara baru untuk membuat sesi.</p>
+          <p>Belum ada acara. Pilih Acara baru untuk membuatnya.</p>
         ) : null}
-        {items.length ? (
-          <p>
-            Jumlah tamu per sesi mengikuti jawaban RSVP.
-          </p>
-        ) : null}
-        <ul className="event-catalog">
+        {items.length ? <p>Jumlah tamu per acara mengikuti RSVP.</p> : null}
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
           {items.map((event) => (
-            <li className="panel event-catalog-card" key={event.id}>
-              <h3>{event.name}</h3>
-              <p>
-                {event.isActive ? "Aktif" : "Tidak aktif"}
-                {event.id === saved?.id ? " · Dipilih" : ""}
-              </p>
-              <EventFacts event={event} overview={overviews.get(event.id)} />
-              {event.usage.checkins ? (
+            <Card asChild key={event.id}>
+              <li className="flex min-w-0 flex-col gap-2 [&>button]:self-start">
+                <h3 className="text-[1.0625rem] font-semibold">{event.name}</h3>
                 <p>
-                  Kode dan jadwal acara tidak dapat diubah. Periksa undangan
-                  keluarga yang masih aktif sebelum menonaktifkan acara.
+                  {event.isActive ? "Aktif" : "Nonaktif"}
+                  {event.id === saved?.id ? " · Dipilih" : ""}
                 </p>
-              ) : Object.values(event.usage).some((count) => count > 0) ? (
-                <p>
-                  Kode acara tidak dapat diubah. Periksa undangan keluarga yang
-                  masih aktif sebelum menonaktifkan acara.
-                </p>
-              ) : null}
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={busy || blocked}
-                onClick={() => select(event, true)}
-              >
-                <span aria-hidden="true">Atur sesi</span>
-                <span className="sr-only">Atur {event.name}</span>
-              </Button>
-              <DeleteAdminRecord
-                kind="event"
-                id={event.id}
-                name={event.name}
-                csrfToken={csrf}
-                disabled={busy || blocked || dirty}
-                onDeleted={() => {
-                  const remaining = items.filter(
-                    (item) => item.id !== event.id,
-                  );
-                  setItems(remaining);
-                  if (requested.current === event.id) {
-                    requested.current = null;
-                    replaceEventSelection("/events", undefined);
-                    loadRow(null, remaining);
-                  }
-                  setTone("success");
-                  setMessage("Acara sudah dihapus.");
-                  requestAnimationFrame(() =>
-                    document.getElementById("event-catalog-title")?.focus(),
-                  );
-                }}
-              />
-            </li>
+                <EventFacts event={event} overview={overviews.get(event.id)} />
+                {event.usage.checkins ? (
+                  <p>
+                    Kode dan jadwal acara tidak dapat diubah. Periksa undangan
+                    yang masih aktif sebelum menonaktifkan acara.
+                  </p>
+                ) : Object.values(event.usage).some((count) => count > 0) ? (
+                  <p>
+                    Kode acara tidak dapat diubah. Periksa undangan yang masih
+                    aktif sebelum menonaktifkan acara.
+                  </p>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={busy || blocked}
+                  onClick={() => select(event, true)}
+                >
+                  <span aria-hidden="true">Atur acara</span>
+                  <span className="sr-only">Atur {event.name}</span>
+                </Button>
+                <DeleteAdminRecord
+                  kind="event"
+                  id={event.id}
+                  name={event.name}
+                  csrfToken={csrf}
+                  disabled={busy || blocked || dirty}
+                  onDeleted={() => {
+                    const remaining = items.filter(
+                      (item) => item.id !== event.id,
+                    );
+                    setItems(remaining);
+                    if (requested.current === event.id) {
+                      requested.current = null;
+                      replaceEventSelection("/events", undefined);
+                      loadRow(null, remaining);
+                    }
+                    setMessage("");
+                    toast.success("Acara dihapus.");
+                    requestAnimationFrame(() =>
+                      document.getElementById("event-catalog-title")?.focus(),
+                    );
+                  }}
+                />
+              </li>
+            </Card>
           ))}
         </ul>
       </section>
-      <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
-      <NativeSelect
-        id="managed-event-picker"
-        disabled={busy || blocked}
-        value={saved?.id ?? ""}
-        onChange={(e) => {
-          if (e.target.value)
-            select(items.find((r) => r.id === e.target.value) ?? null);
-        }}
-      >
-        <option value="" disabled>
-          {creating ? "Acara baru" : "Pilih acara"}
-        </option>
-        {items.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-            {r.isActive ? "" : " (tidak aktif)"}
-          </option>
-        ))}
-      </NativeSelect>
+      <div className="flex max-w-160 flex-col gap-1.5">
+        <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
+        <FormSelect
+          id="managed-event-picker"
+          disabled={busy || blocked}
+          value={saved?.id ?? ""}
+          placeholder={creating ? "Acara baru" : "Pilih acara"}
+          options={items.map((r) => [
+            r.id,
+            r.isActive ? r.name : `${r.name} · Nonaktif`,
+          ])}
+          onValueChange={(id) => select(items.find((r) => r.id === id) ?? null)}
+        />
+      </div>
       {saved ? (
-        <section className="panel event-summary">
-          <h2>{saved.name}</h2>
-          <p>{saved.isActive ? "Acara aktif" : "Acara tidak aktif"}</p>
+        <Card className="my-4 flex flex-col gap-2">
+          <h2 className="text-xl font-bold">{saved.name}</h2>
+          <p>{saved.isActive ? "Acara aktif" : "Acara nonaktif"}</p>
           <p>
             Versi {saved.version} · {saved.usage.invitations} tautan undangan
-            lama dan saat ini · {saved.usage.rsvps} pilihan sesi pada RSVP ·{" "}
-            {saved.usage.checkins} catatan kehadiran
+            lama dan saat ini · {saved.usage.rsvps} pilihan acara pada RSVP ·{" "}
+            {saved.usage.checkins} check-in
           </p>
           <EventReadiness event={saved} overview={overviews.get(saved.id)} />
           {reviewRundown ? (
@@ -449,7 +457,7 @@ export function EventManagement({
           ) : null}
           <nav
             aria-label="Tindakan untuk acara terpilih"
-            className="event-workspace-actions"
+            className="flex flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4"
           >
             {busy || blocked ? (
               <span>
@@ -461,8 +469,8 @@ export function EventManagement({
                 <a
                   href={`/invitations?status=ACTIVE&eligibility=includes&eventId=${saved.id}`}
                 >
-                  Lihat keluarga dengan undangan aktif untuk sesi ini, termasuk
-                  tamu yang mendaftar di lokasi
+                  Lihat undangan aktif untuk acara ini, termasuk tamu yang
+                  mendaftar di lokasi
                 </a>
                 <a href={`/rsvps?eventId=${saved.id}`}>
                   Lihat jawaban RSVP untuk acara ini
@@ -473,10 +481,11 @@ export function EventManagement({
               </>
             )}
           </nav>
-        </section>
+        </Card>
       ) : null}
       <form
         ref={form}
+        className="flex flex-col gap-4"
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -591,8 +600,8 @@ export function EventManagement({
               saved &&
               (saved.startsAt !== result.data.startsAt ||
                 saved.endsAt !== result.data.endsAt);
-            setTone("success");
-            setMessage("Acara berhasil disimpan.");
+            setMessage("");
+            toast.success("Acara disimpan.");
             setReviewRundown(Boolean(scheduleChanged));
           } else {
             const failure =
@@ -600,30 +609,30 @@ export function EventManagement({
             if (!saved && failure.kind === "uncertain")
               recoverySlug.current = draft.slug;
             fail(failure);
+            requestAnimationFrame(() => {
+              feedback.current?.focus();
+              feedback.current?.scrollIntoView({ block: "nearest" });
+            });
           }
           setBusy(false);
           submission.current = false;
-          requestAnimationFrame(() => {
-            feedback.current?.focus();
-            feedback.current?.scrollIntoView({ block: "nearest" });
-          });
         }}
       >
         {saved || creating ? (
           <>
-            <h2 ref={editorHeading} tabIndex={-1}>
+            <h2 ref={editorHeading} tabIndex={-1} className="text-xl font-bold">
               {saved ? "Ubah acara" : "Buat acara"}
             </h2>
-            <fieldset disabled={busy || blocked} aria-label="Pengaturan sesi">
-              <fieldset>
-                <legend>Identitas acara</legend>
+            <FieldSet disabled={busy || blocked} aria-label="Formulir acara">
+              <FieldSet className="rounded-md border p-4">
+                <FieldLegend>Identitas acara</FieldLegend>
                 {used ? (
                   <p>
                     Kode acara tidak dapat diubah karena sudah digunakan pada
-                    undangan, RSVP, atau catatan kehadiran.
+                    undangan, RSVP, atau check-in.
                   </p>
                 ) : null}
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Nama acara
                   <Input
                     required
@@ -632,7 +641,7 @@ export function EventManagement({
                     onChange={(e) => change("name", e.target.value)}
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Kode acara (slug)
                   <Input
                     required
@@ -643,7 +652,7 @@ export function EventManagement({
                     onChange={(e) => change("slug", e.target.value)}
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Deskripsi
                   <Textarea
                     maxLength={2000}
@@ -653,13 +662,13 @@ export function EventManagement({
                     }
                   />
                 </Label>
-              </fieldset>
-              <fieldset>
-                <legend>Jadwal · WIB (Asia/Jakarta)</legend>
+              </FieldSet>
+              <FieldSet className="rounded-md border p-4">
+                <FieldLegend>Jadwal · WIB</FieldLegend>
                 {scheduleLocked ? (
                   <p>
-                    Waktu mulai dan selesai tidak dapat diubah karena sudah ada
-                    catatan kehadiran.
+                    Waktu mulai dan selesai tidak dapat diubah karena check-in
+                    sudah dimulai.
                   </p>
                 ) : null}
                 <WibDateTimeField
@@ -684,10 +693,10 @@ export function EventManagement({
                   onEdit={(edit) => changeTime("endsAt", edit)}
                   error={fieldErrors.endsAt}
                 />
-              </fieldset>
-              <fieldset>
-                <legend>Lokasi acara</legend>
-                <Label>
+              </FieldSet>
+              <FieldSet className="rounded-md border p-4">
+                <FieldLegend>Lokasi acara</FieldLegend>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Nama tempat
                   <Input
                     maxLength={300}
@@ -697,7 +706,7 @@ export function EventManagement({
                     }
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Alamat
                   <Textarea
                     maxLength={2000}
@@ -705,7 +714,7 @@ export function EventManagement({
                     onChange={(e) => change("address", e.target.value || null)}
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Tautan Google Maps
                   <Input
                     type="url"
@@ -721,13 +730,13 @@ export function EventManagement({
                   />
                 </Label>
                 {fieldErrors.googleMapsUrl ? (
-                  <p id="event-maps-error" className="field-error">
+                  <FieldError id="event-maps-error" role={undefined}>
                     {fieldErrors.googleMapsUrl}
-                  </p>
+                  </FieldError>
                 ) : null}
-              </fieldset>
-              <fieldset>
-                <legend>Tampilan dan status</legend>
+              </FieldSet>
+              <FieldSet className="rounded-md border p-4">
+                <FieldLegend>Tampilan dan status</FieldLegend>
                 <p>
                   Gunakan nomor urut yang belum dipakai. Tamu akan melihat
                   perubahan saat membuka kembali undangan. Acara tidak dapat
@@ -740,7 +749,7 @@ export function EventManagement({
                     tersedia.
                   </p>
                 ) : null}
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Urutan tampilan
                   <Input
                     type="number"
@@ -754,22 +763,24 @@ export function EventManagement({
                     }
                   />
                 </Label>
-                <Label>
-                  <input
-                    type="checkbox"
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="managed-isActive"
                     checked={draft.isActive}
-                    onChange={(e) => change("isActive", e.target.checked)}
+                    onCheckedChange={(v) => change("isActive", v === true)}
                   />
-                  Acara aktif
-                </Label>
-              </fieldset>
-              <Button type="submit" disabled={!dirty}>
+                  <FieldLabel htmlFor="managed-isActive">
+                    Acara aktif
+                  </FieldLabel>
+                </Field>
+              </FieldSet>
+              <Button type="submit" disabled={!dirty} className="self-start">
                 {busy ? "Menyimpan…" : "Simpan acara"}
               </Button>
-            </fieldset>
+            </FieldSet>
           </>
         ) : null}
-        <div ref={feedback} tabIndex={-1} className="action-feedback-anchor">
+        <div ref={feedback} tabIndex={-1} className="scroll-my-4">
           <ActionFeedback tone={tone}>{message}</ActionFeedback>
         </div>
       </form>

@@ -28,9 +28,25 @@ import {
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
-import { Table } from "./ui/table";
-import { Label } from "./ui/label";
+import { FormSelect } from "./form-select";
+import { categoryOptions } from "../src/invitations/form-state";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+import { Alert } from "./ui/alert";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldSet,
+} from "./ui/field";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -94,9 +110,9 @@ function mutationMessage(
 ) {
   if (result.kind === "not-found") return "Data undangan tidak ditemukan.";
   if (result.kind === "validation")
-    return "Permintaan ditolak. Periksa isian lalu kirim kembali.";
+    return "Tidak dapat menyimpan karena isian tidak valid. Periksa lagi isiannya.";
   if (result.kind === "rejected") return result.message;
-  return "Hasil belum terkonfirmasi. Muat ulang detail sebelum mengubah lagi.";
+  return "Penyimpanan belum dapat dipastikan. Muat ulang detail untuk melihat data terbaru.";
 }
 
 function eventOptions(
@@ -310,7 +326,7 @@ export function InviteeEventManagement({
     if (handleCommon(result)) return;
     if (result.kind === "conflict") {
       feedback(
-        "Pilihan sesi bertentangan dengan RSVP tersimpan. Pilihan Anda masih tersedia. Muat ulang detail sebelum menggantinya.",
+        "Pilihan acara bertentangan dengan RSVP yang tersimpan. Muat ulang detail, lalu ulangi perubahan Anda.",
       );
       return;
     }
@@ -341,15 +357,22 @@ export function InviteeEventManagement({
     <>
       {!dialog && noticeBlock}
       {invitation.status !== "ACTIVE" && (
-        <p className="hint">Undangan yang diarsipkan tidak dapat diubah.</p>
+        <FieldDescription>
+          Undangan yang diarsipkan tidak dapat diubah.
+        </FieldDescription>
       )}
-      <section className="detail-section">
-        <div className="section-heading management-heading">
-          <div>
-            <h2>Daftar tamu</h2>
-            <p>Tambah, ubah, atau hapus tamu dalam undangan ini.</p>
-          </div>
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <CardHeader>
+            <CardTitle asChild className="text-lg">
+              <h2>Daftar tamu</h2>
+            </CardTitle>
+            <CardDescription>
+              Tambah, ubah, atau hapus tamu dalam undangan ini.
+            </CardDescription>
+          </CardHeader>
           <Button
+            className="max-sm:w-full"
             disabled={locked || pending !== null}
             onClick={openCreate}
             type="button"
@@ -357,23 +380,47 @@ export function InviteeEventManagement({
             Tambah tamu
           </Button>
         </div>
-        <Table className="detail-table invitee-management-table">
-          <thead>
-            <tr>
-              <th scope="col">Nama</th>
-              <th scope="col">Kategori</th>
-              <th scope="col">Label</th>
-              <th scope="col">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table
+          className="min-w-[720px] table-fixed"
+          containerProps={{
+            role: "region",
+            "aria-label": "Tabel tamu",
+            tabIndex: 0,
+          }}
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col" className="text-muted-foreground">
+                Nama
+              </TableHead>
+              <TableHead scope="col" className="text-muted-foreground">
+                Kategori
+              </TableHead>
+              <TableHead scope="col" className="text-muted-foreground">
+                Label
+              </TableHead>
+              <TableHead scope="col" className="w-[34%] text-muted-foreground">
+                Tindakan
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sortedInvitees.map((invitee) => (
-              <tr key={invitee.id}>
-                <th scope="row">{invitee.fullName}</th>
-                <td>{invitee.category === "ADULT" ? "Dewasa" : "Anak"}</td>
-                <td>{invitee.label ?? "Tidak ada"}</td>
-                <td>
-                  <div className="table-actions">
+              <TableRow key={invitee.id}>
+                <TableHead
+                  scope="row"
+                  className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                >
+                  {invitee.fullName}
+                </TableHead>
+                <TableCell className="wrap-anywhere">
+                  {invitee.category === "ADULT" ? "Dewasa" : "Anak"}
+                </TableCell>
+                <TableCell className="wrap-anywhere">
+                  {invitee.label ?? "Tidak ada"}
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-2.5 max-sm:flex-col max-sm:items-stretch">
                     <Button
                       variant="secondary"
                       disabled={locked || pending !== null}
@@ -391,41 +438,41 @@ export function InviteeEventManagement({
                       Hapus
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
-      </section>
-      <section
-        className="detail-section"
+      </Card>
+      <Card
+        className="flex flex-col gap-4"
         aria-labelledby="eligible-events-title"
       >
-        <div className="section-heading">
-          <h2 id="eligible-events-title" tabIndex={-1}>
-            Acara yang dapat dihadiri
-          </h2>
-          <p id="edit-session-limit">
-            Pilih maksimal dua sesi. Saat disimpan, pilihan ini menggantikan
-            sesi sebelumnya. Sesi yang sudah tercantum dalam RSVP tidak dapat
-            dihapus.
-          </p>
-        </div>
+        <CardHeader>
+          <CardTitle asChild className="text-lg">
+            <h2 id="eligible-events-title" tabIndex={-1}>
+              Acara yang dapat dihadiri
+            </h2>
+          </CardTitle>
+          <CardDescription id="edit-session-limit">
+            Pilih maksimal dua acara. Pilihan ini menggantikan pilihan
+            sebelumnya. Acara yang sudah ada di RSVP tidak dapat dihapus.
+          </CardDescription>
+        </CardHeader>
         {initialEventIds.size > MAX_ELIGIBLE_SESSIONS && (
-          <p className="wedding-session-warning">
-            Undangan ini memiliki lebih dari dua sesi. Tamu baru dapat
-            mengonfirmasi hadir setelah pilihan diperbaiki. Periksa pilihan
-            sebelum menyimpan. Tidak ada sesi yang dihapus otomatis.
-          </p>
+          <Alert variant="warning" role={undefined} className="my-0 text-sm">
+            Undangan ini memiliki lebih dari dua acara, jadi tamu belum dapat
+            menjawab RSVP. Kurangi pilihan menjadi dua, lalu simpan.
+          </Alert>
         )}
-        <p className="wedding-session-count" role="status">
-          {initialEventIds.size} sesi diizinkan saat ini · {selectedEvents.size}{" "}
-          dipilih untuk pembaruan ini
+        <p className="text-sm font-semibold" role="status">
+          {initialEventIds.size} acara saat ini · {selectedEvents.size} dipilih
+          untuk pembaruan ini
         </p>
         <div
-          className="wedding-session-grid"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2.5"
           role="group"
-          aria-label="Pilihan sesi baru"
+          aria-label="Pilihan acara baru"
         >
           {options.map((event) => {
             const checked = selectedEvents.has(event.id);
@@ -448,25 +495,25 @@ export function InviteeEventManagement({
           })}
         </div>
         {selectedEvents.size === 0 && (
-          <p className="wedding-session-warning">
-            Menyimpan tanpa memilih sesi akan menghapus semua akses sesi yang
-            boleh dihapus.
-          </p>
+          <Alert variant="warning" role={undefined} className="my-0 text-sm">
+            Jika disimpan tanpa acara, semua acara yang boleh dihapus akan
+            dihapus dari undangan ini.
+          </Alert>
         )}
         <p role="status" aria-live="polite">
-          {pending === "events" ? "Menyimpan akses sesi…" : ""}
+          {pending === "events" ? "Menyimpan pilihan acara…" : ""}
         </p>
-        <div className="form-actions">
+        <div className="flex flex-wrap gap-2">
           <Button
             disabled={locked || pending !== null || overLimit}
             onClick={saveEvents}
             type="button"
           >
-            {pending === "events" ? "Menyimpan…" : "Simpan akses sesi"}
+            {pending === "events" ? "Menyimpan…" : "Simpan pilihan acara"}
           </Button>
           <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
         </div>
-      </section>
+      </Card>
       {dialog && (
         <Dialog
           open
@@ -491,7 +538,7 @@ export function InviteeEventManagement({
               aria-label={
                 dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"
               }
-              className="invitation-dialog-form"
+              className="flex flex-col gap-4"
               noValidate
               onSubmit={submitInvitee}
               ref={form}
@@ -500,9 +547,11 @@ export function InviteeEventManagement({
                 {dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}
               </DialogTitle>
               {noticeBlock}
-              <fieldset disabled={pending === "invitee" || locked}>
-                <div className="field">
-                  <Label htmlFor="invitee-fullName">Nama lengkap (wajib)</Label>
+              <FieldSet disabled={pending === "invitee" || locked}>
+                <Field data-invalid={Boolean(errors.fullName) || undefined}>
+                  <FieldLabel htmlFor="invitee-fullName">
+                    Nama lengkap (wajib)
+                  </FieldLabel>
                   <Input
                     id="invitee-fullName"
                     required
@@ -513,37 +562,35 @@ export function InviteeEventManagement({
                     {...errorProps("fullName")}
                   />
                   {errors.fullName && (
-                    <p className="field-error" id="fullName-error">
+                    <FieldError id="fullName-error" role={undefined}>
                       {errors.fullName}
-                    </p>
+                    </FieldError>
                   )}
-                </div>
-                <div className="field">
-                  <Label htmlFor="invitee-category">Kategori</Label>
-                  <NativeSelect
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="invitee-category">Kategori</FieldLabel>
+                  <FormSelect
                     id="invitee-category"
+                    options={categoryOptions}
                     value={dialog.fields.category}
-                    onChange={(event) =>
-                      setField("category", event.target.value as Category)
+                    onValueChange={(category) =>
+                      setField("category", category as Category)
                     }
-                  >
-                    <option value="ADULT">Dewasa</option>
-                    <option value="CHILD">Anak</option>
-                  </NativeSelect>
-                </div>
-                <div className="field">
-                  <Label htmlFor="invitee-label">Label</Label>
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="invitee-label">Label</FieldLabel>
                   <Input
                     id="invitee-label"
                     value={dialog.fields.label}
                     onChange={(event) => setField("label", event.target.value)}
                   />
-                </div>
-              </fieldset>
+                </Field>
+              </FieldSet>
               <p role="status" aria-live="polite">
                 {pending === "invitee" ? "Menyimpan data tamu…" : ""}
               </p>
-              <div className="dialog-actions">
+              <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
                 <Button disabled={locked || pending !== null} type="submit">
                   {pending === "invitee"
                     ? "Menyimpan…"

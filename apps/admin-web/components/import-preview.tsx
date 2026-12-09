@@ -1,6 +1,33 @@
+import type { ReactNode } from "react";
+import { ChevronDownIcon } from "lucide-react";
 import type { ImportState, ImportAction } from "../src/imports/state";
-import { Label } from "./ui/label";
 import { sideLabels } from "../src/invitations/side";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
+import { Checkbox } from "./ui/checkbox";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import { Field, FieldLabel } from "./ui/field";
+
+export const settingsGrid =
+  "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-6 gap-y-3 [&_dd]:wrap-anywhere [&_dt]:text-sm [&_dt]:text-muted-foreground";
+
+export const disclosure = (label: ReactNode) => (
+  <CollapsibleTrigger asChild>
+    <Button
+      type="button"
+      variant="ghost"
+      className="justify-start [&[data-state=open]>svg]:rotate-180"
+    >
+      {label}
+      <ChevronDownIcon data-icon="inline-end" />
+    </Button>
+  </CollapsibleTrigger>
+);
 
 const previewTime = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
@@ -43,22 +70,26 @@ export function ImportPreview({
   const blankDeadline = "Mengikuti batas waktu RSVP bawaan";
   const editable = state.stage === "PREVIEW_READY";
   return (
-    <section aria-labelledby="preview-title" className="import-preview">
-      <h2 id="preview-title">Pratinjau keluarga</h2>
+    <section aria-labelledby="preview-title" className="flex flex-col gap-4">
+      <h2 id="preview-title" className="text-lg font-semibold">
+        Pratinjau undangan
+      </h2>
       <p>
         {simple
-          ? "Periksa nama dan sesi setiap keluarga. Semua undangan terpilih mengikuti pengaturan RSVP pernikahan."
+          ? "Periksa tamu dan acara setiap undangan. Semua undangan terpilih mengikuti batas waktu umum."
           : "Periksa data di bawah. Undangan dibuat setelah Anda mengonfirmasi impor."}
       </p>
       {simple ? (
-        <p className="import-summary-line">
+        <p className="rounded-md bg-muted px-4 py-3">
           <strong>{preview.summary.totalRows} undangan</strong> · {namedGuests}{" "}
           tamu pada undangan valid
           {preview.summary.errorRows > 0 &&
             ` · ${preview.summary.errorRows} undangan perlu diperbaiki`}
         </p>
       ) : (
-        <dl className="import-summary">
+        <dl
+          className={`${settingsGrid} rounded-lg bg-muted p-4 [&_dd]:text-2xl [&_dd]:font-bold`}
+        >
           <div>
             <dt>{workbook ? "Jumlah undangan" : "Jumlah baris"}</dt>
             <dd>{preview.summary.totalRows}</dd>
@@ -82,15 +113,15 @@ export function ImportPreview({
             </div>
           )}
           <div>
-            <dt>Keluarga terpilih</dt>
+            <dt>Undangan terpilih</dt>
             <dd>{state.selected.length}</dd>
           </div>
         </dl>
       )}
       {!simple && workbook && sessionCounts.size > 0 && (
         <>
-          <h3>Sesi pada baris valid</h3>
-          <ul>
+          <h3 className="text-base font-semibold">Acara pada baris valid</h3>
+          <ul className="list-disc pl-6">
             {[...sessionCounts].map(([slug, session]) => (
               <li key={slug}>
                 {session.name}: {session.count}
@@ -98,8 +129,8 @@ export function ImportPreview({
             ))}
           </ul>
           <p>
-            {bothSessions} undangan mencakup dua sesi. Setiap undangan dihitung
-            di kedua sesi.
+            {bothSessions} undangan mencakup dua acara. Setiap undangan dihitung
+            di kedua acara.
           </p>
         </>
       )}
@@ -110,222 +141,255 @@ export function ImportPreview({
         </time>
         .
       </p>
-      <ol className="import-rows" aria-label="Daftar keluarga dalam pratinjau">
+      <ol
+        className="flex flex-col gap-4"
+        aria-label="Daftar undangan dalam pratinjau"
+      >
         {preview.rows.map((row) => (
-          <li
-            key={row.rowNumber}
-            className="import-row"
-            aria-labelledby={`row-title-${row.rowNumber}`}
-          >
-            <header>
-              <h3 id={`row-title-${row.rowNumber}`}>
-                {simple && row.parsed
-                  ? row.parsed.displayName
-                  : `${workbook && !simple ? "Baris di lembar Invitations" : "Baris"} ${row.rowNumber}${row.parsed ? " — " + row.parsed.displayName : ""}`}
-              </h3>
-              <strong className={`import-status import-status-${row.status}`}>
-                {simple
-                  ? (
-                      {
-                        VALID: "Siap",
-                        VALID_WITH_WARNINGS: "Periksa duplikat",
-                        ERROR: "Perlu diperbaiki",
-                      } as const
-                    )[row.status]
-                  : row.status}
-              </strong>
-            </header>
-            {simple && row.parsed && (
-              <div className="guest-list-family">
-                <p>
-                  <strong>Tamu</strong> ·{" "}
-                  {row.parsed.invitees
-                    .map(
-                      (g) =>
-                        g.fullName + (g.category === "CHILD" ? " (anak)" : ""),
-                    )
-                    .join(", ")}
-                </p>
-                <p>
-                  <strong>Sesi untuk seluruh keluarga</strong> ·{" "}
-                  {row.parsed.eligibleEventNames?.join(" dan ")}
-                </p>
-                {row.parsed.side && (
+          <Card asChild key={row.rowNumber} className="flex flex-col gap-3">
+            <li
+              data-testid="import-row"
+              aria-labelledby={`row-title-${row.rowNumber}`}
+            >
+              <header className="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  id={`row-title-${row.rowNumber}`}
+                  className="text-base font-semibold"
+                >
+                  {simple && row.parsed
+                    ? row.parsed.displayName
+                    : `${workbook && !simple ? "Baris di lembar Invitations" : "Baris"} ${row.rowNumber}${row.parsed ? " — " + row.parsed.displayName : ""}`}
+                </h3>
+                <Badge
+                  variant={row.status === "VALID" ? "default" : "muted"}
+                  className={
+                    row.status === "ERROR"
+                      ? "border-destructive text-destructive"
+                      : undefined
+                  }
+                >
+                  {simple
+                    ? (
+                        {
+                          VALID: "Siap",
+                          VALID_WITH_WARNINGS: "Periksa duplikat",
+                          ERROR: "Perlu diperbaiki",
+                        } as const
+                      )[row.status]
+                    : row.status}
+                </Badge>
+              </header>
+              {simple && row.parsed && (
+                <div className="flex flex-col gap-1">
                   <p>
-                    <strong>Pihak</strong> · {sideLabels[row.parsed.side]}
+                    <strong>Tamu</strong> ·{" "}
+                    {row.parsed.invitees
+                      .map(
+                        (g) =>
+                          g.fullName +
+                          (g.category === "CHILD" ? " (anak)" : ""),
+                      )
+                      .join(", ")}
                   </p>
-                )}
-                {(row.parsed.allowPlusOne ||
-                  row.parsed.maxAdditionalChildren > 0) && (
                   <p>
-                    {[
-                      row.parsed.allowPlusOne ? "1 pendamping" : null,
-                      row.parsed.maxAdditionalChildren > 0
-                        ? `${row.parsed.maxAdditionalChildren} anak tambahan`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    <strong>Acara untuk seluruh undangan</strong> ·{" "}
+                    {row.parsed.eligibleEventNames?.join(" dan ")}
                   </p>
-                )}
-              </div>
-            )}
-            {!simple && row.parsed && (
-              <>
-                <dl className="import-settings">
-                  <div>
-                    <dt>Nama sapaan</dt>
-                    <dd>{row.parsed.greetingName ?? "Belum diisi"}</dd>
-                  </div>
-                  <div>
-                    <dt>Izinkan pendamping</dt>
-                    <dd>{row.parsed.allowPlusOne ? "Ya" : "Tidak"}</dd>
-                  </div>
-                  <div>
-                    <dt>Jumlah maksimal anak tambahan</dt>
-                    <dd>{row.parsed.maxAdditionalChildren}</dd>
-                  </div>
-                  <div>
-                    <dt>Batas waktu RSVP (WIB)</dt>
-                    <dd>
-                      {row.parsed.rsvpDeadlineAt ? (
-                        <time dateTime={row.parsed.rsvpDeadlineAt}>
-                          {row.parsed.rsvpDeadlineLocal}
-                        </time>
-                      ) : (
-                        blankDeadline
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {workbook
-                        ? "Sesi pernikahan yang dapat dihadiri"
-                        : "Slug acara yang diizinkan"}
-                    </dt>
-                    <dd>
-                      {(
-                        row.parsed.eligibleEventNames ??
-                        row.parsed.eligibleEventSlugs
-                      ).join(", ") || "Tidak ada"}
-                    </dd>
-                  </div>
-                </dl>
-                <details>
-                  <summary>
-                    Tamu ({row.parsed.invitees.length}) — baris {row.rowNumber}
-                  </summary>
-                  <ol>
-                    {row.parsed.invitees.map((i, index) => (
-                      <li key={index}>
-                        {i.fullName} · {i.category}
-                        {i.label !== null ? ` · ${i.label}` : ""}
-                      </li>
-                    ))}
-                  </ol>
-                </details>
-              </>
-            )}
-            <div id={`issues-${row.rowNumber}`}>
-              {row.errors.length > 0 && (
+                  {row.parsed.side && (
+                    <p>
+                      <strong>Pihak</strong> · {sideLabels[row.parsed.side]}
+                    </p>
+                  )}
+                  {(row.parsed.allowPlusOne ||
+                    row.parsed.maxAdditionalChildren > 0) && (
+                    <p>
+                      {[
+                        row.parsed.allowPlusOne ? "1 pendamping" : null,
+                        row.parsed.maxAdditionalChildren > 0
+                          ? `${row.parsed.maxAdditionalChildren} anak tambahan`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                </div>
+              )}
+              {!simple && row.parsed && (
                 <>
-                  <h4>Kesalahan</h4>
-                  <ul>
-                    {row.errors.map((issue, index) => (
-                      <li key={index}>
-                        {simple ? (
-                          <>
-                            <strong>Baris {issue.rowNumber}</strong>
-                            {issue.column && ` · ${issue.column}`}:{" "}
-                            {issue.message}
-                          </>
+                  <dl className={settingsGrid}>
+                    <div>
+                      <dt>Sapaan</dt>
+                      <dd>{row.parsed.greetingName ?? "Belum diisi"}</dd>
+                    </div>
+                    <div>
+                      <dt>Izinkan pendamping</dt>
+                      <dd>{row.parsed.allowPlusOne ? "Ya" : "Tidak"}</dd>
+                    </div>
+                    <div>
+                      <dt>Jumlah maksimal anak tambahan</dt>
+                      <dd>{row.parsed.maxAdditionalChildren}</dd>
+                    </div>
+                    <div>
+                      <dt>Batas waktu RSVP (WIB)</dt>
+                      <dd>
+                        {row.parsed.rsvpDeadlineAt ? (
+                          <time dateTime={row.parsed.rsvpDeadlineAt}>
+                            {row.parsed.rsvpDeadlineLocal}
+                          </time>
                         ) : (
-                          <>
-                            <strong>{issue.code}</strong>
-                            {issue.column
-                              ? ` · Kolom: ${issue.column}`
-                              : " · Seluruh baris"}
-                            {issue.field === "eventIds"
-                              ? " · Sesi pernikahan"
-                              : issue.field
-                                ? ` · Kolom: ${issue.field}`
-                                : ""}
-                            : {issue.message}
-                          </>
+                          blankDeadline
                         )}
-                      </li>
-                    ))}
-                  </ul>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {workbook
+                          ? "Acara yang dapat dihadiri"
+                          : "Slug acara yang diizinkan"}
+                      </dt>
+                      <dd>
+                        {(
+                          row.parsed.eligibleEventNames ??
+                          row.parsed.eligibleEventSlugs
+                        ).join(", ") || "Tidak ada"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <Collapsible>
+                    {disclosure(
+                      <>
+                        Tamu ({row.parsed.invitees.length}) — baris{" "}
+                        {row.rowNumber}
+                      </>,
+                    )}
+                    <CollapsibleContent
+                      forceMount
+                      className="data-[state=closed]:hidden"
+                    >
+                      <ol className="list-decimal pl-6">
+                        {row.parsed.invitees.map((i, index) => (
+                          <li key={index}>
+                            {i.fullName} · {i.category}
+                            {i.label !== null ? ` · ${i.label}` : ""}
+                          </li>
+                        ))}
+                      </ol>
+                    </CollapsibleContent>
+                  </Collapsible>
                 </>
               )}
-              {!simple && row.warnings.length > 0 && (
-                <>
-                  <h4>Peringatan</h4>
-                  <ul>
-                    {row.warnings.map((issue, index) => (
-                      <li key={index}>
-                        <strong>{issue.code}</strong>
-                        {issue.column
-                          ? ` · Kolom: ${issue.column}`
-                          : " · Seluruh baris"}
-                        {issue.field ? ` · Kolom: ${issue.field}` : ""}:{" "}
-                        {issue.message}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-            {row.status === "VALID_WITH_WARNINGS" && (
-              <div className="import-warning">
-                {row.warnings.some((i) => i.code === "POSSIBLE_DUPLICATE") && (
-                  <p>
-                    Keluarga ini mungkin sudah terdaftar. Impor membuat undangan
-                    baru tanpa menggabungkan atau memperbarui data sebelumnya.
-                  </p>
+              <div
+                id={`issues-${row.rowNumber}`}
+                className="flex flex-col gap-1 empty:hidden"
+              >
+                {row.errors.length > 0 && (
+                  <>
+                    <h4 className="font-semibold">Kesalahan</h4>
+                    <ul className="list-disc pl-6">
+                      {row.errors.map((issue, index) => (
+                        <li key={index}>
+                          {simple ? (
+                            <>
+                              <strong>Baris {issue.rowNumber}</strong>
+                              {issue.column && ` · ${issue.column}`}:{" "}
+                              {issue.message}
+                            </>
+                          ) : (
+                            <>
+                              <strong>{issue.code}</strong>
+                              {issue.column
+                                ? ` · Kolom: ${issue.column}`
+                                : " · Seluruh baris"}
+                              {issue.field === "eventIds"
+                                ? " · Acara"
+                                : issue.field
+                                  ? ` · Kolom: ${issue.field}`
+                                  : ""}
+                              : {issue.message}
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
-                <Label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={state.acknowledged.includes(row.rowNumber)}
-                    disabled={!editable}
-                    aria-describedby={`issues-${row.rowNumber}`}
-                    onChange={(e) =>
-                      dispatch({
-                        type: "acknowledge",
-                        rowNumber: row.rowNumber,
-                        checked: e.target.checked,
-                      })
-                    }
-                  />
-                  Saya sudah memeriksa peringatan pada baris {row.rowNumber}
-                </Label>
+                {!simple && row.warnings.length > 0 && (
+                  <>
+                    <h4 className="font-semibold">Peringatan</h4>
+                    <ul className="list-disc pl-6">
+                      {row.warnings.map((issue, index) => (
+                        <li key={index}>
+                          <strong>{issue.code}</strong>
+                          {issue.column
+                            ? ` · Kolom: ${issue.column}`
+                            : " · Seluruh baris"}
+                          {issue.field ? ` · Kolom: ${issue.field}` : ""}:{" "}
+                          {issue.message}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
-            )}
-            <Label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={state.selected.includes(row.rowNumber)}
-                disabled={
-                  !editable ||
-                  row.status === "ERROR" ||
-                  (row.status === "VALID_WITH_WARNINGS" &&
-                    !state.acknowledged.includes(row.rowNumber))
-                }
-                aria-describedby={`issues-${row.rowNumber}`}
-                onChange={(e) =>
-                  dispatch({
-                    type: "select",
-                    rowNumber: row.rowNumber,
-                    checked: e.target.checked,
-                  })
-                }
-              />
-              {simple
-                ? `Sertakan undangan · baris ${row.rowNumber}`
-                : `Pilih baris ${row.rowNumber}`}
-            </Label>
-          </li>
+              {row.status === "VALID_WITH_WARNINGS" && (
+                <div className="flex flex-col gap-3 rounded-lg bg-muted p-3">
+                  {row.warnings.some(
+                    (i) => i.code === "POSSIBLE_DUPLICATE",
+                  ) && (
+                    <p>
+                      Undangan ini mungkin sudah terdaftar. Impor membuat
+                      undangan baru tanpa menggabungkan atau memperbarui data
+                      sebelumnya.
+                    </p>
+                  )}
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id={`import-acknowledge-${row.rowNumber}`}
+                      checked={state.acknowledged.includes(row.rowNumber)}
+                      disabled={!editable}
+                      aria-describedby={`issues-${row.rowNumber}`}
+                      onCheckedChange={(checked) =>
+                        dispatch({
+                          type: "acknowledge",
+                          rowNumber: row.rowNumber,
+                          checked: checked === true,
+                        })
+                      }
+                    />
+                    <FieldLabel htmlFor={`import-acknowledge-${row.rowNumber}`}>
+                      Saya sudah memeriksa peringatan pada baris {row.rowNumber}
+                    </FieldLabel>
+                  </Field>
+                </div>
+              )}
+              <Field orientation="horizontal">
+                <Checkbox
+                  id={`import-select-${row.rowNumber}`}
+                  checked={state.selected.includes(row.rowNumber)}
+                  disabled={
+                    !editable ||
+                    row.status === "ERROR" ||
+                    (row.status === "VALID_WITH_WARNINGS" &&
+                      !state.acknowledged.includes(row.rowNumber))
+                  }
+                  aria-describedby={`issues-${row.rowNumber}`}
+                  onCheckedChange={(checked) =>
+                    dispatch({
+                      type: "select",
+                      rowNumber: row.rowNumber,
+                      checked: checked === true,
+                    })
+                  }
+                />
+                <FieldLabel htmlFor={`import-select-${row.rowNumber}`}>
+                  {simple
+                    ? `Sertakan undangan · baris ${row.rowNumber}`
+                    : `Pilih baris ${row.rowNumber}`}
+                </FieldLabel>
+              </Field>
+            </li>
+          </Card>
         ))}
       </ol>
     </section>

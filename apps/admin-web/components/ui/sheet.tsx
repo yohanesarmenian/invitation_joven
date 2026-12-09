@@ -5,7 +5,7 @@ import { Dialog as SheetPrimitive } from "radix-ui";
 
 import { cn } from "../../lib/utils";
 
-// Trimmed shadcn Sheet: right side only, no animations or icon close button.
+// shadcn Sheet without animations or the icon close button (callers render their own close control).
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -22,23 +22,37 @@ function SheetClose(props: React.ComponentProps<typeof SheetPrimitive.Close>) {
 
 function SheetContent({
   className,
+  side = "right",
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content>) {
+}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+  side?: "left" | "right";
+}) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-[rgb(12_26_45/0.35)]"
+        className="fixed inset-0 z-50 bg-black/30"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        data-side={side}
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex h-full w-3/4 max-w-sm flex-col gap-4 overflow-y-auto overscroll-contain bg-primary p-5 text-white shadow-[0_24px_80px_#11182740]",
+          "fixed inset-y-0 z-50 flex h-full w-3/4 max-w-sm flex-col gap-4 overflow-y-auto overscroll-contain bg-background text-sm text-foreground shadow-lg data-[side=left]:left-0 data-[side=left]:border-r data-[side=right]:right-0 data-[side=right]:border-l",
           className,
         )}
         {...props}
       />
     </SheetPrimitive.Portal>
+  );
+}
+
+function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-header"
+      className={cn("flex flex-col gap-0.5 p-4", className)}
+      {...props}
+    />
   );
 }
 
@@ -49,10 +63,31 @@ function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("m-0 text-[1rem]", className)}
+      className={cn("text-base font-medium text-foreground", className)}
       {...props}
     />
   );
 }
 
-export { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger };
+function SheetDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+  return (
+    <SheetPrimitive.Description
+      data-slot="sheet-description"
+      className={cn("text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}
+
+export {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+};

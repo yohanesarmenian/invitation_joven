@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
-  type ChangeEvent,
   useEffect,
   useRef,
   useState,
@@ -17,11 +16,20 @@ import {
   queryString,
   type InvitationQuery,
 } from "../src/invitations/query";
+import { ChevronDownIcon } from "lucide-react";
+import { ListToolbar } from "./list-toolbar";
 import { Button } from "./ui/button";
+import { Card } from "./ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
-import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
-import { Label } from "./ui/label";
+import { FormSelect, type SelectOption } from "./form-select";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { SearchIcon } from "lucide-react";
 type EventOption = { id: string; name: string; isActive: boolean };
 type FilterDraft = Record<
   Exclude<keyof InvitationQuery, "page" | "pageSize">,
@@ -66,40 +74,34 @@ export function InvitationFilters({
   ).some((name) => draft[name] !== applied[name]);
   const needsEvents =
     draft.eligibility === "exact" || draft.eligibility === "includes";
+  function update(name: keyof FilterDraft, value: string) {
+    if (pending || submitting.current) return;
+    setDraft((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "eligibility" && value !== "exact" && value !== "includes"
+        ? { eventId: "", secondEventId: "" }
+        : {}),
+    }));
+  }
+  // Handlers stay inline at each control: the React compiler rejects ref-reading callbacks built during render.
   function field(name: keyof FilterDraft) {
     return {
       id: name,
       name,
       value: draft[name],
       disabled: !hydrated || pending,
-      onChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
-        if (pending || submitting.current) return;
-        const value = event.currentTarget.value;
-        setDraft((current) => ({
-          ...current,
-          [name]: value,
-          ...(name === "eligibility" &&
-          value !== "exact" &&
-          value !== "includes"
-            ? { eventId: "", secondEventId: "" }
-            : {}),
-        }));
-      },
     };
   }
-  const eventOptions = (selected: string | undefined) => (
-    <>
-      {selected && !events.some(({ id }) => id === selected) && (
-        <option value={selected}>Sesi tidak tersedia</option>
-      )}
-      {events.map(({ id, name, isActive }) => (
-        <option key={id} value={id}>
-          {name}
-          {isActive ? "" : " (Tidak aktif)"}
-        </option>
-      ))}
-    </>
-  );
+  const eventOptions = (selected: string | undefined): SelectOption[] => [
+    ...(selected && !events.some(({ id }) => id === selected)
+      ? [[selected, "Acara tidak tersedia"] as const]
+      : []),
+    ...events.map(
+      ({ id, name, isActive }) =>
+        [id, isActive ? name : `${name} · Nonaktif`] as const,
+    ),
+  ];
   useEffect(() => {
     if (!pending) submitting.current = false;
   }, [pending]);
@@ -119,7 +121,7 @@ export function InvitationFilters({
       setError(
         [...draft.search.trim()].length > 100
           ? "Gunakan maksimal 100 karakter untuk pencarian."
-          : "Pilih sesi yang berbeda untuk sesi kedua.",
+          : "Pilih acara yang berbeda untuk acara kedua.",
       );
       return;
     }
@@ -131,147 +133,211 @@ export function InvitationFilters({
     );
   }
   return (
-    <form
-      className="invitation-filters list-toolbar"
-      onSubmit={submit}
-      aria-label="Cari dan filter undangan"
-    >
-      <div className="filter-search">
-        <Label htmlFor="search">Cari undangan</Label>
-        <Input
-          {...field("search")}
-          placeholder="Nama keluarga, sapaan, atau tamu"
-          aria-describedby={error ? "search-error" : undefined}
-        />
-      </div>
-      <div>
-        <Label htmlFor="rsvpStatus">Status RSVP</Label>
-        <NativeSelect {...field("rsvpStatus")}>
-          <option value="">Semua RSVP</option>
-          <option value="PENDING">Belum menjawab</option>
-          <option value="ACCEPTED">Hadir</option>
-          <option value="DECLINED">Tidak hadir</option>
-        </NativeSelect>
-      </div>
-      <div>
-        <Label htmlFor="side">Pihak tamu</Label>
-        <NativeSelect {...field("side")}>
-          <option value="">Semua pihak</option>
-          {Object.entries(sideLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-          <option value="UNASSIGNED">{unassignedSideLabel}</option>
-        </NativeSelect>
-      </div>
-      <ListSort
-        invitations
-        value={draft.sortBy + ":" + draft.sortOrder}
-        disabled={!hydrated || pending}
-        onChange={(value) => {
-          if (submitting.current) return;
-          const [sortBy, sortOrder] = value.split(":") as [string, string];
-          setDraft((current) => ({ ...current, sortBy, sortOrder }));
-        }}
-      />
-      <details
-        className="list-more"
-        open={Boolean(query.status || query.opening || query.eligibility)}
-      >
-        <summary>Filter lainnya</summary>
-        <div className="list-more-fields">
-          <div>
-            <Label htmlFor="status">Status undangan</Label>
-            <NativeSelect {...field("status")}>
-              <option value="">Semua status</option>
-              <option value="ACTIVE">Aktif</option>
-              <option value="ARCHIVED">Diarsipkan</option>
-            </NativeSelect>
-          </div>
-          <div>
-            <Label htmlFor="opening">Riwayat pembukaan</Label>
-            <NativeSelect {...field("opening")}>
-              <option value="">Semua riwayat pembukaan</option>
-              <option value="opened">Sudah dibuka</option>
-              <option value="unopened">Belum dibuka</option>
-            </NativeSelect>
-          </div>
-          <fieldset className="invitation-eligibility-filters">
-            <legend>Sesi yang dapat dihadiri</legend>
-            <div>
-              <Label htmlFor="eligibility">Kriteria sesi</Label>
-              <NativeSelect {...field("eligibility")}>
-                <option value="">Semua pilihan sesi</option>
-                <option value="includes">Mencakup sesi terpilih</option>
-                <option value="exact">Hanya sesi terpilih</option>
-                <option value="none">Tidak ada sesi yang dapat dihadiri</option>
-                <option value="legacy">Lebih dari dua sesi</option>
-              </NativeSelect>
-            </div>
-            {needsEvents && (
-              <>
-                <div>
-                  <Label htmlFor="eventId">Sesi</Label>
-                  <NativeSelect {...field("eventId")} required>
-                    <option value="">Pilih sesi</option>
-                    {eventOptions(query.eventId)}
-                  </NativeSelect>
-                </div>
-                <div>
-                  <Label htmlFor="secondEventId">Sesi kedua (opsional)</Label>
-                  <NativeSelect {...field("secondEventId")}>
-                    <option value="">Satu sesi saja</option>
-                    {eventOptions(query.secondEventId)}
-                  </NativeSelect>
-                </div>
-              </>
+    <Card asChild className="mb-6">
+      <form onSubmit={submit} aria-label="Cari dan filter undangan">
+        <ListToolbar>
+          <Field className="w-auto min-w-48 flex-[2_1_12rem]">
+            <FieldLabel htmlFor="search">Cari undangan</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon>
+                <SearchIcon aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                {...field("search")}
+                onChange={(event) =>
+                  update("search", event.currentTarget.value)
+                }
+                placeholder="Nama undangan, sapaan, atau tamu"
+                aria-describedby={error ? "search-error" : undefined}
+              />
+            </InputGroup>
+          </Field>
+          <Field className={filterField}>
+            <FieldLabel htmlFor="rsvpStatus">Status RSVP</FieldLabel>
+            <FormSelect
+              {...field("rsvpStatus")}
+              onValueChange={(value) => update("rsvpStatus", value)}
+              emptyLabel="Semua RSVP"
+              options={[
+                ["PENDING", "Belum menjawab"],
+                ["ACCEPTED", "Hadir"],
+                ["DECLINED", "Tidak hadir"],
+              ]}
+            />
+          </Field>
+          <Field className={filterField}>
+            <FieldLabel htmlFor="side">Pihak</FieldLabel>
+            <FormSelect
+              {...field("side")}
+              onValueChange={(value) => update("side", value)}
+              emptyLabel="Semua pihak"
+              options={sideOptions}
+            />
+          </Field>
+          <ListSort
+            invitations
+            value={draft.sortBy + ":" + draft.sortOrder}
+            disabled={!hydrated || pending}
+            onChange={(value) => {
+              if (submitting.current) return;
+              const [sortBy, sortOrder] = value.split(":") as [string, string];
+              setDraft((current) => ({ ...current, sortBy, sortOrder }));
+            }}
+          />
+          {/* Fields stay mounted while collapsed so the GET form always submits them. */}
+          <Collapsible
+            className="basis-full"
+            defaultOpen={Boolean(
+              query.status || query.opening || query.eligibility,
             )}
-          </fieldset>
-        </div>
-      </details>
-      <p
-        id="search-error"
-        ref={errorRef}
-        tabIndex={-1}
-        className="field-error"
-        role={error ? "alert" : undefined}
-      >
-        {error}
-      </p>
-      <div className="invitation-actions">
-        {hasUnappliedChanges && !pending && (
-          <p className="hint">Filter belum diterapkan.</p>
-        )}
-        <Button type="submit" disabled={!hydrated || pending}>
-          {pending ? "Menerapkan filter…" : "Terapkan filter"}
-        </Button>
-        {pending ? (
-          <span role="link" aria-disabled="true">
-            Atur ulang semua
-          </span>
-        ) : (
-          <Link
-            href="/invitations"
-            prefetch={false}
-            onClick={(event) => {
-              if (submitting.current) event.preventDefault();
-            }}
-            onNavigate={() => {
-              // A reset on the default query may keep this form mounted.
-              if (queryString(query) === queryString(defaultQuery)) {
-                setDraft(filterDraft(defaultQuery));
-                setError("");
-              }
-            }}
           >
-            Atur ulang semua
-          </Link>
-        )}
-      </div>
-      <p className="hint" role="status">
-        {pending ? "Filter sedang diterapkan…" : ""}
-      </p>
-    </form>
+            <CollapsibleTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                className="justify-start [&[data-state=open]>svg]:rotate-180"
+              >
+                Filter lainnya
+                <ChevronDownIcon data-icon="inline-end" />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent
+              forceMount
+              className="flex flex-wrap items-end gap-2 border-b pt-2 pb-4 data-[state=closed]:hidden"
+            >
+              <Field className={filterField}>
+                <FieldLabel htmlFor="status">Status undangan</FieldLabel>
+                <FormSelect
+                  {...field("status")}
+                  onValueChange={(value) => update("status", value)}
+                  emptyLabel="Semua status"
+                  options={[
+                    ["ACTIVE", "Aktif"],
+                    ["ARCHIVED", "Diarsipkan"],
+                  ]}
+                />
+              </Field>
+              <Field className={filterField}>
+                <FieldLabel htmlFor="opening">Riwayat pembukaan</FieldLabel>
+                <FormSelect
+                  {...field("opening")}
+                  onValueChange={(value) => update("opening", value)}
+                  emptyLabel="Semua riwayat pembukaan"
+                  options={[
+                    ["opened", "Sudah dibuka"],
+                    ["unopened", "Belum dibuka"],
+                  ]}
+                />
+              </Field>
+              <FieldSet className="min-w-0 basis-full flex-row flex-wrap items-end gap-2">
+                <FieldLegend variant="label">
+                  Acara yang dapat dihadiri
+                </FieldLegend>
+                <Field className={filterField}>
+                  <FieldLabel htmlFor="eligibility">Kriteria acara</FieldLabel>
+                  <FormSelect
+                    {...field("eligibility")}
+                    onValueChange={(value) => update("eligibility", value)}
+                    emptyLabel="Semua pilihan acara"
+                    options={[
+                      ["includes", "Mencakup acara terpilih"],
+                      ["exact", "Hanya acara terpilih"],
+                      ["none", "Tidak ada acara yang dapat dihadiri"],
+                      ["legacy", "Lebih dari dua acara"],
+                    ]}
+                  />
+                </Field>
+                {needsEvents && (
+                  <>
+                    <Field className={filterField}>
+                      <FieldLabel htmlFor="eventId">Acara</FieldLabel>
+                      <FormSelect
+                        {...field("eventId")}
+                        onValueChange={(value) => update("eventId", value)}
+                        required
+                        emptyLabel="Pilih acara"
+                        options={eventOptions(query.eventId)}
+                      />
+                    </Field>
+                    <Field className={filterField}>
+                      <FieldLabel htmlFor="secondEventId">
+                        Acara kedua (opsional)
+                      </FieldLabel>
+                      <FormSelect
+                        {...field("secondEventId")}
+                        onValueChange={(value) =>
+                          update("secondEventId", value)
+                        }
+                        emptyLabel="Satu acara saja"
+                        options={eventOptions(query.secondEventId)}
+                      />
+                    </Field>
+                  </>
+                )}
+              </FieldSet>
+            </CollapsibleContent>
+          </Collapsible>
+          <p
+            id="search-error"
+            ref={errorRef}
+            tabIndex={-1}
+            className="basis-full text-sm text-destructive empty:hidden"
+            role={error ? "alert" : undefined}
+          >
+            {error}
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            {hasUnappliedChanges && !pending && (
+              <p className="text-sm text-muted-foreground">
+                Filter belum diterapkan.
+              </p>
+            )}
+            <Button type="submit" disabled={!hydrated || pending}>
+              {pending ? "Menerapkan filter…" : "Terapkan filter"}
+            </Button>
+            {pending ? (
+              <span
+                role="link"
+                aria-disabled="true"
+                className="text-muted-foreground"
+              >
+                Atur ulang semua
+              </span>
+            ) : (
+              <Button asChild variant="ghost">
+                <Link
+                  href="/invitations"
+                  prefetch={false}
+                  onClick={(event) => {
+                    if (submitting.current) event.preventDefault();
+                  }}
+                  onNavigate={() => {
+                    // A reset on the default query may keep this form mounted.
+                    if (queryString(query) === queryString(defaultQuery)) {
+                      setDraft(filterDraft(defaultQuery));
+                      setError("");
+                    }
+                  }}
+                >
+                  Atur ulang semua
+                </Link>
+              </Button>
+            )}
+          </div>
+        </ListToolbar>
+        {/* Kept in the accessibility tree while empty so the live region announces. */}
+        <p
+          className="text-sm text-muted-foreground empty:absolute"
+          role="status"
+        >
+          {pending ? "Filter sedang diterapkan…" : ""}
+        </p>
+      </form>
+    </Card>
   );
 }
+const filterField = "w-auto min-w-36 flex-[1_1_8rem]";
+const sideOptions: SelectOption[] = [
+  ...Object.entries(sideLabels),
+  ["UNASSIGNED", unassignedSideLabel],
+];

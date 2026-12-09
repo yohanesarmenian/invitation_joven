@@ -9,6 +9,10 @@ export type CreateFields = Omit<
   "rsvpDeadlineAt" | "maxAdditionalChildren"
 > & { deadline: string; children: string };
 export type FormErrors = Record<string, string>;
+export const categoryOptions = [
+  ["ADULT", "Dewasa"],
+  ["CHILD", "Anak"],
+] as const;
 // Explicit Jakarta wall time, independent of the browser/server timezone.
 export function deadlineToIso(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(value))
@@ -30,7 +34,7 @@ export function prepareInvitation(
 ): { body: CreateAdminInvitationRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const nullable = (v: string | null | undefined) => v?.trim() || null;
-  if (!fields.displayName.trim()) errors.displayName = "Masukkan nama tampilan.";
+  if (!fields.displayName.trim()) errors.displayName = "Isi nama undangan.";
   const maxAdditionalChildren = Number(fields.children);
   if (
     !/^\d+$/.test(fields.children) ||
@@ -51,7 +55,7 @@ export function prepareInvitation(
   )
     errors.eventIds = "Pilih minimal satu acara aktif.";
   else if (fields.eventIds.length > MAX_ELIGIBLE_SESSIONS)
-    errors.eventIds = `Pilih maksimal ${MAX_ELIGIBLE_SESSIONS} sesi pernikahan.`;
+    errors.eventIds = `Pilih maksimal ${MAX_ELIGIBLE_SESSIONS} acara.`;
   if (!fields.invitees.length) errors.invitees = "Tambahkan minimal satu tamu.";
   fields.invitees.forEach((invitee, index) => {
     if (!invitee.fullName.trim())

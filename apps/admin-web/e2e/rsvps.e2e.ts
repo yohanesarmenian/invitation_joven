@@ -1,6 +1,7 @@
 import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { rsvpEvents } from "../tests/rsvp-fixtures";
+import { chooseOption } from "./helpers/choose-option";
 
 async function login(page: Page, email = "rsvp-owner@example.com") {
   await page.goto("/login");
@@ -10,7 +11,7 @@ async function login(page: Page, email = "rsvp-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 
@@ -37,7 +38,7 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   await expect(
     page.getByRole("rowheader", { name: /RSVP Household 01/ }),
   ).toBeVisible();
-  await expect(page.getByRole("table")).toContainText("OWNER");
+  await expect(page.getByRole("table")).toContainText("Pemilik");
   await expect(page.getByRole("table")).toContainText("Tamu");
   await page
     .getByRole("navigation", { name: "Daftar RSVP" })
@@ -45,10 +46,8 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
     .click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByLabel("Cari RSVP", { exact: true }).fill("  Household  ");
-  await page
-    .getByLabel("Acara", { exact: true })
-    .selectOption(rsvpEvents[1]!.id);
-  await page.getByLabel("Urutkan", { exact: true }).selectOption("status:asc");
+  await chooseOption(page, "Acara", rsvpEvents[1]!.name);
+  await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
   await page.getByRole("button", { name: "Terapkan filter" }).click();
   await expect(page).toHaveURL(/search=Household/);
   await page.getByLabel("Per halaman").fill("2");
@@ -84,7 +83,7 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await login(page, "rsvp-empty@example.com");
   await page.goto("/rsvps");
   await expect(
-    page.getByRole("heading", { name: "Belum ada tanggapan" }),
+    page.getByRole("heading", { name: "Belum ada RSVP" }),
   ).toBeVisible();
   await page.goto("/rsvps?search=absent");
   await expect(
@@ -93,7 +92,7 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await page.getByRole("link", { name: "Hapus filter", exact: true }).click();
   await expect(page).toHaveURL(/\/rsvps$/);
   await expect(
-    page.getByRole("heading", { name: "Belum ada tanggapan" }),
+    page.getByRole("heading", { name: "Belum ada RSVP" }),
   ).toBeVisible();
   await page.goto("/rsvps?status=invalid");
   await expect(
@@ -170,8 +169,8 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
     .getByRole("button", { name: "Ubah RSVP" })
     .dblclick();
   const receipt = page
-    .getByRole("status")
-    .filter({ hasText: "RSVP berhasil diperbarui." });
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "RSVP disimpan." });
   await expect(receipt).toBeVisible();
   await expect(page.getByText("Tidak hadir", { exact: true })).toBeVisible();
   await expect(page.getByText("Guest called the owner")).toBeVisible();
@@ -224,9 +223,9 @@ test("OWNER override stale conflict preserves form values and requires reload", 
   await expect(
     page.getByRole("link", { name: "Muat ulang detail RSVP", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("RSVP berhasil diperbarui.", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("RSVP disimpan.", { exact: true })).toHaveCount(
+    0,
+  );
   expect(puts).toHaveLength(1);
 });
 
@@ -251,7 +250,7 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
   await expect(
-    page.getByText("Sesi Anda sudah diperbarui. Perubahan RSVP tidak diulang."),
+    page.getByText("Halaman diperbarui. Perubahan RSVP belum disimpan"),
   ).toBeVisible();
   expect(csrfPuts).toHaveLength(1);
 
@@ -299,9 +298,7 @@ test("RSVP 401 reads use generic session-ended route", async ({ page }) => {
   await login(page, "rsvp-ended@example.com");
   await page.goto("/rsvps");
   await expect(page).toHaveURL(/\/login\?session=ended$/);
-  await expect(
-    page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
-  ).toBeVisible();
+  await expect(page.getByText("Anda perlu masuk lagi.")).toBeVisible();
 });
 
 test("RSVP list and detail fit all required widths", async ({ page }) => {

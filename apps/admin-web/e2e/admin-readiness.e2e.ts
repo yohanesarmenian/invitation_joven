@@ -18,8 +18,11 @@ async function noOverflow(page: Page) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  // Radix Checkbox's aria-hidden bubble input is shifted off its box on purpose; it is not a user control.
   for (const control of await page
-    .locator("main input:visible, main select:visible, main button:visible")
+    .locator(
+      'main input:not([aria-hidden="true"]):visible, main select:visible, main button:visible',
+    )
     .all()) {
     const box = await control.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -30,12 +33,14 @@ async function noOverflow(page: Page) {
 }
 
 for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
-  test(`create stays usable and the retired route returns to Dashboard at ${width}px`, async ({
+  test(`create stays usable and the retired route returns to Ringkasan at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
     await page.goto("/invitations/new");
+    // Streaming can briefly leave a hidden S:* copy of the form, which duplicates #invitee-0.
+    await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
     await page.locator("#invitee-0").fill("Sample Wedding Guest");
     await page
       .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
@@ -71,6 +76,7 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
 }) => {
   await login(page);
   await page.goto("/invitations/new");
+  await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
   await page.locator("#invitee-0").fill("Sample Deadline Guest");
   await page
     .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
@@ -137,17 +143,16 @@ for (const zoom of [1.25, 2]) {
       }, zoom);
       if (path.includes("invitations")) {
         await page
-          .getByText(
-            "Sapaan, pendamping, anak, dan batas waktu RSVP",
-            { exact: true },
-          )
+          .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+            exact: true,
+          })
           .click();
         await page
           .getByLabel("Jam batas RSVP (WIB)", { exact: true })
           .scrollIntoViewIfNeeded();
       } else
         await expect(
-          page.getByRole("heading", { name: "Dashboard", exact: true }),
+          page.getByRole("heading", { name: "Ringkasan", exact: true }),
         ).toBeVisible();
       await noOverflow(page);
     }

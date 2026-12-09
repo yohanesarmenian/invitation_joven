@@ -28,11 +28,11 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page
-      .getByRole("link", { name: "Musik Undangan", exact: true })
+      .getByRole("link", { name: "Musik undangan", exact: true })
       .click();
     await page.setViewportSize({ width: 320, height: 844 });
     await expect(
-      page.getByRole("heading", { name: "Musik Undangan" }),
+      page.getByRole("heading", { name: "Musik undangan" }),
     ).toBeVisible();
     const play = page.getByRole("button", { name: "Putar pratinjau" });
     await play.click();
@@ -53,7 +53,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       mimeType: "audio/mpeg",
       buffer: bytes,
     });
-    await expect(page.getByLabel("Pilihan musik")).toHaveValue("uploaded");
+    await expect(page.getByLabel("Pilihan musik")).toHaveText("MP3 sendiri");
     await play.click();
     await page.getByRole("button", { name: "Jeda pratinjau" }).click();
     const volume = page.getByRole("slider", { name: "Volume awal" });
@@ -66,10 +66,10 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       .getByRole("checkbox", { name: "Aktifkan musik undangan" })
       .check();
     await save.click();
-    const status = page
-      .getByRole("region", { name: "Pengaturan musik" })
-      .getByRole("status");
-    await expect(status).toHaveText("Pengaturan musik tersimpan.");
+    const saved = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Pengaturan musik disimpan." });
+    await expect(saved).toHaveCount(1);
     await page.reload();
     await expect(volume).toHaveAttribute("aria-valuetext", "2%");
     await play.click();
@@ -99,7 +99,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       .getByRole("checkbox", { name: "Aktifkan musik undangan" })
       .uncheck();
     await save.click();
-    await expect(status).toHaveText("Pengaturan musik tersimpan.");
+    await expect(saved).toHaveCount(1);
     expect((await guestPage.request.get(media[0]!)).status()).toBe(404);
     await guestPage.reload();
     await open.click();

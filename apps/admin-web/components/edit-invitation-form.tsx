@@ -19,8 +19,16 @@ import { WibDateTimeField } from "./wib-date-time-field";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
-import { NativeSelect } from "./ui/native-select";
+import { Checkbox } from "./ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./ui/field";
+import { FormSelect } from "./form-select";
 import { sideLabels, type InvitationSide } from "../src/invitations/side";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -40,8 +48,7 @@ function prepare(
 ): { body: UpdateAdminInvitationRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const nullable = (v: string) => v.trim() || null;
-  if (!fields.displayName.trim())
-    errors.displayName = "Masukkan nama tampilan.";
+  if (!fields.displayName.trim()) errors.displayName = "Isi nama undangan.";
   const maxAdditionalChildren = Number(fields.children);
   if (
     !/^\d+$/.test(fields.children) ||
@@ -170,19 +177,19 @@ export function EditInvitationForm({
   });
   const error = (id: string) =>
     errors[id] ? (
-      <p className="field-error" id={`${id}-error`}>
+      <FieldError id={`${id}-error`} role={undefined}>
         {errors[id]}
-      </p>
+      </FieldError>
     ) : null;
   return (
     <form
       aria-label="Ubah undangan"
-      className="invitation-create invitation-edit"
+      className="grid min-w-0 gap-5 sm:gap-6"
       noValidate
       onSubmit={submit}
       ref={form}
     >
-      <div ref={notice} tabIndex={-1}>
+      <div ref={notice} tabIndex={-1} className="scroll-mt-4 empty:hidden">
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         {conflict && (
           <Button asChild variant="secondary">
@@ -192,15 +199,18 @@ export function EditInvitationForm({
           </Button>
         )}
       </div>
-      <fieldset disabled={pending}>
-        <legend>Data undangan yang dapat diubah</legend>
-        <p className="hint">
+      <FieldSet
+        disabled={pending}
+        className="min-w-0 rounded-lg border bg-card p-4 sm:p-6"
+      >
+        <FieldLegend>Data undangan yang dapat diubah</FieldLegend>
+        <FieldDescription>
           Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
           memeriksa perubahan sebelum menyimpan.
-        </p>
-        <div className="create-grid">
-          <div className="field">
-            <Label htmlFor="displayName">Nama tampilan (wajib)</Label>
+        </FieldDescription>
+        <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
+          <Field data-invalid={Boolean(errors.displayName) || undefined}>
+            <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
             <Input
               id="displayName"
               required
@@ -209,38 +219,34 @@ export function EditInvitationForm({
               {...errorProps("displayName")}
             />
             {error("displayName")}
-          </div>
-          <div className="field">
-            <Label htmlFor="greetingName">Nama sapaan</Label>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
             <Input
               id="greetingName"
               value={fields.greetingName}
               onChange={(event) => field("greetingName", event.target.value)}
             />
-          </div>
-          <div className="field">
-            <Label htmlFor="side">Pihak tamu</Label>
-            <NativeSelect
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="side">Pihak</FieldLabel>
+            <FormSelect
               id="side"
+              options={Object.entries(sideLabels)}
+              emptyLabel="Belum ditentukan"
               value={fields.side}
-              onChange={(event) =>
-                field("side", event.target.value as EditFields["side"])
+              onValueChange={(side) =>
+                field("side", side as EditFields["side"])
               }
-            >
-              <option value="">Belum ditentukan</option>
-              {Object.entries(sideLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="field">
-            <Label htmlFor="children">
+            />
+          </Field>
+          <Field data-invalid={Boolean(errors.children) || undefined}>
+            <FieldLabel htmlFor="additionalChildren">
               Jumlah maksimal anak tambahan (wajib)
-            </Label>
+            </FieldLabel>
+            {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
             <Input
-              id="children"
+              id="additionalChildren"
               min={0}
               required
               step={1}
@@ -250,28 +256,30 @@ export function EditInvitationForm({
               {...errorProps("children")}
             />
             {error("children")}
-          </div>
+          </Field>
           <WibDateTimeField
             id="deadline"
             label="Batas waktu RSVP"
-            clearLabel="Hapus batas waktu RSVP"
+            clearLabel="Kosongkan batas waktu RSVP"
             clearDisabled={!hydrated}
             original={invitation.rsvpDeadlineAt}
             edit={deadlineEdit}
             onEdit={setDeadlineEdit}
-            help="Asia/Jakarta (UTC+07:00). Clear the explicit deadline to use the wedding default in Reports."
+            help="Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum."
           />
         </div>
-        <Label className="checkbox-label">
-          <Input
+        <Field orientation="horizontal">
+          <Checkbox
             checked={fields.allowPlusOne}
-            onChange={(event) => field("allowPlusOne", event.target.checked)}
-            type="checkbox"
+            id="allowPlusOne"
+            onCheckedChange={(value) => field("allowPlusOne", value === true)}
           />
-          Izinkan satu pendamping
-        </Label>
-        <div className="field">
-          <Label htmlFor="notes">Catatan internal</Label>
+          <FieldLabel htmlFor="allowPlusOne">
+            Izinkan satu pendamping
+          </FieldLabel>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
           <Textarea
             aria-describedby="notes-help"
             id="notes"
@@ -279,15 +287,15 @@ export function EditInvitationForm({
             value={fields.notes}
             onChange={(event) => field("notes", event.target.value)}
           />
-          <p className="hint" id="notes-help">
-            Hanya dapat dilihat oleh admin.
-          </p>
-        </div>
-      </fieldset>
+          <FieldDescription id="notes-help">
+            Tidak ditampilkan kepada tamu.
+          </FieldDescription>
+        </Field>
+      </FieldSet>
       <p role="status" aria-live="polite">
-        {pending ? "Menyimpan undangan. Mohon tunggu…" : ""}
+        {pending ? "Menyimpan undangan…" : ""}
       </p>
-      <div className="form-actions">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={pending} type="submit">
           {pending ? "Menyimpan…" : "Simpan perubahan"}
         </Button>

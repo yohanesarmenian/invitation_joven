@@ -48,7 +48,7 @@ describe("login validation", () => {
       "Terlalu banyak percobaan masuk. Coba lagi nanti.",
     ],
     [400, "VALIDATION_ERROR", "Periksa email dan kata sandi, lalu coba lagi."],
-    [503, "INTERNAL_ERROR", "Gagal masuk. Coba lagi."],
+    [503, "INTERNAL_ERROR", "Belum dapat masuk. Coba lagi."],
   ])("maps status %i safely", (status, code, message) =>
     expect(loginFailure(Number(status), String(code))).toBe(message),
   );

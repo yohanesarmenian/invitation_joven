@@ -1,4 +1,5 @@
 import { SessionUnavailable } from "../../../../../components/session-unavailable";
+import { PageHeader } from "../../../../../components/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -7,6 +8,7 @@ import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
 import { getInvitationDetail } from "../../../../../src/invitations/server-invitations";
 import { InvitationReadError } from "../../../../../components/invitation-list";
 import { EditInvitationForm } from "../../../../../components/edit-invitation-form";
+import { Alert } from "../../../../../components/ui/alert";
 
 async function EditContent({
   csrfToken,
@@ -19,13 +21,13 @@ async function EditContent({
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
     return (
-      <section className="dashboard-error" role="alert">
-        <h2>Undangan tidak ditemukan</h2>
+      <Alert variant="error" className="flex flex-col items-start gap-2">
+        <h2 className="text-lg font-semibold">Undangan tidak ditemukan</h2>
         <p>Undangan ini tidak ditemukan.</p>
         <Link href="/invitations" prefetch={false}>
           Kembali ke undangan
         </Link>
-      </section>
+      </Alert>
     );
   if (result.kind !== "ready")
     return (
@@ -36,13 +38,13 @@ async function EditContent({
     );
   if (result.data.invitation.status === "ARCHIVED")
     return (
-      <section className="dashboard-error" role="alert">
-        <h2>Undangan diarsipkan</h2>
+      <Alert variant="error" className="flex flex-col items-start gap-2">
+        <h2 className="text-lg font-semibold">Undangan diarsipkan</h2>
         <p>Undangan yang diarsipkan tidak dapat diubah.</p>
         <Link href={`/invitations/${id}`} prefetch={false}>
           Kembali ke detail
         </Link>
-      </section>
+      </Alert>
     );
   return (
     <EditInvitationForm
@@ -67,14 +69,15 @@ export default async function EditInvitationPage({
   const { id } = await params;
   return (
     <>
-      <header className="dashboard-heading">
-        <p className="eyebrow">Pengelolaan tamu</p>
-        <h1>Ubah undangan</h1>
-        <p>Ubah nama keluarga, kuota tamu, atau batas waktu RSVP.</p>
-        <Link href={`/invitations/${id}`} prefetch={false}>
-          Kembali ke detail
-        </Link>
-      </header>
+      <PageHeader
+        title="Ubah undangan"
+        description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
+        actions={
+          <Link href={`/invitations/${id}`} prefetch={false}>
+            Kembali ke detail
+          </Link>
+        }
+      />
       <Suspense fallback={<p role="status">Memuat formulir undangan…</p>}>
         <EditContent csrfToken={session.auth.csrfToken} id={id} />
       </Suspense>

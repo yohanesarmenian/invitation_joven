@@ -1,15 +1,24 @@
 @import "tailwindcss";
-/* Legacy styles sit in a layer so Tailwind/shadcn utilities can override them. */
-@import "./admin-legacy.css" layer(components);
-@import "./editorial.css" layer(components);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* shadcn tokens mapped onto the editorial palette defined in editorial.css. */
+/* shadcn neutral light theme; navy is the only brand colour (primary/ring). No dark mode. */
 @theme inline {
-  --font-sans: var(--font-interface), Arial, Helvetica, sans-serif;
-  --font-heading: var(--font-editorial), Georgia, serif;
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -37,31 +46,55 @@
 }
 
 :root {
-  --background: var(--admin-canvas);
-  --foreground: var(--admin-navy);
-  --card: var(--editorial-paper);
-  --card-foreground: var(--admin-navy);
-  --popover: var(--editorial-paper);
-  --popover-foreground: var(--admin-navy);
-  --primary: var(--admin-navy);
-  --primary-foreground: var(--editorial-paper);
-  --secondary: var(--admin-cream);
-  --secondary-foreground: var(--admin-navy);
-  --muted: var(--admin-cream);
-  --muted-foreground: var(--editorial-muted);
-  --accent: var(--admin-cream);
-  --accent-foreground: var(--admin-navy);
-  /* Matches the legacy danger button colours asserted in editorial-layout.e2e.ts. */
-  --destructive: #7f1d1d;
-  --border: var(--editorial-line);
-  --input: #82909b;
-  --ring: var(--admin-navy);
-  --radius: 0.3125rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #6b2d5c;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  /* Darker than the shadcn 0.556 so muted text stays AA (4.5:1) on --muted surfaces too. */
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: #f3e8ee;
+  --accent-foreground: #6b2d5c;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: #6b2d5c;
+  --chart-1: #6b2d5c;
+  --chart-2: #8a6a2f;
+  --chart-3: #71717a;
+  --chart-4: #d4d4d8;
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: #6b2d5c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f3e8ee;
+  --sidebar-accent-foreground: #6b2d5c;
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: #6b2d5c;
 }
 
-/* Legacy layer still owns body/outline styling; only give shadcn borders a colour. */
 @layer base {
   * {
     @apply border-border;
+  }
+  body {
+    @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .skip-link {
+    @apply absolute -top-24 z-10 bg-background p-3;
+  }
+  .skip-link:focus {
+    @apply top-0;
   }
 }

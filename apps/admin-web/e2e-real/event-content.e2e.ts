@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { signOutFromMenu } from "../e2e/helpers/user-menu";
+import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
@@ -18,9 +20,7 @@ async function editor(page: Page) {
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/event-content");
-  await page
-    .getByLabel("Acara", { exact: true })
-    .selectOption(fixture.event.id);
+  await chooseOption(page, "Acara", eventOption(fixture.event.name));
   await expect(
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
@@ -61,16 +61,10 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
   await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Penyunting materi acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText(
-    "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
-  );
-  await expect(
-    page
-      .getByRole("region", { name: "Penyunting materi acara", exact: true })
-      .getByRole("status"),
-  ).toHaveAttribute("data-variant", "success");
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Draf disimpan." })
+      .last(),
+  ).toBeVisible();
   const publicContext = await browser.newContext({
     baseURL: origins.invitation,
   });
@@ -81,9 +75,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
   try {
     expect((await (await publicRead()).json()).items).toEqual([]);
     await page.reload();
-    await page
-      .getByLabel("Acara", { exact: true })
-      .selectOption(fixture.event.id);
+    await chooseOption(page, "Acara", eventOption(fixture.event.name));
     await expect(
       page.getByLabel("Judul panduan parkir", { exact: true }),
     ).toHaveValue("Reception parking for guests");
@@ -97,14 +89,10 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Penyunting materi acara", exact: true })
-        .getByRole("status"),
-    ).toHaveText(
-      "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf.",
-    );
-    await page
-      .getByLabel("Peta parkir", { exact: true })
-      .selectOption({ index: 1 });
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Berkas diunggah." }),
+    ).toBeVisible();
+    await chooseOption(page, "Peta parkir", /^Gambar 1 /);
     await page
       .getByLabel("Deskripsi peta", { exact: true })
       .fill("Guest entrance and parking area");
@@ -113,11 +101,10 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Penyunting materi acara", exact: true })
-        .getByRole("status"),
-    ).toHaveText(
-      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
-    );
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Draf disimpan." })
+        .last(),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Pratinjau draf", exact: true })
       .click();
@@ -177,11 +164,10 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Penyunting materi acara", exact: true })
-        .getByRole("status"),
-    ).toHaveText(
-      "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
-    );
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Draf disimpan." })
+        .last(),
+    ).toBeVisible();
     expect(
       (await (await publicRead()).json()).items[0].content.parking.title,
     ).toBe("Reception parking for guests");
@@ -233,7 +219,7 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toContainText("Perubahan Anda belum dapat dipastikan tersimpan");
+  ).toContainText("Penyimpanan belum dapat dipastikan");
   await expect(
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
@@ -328,18 +314,20 @@ test("failed sign-out preserves material drafts and selected files until the ses
     expect((await response.json()).error.code).toBe("CSRF_INVALID");
     await route.fulfill({ response });
   });
-  const signOut = page.getByRole("button", { name: "Keluar", exact: true });
   for (const message of [
-    /Proses keluar belum terkonfirmasi/,
+    /Keluar belum dapat dipastikan/,
     /Anda tidak memiliki akses untuk melakukan tindakan ini/,
-    /Sesi Anda sudah diperbarui/,
+    /Pilih Keluar sekali lagi untuk keluar/,
   ]) {
-    await signOut.click();
-    await expect(page.getByText(message)).toBeVisible();
+    await signOutFromMenu(page);
+    // The header copy of this status only shows below 768px.
+    await expect(
+      page.getByText(message).filter({ visible: true }),
+    ).toBeVisible();
     expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
     await expect(title).toHaveValue("Synthetic unsaved parking");
-    await expect(page.getByLabel("Acara", { exact: true })).toHaveValue(
-      fixture.event.id,
+    await expect(page.getByLabel("Acara", { exact: true })).toHaveText(
+      eventOption(fixture.event.name),
     );
     expect(
       await page
@@ -370,7 +358,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
   try {
     await readStarted.promise;
     await expect(title).toBeDisabled();
-    await signOut.click();
+    await signOutFromMenu(page);
     await expect(page).toHaveURL(new URL("/login", origins.admin).href);
   } finally {
     releaseRead.resolve();
@@ -423,10 +411,9 @@ test("event material feedback stays informational while pending and reports reje
   } finally {
     release();
   }
-  await expect(workspace.getByRole("status")).toHaveAttribute(
-    "data-variant",
-    "success",
-  );
+  await expect(
+    page.locator("[data-sonner-toast]").filter({ hasText: "Draf disimpan." }),
+  ).toBeVisible();
   await page.unroute(path);
   await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
     name: "invalid.txt",
@@ -502,10 +489,10 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     }
   }
   const save = page.getByRole("button", { name: "Simpan draf", exact: true });
-  const success = page.getByText(
-    "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya.",
-    { exact: true },
-  );
+  const success = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Draf disimpan." })
+    .last();
   let writes = 0;
   let uploads = 0;
   page.on("request", (request) => {
@@ -568,14 +555,16 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     .fill("Renamed second activity");
   await save.click();
   await expect(success).toBeVisible();
-  expect((await persisted()).draft).toMatchObject({
-    rundown: {
-      items: [
-        { startsAt: firstTime },
-        { startsAt: secondTime, title: "Renamed second activity" },
-      ],
-    },
-  });
+  await expect
+    .poll(async () => (await persisted()).draft)
+    .toMatchObject({
+      rundown: {
+        items: [
+          { startsAt: firstTime },
+          { startsAt: secondTime, title: "Renamed second activity" },
+        ],
+      },
+    });
 
   await second.fill("2027-01-02T19:00:45.678");
   await save.click();
@@ -605,7 +594,6 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   expect(uploads).toBe(0);
   await save.click();
   await expect(first).toBeFocused();
-  await expect(success).toHaveCount(0);
   expect(writes).toBe(1);
   expect(await persisted()).toEqual(beforeRemovalSave);
 
@@ -628,27 +616,31 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     .fill("2027-01-02T20:30");
   await save.click();
   await expect(success).toBeVisible();
-  expect((await persisted()).draft).toMatchObject({
-    rundown: {
-      items: [
-        { startsAt: "2027-01-02T12:15:00.000Z" },
-        { startsAt: "" },
-        { startsAt: "2027-01-02T13:30:00.000Z" },
-      ],
-    },
-  });
+  await expect
+    .poll(async () => (await persisted()).draft)
+    .toMatchObject({
+      rundown: {
+        items: [
+          { startsAt: "2027-01-02T12:15:00.000Z" },
+          { startsAt: "" },
+          { startsAt: "2027-01-02T13:30:00.000Z" },
+        ],
+      },
+    });
   await page.getByRole("button", { name: "Hapus waktu kegiatan 1" }).click();
   await save.click();
   await expect(success).toBeVisible();
-  expect((await persisted()).draft).toMatchObject({
-    rundown: {
-      items: [
-        { startsAt: "" },
-        { startsAt: "" },
-        { startsAt: "2027-01-02T13:30:00.000Z" },
-      ],
-    },
-  });
+  await expect
+    .poll(async () => (await persisted()).draft)
+    .toMatchObject({
+      rundown: {
+        items: [
+          { startsAt: "" },
+          { startsAt: "" },
+          { startsAt: "2027-01-02T13:30:00.000Z" },
+        ],
+      },
+    });
   expect((await persisted()).published).toEqual(beforeInvalid.published);
   await page.getByRole("button", { name: "Terbitkan draf tersimpan" }).click();
   await page.getByRole("button", { name: "Konfirmasi tindakan" }).click();

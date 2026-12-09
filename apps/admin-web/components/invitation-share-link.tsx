@@ -1,6 +1,7 @@
 "use client";
 import { ActionFeedback } from "./action-feedback";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   safeInvitationUrl,
   whatsappInvitationUrl,
@@ -8,10 +9,11 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { FieldDescription } from "./ui/field";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
-  const [tone, setTone] = useState<"info" | "success" | "warning">("info");
+  const [tone, setTone] = useState<"info" | "warning">("info");
   if (!safeInvitationUrl(publicUrl))
     return (
       <p role="alert">
@@ -22,8 +24,8 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(publicUrl);
-      setTone("success");
-      setMessage("Tautan undangan disalin.");
+      setMessage("");
+      toast.success("Tautan undangan disalin.");
     } catch {
       setTone("warning");
       setMessage(
@@ -32,8 +34,11 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
     }
   }
   return (
-    <div className="invitation-share">
-      <Label htmlFor="created-public-url">Tautan undangan publik</Label>
+    <div
+      data-testid="invitation-share"
+      className="my-6 grid min-w-0 gap-4 rounded-md bg-muted p-4 sm:p-[22px]"
+    >
+      <Label htmlFor="created-public-url">Tautan undangan</Label>
       <Input
         id="created-public-url"
         readOnly
@@ -41,12 +46,13 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         onFocus={(event) => event.currentTarget.select()}
         autoComplete="off"
         spellCheck={false}
+        className="max-w-full min-w-0"
       />
-      <p className="hint">
-        Siapa pun yang memiliki tautan ini dapat membuka undangan keluarga.
-        Bagikan hanya kepada tamu yang dituju.
-      </p>
-      <div className="invitation-actions">
+      <FieldDescription>
+        Siapa pun yang memiliki tautan ini dapat membuka undangan ini. Bagikan
+        hanya kepada tamu yang dituju.
+      </FieldDescription>
+      <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
         <Button type="button" onClick={copy}>
           Salin tautan
         </Button>

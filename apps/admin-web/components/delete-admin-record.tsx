@@ -9,6 +9,8 @@ import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { Button } from "./ui/button";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { RowActions } from "./row-actions";
 
 const failureMessages: Record<string, string> = {
   CONFLICT:
@@ -26,6 +28,7 @@ export function DeleteAdminRecord({
   disabled,
   onDeleted,
   deletedHref = "/invitations?deleted=1",
+  menuLabel,
 }: {
   kind: "invitation" | "event" | "message";
   id: string;
@@ -34,6 +37,8 @@ export function DeleteAdminRecord({
   disabled?: boolean;
   onDeleted?: () => void;
   deletedHref?: string;
+  /** In list rows the delete lives in a row menu with this trigger label. */
+  menuLabel?: string;
 }) {
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
@@ -46,7 +51,7 @@ export function DeleteAdminRecord({
   const label = {
     invitation: "Hapus undangan",
     event: "Hapus acara",
-    message: "Hapus pesan",
+    message: "Hapus ucapan",
   }[kind];
   const headingId = "delete-title-" + id;
   const descriptionId = "delete-description-" + id;
@@ -100,7 +105,7 @@ export function DeleteAdminRecord({
         if (session.kind === "authenticated") {
           setRecoveredCsrf(session.auth.csrfToken);
           setMessage(
-            "Sesi diperbarui. Periksa data lalu konfirmasi penghapusan sekali lagi.",
+            "Halaman diperbarui. Periksa data, lalu konfirmasi penghapusan sekali lagi.",
           );
           return;
         }
@@ -124,25 +129,40 @@ export function DeleteAdminRecord({
   }
 
   return (
-    <div className="record-delete">
-      <Button
-        variant="destructive-outline"
-        type="button"
-        aria-label={
-          kind === "event"
-            ? label + " " + name
-            : kind === "message"
-              ? `${label} (${name})`
-              : label
-        }
-        disabled={!hydrated || signingOut || disabled || pending || reload}
-        onClick={() => {
-          setMessage("");
-          setConfirming(true);
-        }}
-      >
-        {label}
-      </Button>
+    <div className="mt-2 grid justify-items-start gap-2">
+      {menuLabel ? (
+        <RowActions label={menuLabel}>
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={!hydrated || signingOut || disabled || pending || reload}
+            onSelect={() => {
+              setMessage("");
+              setConfirming(true);
+            }}
+          >
+            Hapus
+          </DropdownMenuItem>
+        </RowActions>
+      ) : (
+        <Button
+          variant="destructive-outline"
+          type="button"
+          aria-label={
+            kind === "event"
+              ? label + " " + name
+              : kind === "message"
+                ? `${label} (${name})`
+                : label
+          }
+          disabled={!hydrated || signingOut || disabled || pending || reload}
+          onClick={() => {
+            setMessage("");
+            setConfirming(true);
+          }}
+        >
+          {label}
+        </Button>
+      )}
       {message && <ActionFeedback tone="warning">{message}</ActionFeedback>}
       {reload && (
         <Button
@@ -172,13 +192,13 @@ export function DeleteAdminRecord({
             {kind === "invitation"
               ? "Tautan undangan berhenti berfungsi. Daftar tamu, RSVP, ucapan, dan riwayat undangan ini ikut terhapus."
               : kind === "event"
-                ? "Pilihan sesi, riwayat, dan materi acara ini ikut terhapus. Undangan dan sesi lain tetap ada."
-                : "Tindakan ini tidak dapat dibatalkan. Tamu tetap dapat menulis pesan baru dari undangannya, dan pesan baru itu tidak otomatis tersembunyi. Menyembunyikan pesan sudah cukup untuk menutupnya dari galeri."}
+                ? "Pilihan undangan, riwayat, dan materi acara ini ikut terhapus. Undangan dan acara lain tetap ada."
+                : "Tindakan ini tidak dapat dibatalkan, dan tamu tetap dapat menulis ucapan baru. Untuk menutupnya dari galeri, cukup sembunyikan ucapan."}
           </p>
           {kind === "event" && (
             <p>
-              Jika tamu hanya mengonfirmasi kehadiran untuk sesi ini, RSVP
-              kembali ke Belum menjawab.
+              Jika tamu hanya menjawab RSVP untuk acara ini, RSVP-nya kembali ke
+              Belum menjawab.
             </p>
           )}
           {pending && <p>Sedang menghapus…</p>}

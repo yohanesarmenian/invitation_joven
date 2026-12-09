@@ -56,8 +56,13 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await expect(page).toHaveURL(new URL("/", runnerOrigins().admin).href);
   const path = `/invitations/${invitationId}/edit`;
   const input = page.getByLabel("Batas waktu RSVP", { exact: true });
-  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
-  const save = page.getByRole("button", { name: "Simpan perubahan", exact: true });
+  const clear = page.getByRole("button", {
+    name: "Kosongkan batas waktu RSVP",
+  });
+  const save = page.getByRole("button", {
+    name: "Simpan perubahan",
+    exact: true,
+  });
   const children = page.getByLabel("Jumlah maksimal anak tambahan (wajib)", {
     exact: true,
   });
@@ -106,7 +111,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect(writes).toBe(0);
   expect(await saved()).toEqual(beforeInvalid);
   await input.fill("2027-06-01T18:30:45");
-  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(input).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
@@ -122,7 +129,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
         element.validity.badInput && element.value === "",
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
@@ -132,7 +141,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await page
     .getByLabel("Catatan internal", { exact: true })
     .fill("Preserve canonical precision");
-  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(page).toHaveURL(
     new RegExp(`/invitations/${invitationId}\\?updated=1`),
   );

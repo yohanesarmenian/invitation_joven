@@ -38,7 +38,7 @@ export function InvitationDetailFragment({
       const active = document.activeElement;
       if (
         active === target ||
-        (active?.closest(".invitation-detail") &&
+        (active?.closest("[data-invitation-detail]") &&
           active.matches("input, select, textarea, [contenteditable]"))
       )
         return;

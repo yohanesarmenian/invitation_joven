@@ -1,19 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
 import { Button } from "./ui/button";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
-type Feedback = { type: "success" | "error"; text: string };
+type Feedback = { type: "error"; text: string };
 
 const endpoint = "/api/admin/invitation-music";
+const trackOptions = [
+  ["default", "Piano & gesek bawaan"],
+  ["uploaded", "MP3 sendiri"],
+] as const;
 const MAX_MUSIC_BYTES = 5 * 1024 * 1024;
 
 function musicSettings(value: unknown): Settings {
@@ -84,7 +91,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         if (!signal?.aborted)
           setFeedback({
             type: "error",
-            text: "Pengaturan musik belum dapat dimuat. Coba muat ulang.",
+            text: "Belum dapat memuat pengaturan musik. Coba lagi.",
           });
       })
       .finally(() => {
@@ -126,7 +133,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
     ) {
       setFeedback({
         type: "error",
-        text: "Pilih file MP3 yang ukurannya maksimal 5 MB.",
+        text: "Pilih berkas MP3 yang ukurannya maksimal 5 MB.",
       });
       if (fileInput.current) fileInput.current.value = "";
       return;
@@ -181,14 +188,14 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         setRequiresReload(true);
         setFeedback({
           type: "error",
-          text: "Pengaturan sudah berubah di sesi lain. Muat ulang sebelum menyimpan.",
+          text: "Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda.",
         });
         return;
       }
       if (response.status === 401 || response.status === 403) {
         setFeedback({
           type: "error",
-          text: "Sesi OWNER perlu diperbarui. Muat ulang halaman dan masuk kembali jika diminta.",
+          text: "Masuk lagi sebagai pemilik untuk melanjutkan.",
         });
         return;
       }
@@ -196,8 +203,8 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         setFeedback({
           type: "error",
           text: form
-            ? "File tidak dapat diterima. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
-            : "Periksa pilihan track dan volume awal.",
+            ? "Tidak dapat memakai berkas ini. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
+            : "Periksa pilihan lagu dan volume awal.",
         });
         return;
       }
@@ -208,12 +215,12 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       setUpload(null);
       setPreviewFailed(false);
       if (fileInput.current) fileInput.current.value = "";
-      setFeedback({ type: "success", text: "Pengaturan musik tersimpan." });
+      toast.success("Pengaturan musik disimpan.");
     } catch {
       setRequiresReload(true);
       setFeedback({
         type: "error",
-        text: "Hasil penyimpanan belum diketahui. Muat ulang untuk melihat pengaturan terakhir.",
+        text: "Penyimpanan belum dapat dipastikan. Muat ulang untuk melihat pengaturan terakhir.",
       });
     } finally {
       saving.current = false;
@@ -232,7 +239,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
   return (
     <Card
       lang="id"
-      className="invitation-music-settings"
+      className="flex max-w-2xl flex-col gap-4 [&>button]:self-start"
       aria-label="Pengaturan musik"
     >
       <p>
@@ -260,39 +267,39 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       )}
       {draft && (
         <form onSubmit={save} aria-busy={busy}>
-          <fieldset disabled={busy} className="invitation-music-fields">
-            <legend>Pengaturan untuk semua undangan</legend>
-            <Label>
-              <input
-                type="checkbox"
+          <FieldSet disabled={busy} className="min-w-0 gap-3">
+            <FieldLegend>Pengaturan untuk semua undangan</FieldLegend>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="invitation-music-enabled"
                 checked={draft.enabled}
-                onChange={(event) =>
-                  setDraft({ ...draft, enabled: event.currentTarget.checked })
+                onCheckedChange={(checked) =>
+                  setDraft({ ...draft, enabled: checked === true })
                 }
               />
-              Aktifkan musik undangan
-            </Label>
-            <Label>
-              Pilihan musik
-              <NativeSelect
+              <FieldLabel htmlFor="invitation-music-enabled">
+                Aktifkan musik undangan
+              </FieldLabel>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="invitation-music-track">
+                Pilihan musik
+              </FieldLabel>
+              <FormSelect
+                id="invitation-music-track"
+                options={trackOptions}
                 value={draft.track}
-                onChange={(event) => {
+                onValueChange={(track) => {
                   audioRef.current?.pause();
                   setPreviewFailed(false);
                   setDraft({
                     ...draft,
-                    track:
-                      event.currentTarget.value === "default"
-                        ? "default"
-                        : "uploaded",
+                    track: track === "default" ? "default" : "uploaded",
                   });
                 }}
-              >
-                <option value="default">Piano & strings bawaan</option>
-                <option value="uploaded">MP3 sendiri</option>
-              </NativeSelect>
-            </Label>
-            <Label>
+              />
+            </Field>
+            <Label className="grid grid-cols-1 gap-1.5">
               Unggah MP3
               <input
                 type="file"
@@ -303,14 +310,15 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               />
             </Label>
             <p id="invitation-music-upload-hint">
-              Maksimal 5 MB. File baru menggantikan MP3 yang tersimpan saat
+              Maksimal 5 MB. Berkas baru menggantikan MP3 yang tersimpan saat
               pengaturan disimpan.
             </p>
             <Label htmlFor="invitation-music-volume">Volume awal</Label>
-            <div className="invitation-music-volume">
+            <div className="flex items-center gap-3">
               <input
                 id="invitation-music-volume"
                 type="range"
+                className="min-h-11 min-w-0 flex-1 accent-primary"
                 min={0}
                 max={100}
                 value={draft.volume}
@@ -323,7 +331,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               />
               <span aria-hidden="true">{draft.volume}%</span>
             </div>
-            <div className="form-actions">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 type="button"
@@ -343,11 +351,11 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               </Button>
             </div>
             {draft.track === "uploaded" && !previewSource && (
-              <p>Pilih file MP3 untuk memakai musik sendiri.</p>
+              <p>Pilih berkas MP3 untuk memakai musik sendiri.</p>
             )}
             {previewFailed && (
               <p role="alert">
-                Pratinjau gagal diputar. Periksa file atau coba putar lagi.
+                Belum dapat memutar pratinjau. Periksa berkas, lalu coba lagi.
               </p>
             )}
             {/* Preview starts only through the explicit preview control. */}
@@ -362,7 +370,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 setPreviewFailed(true);
               }}
             />
-          </fieldset>
+          </FieldSet>
         </form>
       )}
     </Card>

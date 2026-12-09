@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { useEffect, useRef, useState } from "react";
@@ -18,9 +19,11 @@ import { WibDateTimeField } from "./wib-date-time-field";
 import { publishedMaterialVisibility } from "./event-overview";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 type Rundown = NonNullable<api.Body["rundown"]>;
 type EditableItem = Rundown["items"][number] & { timeEdit?: WibMinuteEdit };
@@ -124,7 +127,7 @@ export function EventContentWorkspace({
       setTone("warning");
       setBlocked(true);
       setMessage(
-        "Perubahan Anda belum dapat dipastikan tersimpan. Muat ulang versi tersimpan sebelum mencoba lagi.",
+        "Penyimpanan belum dapat dipastikan. Muat ulang materi sebelum mencoba lagi.",
       );
       return;
     }
@@ -148,12 +151,12 @@ export function EventContentWorkspace({
       result.code === "409"
         ? "Versi materi telah berubah, berkas masih digunakan, atau batas jumlah berkas sudah tercapai. Muat ulang materi untuk memeriksanya."
         : result.code === "CSRF_INVALID"
-          ? "Sesi telah diperbarui. Tindakan tadi belum diulangi. Periksa materi sebelum mencoba lagi."
+          ? "Halaman diperbarui. Periksa materi, lalu ulangi tindakan Anda."
           : result.code === "403"
             ? "Anda tidak memiliki akses untuk melakukan tindakan ini."
             : result.code === "400" || result.code === "413"
               ? "Materi belum dapat disimpan. Periksa teks, urutan waktu, kolom wajib, serta jenis dan ukuran berkas."
-              : "Materi acara gagal dimuat atau disimpan. Muat ulang materi lalu periksa kembali.",
+              : "Belum dapat memuat atau menyimpan materi acara. Muat ulang materi, lalu coba lagi.",
     );
   }
   useEffect(() => {
@@ -177,13 +180,15 @@ export function EventContentWorkspace({
               ? "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara untuk melanjutkan."
               : result.data.events.length
                 ? "Pilih acara untuk mulai mengatur materi."
-                : "Belum ada acara. Buat sesi terlebih dahulu di halaman Acara.",
+                : "Belum ada acara. Buat acara terlebih dahulu di halaman Acara.",
           );
         }
       } else {
         notice(result);
         if (result.kind !== "error" || result.code !== "UNAUTHENTICATED")
-          setMessage("Daftar acara gagal dimuat. Muat ulang halaman ini.");
+          setMessage(
+            "Belum dapat memuat daftar acara. Muat ulang halaman ini.",
+          );
       }
       setCatalogLoading(false);
     });
@@ -320,13 +325,13 @@ export function EventContentWorkspace({
           setFile(null);
           if (uploadInput.current) uploadInput.current.value = "";
         }
-        setTone("success");
-        setMessage(
+        setMessage("");
+        toast.success(
           mode === "save"
-            ? "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya."
+            ? "Draf disimpan. Materi yang sudah terbit tetap seperti sebelumnya."
             : mode === "upload"
-              ? "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf."
-              : "Data tersimpan telah diperbarui.",
+              ? "Berkas diunggah. Pilih berkas itu di formulir, lalu simpan draf."
+              : "Materi acara diperbarui.",
         );
       } else notice(result.kind === "ok" ? { kind: "uncertain" } : result);
     }
@@ -353,43 +358,37 @@ export function EventContentWorkspace({
         : null;
   return (
     <section
-      className="event-content-workspace"
+      className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Penyunting materi acara"
     >
       <p>
         Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu.
-        Semua waktu menggunakan WIB (Asia/Jakarta).
+        Semua waktu menggunakan WIB.
       </p>
-      <Label htmlFor="materials-event">Acara</Label>
-      <NativeSelect
-        id="materials-event"
-        value={eventId}
-        disabled={catalogLoading || busy || dirty || blocked || file !== null}
-        onChange={(e) => {
-          if (
-            !hasDraft() &&
-            !blocked &&
-            e.target.value &&
-            e.target.value !== eventId
-          )
-            void load(e.target.value);
-        }}
-      >
-        <option value="">Pilih acara</option>
-        {catalog.map((event) => (
-          <option key={event.id} value={event.id}>
-            {event.name}
-            {(event.id === eventId ? eventIsActive : event.isActive) === false
-              ? " (tidak aktif)"
-              : ""}
-          </option>
-        ))}
-      </NativeSelect>
+      <div className="flex max-w-160 flex-col gap-1.5">
+        <Label htmlFor="materials-event">Acara</Label>
+        <FormSelect
+          id="materials-event"
+          value={eventId}
+          disabled={catalogLoading || busy || dirty || blocked || file !== null}
+          placeholder="Pilih acara"
+          options={catalog.map((event) => [
+            event.id,
+            (event.id === eventId ? eventIsActive : event.isActive) === false
+              ? `${event.name} · Nonaktif`
+              : event.name,
+          ])}
+          onValueChange={(id) => {
+            if (!hasDraft() && !blocked && id && id !== eventId) void load(id);
+          }}
+        />
+      </div>
       {eventId || retryTarget ? (
         <Button
           variant="secondary"
           type="button"
           disabled={busy}
+          className="self-start"
           onClick={() => {
             if (!hasDraft() && !blocked) void load(retryTarget || eventId);
             else setConfirm({ deleteId: "reload" });
@@ -400,8 +399,11 @@ export function EventContentWorkspace({
       ) : null}
       {eventId && !disabled ? (
         <p>
-          {eventIsActive === false ? "Acara tidak aktif. " : null}
-          <a href={eventHref("/events", eventId)}>
+          {eventIsActive === false ? "Acara nonaktif. " : null}
+          <a
+            href={eventHref("/events", eventId)}
+            className="underline underline-offset-4"
+          >
             Kembali ke pengaturan acara
           </a>
         </p>
@@ -431,33 +433,36 @@ export function EventContentWorkspace({
           ) : snapshot.published ? (
             <p>{publishedMaterialVisibility(eventIsActive)}</p>
           ) : null}
-          <fieldset disabled={disabled}>
-            <legend>Parkir</legend>
-            <Label>
-              <input
-                type="checkbox"
+          <FieldSet disabled={disabled} className="rounded-md border p-4">
+            <FieldLegend>Parkir</FieldLegend>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="materials-parking"
                 checked={body.parking !== null}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   change({
                     ...body,
-                    parking: e.target.checked
-                      ? {
-                          title: "",
-                          instructions: [],
-                          mapAssetId: null,
-                          mapAlt: "",
-                          pdfAssetId: null,
-                          googleMapsUrl: null,
-                        }
-                      : null,
+                    parking:
+                      checked === true
+                        ? {
+                            title: "",
+                            instructions: [],
+                            mapAssetId: null,
+                            mapAlt: "",
+                            pdfAssetId: null,
+                            googleMapsUrl: null,
+                          }
+                        : null,
                   })
                 }
               />
-              Sertakan panduan parkir
-            </Label>
+              <FieldLabel htmlFor="materials-parking">
+                Sertakan panduan parkir
+              </FieldLabel>
+            </Field>
             {body.parking ? (
               <>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Judul panduan parkir
                   <Input
                     value={body.parking.title}
@@ -470,7 +475,7 @@ export function EventContentWorkspace({
                     }
                   />
                 </Label>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Petunjuk parkir (satu per baris)
                   <Textarea
                     value={body.parking.instructions.join("\n")}
@@ -485,30 +490,27 @@ export function EventContentWorkspace({
                     }
                   />
                 </Label>
-                <Label htmlFor="parking-map">Peta parkir</Label>
-                <NativeSelect
-                  id="parking-map"
-                  value={body.parking.mapAssetId ?? ""}
-                  onChange={(e) =>
-                    change({
-                      ...body,
-                      parking: {
-                        ...body.parking!,
-                        mapAssetId: e.target.value || null,
-                      },
-                    })
-                  }
-                >
-                  <option value="">Tanpa peta</option>
-                  {snapshot.assets
-                    .filter((a) => a.kind === "IMAGE")
-                    .map((a, i) => (
-                      <option key={a.id} value={a.id}>
-                        Gambar {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
-                      </option>
-                    ))}
-                </NativeSelect>
-                <Label>
+                <div className="flex max-w-160 flex-col gap-1.5">
+                  <Label htmlFor="parking-map">Peta parkir</Label>
+                  <FormSelect
+                    id="parking-map"
+                    value={body.parking.mapAssetId ?? ""}
+                    emptyLabel="Tanpa peta"
+                    options={snapshot.assets
+                      .filter((a) => a.kind === "IMAGE")
+                      .map((a, i) => [
+                        a.id,
+                        `Gambar ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
+                      ])}
+                    onValueChange={(id) =>
+                      change({
+                        ...body,
+                        parking: { ...body.parking!, mapAssetId: id || null },
+                      })
+                    }
+                  />
+                </div>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Deskripsi peta
                   <Input
                     value={body.parking.mapAlt}
@@ -521,30 +523,27 @@ export function EventContentWorkspace({
                     }
                   />
                 </Label>
-                <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
-                <NativeSelect
-                  id="parking-pdf"
-                  value={body.parking.pdfAssetId ?? ""}
-                  onChange={(e) =>
-                    change({
-                      ...body,
-                      parking: {
-                        ...body.parking!,
-                        pdfAssetId: e.target.value || null,
-                      },
-                    })
-                  }
-                >
-                  <option value="">Tanpa PDF</option>
-                  {snapshot.assets
-                    .filter((a) => a.kind === "PDF")
-                    .map((a, i) => (
-                      <option key={a.id} value={a.id}>
-                        PDF {i + 1} ({Math.ceil(a.byteSize / 1024)} KB)
-                      </option>
-                    ))}
-                </NativeSelect>
-                <Label>
+                <div className="flex max-w-160 flex-col gap-1.5">
+                  <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
+                  <FormSelect
+                    id="parking-pdf"
+                    value={body.parking.pdfAssetId ?? ""}
+                    emptyLabel="Tanpa PDF"
+                    options={snapshot.assets
+                      .filter((a) => a.kind === "PDF")
+                      .map((a, i) => [
+                        a.id,
+                        `PDF ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
+                      ])}
+                    onValueChange={(id) =>
+                      change({
+                        ...body,
+                        parking: { ...body.parking!, pdfAssetId: id || null },
+                      })
+                    }
+                  />
+                </div>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Tautan Google Maps untuk parkir
                   <Input
                     type="url"
@@ -563,25 +562,31 @@ export function EventContentWorkspace({
                 </Label>
               </>
             ) : null}
-          </fieldset>
-          <fieldset disabled={disabled} ref={rundownFields}>
-            <legend>Susunan acara untuk tamu</legend>
-            <Label>
-              <input
-                type="checkbox"
+          </FieldSet>
+          <FieldSet
+            disabled={disabled}
+            ref={rundownFields}
+            className="rounded-md border p-4"
+          >
+            <FieldLegend>Susunan acara untuk tamu</FieldLegend>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="materials-rundown"
                 checked={body.rundown !== null}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   change({
                     ...body,
-                    rundown: e.target.checked ? { title: "", items: [] } : null,
+                    rundown: checked === true ? { title: "", items: [] } : null,
                   })
                 }
               />
-              Sertakan susunan acara
-            </Label>
+              <FieldLabel htmlFor="materials-rundown">
+                Sertakan susunan acara
+              </FieldLabel>
+            </Field>
             {body.rundown ? (
               <>
-                <Label>
+                <Label className="flex max-w-160 flex-col gap-1.5">
                   Judul susunan acara
                   <Input
                     value={body.rundown.title}
@@ -595,8 +600,11 @@ export function EventContentWorkspace({
                   />
                 </Label>
                 {body.rundown.items.map((item, index) => (
-                  <fieldset key={item.editorKey}>
-                    <legend>Kegiatan {index + 1}</legend>
+                  <FieldSet
+                    key={item.editorKey}
+                    className="rounded-md border p-4"
+                  >
+                    <FieldLegend>Kegiatan {index + 1}</FieldLegend>
                     <WibDateTimeField
                       id={`rundown-start-${item.editorKey}`}
                       label={`Mulai (WIB) ${index + 1}`}
@@ -612,7 +620,7 @@ export function EventContentWorkspace({
                         });
                       }}
                     />
-                    <Label>
+                    <Label className="flex max-w-160 flex-col gap-1.5">
                       Judul kegiatan {index + 1}
                       <Input
                         value={item.title}
@@ -627,7 +635,7 @@ export function EventContentWorkspace({
                         }}
                       />
                     </Label>
-                    <Label>
+                    <Label className="flex max-w-160 flex-col gap-1.5">
                       Deskripsi kegiatan {index + 1}
                       <Textarea
                         value={item.description}
@@ -648,6 +656,7 @@ export function EventContentWorkspace({
                     <Button
                       variant="destructive-outline"
                       type="button"
+                      className="self-start"
                       onClick={() =>
                         change({
                           ...body,
@@ -662,11 +671,12 @@ export function EventContentWorkspace({
                     >
                       Hapus kegiatan {index + 1}
                     </Button>
-                  </fieldset>
+                  </FieldSet>
                 ))}
                 <Button
                   variant="secondary"
                   type="button"
+                  className="self-start"
                   disabled={body.rundown.items.length >= 30}
                   onClick={() =>
                     change({
@@ -690,8 +700,8 @@ export function EventContentWorkspace({
                 </Button>
               </>
             ) : null}
-          </fieldset>
-          <div className="form-actions">
+          </FieldSet>
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               disabled={disabled || !dirty}
@@ -742,13 +752,13 @@ export function EventContentWorkspace({
               Sembunyikan materi terbit
             </Button>
           </div>
-          <fieldset disabled={disabled}>
-            <legend>Berkas pendukung</legend>
+          <FieldSet disabled={disabled} className="rounded-md border p-4">
+            <FieldLegend>Berkas pendukung</FieldLegend>
             <p>
-              Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MiB per berkas dan 8
+              Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per berkas dan 8
               berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
             </p>
-            <Label>
+            <Label className="flex max-w-160 flex-col gap-1.5">
               Pilih berkas
               <input
                 ref={uploadInput}
@@ -762,6 +772,7 @@ export function EventContentWorkspace({
             </Label>
             <Button
               type="button"
+              className="self-start"
               disabled={!file || snapshot.assets.length >= 8}
               onClick={() => {
                 if (!file) return;
@@ -771,7 +782,7 @@ export function EventContentWorkspace({
                 ) {
                   setTone("error");
                   setMessage(
-                    "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MiB.",
+                    "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
                   );
                   return;
                 }
@@ -784,10 +795,14 @@ export function EventContentWorkspace({
             >
               Unggah berkas pendukung
             </Button>
-            <ul>
+            <ul className="flex flex-col gap-2">
               {snapshot.assets.map((asset, index) => (
-                <li key={asset.id}>
+                <li
+                  key={asset.id}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                >
                   <a
+                    className="underline underline-offset-4"
                     href={`/api/admin/event-content/${snapshot.eventId}/assets/${asset.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -814,10 +829,13 @@ export function EventContentWorkspace({
                 </li>
               ))}
             </ul>
-          </fieldset>
+          </FieldSet>
           {selectedPreview ? (
-            <section aria-label="Pratinjau materi">
-              <h2>
+            <section
+              aria-label="Pratinjau materi"
+              className="flex flex-col gap-2"
+            >
+              <h2 className="text-xl font-bold">
                 {preview === "draft"
                   ? "Pratinjau draf (belum diterbitkan)"
                   : "Pratinjau versi terbit saat ini"}
@@ -826,7 +844,7 @@ export function EventContentWorkspace({
                 Kegiatan dengan waktu yang belum valid tidak muncul dalam
                 pratinjau. Semua kolom akan diperiksa saat materi diterbitkan.
               </p>
-              <div className="venue-admin-preview public-invitation-surface">
+              <div className="public-invitation-surface max-w-120 bg-muted text-foreground wrap-anywhere [&_.invitation-section]:px-5 [&_.invitation-section]:py-8 [&_.parking-map]:relative [&_.parking-map]:block [&_.parking-map]:aspect-[3/2] [&_.parking-map_img]:object-contain [&_.rundown-list>li]:grid [&_.rundown-list>li]:grid-cols-[minmax(0,7rem)_minmax(0,1fr)] [&_.rundown-list>li]:gap-4 [&_.rundown-list>li]:border-t [&_.rundown-list>li]:py-4 [&_.rundown-list_time>*]:block">
                 <VenueInformation
                   content={venueFromApi(
                     [

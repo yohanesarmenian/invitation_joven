@@ -1,4 +1,5 @@
 import { SessionUnavailable } from "../../../components/session-unavailable";
+import { PageHeader } from "../../../components/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -13,6 +14,8 @@ import {
 import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
+import { Button } from "../../../components/ui/button";
+import { Alert } from "../../../components/ui/alert";
 
 export const metadata = { title: "RSVP" };
 
@@ -35,22 +38,27 @@ export default async function RsvpsPage({
     redirect(`/rsvps?${rsvpQueryString(query)}`);
   return (
     <>
-      <header className="dashboard-heading invitation-heading">
-        <div>
-          <h1>RSVP</h1>
-        </div>
-        <Link href="/invitations?status=ACTIVE&rsvpStatus=PENDING" prefetch={false}>
-          Lihat undangan yang belum dijawab
-        </Link>
-      </header>
+      <PageHeader
+        title="RSVP"
+        actions={
+          <Link
+            href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+            prefetch={false}
+          >
+            Lihat undangan yang belum dijawab
+          </Link>
+        }
+      />
       {!query ? (
-        <section className="dashboard-error" role="alert">
-          <h2>Pencarian atau filter tidak valid</h2>
+        <Alert variant="error" className="flex flex-col items-start gap-2">
+          <h2 className="text-lg font-semibold">
+            Pencarian atau filter tidak valid
+          </h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/rsvps" prefetch={false}>
             Atur ulang pencarian dan filter
           </Link>
-        </section>
+        </Alert>
       ) : (
         <RsvpPageContent query={query} />
       )}
@@ -74,23 +82,28 @@ async function RsvpPageContent({
     );
   return (
     <>
-      <nav aria-label="Daftar RSVP" className="invitation-actions rsvp-queues">
+      <nav aria-label="Daftar RSVP" className="mb-4 flex flex-wrap gap-2">
         {(
           [
-            ["Semua tanggapan", undefined],
+            ["Semua RSVP", undefined],
             ["Belum menjawab", "PENDING"],
             ["Hadir", "ACCEPTED"],
             ["Tidak hadir", "DECLINED"],
           ] as const
         ).map(([label, status]) => (
-          <Link
+          <Button
             key={label}
-            aria-current={query.status === status ? "page" : undefined}
-            href={rsvpListHref({ ...query, status }, 1)}
-            prefetch={false}
+            asChild
+            variant={query.status === status ? "secondary" : "ghost"}
           >
-            {label}
-          </Link>
+            <Link
+              aria-current={query.status === status ? "page" : undefined}
+              href={rsvpListHref({ ...query, status }, 1)}
+              prefetch={false}
+            >
+              {label}
+            </Link>
+          </Button>
         ))}
       </nav>
       <RsvpFilters

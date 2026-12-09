@@ -41,14 +41,14 @@ async function rejection(
         kind: "csrf",
         csrfToken: session.auth.csrfToken,
         message:
-          "Sesi sudah diperbarui. Pengunggahan atau impor tidak diulang. Jalankan kembali jika sudah siap.",
+          "Halaman diperbarui. Unggahan atau impor belum dijalankan; jalankan sekali lagi jika sudah siap.",
       };
     return {
       kind: "rejected",
       message:
         session.kind === "forbidden"
           ? FORBIDDEN
-          : "Sesi belum dapat diperbarui. Coba lagi saat koneksi tersedia.",
+          : "Belum dapat memperbarui halaman. Coba lagi saat koneksi tersedia.",
     };
   }
   if (status === 403) return { kind: "rejected", message: FORBIDDEN };

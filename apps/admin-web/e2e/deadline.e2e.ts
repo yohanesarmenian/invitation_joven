@@ -10,13 +10,11 @@ async function edit(page: Page) {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page
-    .getByRole("link", { name: "Ubah undangan", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
 }
 
 test("non-minute deadline is rejected inline without sending a clearing PATCH", async ({
@@ -62,7 +60,9 @@ test("incomplete native deadline date, hour and minute never send PATCH", async 
   });
   const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   const notes = page.getByLabel("Catatan internal", { exact: true });
-  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
+  const clear = page.getByRole("button", {
+    name: "Kosongkan batas waktu RSVP",
+  });
   for (const width of [320, 375, 412, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const control of [deadline, clear]) {
@@ -100,7 +100,9 @@ test("incomplete native deadline date, hour and minute never send PATCH", async 
       (input: HTMLInputElement) => input.validity.badInput,
     ),
   ).toBe(false);
-  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(
     page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
   ).toContainText("Perubahan ditolak.");
@@ -124,7 +126,9 @@ test("unrelated edits preserve precision and valid minute and explicit clear pay
   await page
     .getByLabel("Catatan internal", { exact: true })
     .fill("Synthetic deadline review");
-  await page.getByRole("button", { name: "Simpan perubahan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(
     page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
   ).toContainText("Undangan ini telah diubah oleh pengguna lain.");
@@ -136,7 +140,9 @@ test("unrelated edits preserve precision and valid minute and explicit clear pay
   ] as const) {
     if (value) await deadline.fill(value);
     else
-      await page.getByRole("button", { name: "Hapus batas waktu RSVP" }).click();
+      await page
+        .getByRole("button", { name: "Kosongkan batas waktu RSVP" })
+        .click();
     const pending = page.waitForResponse(
       (response) => response.request().method() === "PATCH",
     );
@@ -164,8 +170,13 @@ test("typing into a cleared deadline blocks Save even without input or change ev
   });
   const deadline = page.getByLabel("Batas waktu RSVP", { exact: true });
   const notes = page.getByLabel("Catatan internal", { exact: true });
-  const clear = page.getByRole("button", { name: "Hapus batas waktu RSVP" });
-  const save = page.getByRole("button", { name: "Simpan perubahan", exact: true });
+  const clear = page.getByRole("button", {
+    name: "Kosongkan batas waktu RSVP",
+  });
+  const save = page.getByRole("button", {
+    name: "Simpan perubahan",
+    exact: true,
+  });
   for (const segment of [0, 3, 4]) {
     await clear.click();
     await deadline.evaluate((input) => {
@@ -243,7 +254,7 @@ test("known API failure preserves the draft and double submission sends one PATC
   ).toContainText("Perubahan ditolak.");
   expect(writes).toBe(1);
   await expect(deadline).toHaveValue("2027-06-01T18:30");
-  await expect(page.getByLabel("Catatan internal", { exact: true })).toHaveValue(
-    "Keep this draft",
-  );
+  await expect(
+    page.getByLabel("Catatan internal", { exact: true }),
+  ).toHaveValue("Keep this draft");
 });

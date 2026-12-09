@@ -17,12 +17,17 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock(
+  "../components/ui/select",
+  async () => (await import("./inline-ui")).inlineSelect,
+);
+
 import RsvpsPage from "../app/(protected)/rsvps/page";
 import { RsvpDetailContent } from "../components/rsvp-detail-content";
 import { RsvpFilters } from "../components/rsvp-filters";
 import { RsvpDetail } from "../components/rsvp-detail";
 import { RsvpList, RsvpResults } from "../components/rsvp-list";
-import { parseRsvpQuery } from "../src/rsvps/query";
+import { parseRsvpQuery, rsvpListHref } from "../src/rsvps/query";
 import { auth } from "./fixtures";
 import { rsvpDetail, rsvpEvents, rsvpList } from "./rsvp-fixtures";
 
@@ -32,7 +37,6 @@ beforeEach(() => {
   session.mockReset();
   read.mockReset();
 });
-
 
 it("invalid RSVP URL does not request backend data or echo contents", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
@@ -56,14 +60,46 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
     ">4<",
     ">1<",
     "Tamu",
-    "OWNER",
+    "Pemilik",
     "02 Okt 2026, 00.30",
   ])
     expect(html).toContain(value);
-  expect(html).toContain("Tanggapan tersimpan");
+  expect(html).toContain("Semua RSVP");
   expect(html).not.toContain("No RSVP");
   expect(html).not.toContain(`>${rsvpList.items[0]!.id}<`);
   expect(html).not.toContain("qrPayload");
+});
+
+it("renders the RSVP list on the shadcn table and pagination", () => {
+  const html = renderToStaticMarkup(
+    <RsvpList
+      query={query}
+      data={{
+        ...rsvpList,
+        page: { ...rsvpList.page, number: 2, totalPages: 3 },
+      }}
+    />,
+  );
+  expect(html).toMatch(
+    /<div data-slot="table-container"[^>]*role="region" aria-label="Tabel RSVP"[^>]*><table data-slot="table"/,
+  );
+  const nav = html.match(
+    /<nav [^>]*aria-label="Navigasi halaman RSVP"[^>]*>[\s\S]*?<\/nav>/,
+  )?.[0];
+  expect(nav).toContain('data-slot="pagination"');
+  for (const [page, label] of [
+    [1, "Sebelumnya"],
+    [3, "Berikutnya"],
+  ] as const) {
+    const href = rsvpListHref(query, page)
+      .replaceAll("&", "&amp;")
+      .replace(/[?+]/g, "\\$&");
+    expect(nav).toMatch(
+      new RegExp(
+        `<a (?=[^>]*data-slot="pagination-link")(?=[^>]*href="${href}")[^>]*>[\\s\\S]*?${label}<`,
+      ),
+    );
+  }
 });
 
 it("late RSVP backend 401 redirects; 403 remains bounded", async () => {
@@ -140,8 +176,8 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
     "Riwayat perubahan RSVP",
     "11 Nov 2026, 10.15",
     "WIB",
-    "Perubahan oleh pemilik",
-    "Admin terautentikasi (OWNER)",
+    "Diubah oleh pemilik",
+    "Pemilik",
     "Reception assistance",
     "Dietary requirements",
     "&lt;script&gt;",
@@ -174,4 +210,27 @@ it("withholds override form when supporting invitation context is unavailable", 
   expect(html).toContain("Ubah RSVP sebagai pemilik");
   expect(html).toContain("Data undangan terkait belum tersedia");
   expect(html).not.toContain("<form");
+});
+
+it("renders RSVP detail sections as shadcn cards titled by their headings", () => {
+  const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
+  for (const heading of [
+    "Ringkasan RSVP",
+    "Undangan terkait",
+    "Tamu dalam RSVP ini",
+    "Pilihan acara",
+    "Catatan",
+    "Pembaruan pemilik",
+    "Riwayat perubahan RSVP",
+    "Ubah RSVP sebagai pemilik",
+  ])
+    expect(html).toMatch(
+      new RegExp(`<h2 [^>]*data-slot="card-title"[^>]*>${heading}</h2>`),
+    );
+  expect(html).toMatch(
+    /<section (?=[^>]*data-slot="card")(?=[^>]*aria-label="Riwayat perubahan RSVP")/,
+  );
+  expect(html).not.toMatch(
+    /class="[^"]*\b(detail-(section|list|table)|notice)\b/,
+  );
 });
