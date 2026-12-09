@@ -5,6 +5,7 @@ import { runnerOrigins } from "./origins";
 import { signOutFromMenu } from "../e2e/helpers/user-menu";
 import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 import { chooseRowAction } from "../e2e/helpers/row-menu";
+import { openDetailTab } from "../e2e/helpers/detail-tab";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 const created: string[] = [];
@@ -231,6 +232,7 @@ test("OWNER confirms event retirement only after the active household is archive
   await reloadInSheet(page);
   await expect(active).toBeChecked();
   await page.goto("/invitations/" + household.id);
+  await openDetailTab(page, "Pengaturan");
   const archive = page.getByRole("button", {
     name: "Arsipkan undangan",
     exact: true,

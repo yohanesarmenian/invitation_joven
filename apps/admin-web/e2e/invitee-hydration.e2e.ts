@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseRowAction } from "./helpers/row-menu";
 
 test("invitee Edit cannot silently lose a click before detail hydration", async ({
   page,
@@ -35,21 +36,25 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
         exact: true,
       }),
     ).toBeVisible();
-    const edit = page
-      .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })
-      .getByRole("button", { name: "Ubah", exact: true });
-    const initiallyEnabled = await edit.isEnabled();
+    // Guests live behind the Tamu tab, so that is the first click a user can lose.
+    const guests = page.getByRole("tab", { name: "Tamu", exact: true });
+    const initiallyEnabled = await guests.isEnabled();
     const info = test.info();
     info.annotations.push({
       type: "before-hydration",
       description: initiallyEnabled
-        ? "Edit enabled before handlers attached"
-        : "Edit disabled until handlers attach",
+        ? "Tamu tab enabled before handlers attached"
+        : "Tamu tab disabled until handlers attach",
     });
-    if (initiallyEnabled) await edit.click();
+    if (initiallyEnabled) await guests.click();
     release();
     await page.waitForLoadState("load");
-    if (!initiallyEnabled) await edit.click();
+    if (!initiallyEnabled) await guests.click();
+    await expect(guests).toHaveAttribute("aria-selected", "true");
+    await chooseRowAction(
+      page.getByRole("row", { name: /Sample guest Dewasa Tidak ada/ }),
+      "Ubah",
+    );
     await expect(
       page.getByRole("form", { name: "Ubah tamu", exact: true }),
     ).toBeVisible();

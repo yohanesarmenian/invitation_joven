@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { CateringReports } from "../components/catering-reports";
 import { ReportsWorkspace } from "../components/reports-workspace";
+import { RsvpPolicySettings } from "../components/rsvp-policy-settings";
 
 // The two report filters stay separate because the catering one also scopes the next frozen version.
 it("each report filter says which report it changes", () => {
@@ -19,19 +20,17 @@ it("each report filter says which report it changes", () => {
   expect(rsvp).toContain("Laporan katering memakai filternya sendiri");
 });
 
-it("renders reports on shadcn cards, tables and a collapsible deadline panel", () => {
+it("renders reports on shadcn cards, tables and an open deadline card", () => {
   const catering = renderToStaticMarkup(<CateringReports csrfToken="csrf" />);
   const rsvp = renderToStaticMarkup(<ReportsWorkspace />);
+  const policy = renderToStaticMarkup(<RsvpPolicySettings csrfToken="csrf" />);
   expect(catering).toMatch(
     /<section[^>]*data-slot="card"[^>]*aria-labelledby="catering-reports"/,
   );
-  expect(catering).toMatch(
-    /data-slot="collapsible-trigger"[^>]*>Atur batas waktu RSVP</,
-  );
-  // Closed but still mounted, so the settings form stays in the markup.
-  expect(catering).toMatch(
-    /data-state="closed"[^>]*data-slot="collapsible-content"[\s\S]*Pengaturan RSVP/,
-  );
+  // The deadline card moved to the RSVP tab and is never collapsed.
+  expect(catering).not.toContain("batas waktu RSVP");
+  expect(policy).toMatch(/data-slot="card"[\s\S]*<h2[^>]*>Batas waktu RSVP</);
+  expect(policy).not.toContain("collapsible");
   expect(catering).not.toContain("<details");
   for (const html of [catering, rsvp])
     expect(html).toMatch(

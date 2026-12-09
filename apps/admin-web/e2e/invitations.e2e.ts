@@ -6,6 +6,7 @@ import {
   openRowMenu,
   rowMenuTrigger,
 } from "./helpers/row-menu";
+import { openDetailTab } from "./helpers/detail-tab";
 import { events } from "../tests/invitation-fixtures";
 async function login(page: Page, email = "list-owner@example.com") {
   await page.goto("/login");
@@ -768,12 +769,15 @@ test("detail maps safe projections and loads public link only on demand", async 
   await expect(
     page.getByRole("heading", { level: 1, name: "Household 01", exact: true }),
   ).toBeVisible();
+  await openDetailTab(page, "Tamu");
   await expect(page.getByText("Sample guest", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Reception/ })).toBeVisible();
+  await openDetailTab(page, "Aktivitas");
   await expect(page.getByText("2 seluruhnya, 1 disembunyikan")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("publicTokenHash");
   await expect(page.locator("body")).not.toContainText("qrPayload");
   await expect(page.locator("#publicUrl")).toHaveCount(0);
+  await openDetailTab(page, "Pengaturan");
   await page.getByRole("button", { name: "Lihat tautan undangan" }).click();
   await expect(page.locator("#publicUrl")).toContainText(
     "http://localhost:3000/i/mock-",
@@ -795,6 +799,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await expect(
     page.getByRole("heading", { level: 1, name: "Household 01", exact: true }),
   ).toBeVisible();
+  await openDetailTab(page, "Tamu");
   await expect(
     page.getByRole("checkbox", { name: /Old event/ }),
   ).toBeDisabled();
@@ -837,10 +842,10 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   );
   await expect(page.getByText("Sample guest")).toHaveCount(2);
 
-  const editInvitee = page
-    .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })
-    .getByRole("button", { name: "Ubah" });
-  await expect(editInvitee).toBeEnabled();
+  const sampleRow = page.getByRole("row", {
+    name: /Sample guest Dewasa Tidak ada/,
+  });
+  await expect(rowMenuTrigger(sampleRow)).toBeEnabled();
 
   let patchPayload: unknown;
   await page.route("**/api/admin/invitees/*", async (route) => {
@@ -859,7 +864,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       },
     });
   });
-  await editInvitee.click();
+  await chooseRowAction(sampleRow, "Ubah");
   await page.getByLabel("Nama lengkap (wajib)").fill("Edited guest");
   await chooseOption(page, "Kategori", "Anak");
   await page.getByLabel("Label").fill("Child");
@@ -888,11 +893,15 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   );
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
-  const deleteGuest = page
-    .getByRole("row", { name: /Edited guest Anak Child/ })
-    .getByRole("button", { name: "Hapus" });
-  await checkConfirmationKeyboard(page, deleteGuest, "Hapus tamu");
-  await deleteGuest.click();
+  const editedRow = page.getByRole("row", { name: /Edited guest Anak Child/ });
+  const deleteGuest = () => chooseRowAction(editedRow, "Hapus");
+  await checkConfirmationKeyboard(
+    page,
+    rowMenuTrigger(editedRow),
+    "Hapus tamu",
+    deleteGuest,
+  );
+  await deleteGuest();
   await expect(
     page
       .getByRole("alertdialog", { name: "Hapus tamu" })
@@ -920,7 +929,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       json: { error: { code: "FORBIDDEN", message: "x" } },
     });
   });
-  await deleteGuest.click();
+  await deleteGuest();
   const deleteDialog = page.getByRole("alertdialog", { name: "Hapus tamu" });
   await deleteDialog.getByRole("button", { name: "Hapus tamu" }).click();
   // Escape must not dismiss the modal while the request is in flight.
@@ -938,10 +947,10 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   ).toBeVisible();
   await page.unroute("**/api/admin/invitees/*");
 
-  await page
-    .getByRole("row", { name: /Sample child Anak Child/ })
-    .getByRole("button", { name: "Hapus" })
-    .click();
+  await chooseRowAction(
+    page.getByRole("row", { name: /Sample child Anak Child/ }),
+    "Hapus",
+  );
   await page
     .getByRole("alertdialog", { name: "Hapus tamu" })
     .getByRole("button", { name: "Hapus tamu" })
@@ -990,9 +999,7 @@ test("detail anchors preserve pending eligibility recovery and the unsaved selec
   await login(page, "section-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  const sectionNav = page.getByRole("navigation", {
-    name: "Bagian detail undangan",
-  });
+  await openDetailTab(page, "Tamu");
   const ceremony = page.getByRole("checkbox", { name: /Ceremony/ });
   await expect(ceremony).toBeEnabled();
   await ceremony.uncheck();
@@ -1015,10 +1022,11 @@ test("detail anchors preserve pending eligibility recovery and the unsaved selec
     await expect(
       page.getByRole("button", { name: "Menyimpan…" }),
     ).toBeDisabled();
-    await sectionNav.getByRole("link", { name: "Aktivitas dan RSVP" }).click();
-    await expect(page.locator("#invitation-activity")).toBeFocused();
+    // Switching tabs mid-save keeps the pending recovery and the unsaved choice.
+    await openDetailTab(page, "Aktivitas");
+    await expect(page.locator("#invitation-activity")).toBeVisible();
     release();
-    await sectionNav.getByRole("link", { name: "Tamu dan acara" }).click();
+    await openDetailTab(page, "Tamu");
     await expect(ceremony).not.toBeChecked();
     await expect(
       page.getByRole("button", { name: "Simpan pilihan acara" }),
@@ -1087,6 +1095,7 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
   await login(page, "lifecycle-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await openDetailTab(page, "Pengaturan");
   await page.getByRole("button", { name: "Ganti tautan undangan" }).click();
   await expect(
     page.getByRole("alertdialog", { name: "Ganti tautan undangan" }),

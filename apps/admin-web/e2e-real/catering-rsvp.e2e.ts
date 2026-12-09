@@ -63,6 +63,9 @@ test("household report columns match their data and long sessions fit on mobile"
     },
   });
   await page.reload();
+  const tab = (name: string) =>
+    page.getByRole("tab", { name, exact: true }).click();
+  await tab("RSVP");
   const rows = page.getByRole("table", {
     name: "Satu baris per undangan",
     exact: true,
@@ -71,6 +74,7 @@ test("household report columns match their data and long sessions fit on mobile"
     rows.getByRole("row", { name: /Synthetic catering recovery household/ }),
   ).toContainText("Hadir");
   await expect(rows.getByRole("columnheader")).toHaveCount(4);
+  await tab("Katering");
   const filters = page.getByRole("group", {
     name: "Filter data terkini dan versi resmi berikutnya",
   });
@@ -83,13 +87,14 @@ test("household report columns match their data and long sessions fit on mobile"
     ).toBeLessThanOrEqual(width);
     await expect(session).toHaveText(longName);
   }
+  await tab("RSVP");
   await chooseOption(page, "Jenis laporan", "Riwayat check-in");
   const historical = page.getByRole("table", {
     name: "Satu baris per undangan dan acara",
   });
   await expect(
     historical.getByRole("columnheader", {
-      name: "Waktu check-in (WIB)",
+      name: "Check-in (WIB)",
     }),
   ).toBeVisible();
   await expect(
@@ -363,7 +368,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/reports");
-    await page.getByText("Atur batas waktu RSVP", { exact: true }).click();
+    await page.getByRole("tab", { name: "RSVP", exact: true }).click();
     await page.getByLabel("Batas waktu umum (WIB)").fill("2026-01-02T00:30");
     await page
       .getByRole("checkbox", {
@@ -395,6 +400,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       data: { rsvpDeadlineAt: null },
     });
 
+    await page.getByRole("tab", { name: "Katering", exact: true }).click();
     const filters = page.getByRole("group", {
       name: "Filter data terkini dan versi resmi berikutnya",
     });

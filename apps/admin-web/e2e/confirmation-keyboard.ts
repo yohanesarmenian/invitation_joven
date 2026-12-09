@@ -6,8 +6,10 @@ export async function checkConfirmationKeyboard(
   page: Page,
   trigger: Locator,
   name: string,
+  // Row menus open the dialog from a menu item; focus still returns to the trigger.
+  open: () => Promise<void> = () => trigger.click(),
 ) {
-  await trigger.click();
+  await open();
   const dialog = page.getByRole("alertdialog", { name, exact: true });
   const cancel = dialog.getByRole("button", { name: "Batal", exact: true });
   await expect(cancel).toBeFocused();

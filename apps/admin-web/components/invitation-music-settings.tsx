@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
-import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
+import {
+  musicSettings,
+  type MusicSettings as Settings,
+} from "../src/music/contract";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { Card } from "./ui/card";
@@ -12,7 +15,6 @@ import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
-type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
 type Feedback = { type: "error"; text: string };
 
@@ -22,30 +24,6 @@ const trackOptions = [
   ["uploaded", "MP3 sendiri"],
 ] as const;
 const MAX_MUSIC_BYTES = 5 * 1024 * 1024;
-
-function musicSettings(value: unknown): Settings {
-  if (!value || typeof value !== "object") throw new Error("Invalid settings");
-  const state = value as Partial<Settings>;
-  if (
-    typeof state.enabled !== "boolean" ||
-    typeof state.volume !== "number" ||
-    !Number.isInteger(state.volume) ||
-    state.volume < 0 ||
-    state.volume > 100 ||
-    (state.track !== "default" && state.track !== "uploaded") ||
-    typeof state.version !== "number" ||
-    !Number.isInteger(state.version) ||
-    state.version < 1 ||
-    (state.uploadedId !== null &&
-      (typeof state.uploadedId !== "string" ||
-        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(
-          state.uploadedId,
-        ))) ||
-    (state.track === "uploaded" && !state.uploadedId)
-  )
-    throw new Error("Invalid settings");
-  return state as Settings;
-}
 
 async function fetchSettings(signal?: AbortSignal) {
   const response = await fetch(endpoint, {
@@ -57,15 +35,22 @@ async function fetchSettings(signal?: AbortSignal) {
   return musicSettings(await response.json());
 }
 
-export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
-  const [stored, setStored] = useState<Settings | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+export function InvitationMusicSettings({
+  csrfToken,
+  initial,
+}: {
+  csrfToken: string;
+  /** Server-read settings; without them the page reads in the browser. */
+  initial?: Settings;
+}) {
+  const [stored, setStored] = useState<Settings | null>(initial ?? null);
+  const [draft, setDraft] = useState<Draft | null>(initial ?? null);
   const [upload, setUpload] = useState<{
     file: File;
     previewUrl: string;
   } | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(!initial);
   const [requiresReload, setRequiresReload] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -99,7 +84,9 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       });
   }
 
+  const serverRead = useRef(Boolean(initial));
   useEffect(() => {
+    if (serverRead.current) return;
     const request = new AbortController();
     read(request.signal);
     return () => request.abort();

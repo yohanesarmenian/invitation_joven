@@ -1,5 +1,5 @@
 "use client";
-import { ConfirmationDialog } from "./confirmation-dialog";
+import { ConfirmationDialog, focusOrigin } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { WeddingSessionOption } from "./wedding-session-option";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
@@ -27,6 +27,8 @@ import {
   type ReplaceInvitationEventsResult,
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { RowActions } from "./row-actions";
 import { Input } from "./ui/input";
 import { FormSelect } from "./form-select";
 import { categoryOptions } from "../src/invitations/form-state";
@@ -67,7 +69,9 @@ const emptyFields: InviteeFields = {
 const subscribeToReadiness = () => () => {};
 const clientReady = () => true;
 const serverNotReady = () => false;
-const reloadDetail = (invitationId: string) => `/invitations/${invitationId}`;
+// A query, not a #fragment: a same-page fragment link only scrolls, it never reloads.
+const reloadDetail = (invitationId: string) =>
+  `/invitations/${invitationId}?tab=tamu`;
 const nullable = (value: string) => {
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
@@ -101,7 +105,7 @@ function prepareInvitee(
 }
 
 function nextDetail(invitationId: string, query: string) {
-  window.location.replace(`${reloadDetail(invitationId)}?${query}=1`);
+  window.location.replace(`${reloadDetail(invitationId)}&${query}=1`);
 }
 
 function mutationMessage(
@@ -201,7 +205,7 @@ export function InviteeEventManagement({
     setDialog({ mode: "create", fields: emptyFields });
   }
   function openEdit(invitee: Invitee) {
-    opener.current = document.activeElement as HTMLElement | null;
+    opener.current = focusOrigin();
     setErrors({});
     setDialog({
       mode: "edit",
@@ -372,6 +376,7 @@ export function InviteeEventManagement({
             </CardDescription>
           </CardHeader>
           <Button
+            variant="secondary"
             className="max-sm:w-full"
             disabled={locked || pending !== null}
             onClick={openCreate}
@@ -381,7 +386,7 @@ export function InviteeEventManagement({
           </Button>
         </div>
         <Table
-          className="min-w-[720px] table-fixed"
+          className="table-fixed sm:min-w-[480px]"
           containerProps={{
             role: "region",
             "aria-label": "Tabel tamu",
@@ -393,14 +398,21 @@ export function InviteeEventManagement({
               <TableHead scope="col" className="text-muted-foreground">
                 Nama
               </TableHead>
-              <TableHead scope="col" className="text-muted-foreground">
+              {/* Below sm these join the name cell so the row menu stays on screen. */}
+              <TableHead
+                scope="col"
+                className="text-muted-foreground max-sm:hidden"
+              >
                 Kategori
               </TableHead>
-              <TableHead scope="col" className="text-muted-foreground">
+              <TableHead
+                scope="col"
+                className="text-muted-foreground max-sm:hidden"
+              >
                 Label
               </TableHead>
-              <TableHead scope="col" className="w-[34%] text-muted-foreground">
-                Tindakan
+              <TableHead scope="col" className="w-14">
+                <span className="sr-only">Tindakan</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -409,35 +421,36 @@ export function InviteeEventManagement({
               <TableRow key={invitee.id}>
                 <TableHead
                   scope="row"
-                  className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                  className="h-auto py-2 whitespace-normal wrap-anywhere"
                 >
-                  {invitee.fullName}
+                  <span className="block">{invitee.fullName}</span>
+                  <span className="block text-sm font-normal text-muted-foreground sm:hidden">
+                    {invitee.category === "ADULT" ? "Dewasa" : "Anak"}
+                    {invitee.label && ` · ${invitee.label}`}
+                  </span>
                 </TableHead>
-                <TableCell className="wrap-anywhere">
+                <TableCell className="wrap-anywhere max-sm:hidden">
                   {invitee.category === "ADULT" ? "Dewasa" : "Anak"}
                 </TableCell>
-                <TableCell className="wrap-anywhere">
+                <TableCell className="wrap-anywhere max-sm:hidden">
                   {invitee.label ?? "Tidak ada"}
                 </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-2.5 max-sm:flex-col max-sm:items-stretch">
-                    <Button
-                      variant="secondary"
+                <TableCell className="text-end">
+                  <RowActions label={`Aksi untuk ${invitee.fullName}`}>
+                    <DropdownMenuItem
                       disabled={locked || pending !== null}
-                      onClick={() => openEdit(invitee)}
-                      type="button"
+                      onSelect={() => openEdit(invitee)}
                     >
                       Ubah
-                    </Button>
-                    <Button
-                      variant="destructive-outline"
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      variant="destructive"
                       disabled={locked || pending !== null}
-                      onClick={() => setDeleteTarget(invitee)}
-                      type="button"
+                      onSelect={() => setDeleteTarget(invitee)}
                     >
                       Hapus
-                    </Button>
-                  </div>
+                    </DropdownMenuItem>
+                  </RowActions>
                 </TableCell>
               </TableRow>
             ))}

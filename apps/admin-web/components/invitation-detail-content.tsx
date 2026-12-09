@@ -8,8 +8,12 @@ import {
 } from "../src/invitations/server-invitations";
 import { InvitationReadError } from "./invitation-list";
 import { InvitationDetail } from "./invitation-detail";
+import { InvitationRowSharing } from "./invitation-row-sharing";
 import { PageHeader } from "./page-header";
+import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { Alert } from "./ui/alert";
+import { Button } from "./ui/button";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
 
 type DetailProps = {
   csrfToken: string;
@@ -23,10 +27,10 @@ type DetailProps = {
 };
 
 export async function DetailContent(props: DetailProps) {
-  const { title, body } = await detailBody(props);
+  const { title, description, actions, body } = await detailBody(props);
   return (
     <>
-      <PageHeader title={title} />
+      <PageHeader title={title} description={description} actions={actions} />
       {body}
     </>
   );
@@ -37,7 +41,12 @@ async function detailBody({
   csrfToken,
   id,
   read = Promise.all([getInvitationDetail(id), getEvents()]),
-}: DetailProps): Promise<{ title: string; body: ReactNode }> {
+}: DetailProps): Promise<{
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  body: ReactNode;
+}> {
   const title = "Detail undangan";
   const [result, eventResult] = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -75,8 +84,47 @@ async function detailBody({
         />
       ),
     };
+  const { invitation, publicInvitationOrigin } = result.data;
+  const active = invitation.status === "ACTIVE";
   return {
-    title: result.data.invitation.displayName,
+    title: invitation.displayName,
+    description: (
+      <span className="flex flex-wrap items-center gap-2">
+        <InvitationStatusBadge status={invitation.status} />
+        <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+      </span>
+    ),
+    actions: (
+      <>
+        {active && (
+          <Button variant="secondary" asChild>
+            <Link
+              href={`/invitations/${invitation.id}/edit`}
+              prefetch={false}
+              aria-label="Ubah undangan"
+            >
+              Ubah
+            </Link>
+          </Button>
+        )}
+        <InvitationRowSharing
+          invitationId={invitation.id}
+          publicInvitationOrigin={
+            active ? (publicInvitationOrigin ?? undefined) : undefined
+          }
+          menuLabel={`Aksi untuk ${invitation.displayName}`}
+        >
+          <DropdownMenuItem asChild>
+            <Link
+              href={`/invitations/${invitation.id}#invitation-advanced`}
+              prefetch={false}
+            >
+              Arsipkan atau hapus
+            </Link>
+          </DropdownMenuItem>
+        </InvitationRowSharing>
+      </>
+    ),
     body: (
       <InvitationDetail
         csrfToken={csrfToken}
