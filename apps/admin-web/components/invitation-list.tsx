@@ -281,6 +281,10 @@ export function InvitationList({
                     <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-56 2xl:max-w-80">
                       {item.greetingName && `${item.greetingName} · `}
                       {sideLabel(item.side)}
+                      {/* The Status column only shows from xl. */}
+                      {item.status === "ARCHIVED" && (
+                        <span className="xl:hidden"> · Diarsipkan</span>
+                      )}
                     </span>
                   </TableHead>
                   <TableCell role="cell" className="hidden xl:table-cell">
