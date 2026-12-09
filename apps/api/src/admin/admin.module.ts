@@ -9,6 +9,7 @@ import {
   AdminMessageMutationController,
   AdminMutationController,
 } from "./admin-mutation.controller.js";
+import { AdminMessageTemplateController } from "./admin-message-template.controller.js";
 import { AdminMutationService } from "./admin-mutation.service.js";
 import { AdminReadController } from "./admin-read.controller.js";
 import { AdminReadService } from "./admin-read.service.js";
@@ -19,6 +20,7 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
     EventManagementController,
     AdminInviteeMutationController,
     AdminMessageMutationController,
+    AdminMessageTemplateController,
     AdminMutationController,
     AdminReadController,
   ],
