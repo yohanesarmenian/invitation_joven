@@ -60,6 +60,11 @@ test("Staf shows an empty state, then a table row with a row menu", async ({
   await login(page, "staff-pattern-owner@example.com");
   await page.goto("/settings/staff");
   await expectEmptyPattern(page);
+  // The create form sits right above; the empty state adds no second CTA.
+  await expect(
+    page.locator("[data-slot=empty]").getByRole("button"),
+  ).toHaveCount(0);
+  await expect(page.getByText(/check-in|buku tamu/i)).toHaveCount(0);
   await page.getByLabel("Email staf").fill("list-pattern@example.com");
   await page
     .getByRole("button", { name: "Buat akun staf", exact: true })

@@ -322,18 +322,13 @@ export function StaffManagement({
                   : "Akun yang Anda buat di atas akan muncul di sini."}
               </EmptyDescription>
             </EmptyHeader>
-            <EmptyContent>
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  status
-                    ? filter("")
-                    : document.getElementById("staff-email")?.focus()
-                }
-              >
-                {status ? "Hapus filter" : "Tambah staf"}
-              </Button>
-            </EmptyContent>
+            {status && (
+              <EmptyContent>
+                <Button variant="secondary" onClick={() => filter("")}>
+                  Hapus filter
+                </Button>
+              </EmptyContent>
+            )}
           </Empty>
         ) : (
           <>
