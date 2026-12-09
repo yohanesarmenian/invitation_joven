@@ -1,13 +1,32 @@
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
 import { chooseRowAction } from "../e2e/helpers/row-menu";
 const { admin: ADMIN_ORIGIN } = runnerOrigins();
+// exceljs is an API dependency only; borrow it to read the real download.
+const ExcelJS = createRequire(resolve(process.cwd(), "../api/package.json"))(
+  "exceljs",
+) as {
+  Workbook: new () => {
+    xlsx: { readFile(path: string): Promise<unknown> };
+    getWorksheet(name: string):
+      | {
+          getSheetValues(): unknown[][];
+          getCell(address: string): {
+            dataValidation: { formulae?: string[] };
+          };
+        }
+      | undefined;
+  };
+};
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
   fixture = await createWorkflowFixture();
 });
 test.afterAll(async () => {
+  await fixture?.prisma.invitationMessageTemplate.deleteMany();
   await fixture?.cleanup();
 });
 async function login(
@@ -38,13 +57,16 @@ test("personal message reads the current link without recording an open and dete
       },
     });
   });
+  await page.goto("/settings/message-template");
+  await page
+    .getByLabel("Templat pesan")
+    .fill("Halo [nama],\nBuka [Link Undangan] ya.");
+  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await expect(page.getByText("Templat pesan disimpan.")).toBeVisible();
   await page.goto(`/invitations/${household.id}`);
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
-  await expect(preview).toContainText(household.name);
-  await expect(preview).toContainText(fixture.event.name);
-  const wording = page.getByLabel("Isi pesan");
-  await wording.fill((await wording.inputValue()) + "\nCustom RSVP reminder");
+  await expect(preview).toContainText(`Halo ${household.name},`);
   await page
     .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
@@ -53,6 +75,39 @@ test("personal message reads the current link without recording an open and dete
       page.evaluate(() => Reflect.get(window, "copiedMessages").length),
     )
     .toBe(1);
+  const copied: string = await page.evaluate(
+    () => Reflect.get(window, "copiedMessages")[0],
+  );
+  const { publicUrl: link } = await (
+    await page.request.get(`/api/admin/invitations/${household.id}/public-url`)
+  ).json();
+  expect(copied).toBe(`Halo ${household.name},\nBuka ${link} ya.`);
+  // A second tab keeps this page's clipboard spy for the rotation checks below.
+  const list = await page.context().newPage();
+  await list.goto("/invitations");
+  const download = list.waitForEvent("download");
+  await list.getByRole("button", { name: "Download daftar (Excel)" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("daftar-undangan.xlsx");
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile((await file.path())!);
+  await list.close();
+  const sheet = book.getWorksheet("Daftar undangan")!;
+  const rows = sheet.getSheetValues().map((row) => row?.slice(1));
+  expect(rows[1]).toEqual(["Nama", "Sisi", "Link undangan", "Pesan"]);
+  expect(rows).toContainEqual([
+    household.name,
+    "",
+    link,
+    `Halo ${household.name},\nBuka ${link} ya.`,
+  ]);
+  expect(sheet.getCell("B2").dataValidation.formulae).toEqual([
+    '"Pria,Wanita,Bersama"',
+  ]);
+  const exported = await page.request.get(
+    "/api/admin/message-template/export.xlsx",
+  );
+  expect(exported.headers()["cache-control"]).toBe("no-store");
   const auth = await (await page.request.get("/api/admin/auth/me")).json();
   const rotation = await page.request.post(
     `/api/admin/invitations/${household.id}/regenerate-token`,
@@ -69,7 +124,7 @@ test("personal message reads the current link without recording an open and dete
     .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
   await expect(page.getByText(/Tautan undangan berubah/)).toBeVisible();
-  await expect(preview).toHaveValue(/Custom RSVP reminder/);
+  await expect(preview).toHaveValue(/^Halo /);
   expect(
     await page.evaluate(() => Reflect.get(window, "copiedMessages").length),
   ).toBe(1);
