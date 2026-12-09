@@ -20,7 +20,7 @@ export default async function StaffPage() {
     <>
       <PageHeader
         title="Staf"
-        description="Kedua peran staf dapat masuk dan mengubah kata sandi sendiri. Check-in digital ditutup, jadi tamu menandatangani buku tamu fisik."
+        description="Kedua peran staf dapat masuk dan mengubah kata sandi sendiri."
       />
       <StaffManagement
         csrfToken={session.auth.csrfToken}
