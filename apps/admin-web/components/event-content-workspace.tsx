@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { useEffect, useRef, useState } from "react";
@@ -126,7 +127,7 @@ export function EventContentWorkspace({
       setTone("warning");
       setBlocked(true);
       setMessage(
-        "Perubahan Anda belum dapat dipastikan tersimpan. Muat ulang versi tersimpan sebelum mencoba lagi.",
+        "Penyimpanan belum dapat dipastikan. Muat ulang materi sebelum mencoba lagi.",
       );
       return;
     }
@@ -150,12 +151,12 @@ export function EventContentWorkspace({
       result.code === "409"
         ? "Versi materi telah berubah, berkas masih digunakan, atau batas jumlah berkas sudah tercapai. Muat ulang materi untuk memeriksanya."
         : result.code === "CSRF_INVALID"
-          ? "Sesi telah diperbarui. Tindakan tadi belum diulangi. Periksa materi sebelum mencoba lagi."
+          ? "Halaman diperbarui. Periksa materi, lalu ulangi tindakan Anda."
           : result.code === "403"
             ? "Anda tidak memiliki akses untuk melakukan tindakan ini."
             : result.code === "400" || result.code === "413"
               ? "Materi belum dapat disimpan. Periksa teks, urutan waktu, kolom wajib, serta jenis dan ukuran berkas."
-              : "Materi acara gagal dimuat atau disimpan. Muat ulang materi lalu periksa kembali.",
+              : "Belum dapat memuat atau menyimpan materi acara. Muat ulang materi, lalu coba lagi.",
     );
   }
   useEffect(() => {
@@ -179,13 +180,15 @@ export function EventContentWorkspace({
               ? "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara untuk melanjutkan."
               : result.data.events.length
                 ? "Pilih acara untuk mulai mengatur materi."
-                : "Belum ada acara. Buat sesi terlebih dahulu di halaman Acara.",
+                : "Belum ada acara. Buat acara terlebih dahulu di halaman Acara.",
           );
         }
       } else {
         notice(result);
         if (result.kind !== "error" || result.code !== "UNAUTHENTICATED")
-          setMessage("Daftar acara gagal dimuat. Muat ulang halaman ini.");
+          setMessage(
+            "Belum dapat memuat daftar acara. Muat ulang halaman ini.",
+          );
       }
       setCatalogLoading(false);
     });
@@ -322,13 +325,13 @@ export function EventContentWorkspace({
           setFile(null);
           if (uploadInput.current) uploadInput.current.value = "";
         }
-        setTone("success");
-        setMessage(
+        setMessage("");
+        toast.success(
           mode === "save"
-            ? "Draf tersimpan. Materi yang sudah diterbitkan tetap seperti sebelumnya."
+            ? "Draf disimpan. Materi yang sudah terbit tetap seperti sebelumnya."
             : mode === "upload"
-              ? "Berkas berhasil diunggah. Pilih berkas tersebut di formulir, lalu simpan draf."
-              : "Data tersimpan telah diperbarui.",
+              ? "Berkas diunggah. Pilih berkas itu di formulir, lalu simpan draf."
+              : "Materi acara diperbarui.",
         );
       } else notice(result.kind === "ok" ? { kind: "uncertain" } : result);
     }
@@ -360,7 +363,7 @@ export function EventContentWorkspace({
     >
       <p>
         Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu.
-        Semua waktu menggunakan WIB (Asia/Jakarta).
+        Semua waktu menggunakan WIB.
       </p>
       <div className="flex max-w-160 flex-col gap-1.5">
         <Label htmlFor="materials-event">Acara</Label>
@@ -396,7 +399,7 @@ export function EventContentWorkspace({
       ) : null}
       {eventId && !disabled ? (
         <p>
-          {eventIsActive === false ? "Acara tidak aktif. " : null}
+          {eventIsActive === false ? "Acara nonaktif. " : null}
           <a
             href={eventHref("/events", eventId)}
             className="underline underline-offset-4"
@@ -752,7 +755,7 @@ export function EventContentWorkspace({
           <FieldSet disabled={disabled} className="rounded-md border p-4">
             <FieldLegend>Berkas pendukung</FieldLegend>
             <p>
-              Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MiB per berkas dan 8
+              Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per berkas dan 8
               berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
             </p>
             <Label className="flex max-w-160 flex-col gap-1.5">
@@ -779,7 +782,7 @@ export function EventContentWorkspace({
                 ) {
                   setTone("error");
                   setMessage(
-                    "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MiB.",
+                    "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
                   );
                   return;
                 }

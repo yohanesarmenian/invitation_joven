@@ -88,9 +88,7 @@ for (const [email, title] of [
   });
 test("dashboard 401 ends the session", async ({ page }) => {
   await login(page, "dashboard-ended@example.com");
-  await expect(
-    page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
-  ).toBeVisible();
+  await expect(page.getByText("Anda perlu masuk lagi.")).toBeVisible();
   await expect(page.locator("dd")).toHaveCount(0);
 });
 test("loading announces progress without fake metrics", async ({ page }) => {

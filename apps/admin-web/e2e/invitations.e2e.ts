@@ -450,9 +450,7 @@ test("401 reads use generic session-ended route", async ({ page }) => {
   await login(page, "list-ended@example.com");
   await page.goto("/invitations");
   await expect(page).toHaveURL(/\/login\?session=ended$/);
-  await expect(
-    page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
-  ).toBeVisible();
+  await expect(page.getByText("Anda perlu masuk lagi.")).toBeVisible();
 });
 test("no active events blocks creation", async ({ page }) => {
   await login(page, "no-events@example.com");

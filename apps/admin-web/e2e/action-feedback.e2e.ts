@@ -28,8 +28,10 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
   await email.fill(feedbackOperator);
   await create.click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Akun staf dibuat." }),
-  ).toHaveAttribute("data-variant", "success");
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Akun staf dibuat." }),
+  ).toHaveAttribute("data-type", "success");
   await page
     .getByRole("button", { name: "Tutup kata sandi sementara" })
     .click();
@@ -46,14 +48,14 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
     "error",
   );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "bertentangan dengan data akun",
+    "email sudah dipakai",
   );
   await email.fill("lost-response-feedback-operator@example.com");
   await create.click();
   await expect(
     page
       .getByRole("status")
-      .filter({ hasText: "Hasil perubahan belum terkonfirmasi" }),
+      .filter({ hasText: "Perubahan akun belum dapat dipastikan" }),
   ).toHaveAttribute("data-variant", "warning");
 });
 

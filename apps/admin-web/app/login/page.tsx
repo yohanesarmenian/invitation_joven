@@ -20,37 +20,42 @@ export default async function LoginPage({
   if (session.kind === "authenticated") redirect("/");
   const query = await searchParams;
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted p-4">
-      <Card
-        aria-labelledby="login-title"
-        className="flex w-full max-w-sm flex-col gap-6"
-      >
-        <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">
-            Admin undangan pernikahan
-          </p>
-          <CardTitle asChild>
-            <h1 id="login-title" className="text-2xl">
-              Masuk
-            </h1>
-          </CardTitle>
-          <CardDescription>
-            Masuk dengan akun pribadi Anda sebagai anggota tim pernikahan.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <LoginForm
-            sessionEnded={query.session === "ended"}
-            initialNotice={
-              session.kind === "unavailable"
-                ? AUTH_UNAVAILABLE
-                : session.kind === "forbidden"
-                  ? FORBIDDEN
-                  : undefined
-            }
-          />
-        </CardContent>
-      </Card>
+    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
+      <div className="flex w-full max-w-sm flex-col gap-6">
+        <p className="flex items-center gap-2 self-center font-semibold">
+          <span
+            aria-hidden="true"
+            className="flex size-8 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground"
+          >
+            hj
+          </span>
+          heyjo.
+        </p>
+        <Card aria-labelledby="login-title">
+          <CardHeader className="text-center">
+            <CardTitle asChild>
+              <h1 id="login-title" className="text-xl">
+                Masuk
+              </h1>
+            </CardTitle>
+            <CardDescription>
+              Masuk dengan akun pribadi Anda sebagai anggota tim pernikahan.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <LoginForm
+              sessionEnded={query.session === "ended"}
+              initialNotice={
+                session.kind === "unavailable"
+                  ? AUTH_UNAVAILABLE
+                  : session.kind === "forbidden"
+                    ? FORBIDDEN
+                    : undefined
+              }
+            />
+          </CardContent>
+        </Card>
+      </div>
     </main>
   );
 }

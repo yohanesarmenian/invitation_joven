@@ -395,9 +395,7 @@ for (const operation of ["validate", "commit"] as const)
       await confirm(page);
     }
     await expect(page).toHaveURL(/login\?session=ended/);
-    await expect(
-      page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
-    ).toBeVisible();
+    await expect(page.getByText("Anda perlu masuk lagi.")).toBeVisible();
   });
 test("protected route, logout and protected revisit", async ({ page }) => {
   await page.goto("/invitations/import");

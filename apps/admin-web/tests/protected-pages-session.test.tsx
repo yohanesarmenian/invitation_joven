@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
-const { session, read } = vi.hoisted(() => ({ session: vi.fn(), read: vi.fn() }));
+const { session, read } = vi.hoisted(() => ({
+  session: vi.fn(),
+  read: vi.fn(),
+}));
 vi.mock("../src/auth/server-session", () => ({ getServerSession: session }));
 vi.mock("../src/invitations/server-invitations", () => ({
   getInvitations: read,
@@ -8,7 +11,11 @@ vi.mock("../src/invitations/server-invitations", () => ({
   getInvitationDetail: read,
   getImportDeadlineHint: read,
 }));
-vi.mock("../src/rsvps/server-rsvps", () => ({ getRsvps: read, getRsvpDetail: read, getRsvpEvents: read }));
+vi.mock("../src/rsvps/server-rsvps", () => ({
+  getRsvps: read,
+  getRsvpDetail: read,
+  getRsvpEvents: read,
+}));
 vi.mock("../src/messages/server-messages", () => ({ getGuestMessages: read }));
 vi.mock("../src/dashboard/server-dashboard", () => ({ getDashboard: read }));
 vi.mock("next/navigation", () => ({
@@ -48,16 +55,22 @@ beforeEach(() => {
   session.mockReset();
   read.mockReset();
 });
-it.each(pages)("%s page redirects an ended session to login", async (_, render) => {
-  session.mockResolvedValue({ kind: "unauthenticated" });
-  await expect(render()).rejects.toThrow("redirect:/login?session=ended");
-  expect(read).not.toHaveBeenCalled();
-});
-it.each(pages)("%s page explains an unavailable or forbidden session", async (_, render) => {
-  for (const kind of ["unavailable", "forbidden"]) {
-    session.mockResolvedValue({ kind });
-    const html = renderToStaticMarkup((await render()) as React.ReactElement);
-    expect(html).toContain("Akses admin tidak tersedia");
-  }
-  expect(read).not.toHaveBeenCalled();
-});
+it.each(pages)(
+  "%s page redirects an ended session to login",
+  async (_, render) => {
+    session.mockResolvedValue({ kind: "unauthenticated" });
+    await expect(render()).rejects.toThrow("redirect:/login?session=ended");
+    expect(read).not.toHaveBeenCalled();
+  },
+);
+it.each(pages)(
+  "%s page explains an unavailable or forbidden session",
+  async (_, render) => {
+    for (const kind of ["unavailable", "forbidden"]) {
+      session.mockResolvedValue({ kind });
+      const html = renderToStaticMarkup((await render()) as React.ReactElement);
+      expect(html).toContain("Akses tidak tersedia");
+    }
+    expect(read).not.toHaveBeenCalled();
+  },
+);

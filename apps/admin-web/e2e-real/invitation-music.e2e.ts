@@ -32,7 +32,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       .click();
     await page.setViewportSize({ width: 320, height: 844 });
     await expect(
-      page.getByRole("heading", { name: "Musik Undangan" }),
+      page.getByRole("heading", { name: "Musik undangan" }),
     ).toBeVisible();
     const play = page.getByRole("button", { name: "Putar pratinjau" });
     await play.click();
@@ -66,10 +66,10 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       .getByRole("checkbox", { name: "Aktifkan musik undangan" })
       .check();
     await save.click();
-    const status = page
-      .getByRole("region", { name: "Pengaturan musik" })
-      .getByRole("status");
-    await expect(status).toHaveText("Pengaturan musik tersimpan.");
+    const saved = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Pengaturan musik disimpan." });
+    await expect(saved).toHaveCount(1);
     await page.reload();
     await expect(volume).toHaveAttribute("aria-valuetext", "2%");
     await play.click();
@@ -99,7 +99,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
       .getByRole("checkbox", { name: "Aktifkan musik undangan" })
       .uncheck();
     await save.click();
-    await expect(status).toHaveText("Pengaturan musik tersimpan.");
+    await expect(saved).toHaveCount(1);
     expect((await guestPage.request.get(media[0]!)).status()).toBe(404);
     await guestPage.reload();
     await open.click();

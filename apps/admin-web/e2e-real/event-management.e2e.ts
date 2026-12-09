@@ -62,9 +62,10 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Acara berhasil disimpan.");
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
+  ).toBeVisible();
   const extra = await fixture.prisma.event.findUniqueOrThrow({
     where: { slug },
   });
@@ -101,9 +102,10 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Pengaturan acara", exact: true })
-      .getByRole("status"),
-  ).toHaveText("Acara berhasil disimpan.");
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
+  ).toBeVisible();
   expect(
     (
       await fixture.prisma.event.findUniqueOrThrow({
@@ -232,7 +234,10 @@ test("OWNER confirms event retirement only after the active household is archive
   page.once("dialog", (dialog) => dialog.accept());
   await save.click();
   await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
   ).toBeVisible();
   expect((await eventStatus()).isActive).toBe(false);
   expect(
@@ -259,9 +264,10 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Pengaturan acara", exact: true })
-        .getByRole("status"),
-    ).toHaveText("Acara berhasil disimpan.");
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
+    ).toBeVisible();
     await second
       .getByLabel("Nama tempat", { exact: true })
       .fill("Preserved editor two draft");
@@ -272,7 +278,7 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
       second
         .getByRole("region", { name: "Pengaturan acara", exact: true })
         .getByRole("alert"),
-    ).toContainText("Orang lain telah mengubah acara ini");
+    ).toContainText("Data ini baru diubah di tempat lain");
     await expect(second.getByLabel("Nama tempat", { exact: true })).toHaveValue(
       "Preserved editor two draft",
     );
@@ -442,7 +448,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   await expect(firstCard.locator("dd").filter({ hasText: /^1$/ })).toHaveCount(
     3,
   );
-  await expect(secondCard).toContainText("Tidak aktif");
+  await expect(secondCard).toContainText("Nonaktif");
   await expect(secondCard).toContainText("23.30");
   await expect(secondCard).toContainText("01.30");
   await expect(page.getByRole("heading", { name: third.name })).toBeVisible();
@@ -471,7 +477,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   expect(assetReads).toBe(0);
   await navigation
     .getByRole("link", {
-      name: "Lihat keluarga dengan undangan aktif untuk sesi ini, termasuk tamu yang mendaftar di lokasi",
+      name: "Lihat undangan aktif untuk acara ini, termasuk tamu yang mendaftar di lokasi",
     })
     .click();
   await expect(page).toHaveURL(
@@ -925,7 +931,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
         .getByRole("region", { name: "Penyunting materi acara", exact: true })
         .getByRole("alert"),
     ).toHaveText(
-      "Materi acara gagal dimuat atau disimpan. Muat ulang materi lalu periksa kembali.",
+      "Belum dapat memuat atau menyimpan materi acara. Muat ulang materi, lalu coba lagi.",
     );
     await expect(unverified).toBeVisible();
     await expect(available).toHaveCount(0);
@@ -1068,7 +1074,7 @@ test("empty and unavailable catalogs remain distinguishable", async ({
   await page.reload();
   await expect(
     page.getByRole("region", { name: "Pengaturan acara" }).getByRole("alert"),
-  ).toContainText("Data acara gagal dimuat.");
+  ).toContainText("Belum dapat memuat data acara.");
   await expect(
     page.getByText("Belum ada acara tersimpan.", { exact: false }),
   ).toHaveCount(0);

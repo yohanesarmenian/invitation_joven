@@ -298,9 +298,7 @@ test("RSVP 401 reads use generic session-ended route", async ({ page }) => {
   await login(page, "rsvp-ended@example.com");
   await page.goto("/rsvps");
   await expect(page).toHaveURL(/\/login\?session=ended$/);
-  await expect(
-    page.getByText("Sesi admin Anda telah berakhir. Silakan masuk kembali."),
-  ).toBeVisible();
+  await expect(page.getByText("Anda perlu masuk lagi.")).toBeVisible();
 });
 
 test("RSVP list and detail fit all required widths", async ({ page }) => {

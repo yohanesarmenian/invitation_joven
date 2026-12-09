@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
@@ -13,7 +14,7 @@ import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
-type Feedback = { type: "success" | "error"; text: string };
+type Feedback = { type: "error"; text: string };
 
 const endpoint = "/api/admin/invitation-music";
 const trackOptions = [
@@ -90,7 +91,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         if (!signal?.aborted)
           setFeedback({
             type: "error",
-            text: "Pengaturan musik belum dapat dimuat. Coba muat ulang.",
+            text: "Belum dapat memuat pengaturan musik. Coba lagi.",
           });
       })
       .finally(() => {
@@ -132,7 +133,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
     ) {
       setFeedback({
         type: "error",
-        text: "Pilih file MP3 yang ukurannya maksimal 5 MB.",
+        text: "Pilih berkas MP3 yang ukurannya maksimal 5 MB.",
       });
       if (fileInput.current) fileInput.current.value = "";
       return;
@@ -187,14 +188,14 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         setRequiresReload(true);
         setFeedback({
           type: "error",
-          text: "Pengaturan sudah berubah di sesi lain. Muat ulang sebelum menyimpan.",
+          text: "Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda.",
         });
         return;
       }
       if (response.status === 401 || response.status === 403) {
         setFeedback({
           type: "error",
-          text: "Sesi OWNER perlu diperbarui. Muat ulang halaman dan masuk kembali jika diminta.",
+          text: "Masuk lagi sebagai pemilik untuk melanjutkan.",
         });
         return;
       }
@@ -202,8 +203,8 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
         setFeedback({
           type: "error",
           text: form
-            ? "File tidak dapat diterima. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
-            : "Periksa pilihan track dan volume awal.",
+            ? "Tidak dapat memakai berkas ini. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
+            : "Periksa pilihan lagu dan volume awal.",
         });
         return;
       }
@@ -214,12 +215,12 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       setUpload(null);
       setPreviewFailed(false);
       if (fileInput.current) fileInput.current.value = "";
-      setFeedback({ type: "success", text: "Pengaturan musik tersimpan." });
+      toast.success("Pengaturan musik disimpan.");
     } catch {
       setRequiresReload(true);
       setFeedback({
         type: "error",
-        text: "Hasil penyimpanan belum diketahui. Muat ulang untuk melihat pengaturan terakhir.",
+        text: "Penyimpanan belum dapat dipastikan. Muat ulang untuk melihat pengaturan terakhir.",
       });
     } finally {
       saving.current = false;
@@ -309,7 +310,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               />
             </Label>
             <p id="invitation-music-upload-hint">
-              Maksimal 5 MB. File baru menggantikan MP3 yang tersimpan saat
+              Maksimal 5 MB. Berkas baru menggantikan MP3 yang tersimpan saat
               pengaturan disimpan.
             </p>
             <Label htmlFor="invitation-music-volume">Volume awal</Label>
@@ -350,11 +351,11 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               </Button>
             </div>
             {draft.track === "uploaded" && !previewSource && (
-              <p>Pilih file MP3 untuk memakai musik sendiri.</p>
+              <p>Pilih berkas MP3 untuk memakai musik sendiri.</p>
             )}
             {previewFailed && (
               <p role="alert">
-                Pratinjau gagal diputar. Periksa file atau coba putar lagi.
+                Belum dapat memutar pratinjau. Periksa berkas, lalu coba lagi.
               </p>
             )}
             {/* Preview starts only through the explicit preview control. */}

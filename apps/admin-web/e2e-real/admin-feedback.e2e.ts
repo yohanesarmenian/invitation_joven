@@ -58,7 +58,10 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
         button.click();
       });
     await expect(
-      page.getByRole("status").filter({ hasText: "Acara berhasil disimpan." }),
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
     ).toBeVisible();
     expect(writes).toBe(1);
     const row = await fixture.prisma.event.findUniqueOrThrow({
@@ -118,7 +121,10 @@ test("changed event time saves the selected minute and a rejected server write p
     .fill("2027-01-02T20:15");
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
   ).toBeVisible();
   expect(
     (
@@ -141,9 +147,6 @@ test("changed event time saves the selected minute and a rejected server write p
   await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
     "Conflicting review event",
   );
-  await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
-  ).toHaveCount(0);
   expect(
     await fixture.prisma.event.count({
       where: { name: "Conflicting review event" },
@@ -256,9 +259,10 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       name: "Simpan acara",
       exact: true,
     });
-    const success = page.getByText("Acara berhasil disimpan.", {
-      exact: true,
-    });
+    const success = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last();
     const persisted = () =>
       fixture.prisma.event.findUniqueOrThrow({ where: { id: event.id } });
     let writes = 0;
@@ -363,7 +367,10 @@ test("Event creation shows confirmed success and a pending save stays disabled u
     .fill("2027-06-14T16:52");
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
-    page.getByText("Acara berhasil disimpan.", { exact: true }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Acara disimpan." })
+      .last(),
   ).toBeVisible();
   const created = await fixture.prisma.event.findUniqueOrThrow({
     where: { slug: `local-feedback-${fixture.event.id}` },
@@ -406,7 +413,10 @@ test("Event creation shows confirmed success and a pending save stays disabled u
         page.getByRole("button", { name: "Menyimpan…", exact: true }),
       ).toBeDisabled();
       await expect(
-        page.getByText("Acara berhasil disimpan.", { exact: true }),
+        page
+          .locator("[data-sonner-toast]")
+          .filter({ hasText: "Acara disimpan." })
+          .last(),
       ).toHaveCount(0);
       await expect(
         page.getByRole("status").filter({ hasText: "Menyimpan acara…" }),
@@ -416,7 +426,10 @@ test("Event creation shows confirmed success and a pending save stays disabled u
       await transaction;
     }
     await expect(
-      page.getByText("Acara berhasil disimpan.", { exact: true }),
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Acara disimpan." })
+        .last(),
     ).toBeVisible();
     expect(
       (

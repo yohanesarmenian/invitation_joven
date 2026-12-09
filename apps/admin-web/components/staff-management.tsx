@@ -1,6 +1,7 @@
 "use client";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type {
   AdminStaffListResponse,
@@ -71,9 +72,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       else {
         setData(null);
         setTone("error");
-        setMessage(
-          "Daftar staf belum dapat dimuat. Periksa akses dan koneksi, lalu muat ulang.",
-        );
+        setMessage("Belum dapat memuat daftar staf. Coba lagi.");
       }
     });
     return () => {
@@ -107,23 +106,24 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
     setPending(false);
     if (!result) return;
     if (result.kind === "ok") {
-      setTone("success");
       if ("temporaryPassword" in result.data) setCredential(result.data);
       setEmail("");
       setAction(null);
       setReload((n) => n + 1);
-      setMessage(
+      toast.success(
         create
-          ? "Akun staf dibuat. Staf harus mengubah kata sandi saat pertama kali masuk."
+          ? "Akun staf dibuat. Staf perlu mengubah kata sandi saat pertama kali masuk."
           : action?.kind === "activate"
             ? "Akun staf diaktifkan."
-            : "Akun staf diperbarui. Sesi yang terdampak sudah diakhiri.",
+            : action?.kind === "disable"
+              ? "Akun staf dinonaktifkan."
+              : "Kata sandi diatur ulang.",
       );
     } else if (result.kind === "uncertain") {
       setTone("warning");
       setUncertain(true);
       setMessage(
-        "Hasil perubahan belum terkonfirmasi. Muat ulang daftar untuk memeriksa akun. Jika kata sandi sementara hilang, atur ulang setelah memeriksa akun. Kata sandi sementara baru akan diterbitkan dan sesi sebelumnya diakhiri.",
+        "Perubahan akun belum dapat dipastikan. Periksa status akun staf, lalu atur ulang kata sandi jika kata sandi sementara tidak terlihat.",
       );
     } else {
       setTone("error");
@@ -135,22 +135,20 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
       }
       setMessage(
         result.code === "CONFLICT"
-          ? "Permintaan bertentangan dengan data akun. Muat ulang lalu periksa email dan status staf."
+          ? "Tidak dapat menyimpan karena email sudah dipakai atau akun baru diubah. Muat ulang, lalu periksa daftar staf."
           : result.code === "FORBIDDEN"
             ? "Hanya pemilik yang dapat mengelola staf."
             : result.code === "CSRF_INVALID"
-              ? "Verifikasi sesi gagal. Tindakan tidak diulang. Periksa sesi lalu coba lagi."
-              : "Permintaan ditolak. Periksa email dan status akun.",
+              ? "Halaman diperbarui. Ulangi tindakan Anda sekali lagi."
+              : "Belum dapat menyimpan perubahan akun. Periksa email staf, lalu coba lagi.",
       );
     }
   }
   return (
     <div className="mt-6 flex flex-col gap-4">
       <p>
-        Tamu menandatangani buku tamu fisik. Kedua peran staf dapat masuk dan
-        mengubah kata sandi sendiri. Pencatatan kehadiran digital ditutup.
-        Menonaktifkan akun atau mengatur ulang kata sandi mengakhiri seluruh
-        sesinya.
+        Kedua peran staf dapat masuk dan mengubah kata sandi sendiri. Check-in
+        digital ditutup, jadi tamu menandatangani buku tamu fisik.
       </p>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
@@ -264,10 +262,10 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                     <p>
                       {staff.role === "GUEST_MANAGER"
                         ? "Pengelola tamu"
-                        : "Petugas penerima tamu (peran lama)"}
+                        : "Penerima tamu"}
                     </p>
                     <p>
-                      {staff.status} ·{" "}
+                      {staff.status === "ACTIVE" ? "Aktif" : "Nonaktif"} ·{" "}
                       {staff.mustChangePassword
                         ? "Kata sandi harus diubah"
                         : "Kata sandi sudah diatur"}
@@ -328,7 +326,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                   setPage((n) => n - 1);
                 }}
               >
-                Halaman sebelumnya
+                Sebelumnya
               </Button>
               <Button
                 variant="secondary"
@@ -339,7 +337,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
                   setPage((n) => n + 1);
                 }}
               >
-                Halaman berikutnya
+                Berikutnya
               </Button>
             </div>
           </>
@@ -361,7 +359,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
           <p>{action.email}</p>
           <p>
             {action.kind === "reset"
-              ? "Kata sandi sementara baru akan menggantikan kata sandi lama dan mengakhiri seluruh sesi aktif."
+              ? "Kata sandi sementara baru akan menggantikan kata sandi lama, dan staf perlu masuk lagi."
               : action.kind === "disable"
                 ? "Staf ini akan langsung kehilangan akses."
                 : "Staf ini dapat masuk kembali menggunakan kata sandinya saat ini."}
