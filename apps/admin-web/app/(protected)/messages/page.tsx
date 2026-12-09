@@ -14,6 +14,9 @@ import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
 import { Alert } from "../../../components/ui/alert";
 import { SuccessToast } from "../../../components/success-toast";
+import { ListSkeleton } from "../../../components/skeletons";
+import { getGuestMessages } from "../../../src/messages/server-messages";
+import { started } from "../../../src/started";
 
 export const metadata = { title: "Ucapan" };
 
@@ -22,12 +25,13 @@ export default async function MessagesPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const params = await searchParams;
+  const query = parseMessageQuery(params);
+  const read = query && started(getGuestMessages(query));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const params = await searchParams;
-  const query = parseMessageQuery(params);
   return (
     <>
       <PageHeader
@@ -48,9 +52,13 @@ export default async function MessagesPage({
           <MessageFilters query={query} />
           <Suspense
             key={"results-" + messageQueryString(query)}
-            fallback={<p role="status">Memuat ucapan…</p>}
+            fallback={<ListSkeleton label="Memuat ucapan…" filters={false} />}
           >
-            <MessageResults csrfToken={session.auth.csrfToken} query={query} />
+            <MessageResults
+              csrfToken={session.auth.csrfToken}
+              query={query}
+              read={read!}
+            />
           </Suspense>
         </>
       )}

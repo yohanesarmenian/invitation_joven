@@ -243,8 +243,14 @@ export function RsvpList({
   );
 }
 
-export async function RsvpResults({ query }: { query: RsvpQuery }) {
-  const result = await getRsvps(query);
+export async function RsvpResults({
+  query,
+  read = getRsvps(query),
+}: {
+  query: RsvpQuery;
+  read?: ReturnType<typeof getRsvps>;
+}) {
+  const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind !== "ready")
     return (

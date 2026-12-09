@@ -8,12 +8,15 @@ import { DashboardContent } from "../../components/dashboard-content";
 import { DashboardLoading } from "../../components/dashboard";
 import Link from "next/link";
 import { Button } from "../../components/ui/button";
+import { getDashboard } from "../../src/dashboard/server-dashboard";
+import { started } from "../../src/started";
 
 export const metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   // Next may evaluate pages alongside layouts. Gate this payload too, before
   // producing any protected content for the server-component stream.
+  const read = started(getDashboard());
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
@@ -32,7 +35,7 @@ export default async function DashboardPage() {
         }
       />
       <Suspense fallback={<DashboardLoading />}>
-        <DashboardContent />
+        <DashboardContent read={read} />
       </Suspense>
     </>
   );

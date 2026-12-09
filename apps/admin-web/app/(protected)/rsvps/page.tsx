@@ -11,7 +11,9 @@ import {
   rsvpQueryString,
   type SearchParams,
 } from "../../../src/rsvps/query";
-import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
+import { getRsvpEvents, getRsvps } from "../../../src/rsvps/server-rsvps";
+import { started } from "../../../src/started";
+import { ListSkeleton } from "../../../components/skeletons";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
 import { Button } from "../../../components/ui/button";
@@ -24,12 +26,16 @@ export default async function RsvpsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const params = await searchParams;
+  const query = parseRsvpQuery(params);
+  const reads = query && {
+    events: started(getRsvpEvents()),
+    rsvps: started(getRsvps(query)),
+  };
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const params = await searchParams;
-  const query = parseRsvpQuery(params);
   if (
     query &&
     typeof params.search === "string" &&
@@ -62,7 +68,7 @@ export default async function RsvpsPage({
           </Link>
         </Alert>
       ) : (
-        <RsvpPageContent query={query} />
+        <RsvpPageContent query={query} reads={reads!} />
       )}
     </>
   );
@@ -70,10 +76,15 @@ export default async function RsvpsPage({
 
 async function RsvpPageContent({
   query,
+  reads,
 }: {
   query: NonNullable<ReturnType<typeof parseRsvpQuery>>;
+  reads: {
+    events: ReturnType<typeof getRsvpEvents>;
+    rsvps: ReturnType<typeof getRsvps>;
+  };
 }) {
-  const events = await getRsvpEvents();
+  const events = await reads.events;
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (events.kind !== "ready")
     return (
@@ -115,9 +126,9 @@ async function RsvpPageContent({
       />
       <Suspense
         key={"results-" + rsvpQueryString(query)}
-        fallback={<p role="status">Memuat RSVP…</p>}
+        fallback={<ListSkeleton label="Memuat RSVP…" filters={false} />}
       >
-        <RsvpResults query={query} />
+        <RsvpResults query={query} read={reads.rsvps} />
       </Suspense>
     </>
   );

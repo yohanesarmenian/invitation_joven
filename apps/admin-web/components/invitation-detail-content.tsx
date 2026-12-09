@@ -11,7 +11,18 @@ import { InvitationDetail } from "./invitation-detail";
 import { PageHeader } from "./page-header";
 import { Alert } from "./ui/alert";
 
-export async function DetailContent(props: { csrfToken: string; id: string }) {
+type DetailProps = {
+  csrfToken: string;
+  id: string;
+  read?: Promise<
+    [
+      Awaited<ReturnType<typeof getInvitationDetail>>,
+      Awaited<ReturnType<typeof getEvents>>,
+    ]
+  >;
+};
+
+export async function DetailContent(props: DetailProps) {
   const { title, body } = await detailBody(props);
   return (
     <>
@@ -25,15 +36,10 @@ export async function DetailContent(props: { csrfToken: string; id: string }) {
 async function detailBody({
   csrfToken,
   id,
-}: {
-  csrfToken: string;
-  id: string;
-}): Promise<{ title: string; body: ReactNode }> {
+  read = Promise.all([getInvitationDetail(id), getEvents()]),
+}: DetailProps): Promise<{ title: string; body: ReactNode }> {
   const title = "Detail undangan";
-  const [result, eventResult] = await Promise.all([
-    getInvitationDetail(id),
-    getEvents(),
-  ]);
+  const [result, eventResult] = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (eventResult.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")

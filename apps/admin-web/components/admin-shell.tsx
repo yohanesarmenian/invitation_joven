@@ -1,5 +1,6 @@
 import { AdminNavigation } from "./admin-navigation";
 import { SidebarProvider } from "./ui/sidebar";
+import { UnsavedChangesProvider } from "./unsaved-changes";
 
 export function AdminShell({
   email,
@@ -19,11 +20,13 @@ export function AdminShell({
       >
         Langsung ke konten
       </a>
-      <SidebarProvider>
-        <AdminNavigation email={email} csrfToken={csrfToken}>
-          {children}
-        </AdminNavigation>
-      </SidebarProvider>
+      <UnsavedChangesProvider>
+        <SidebarProvider>
+          <AdminNavigation email={email} csrfToken={csrfToken}>
+            {children}
+          </AdminNavigation>
+        </SidebarProvider>
+      </UnsavedChangesProvider>
     </>
   );
 }

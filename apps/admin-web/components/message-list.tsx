@@ -329,11 +329,13 @@ export function MessageList({
 export async function MessageResults({
   csrfToken,
   query,
+  read = getGuestMessages(query),
 }: {
   csrfToken: string;
   query: MessageQuery;
+  read?: ReturnType<typeof getGuestMessages>;
 }) {
-  const result = await getGuestMessages(query);
+  const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind !== "ready")
     return (

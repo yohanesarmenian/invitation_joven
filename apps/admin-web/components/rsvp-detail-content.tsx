@@ -10,11 +10,13 @@ import { Alert } from "./ui/alert";
 export async function RsvpDetailContent({
   csrfToken,
   id,
+  read = getRsvpDetail(id),
 }: {
   csrfToken: string;
   id: string;
+  read?: ReturnType<typeof getRsvpDetail>;
 }) {
-  const result = await getRsvpDetail(id);
+  const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
     return (
