@@ -10,8 +10,40 @@ import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationFilters } from "./invitation-filters";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationResultsHeading } from "./invitation-results-heading";
-import { Button } from "./ui/button";
-import { Table } from "./ui/table";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "lucide-react";
+import { Button, buttonVariants } from "./ui/button";
+import { Card } from "./ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "./ui/empty";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+} from "./ui/pagination";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 import { Badge } from "./ui/badge";
 import { sideLabel } from "../src/invitations/side";
 
@@ -62,52 +94,47 @@ function InvitationOverview({
 }: {
   overview: AdminInvitationListResponse["overview"];
 }) {
+  const metrics = [
+    ["Keluarga", overview.households],
+    ["Tamu terdaftar", overview.namedGuests],
+    ["Sudah dibuka", overview.opened],
+    ["Belum dibuka", overview.unopened],
+    ["Hadir", overview.rsvp.accepted],
+    ["Belum menjawab", overview.rsvp.pending],
+    ["Tidak hadir", overview.rsvp.declined],
+  ] as const;
   return (
-    <section
-      className="invitation-overview"
+    <Card
+      variant="paper"
+      className="mb-6 flex flex-col gap-2"
       aria-labelledby="invitation-overview-heading"
     >
-      <h2 id="invitation-overview-heading">Ringkasan undangan aktif</h2>
-      <p className="hint">
+      <h2 id="invitation-overview-heading" className="text-lg font-medium">
+        Ringkasan undangan aktif
+      </h2>
+      <p className="text-sm text-muted-foreground">
         Semua keluarga aktif, termasuk yang berada di luar filter atau halaman
         ini.
       </p>
-      <dl className="invitation-overview-metrics">
-        <div>
-          <dt>Keluarga</dt>
-          <dd>{overview.households}</dd>
-        </div>
-        <div>
-          <dt>Tamu terdaftar</dt>
-          <dd>{overview.namedGuests}</dd>
-        </div>
-        <div>
-          <dt>Sudah dibuka</dt>
-          <dd>{overview.opened}</dd>
-        </div>
-        <div>
-          <dt>Belum dibuka</dt>
-          <dd>{overview.unopened}</dd>
-        </div>
-        <div>
-          <dt>Hadir</dt>
-          <dd>{overview.rsvp.accepted}</dd>
-        </div>
-        <div>
-          <dt>Belum menjawab</dt>
-          <dd>{overview.rsvp.pending}</dd>
-        </div>
-        <div>
-          <dt>Tidak hadir</dt>
-          <dd>{overview.rsvp.declined}</dd>
-        </div>
+      <dl className={metricGrid}>
+        {metrics.map(([label, value]) => (
+          <div key={label} className="rounded-md border p-2.5">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-2xl font-semibold">{value}</dd>
+          </div>
+        ))}
       </dl>
-      <h3>Keluarga yang diundang per sesi</h3>
-      <p className="hint">Satu keluarga bisa diundang ke beberapa sesi.</p>
+      <h3 className="text-base font-medium">Keluarga yang diundang per sesi</h3>
+      <p className="text-sm text-muted-foreground">
+        Satu keluarga bisa diundang ke beberapa sesi.
+      </p>
       {overview.events.length > 0 ? (
-        <ul className="invitation-overview-sessions">
+        <ul className={metricGrid}>
           {overview.events.map((event) => (
-            <li key={event.id}>
+            <li
+              key={event.id}
+              className="flex justify-between gap-2 rounded-md border p-2.5 text-sm"
+            >
               <span>
                 {event.name}
                 {!event.isActive && " · Tidak aktif"}
@@ -119,9 +146,11 @@ function InvitationOverview({
       ) : (
         <p>Belum ada sesi pernikahan dalam daftar acara.</p>
       )}
-    </section>
+    </Card>
   );
 }
+const metricGrid =
+  "my-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2";
 
 export function InvitationList({
   data,
@@ -140,138 +169,144 @@ export function InvitationList({
     query.opening,
   );
   return (
-    <section
+    <Card
       aria-label="Hasil pencarian undangan"
-      className="invitation-results"
+      className="mb-6 flex flex-col gap-4"
     >
-      <div className="results-heading">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <InvitationResultsHeading />
-        <p>
+        <p className="text-sm text-muted-foreground">
           {page.totalItems} undangan
           {filtered ? " sesuai pencarian dan filter" : " seluruhnya"}
         </p>
       </div>
       {!items.length ? (
-        <div className="invitation-empty">
-          <h3>
-            {page.totalItems > 0
-              ? "Tidak ada undangan di halaman ini"
-              : filtered
-                ? "Tidak ada undangan yang cocok"
-                : "Belum ada undangan"}
-          </h3>
-          <p>
-            {page.totalItems > 0
-              ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat undangan."
-              : filtered
-                ? "Coba pencarian lain atau hapus filter."
-                : "Buat undangan pertama untuk mulai mengelola daftar tamu."}
-          </p>
-          <Link
-            href={
-              page.totalItems > 0
-                ? listHref(query, 1)
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>
+              <h3>
+                {page.totalItems > 0
+                  ? "Tidak ada undangan di halaman ini"
+                  : filtered
+                    ? "Tidak ada undangan yang cocok"
+                    : "Belum ada undangan"}
+              </h3>
+            </EmptyTitle>
+            <EmptyDescription>
+              {page.totalItems > 0
+                ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat undangan."
                 : filtered
-                  ? "/invitations"
-                  : "/invitations/new"
-            }
-            prefetch={false}
-          >
-            {page.totalItems > 0
-              ? "Halaman pertama"
-              : filtered
-                ? "Hapus pencarian dan filter"
-                : "Buat undangan"}
-          </Link>
-        </div>
+                  ? "Coba pencarian lain atau hapus filter."
+                  : "Buat undangan pertama untuk mulai mengelola daftar tamu."}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild variant="secondary">
+              <Link
+                href={
+                  page.totalItems > 0
+                    ? listHref(query, 1)
+                    : filtered
+                      ? "/invitations"
+                      : "/invitations/new"
+                }
+                prefetch={false}
+              >
+                {page.totalItems > 0
+                  ? "Halaman pertama"
+                  : filtered
+                    ? "Hapus pencarian dan filter"
+                    : "Buat undangan"}
+              </Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
-          <p className="hint" id="table-help">
+          <p className="text-sm text-muted-foreground" id="table-help">
             Waktu ditampilkan dalam WIB (UTC+07:00). Pilih undangan untuk
             mengelola tamu, tautan, dan pengaturannya.
           </p>
+          {/* The region scrolls narrow tables so the page itself never scrolls sideways. */}
           <Table
-            containerClassName="mt-4"
             containerProps={{
               role: "region",
               "aria-label": "Tabel undangan",
               "aria-describedby": "table-help",
               tabIndex: 0,
             }}
-            className="invitation-table invitation-table--responsive"
+            className="wrap-normal"
             role="table"
           >
-            <caption className="sr-only">
+            <TableCaption className="sr-only">
               Status undangan, RSVP, dan riwayat pembukaan
-            </caption>
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col" role="columnheader">
-                  Undangan
-                </th>
-                <th scope="col" role="columnheader">
-                  Status
-                </th>
-                <th scope="col" role="columnheader">
-                  Sesi yang dapat dihadiri
-                </th>
-                <th scope="col" role="columnheader">
-                  RSVP
-                </th>
-                <th scope="col" role="columnheader">
-                  Tamu terdaftar
-                </th>
-                <th scope="col" role="columnheader">
-                  Riwayat pembukaan
-                </th>
-                <th scope="col" role="columnheader">
-                  Bagikan
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
+            </TableCaption>
+            <TableHeader role="rowgroup" className="[&_th]:whitespace-normal">
+              <TableRow role="row">
+                {[
+                  "Undangan",
+                  "Status",
+                  "Sesi yang dapat dihadiri",
+                  "RSVP",
+                  "Tamu terdaftar",
+                  "Riwayat pembukaan",
+                  "Bagikan",
+                ].map((label) => (
+                  <TableHead
+                    key={label}
+                    scope="col"
+                    role="columnheader"
+                    className="text-muted-foreground"
+                  >
+                    {label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody role="rowgroup">
               {items.map((item) => (
-                <tr key={item.id} className="invitation-row" role="row">
-                  <th
+                <TableRow key={item.id} role="row">
+                  <TableHead
                     scope="row"
                     role="rowheader"
-                    className="invitation-identity"
+                    className="h-auto min-w-48 py-2 align-top whitespace-normal"
                   >
+                    {/* One link keeps the guest-name selector and a single tab stop. */}
                     <Link
-                      className="invitation-identity-link"
+                      className="inline-flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1"
                       href={`/invitations/${item.id}`}
                       prefetch={false}
                     >
-                      <span className="invitation-name">
+                      <span data-testid="invitation-name">
                         {item.displayName}
                       </span>
-                      {/* One link keeps the existing guest-name selector and tab stop. */}
-                      <span className="invitation-manage" aria-hidden="true">
+                      <span
+                        className="text-xs font-normal text-muted-foreground"
+                        aria-hidden="true"
+                      >
                         Kelola undangan <span>↗</span>
                       </span>
                     </Link>
                     {item.greetingName && (
-                      <span className="greeting-name">{item.greetingName}</span>
+                      <span className="mb-1 block font-normal text-muted-foreground">
+                        {item.greetingName}
+                      </span>
                     )}
                     <Badge variant={item.side ? "default" : "muted"}>
                       {sideLabel(item.side)}
                     </Badge>
-                  </th>
-                  <td
-                    role="cell"
-                    className="invitation-status-cell"
-                    data-label="Status"
-                  >
+                  </TableHead>
+                  <TableCell role="cell">
                     <Badge
                       variant={item.status === "ARCHIVED" ? "muted" : "default"}
                     >
                       {item.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
                     </Badge>
-                  </td>
-                  <td
+                  </TableCell>
+                  <TableCell
                     role="cell"
-                    className="invitation-eligibility-cell"
-                    data-label="Sesi yang dapat dihadiri"
+                    className="min-w-40"
+                    data-testid="invitation-eligibility"
                   >
                     <InvitationSessionLabels
                       sessions={item.eligibleEvents}
@@ -279,13 +314,14 @@ export function InvitationList({
                     />
                     {(!item.eligibleEvents.length ||
                       item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS) && (
-                      <div className="invitation-eligibility-warning">
+                      <div className="mt-1 flex flex-col items-start gap-1">
                         {item.eligibleEvents.length > MAX_ELIGIBLE_SESSIONS && (
                           <span>
                             Undangan lama ini mencakup lebih dari dua sesi.
                           </span>
                         )}
                         <Link
+                          className="inline-flex min-h-11 items-center"
                           href={`/invitations/${item.id}#eligible-events-title`}
                           prefetch={false}
                         >
@@ -295,14 +331,12 @@ export function InvitationList({
                         </Link>
                       </div>
                     )}
-                  </td>
-                  <td
-                    role="cell"
-                    className="invitation-rsvp-cell"
-                    data-label="RSVP"
-                  >
-                    <span
-                      className="invitation-rsvp"
+                  </TableCell>
+                  <TableCell role="cell">
+                    <Badge
+                      variant={
+                        item.rsvpStatus === "ACCEPTED" ? "default" : "muted"
+                      }
                       data-rsvp-status={item.rsvpStatus}
                     >
                       {item.rsvpStatus === "PENDING"
@@ -310,53 +344,55 @@ export function InvitationList({
                         : item.rsvpStatus === "ACCEPTED"
                           ? "Hadir"
                           : "Tidak hadir"}
-                    </span>
-                  </td>
-                  <td
-                    role="cell"
-                    className="invitation-invitees-cell"
-                    data-label="Tamu terdaftar"
-                  >
-                    {item.inviteeCount}
-                  </td>
-                  <td
-                    role="cell"
-                    className="invitation-activity-cell"
-                    data-label="Riwayat pembukaan"
-                  >
+                    </Badge>
+                  </TableCell>
+                  <TableCell role="cell">{item.inviteeCount}</TableCell>
+                  <TableCell role="cell" className="min-w-36">
                     <span>
                       {item.openCount === 0
                         ? "Belum dibuka"
                         : `${item.openCount} kali dibuka`}
                     </span>
-                    <details className="invitation-row-history">
-                      <summary>Riwayat dan batas waktu</summary>
-                      <p className="hint">
-                        Pembukaan dihitung saat tautan dikunjungi.
-                      </p>
-                      <dl>
-                        <dt>Terakhir dibuka</dt>
-                        <dd>
-                          <DateValue
-                            value={item.lastOpenedAt}
-                            empty="Belum dibuka"
-                          />
-                        </dd>
-                        <dt>Batas waktu RSVP</dt>
-                        <dd>
-                          <DateValue
-                            value={item.rsvpDeadlineAt}
-                            empty="Bawaan pernikahan"
-                          />
-                        </dd>
-                      </dl>
-                    </details>
-                  </td>
-                  <td
-                    role="cell"
-                    data-label="Bagikan"
-                    className="invitation-sharing-cell"
-                  >
+                    {/* forceMount keeps the dates in the server HTML; closed content is hidden. */}
+                    <Collapsible className="mt-1">
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="-ml-3 justify-start [&[data-state=open]>svg]:rotate-180"
+                        >
+                          Riwayat dan batas waktu
+                          <ChevronDownIcon data-icon="inline-end" />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent
+                        forceMount
+                        className="flex flex-col gap-1 text-sm data-[state=closed]:hidden"
+                      >
+                        <p className="text-muted-foreground">
+                          Pembukaan dihitung saat tautan dikunjungi.
+                        </p>
+                        <dl>
+                          <dt className="font-medium">Terakhir dibuka</dt>
+                          <dd className="mb-1.5">
+                            <DateValue
+                              value={item.lastOpenedAt}
+                              empty="Belum dibuka"
+                            />
+                          </dd>
+                          <dt className="font-medium">Batas waktu RSVP</dt>
+                          <dd>
+                            <DateValue
+                              value={item.rsvpDeadlineAt}
+                              empty="Bawaan pernikahan"
+                            />
+                          </dd>
+                        </dl>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </TableCell>
+                  <TableCell role="cell" className="min-w-40">
                     {item.status !== "ACTIVE" ? (
                       <span>Tidak tersedia untuk undangan yang diarsipkan</span>
                     ) : data.publicInvitationOrigin ? (
@@ -367,41 +403,63 @@ export function InvitationList({
                     ) : (
                       <span>Undangan tidak dapat dibagikan</span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </>
       )}
-      <nav
-        className="invitation-pagination"
+      <Pagination
         aria-label="Navigasi halaman undangan"
+        className="flex-wrap items-center justify-between gap-4 pt-1"
       >
         <ListPageSize action="/invitations" query={query} />
-        <p>
+        <p className="text-sm text-muted-foreground">
           Halaman {page.number} dari {page.totalPages}
         </p>
-        <div>
-          {page.number > 1 ? (
-            <Link prefetch={false} href={listHref(query, page.number - 1)}>
-              Sebelumnya
-            </Link>
-          ) : (
-            <span aria-disabled="true">Sebelumnya</span>
-          )}
-          {page.number < page.totalPages ? (
-            <Link prefetch={false} href={listHref(query, page.number + 1)}>
-              Berikutnya
-            </Link>
-          ) : (
-            <span aria-disabled="true">Berikutnya</span>
-          )}
-        </div>
-      </nav>
-    </section>
+        <PaginationContent>
+          <PaginationItem>
+            {page.number > 1 ? (
+              <PaginationLink
+                size="default"
+                href={listHref(query, page.number - 1)}
+              >
+                <ChevronLeftIcon data-icon="inline-start" />
+                Sebelumnya
+              </PaginationLink>
+            ) : (
+              <span aria-disabled="true" className={disabledPage}>
+                <ChevronLeftIcon data-icon="inline-start" />
+                Sebelumnya
+              </span>
+            )}
+          </PaginationItem>
+          <PaginationItem>
+            {page.number < page.totalPages ? (
+              <PaginationLink
+                size="default"
+                href={listHref(query, page.number + 1)}
+              >
+                Berikutnya
+                <ChevronRightIcon data-icon="inline-end" />
+              </PaginationLink>
+            ) : (
+              <span aria-disabled="true" className={disabledPage}>
+                Berikutnya
+                <ChevronRightIcon data-icon="inline-end" />
+              </span>
+            )}
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+    </Card>
   );
 }
+const disabledPage = buttonVariants({
+  variant: "ghost",
+  className: "pointer-events-none text-muted-foreground",
+});
 export async function InvitationResults({ query }: { query: InvitationQuery }) {
   const result = await getInvitations(query);
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);

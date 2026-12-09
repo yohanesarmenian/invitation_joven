@@ -78,7 +78,7 @@ export function MessageModerationActions({
   }
 
   return (
-    <div className="message-moderation">
+    <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
         onClick={() => setOpen(true)}
@@ -92,7 +92,8 @@ export function MessageModerationActions({
         ref={noticeRef}
         tabIndex={-1}
         role={message ? "alert" : undefined}
-        className="message-action-notice"
+        data-testid="message-action-notice"
+        className="text-sm text-muted-foreground outline-none empty:hidden"
       >
         {message}
       </div>

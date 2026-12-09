@@ -1304,9 +1304,10 @@ for (const width of [360, 1440]) {
       exact: true,
     });
     await expect(apply).toBeEnabled();
-    const additional = page
-      .locator("summary")
-      .filter({ hasText: /^Filter lainnya$/ });
+    const additional = page.getByRole("button", {
+      name: "Filter lainnya",
+      exact: true,
+    });
     await expect(
       page.getByLabel("Status undangan", { exact: true }),
     ).toBeHidden();
@@ -1322,7 +1323,10 @@ for (const width of [360, 1440]) {
     await expect(status).toHaveValue("ARCHIVED");
     for (const path of ["/invitations", "/rsvps"]) {
       await page.goto(path);
-      const toolbar = page.locator(".list-toolbar");
+      // The page-size form also renders a ListToolbar; pick the filter one.
+      const toolbar = page.getByTestId("list-toolbar").filter({
+        has: page.getByRole("button", { name: "Terapkan filter" }),
+      });
       await expect(toolbar).toBeVisible();
       await expect(toolbar.getByRole("textbox")).toBeEnabled();
       if (process.env.ADMIN_FILTER_SCREENSHOTS === "1") {

@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 import { cn } from "cn";
 
 import { Button } from "./button";
@@ -40,7 +41,7 @@ function PaginationItem({ ...props }: React.ComponentProps<"li">) {
 type PaginationLinkProps = {
   isActive?: boolean;
 } & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<"a">;
+  React.ComponentProps<typeof Link>;
 
 function PaginationLink({
   className,
@@ -55,7 +56,9 @@ function PaginationLink({
       size={size}
       className={cn(className)}
     >
-      <a
+      {/* next/link keeps client navigation; prefetch off like the lists before. */}
+      <Link
+        prefetch={false}
         aria-current={isActive ? "page" : undefined}
         data-slot="pagination-link"
         data-active={isActive}

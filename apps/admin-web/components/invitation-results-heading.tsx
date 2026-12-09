@@ -9,7 +9,12 @@ export function InvitationResultsHeading() {
       heading.current?.focus();
   }, []);
   return (
-    <h2 ref={heading} id="invitation-results-heading" tabIndex={-1}>
+    <h2
+      ref={heading}
+      id="invitation-results-heading"
+      tabIndex={-1}
+      className="text-lg font-medium"
+    >
       Undangan
     </h2>
   );

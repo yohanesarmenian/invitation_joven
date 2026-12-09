@@ -131,7 +131,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       ).toBeVisible();
       if (width >= 1280) {
         const bounds = await row(pair.name)
-          .locator(".invitation-eligibility-cell")
+          .getByTestId("invitation-eligibility")
           .boundingBox();
         expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(150);
       }
@@ -390,7 +390,7 @@ test("applied eligibility controls follow the real query through delayed navigat
       expect(query.get("eventId") ?? "").toBe(selected[0] ?? "");
       expect(query.get("secondEventId") ?? "").toBe(selected[1] ?? "");
       await expect(results).toContainText(`${total} undangan sesuai pencarian`);
-      await expect(results.locator(".invitation-name")).toHaveText(
+      await expect(results.getByTestId("invitation-name")).toHaveText(
         rows.map(({ name }) => name),
       );
       const authoritative = await page.request.get(

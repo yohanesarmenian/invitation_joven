@@ -176,7 +176,7 @@ test("permanent message delete confirms once and reloads with a notice", async (
   const text = await page
     .locator("tbody tr")
     .first()
-    .locator(".guest-message-text")
+    .getByTestId("guest-message-text")
     .innerText();
   await page.getByRole("button", { name: "Hapus pesan" }).first().click();
   const dialog = page.getByRole("alertdialog", { name: "Hapus pesan" });
@@ -234,9 +234,9 @@ test("moderation confirm stays open while saving and then focuses the outcome", 
   await expect(dialog).toBeVisible();
   release();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator(".message-action-notice:focus")).toContainText(
-    "Pesan disembunyikan",
-  );
+  await expect(
+    page.locator('[data-testid="message-action-notice"]:focus'),
+  ).toContainText("Pesan disembunyikan");
 });
 
 test("moderation becomes actionable only after a full reload hydrates", async ({
