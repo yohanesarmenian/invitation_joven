@@ -279,6 +279,12 @@ test("invitation form legends sit inside their bordered boxes", async ({
 }) => {
   await login(page, "list-owner@example.com");
   await page.goto("/invitations/new");
+  // The event legend is screen-reader only (the "01 / Acara" step labels it); the deadline legend sits in the details section.
+  await page
+    .getByRole("button", {
+      name: "Sapaan, pendamping, anak, dan batas waktu RSVP",
+    })
+    .click();
   await expectLegendsInside(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
@@ -287,6 +293,21 @@ test("invitation form legends sit inside their bordered boxes", async ({
     page.getByRole("heading", { name: "Ubah undangan", exact: true }),
   ).toBeVisible();
   await expectLegendsInside(page);
+});
+
+test("invitation table keeps its action column in view beside the sidebar at 1280px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page, "list-owner@example.com");
+  await page.goto("/invitations");
+  const table = page.locator('[data-slot="table-container"]').last();
+  await expect(table.getByRole("columnheader", { name: "Aksi" })).toBeVisible();
+  const { client, scroll } = await table.evaluate((node) => ({
+    client: node.clientWidth,
+    scroll: node.scrollWidth,
+  }));
+  expect(scroll).toBeLessThanOrEqual(client);
 });
 
 test("RSVP override legends sit inside their bordered boxes", async ({

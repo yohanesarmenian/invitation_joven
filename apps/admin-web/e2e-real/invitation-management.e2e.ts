@@ -893,7 +893,7 @@ test("OWNER can permanently delete linked records with a confirmation", async ({
     const eventDialog = page.getByRole("alertdialog", { name: "Hapus acara" });
     await expect(eventDialog).toContainText(event.name);
     await expect(eventDialog).toContainText(
-      "Undangan dan sesi lain tetap ada.",
+      "Undangan dan acara lain tetap ada.",
     );
     await fixture.prisma.eventContent.create({
       data: { eventId: event.id, draft: {} },
