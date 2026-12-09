@@ -427,7 +427,7 @@ export function CreateInvitationForm({
           disabled={pending || locked || checking}
           aria-describedby="create-session-limit"
         >
-          <FieldLegend>Acara</FieldLegend>
+          <FieldLegend className="sr-only">Acara</FieldLegend>
           {step(1, "Acara")}
           <FieldDescription id="create-session-limit">
             Pilih satu atau dua acara yang boleh dihadiri tamu. Untuk mengganti

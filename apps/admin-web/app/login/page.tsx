@@ -31,7 +31,7 @@ export default async function LoginPage({
           </span>
           heyjo.
         </p>
-        <Card aria-labelledby="login-title">
+        <Card aria-labelledby="login-title" className="flex flex-col gap-6">
           <CardHeader className="text-center">
             <CardTitle asChild>
               <h1 id="login-title" className="text-xl">

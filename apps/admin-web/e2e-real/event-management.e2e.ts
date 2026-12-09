@@ -203,7 +203,9 @@ test("OWNER confirms event retirement only after the active household is archive
   page.once("dialog", (dialog) => dialog.accept());
   await save.click();
   await expect(
-    page.getByText(/periksa dan arsipkan undangan aktif/),
+    page.getByText(
+      /Tidak dapat mengubah kode acara karena acara ini sudah dipakai/,
+    ),
   ).toBeVisible();
   expect((await eventStatus()).isActive).toBe(true);
 
@@ -1062,7 +1064,7 @@ test("empty and unavailable catalogs remain distinguishable", async ({
   await page.route(catalog, (route) => route.fulfill({ json: { items: [] } }));
   await page.goto("/events");
   await expect(
-    page.getByText("Belum ada acara tersimpan.", { exact: false }),
+    page.getByText("Belum ada acara. Pilih Acara baru untuk membuatnya."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Acara baru", exact: true }),
@@ -1076,7 +1078,7 @@ test("empty and unavailable catalogs remain distinguishable", async ({
     page.getByRole("region", { name: "Pengaturan acara" }).getByRole("alert"),
   ).toContainText("Belum dapat memuat data acara.");
   await expect(
-    page.getByText("Belum ada acara tersimpan.", { exact: false }),
+    page.getByText("Belum ada acara. Pilih Acara baru untuk membuatnya."),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Acara baru", exact: true }),

@@ -582,6 +582,18 @@ The `/messages` page shows plain-text content, an `authorName` value or an expli
 - Confirmation dialogs must be keyboard operable, must move focus into the dialog, must be dismissible, and must not rely on color alone to convey the destructive nature of the action.
 - Tables must not cause horizontal document overflow at the responsive widths already covered by the admin auth E2E suite.
 
+### Design system (admin redesign, 9 December 2026)
+
+This supersedes the "visual design, component library and copy remain implementation decisions" note above for admin-web. Routes, API calls, query strings and form field `name`s are unchanged.
+
+- **Components.** shadcn/ui (radix-nova style, `components/ui/`), lucide-react icons and sonner toasts. Every select is the shadcn `Select`; no native `<select>` remains. Plans: `docs/superpowers/plans/2026-12-09-admin-shadcn-redesign.md` and `docs/superpowers/plans/2026-12-09-admin-redesign-phase-2.md`.
+- **Palette.** Neutral base with a plum accent (`--primary` and `--ring` `#6B2D5C`, `--accent` `#F3E8EE`) and champagne `#8A6A2F` for secondary data marks only. `--muted-foreground` is oklch 0.5 for AA on `--muted`. No dark mode. Status is never colour alone: every status badge carries an icon and text.
+- **Shell.** Sidebar shell (shadcn `sidebar-07`) with grouped navigation, a Sheet on mobile, and a footer user menu that holds "Ubah kata sandi" and "Keluar". Page headers use a breadcrumb instead of an eyebrow.
+- **Pages.** The dashboard ("Ringkasan") follows `dashboard-01`: real KPI cards, one stacked RSVP progress bar with a text legend, next steps and per-event attendance. Lists have a toolbar (search, `Select` filters, extra filters in a Collapsible, ghost reset) and a row action menu labelled "Aksi untuk {nama}". Login follows `login-03`.
+- **Feedback.** Success of an in-page action is a sonner toast (`top-center`, mounted once in the protected layout). Errors stay inline as an `Alert` next to the form or field, with focus or `aria-describedby`.
+- **Copy.** All visible and accessible text follows `docs/design/admin-copy-glossary.md`. `tests/copy-guard.test.ts` fails when a term from its "Dilarang" list appears in `app/**` or `components/**`. Exception: the import template columns ("Sesi", "Sesi kedua", "Kedua sesi"), which apps/api parses literally.
+- **Checks.** The mock E2E sweep (`e2e/admin-layout.e2e.ts`) loads every protected route at 320, 375, 412, 768 and 1280px and requires no horizontal overflow and no serious or critical axe violations. Screenshots of the final design are in `docs/design/admin-redesign/`.
+
 ## Check-in Scanner UI Contract
 
 **Locked by Phase 10B at the route, role, and state level.** No scanner UI is implemented by this documentation slice.
