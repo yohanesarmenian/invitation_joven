@@ -11,6 +11,7 @@ import {
   type SearchParams,
 } from "../../../src/invitations/query";
 import { InvitationResults } from "../../../components/invitation-list";
+import { InvitationMessagesDownload } from "../../../components/invitation-messages-download";
 import { Button } from "../../../components/ui/button";
 import { Alert } from "../../../components/ui/alert";
 import { SuccessToast } from "../../../components/success-toast";
@@ -39,6 +40,7 @@ export default async function InvitationsPage({
         title="Undangan"
         actions={
           <>
+            <InvitationMessagesDownload />
             <Button asChild variant="secondary">
               <Link href="/invitations/import" prefetch={false}>
                 Impor undangan
