@@ -344,6 +344,8 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
     .getByRole("button", { name: "Muat ulang daftar ucapan", exact: true });
   await expect(reload).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  // Focus returns to the row menu after the dialog closes; opening it earlier gets dismissed by that.
+  await expect(rowMenuTrigger(row)).toBeFocused();
   // The outcome is unknown, so the row cannot be changed again until a reload.
   const menu = await openRowMenu(row);
   await expect(
