@@ -33,7 +33,7 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
   await page.goto("/reports");
   await page.getByText("Atur batas waktu RSVP").click();

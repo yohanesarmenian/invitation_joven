@@ -28,7 +28,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page
-      .getByRole("link", { name: "Musik Undangan", exact: true })
+      .getByRole("link", { name: "Musik undangan", exact: true })
       .click();
     await page.setViewportSize({ width: 320, height: 844 });
     await expect(

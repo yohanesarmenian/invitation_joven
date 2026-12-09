@@ -38,7 +38,7 @@ async function login(page: Page) {
   await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
 }
 async function fits(page: Page, width: number) {
@@ -113,7 +113,10 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     });
   expect((await responsePromise).status()).toBe(201);
   await expect(
-    page.getByRole("heading", { name: "Undangan berhasil dibuat", exact: true }),
+    page.getByRole("heading", {
+      name: "Undangan berhasil dibuat",
+      exact: true,
+    }),
   ).toBeVisible();
   expect(posts).toBe(1);
   const rows = await fixture.prisma.invitation.findMany({
@@ -231,10 +234,18 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       "data-stage",
       "content",
     );
-    const confirmation = guest.getByRole("region", { name: "Konfirmasi RSVP Anda" });
-    await expect(confirmation.getByText("1 tamu terkonfirmasi", { exact: true })).toHaveCount(0);
-    await expect(confirmation.getByText(names[0]!, { exact: true })).toHaveCount(0);
-    await expect(confirmation.getByText(fixture.event.name, { exact: true })).toBeVisible();
+    const confirmation = guest.getByRole("region", {
+      name: "Konfirmasi RSVP Anda",
+    });
+    await expect(
+      confirmation.getByText("1 tamu terkonfirmasi", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      confirmation.getByText(names[0]!, { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      confirmation.getByText(fixture.event.name, { exact: true }),
+    ).toBeVisible();
     expect(
       (
         await fixture.prisma.rSVP.findUniqueOrThrow({

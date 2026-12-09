@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { signOutFromMenu } from "../e2e/helpers/user-menu";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
@@ -328,13 +329,12 @@ test("failed sign-out preserves material drafts and selected files until the ses
     expect((await response.json()).error.code).toBe("CSRF_INVALID");
     await route.fulfill({ response });
   });
-  const signOut = page.getByRole("button", { name: "Keluar", exact: true });
   for (const message of [
     /Proses keluar belum terkonfirmasi/,
     /Anda tidak memiliki akses untuk melakukan tindakan ini/,
-    /Sesi Anda sudah diperbarui/,
+    /Pilih Keluar sekali lagi untuk keluar/,
   ]) {
-    await signOut.click();
+    await signOutFromMenu(page);
     await expect(page.getByText(message)).toBeVisible();
     expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
     await expect(title).toHaveValue("Synthetic unsaved parking");
@@ -370,7 +370,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
   try {
     await readStarted.promise;
     await expect(title).toBeDisabled();
-    await signOut.click();
+    await signOutFromMenu(page);
     await expect(page).toHaveURL(new URL("/login", origins.admin).href);
   } finally {
     releaseRead.resolve();

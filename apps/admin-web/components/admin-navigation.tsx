@@ -5,7 +5,6 @@ import {
   ChartColumn,
   CircleCheck,
   FolderOpen,
-  KeyRound,
   LayoutDashboard,
   Mail,
   MessageSquare,
@@ -16,7 +15,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AppHeader } from "./app-header";
-import { LogoutControls, useLogout } from "./logout-button";
+import { useLogout } from "./logout-button";
+import { NavUser } from "./nav-user";
 import { Button } from "./ui/button";
 import {
   Sidebar,
@@ -39,10 +39,10 @@ export const navigationGroups: {
   {
     label: "Tamu",
     items: [
-      { label: "Dashboard", href: "/", icon: LayoutDashboard },
+      { label: "Ringkasan", href: "/", icon: LayoutDashboard },
       { label: "Undangan", href: "/invitations", icon: Mail },
       { label: "RSVP", href: "/rsvps", icon: CircleCheck },
-      { label: "Pesan", href: "/messages", icon: MessageSquare },
+      { label: "Ucapan", href: "/messages", icon: MessageSquare },
     ],
   },
   {
@@ -54,9 +54,8 @@ export const navigationGroups: {
     items: [
       { label: "Acara", href: "/events", icon: CalendarDays },
       { label: "Materi acara", href: "/event-content", icon: FolderOpen },
-      { label: "Musik Undangan", href: "/settings/music", icon: Music },
+      { label: "Musik undangan", href: "/settings/music", icon: Music },
       { label: "Staf", href: "/settings/staff", icon: Users },
-      { label: "Ubah kata sandi", href: "/account/password", icon: KeyRound },
     ],
   },
 ];
@@ -154,18 +153,12 @@ export function AdminNavigation({
             ))}
           </nav>
         </SidebarContent>
-        <SidebarFooter className="group-data-[collapsible=icon]:hidden">
-          <p className="min-w-0 px-2 text-xs wrap-anywhere text-muted-foreground">
-            <span className="block font-medium text-sidebar-foreground">
-              Akun pemilik
-            </span>{" "}
-            {email}
-          </p>
+        <SidebarFooter>
           {/* Sign-out sits inside the menu on mobile so a header mis-tap cannot end the session. */}
-          <LogoutControls state={logout} />
+          <NavUser email={email} logout={logout} />
         </SidebarFooter>
         {isMobile && (
-          // Last in tab order, shown first: the first Tab after opening reaches Dashboard.
+          // Last in tab order, shown first: the first Tab after opening reaches Ringkasan.
           <Button
             variant="ghost"
             type="button"

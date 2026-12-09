@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { signOutFromMenu } from "../e2e/helpers/user-menu";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 const created: string[] = [];
@@ -649,9 +650,10 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
     expect((await response.json()).error.code).toBe("CSRF_INVALID");
     await route.fulfill({ response });
   });
-  const signOut = page.getByRole("button", { name: "Keluar", exact: true });
-  await signOut.click();
-  await expect(page.getByText(/Sesi Anda sudah diperbarui/)).toBeVisible();
+  await signOutFromMenu(page);
+  await expect(
+    page.getByText(/Pilih Keluar sekali lagi untuk keluar/),
+  ).toBeVisible();
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(200);
   await expect(eventName).toHaveValue(
     "Synthetic draft survives sign-out rejection",
@@ -663,7 +665,7 @@ test("rejected sign-out keeps the Events draft and successful retry ends the ses
   await expect(
     page.getByRole("button", { name: "Simpan acara", exact: true }),
   ).toBeEnabled();
-  await signOut.click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL(new URL("/login", origins.admin).href);
   expect((await page.request.get("/api/admin/auth/me")).status()).toBe(401);
   expect(logoutRequests).toBe(2);
