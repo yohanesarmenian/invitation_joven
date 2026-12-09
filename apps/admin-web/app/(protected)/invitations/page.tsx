@@ -12,6 +12,7 @@ import {
 } from "../../../src/invitations/query";
 import { InvitationResults } from "../../../components/invitation-list";
 import { Button } from "../../../components/ui/button";
+import { Alert } from "../../../components/ui/alert";
 export const metadata = { title: "Undangan" };
 
 export default async function InvitationsPage({
@@ -51,24 +52,22 @@ export default async function InvitationsPage({
         }
       />
       {!query ? (
-        <section className="dashboard-error" role="alert">
-          <h2>Pencarian atau filter tidak valid</h2>
+        <Alert variant="error" className="flex flex-col items-start gap-2">
+          <h2 className="text-lg font-semibold">
+            Pencarian atau filter tidak valid
+          </h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/invitations" prefetch={false}>
             Atur ulang pencarian dan filter
           </Link>
-        </section>
+        </Alert>
       ) : (
         <>
           {params.created === "1" && (
-            <p className="notice" role="status">
-              Undangan berhasil dibuat.
-            </p>
+            <Alert role="status">Undangan berhasil dibuat.</Alert>
           )}
           {params.deleted === "1" && (
-            <p className="notice" role="status">
-              Undangan sudah dihapus.
-            </p>
+            <Alert role="status">Undangan sudah dihapus.</Alert>
           )}
           <Suspense
             key={"results-" + queryString(query)}

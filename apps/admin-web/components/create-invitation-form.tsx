@@ -48,6 +48,7 @@ import {
 } from "./ui/field";
 import { ChevronDownIcon } from "lucide-react";
 import { sideLabel, sideLabels } from "../src/invitations/side";
+import { Alert } from "./ui/alert";
 
 const STORAGE_UNAVAILABLE =
   "Perlindungan terhadap pengiriman ganda tidak tersedia. Aktifkan penyimpanan sesi di browser, lalu muat ulang sebelum membuat undangan.";
@@ -288,25 +289,29 @@ export function CreateInvitationForm({
 
   if (prerequisite)
     return (
-      <section className="dashboard-error" role="alert">
-        <h2>Acara pernikahan tidak tersedia</h2>
+      <Alert variant="error" className="flex flex-col items-start gap-2">
+        <h2 className="text-lg font-semibold">
+          Acara pernikahan tidak tersedia
+        </h2>
         <p>{prerequisite}</p>
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() => window.location.reload()}
-        >
-          Muat ulang acara pernikahan
-        </Button>
-        {" · "}
-        <Link href="/events" prefetch={false}>
-          Kelola acara
-        </Link>
-        {" · "}
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </section>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => window.location.reload()}
+          >
+            Muat ulang acara pernikahan
+          </Button>
+          {" · "}
+          <Link href="/events" prefetch={false}>
+            Kelola acara
+          </Link>
+          {" · "}
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        </div>
+      </Alert>
     );
 
   return (

@@ -13,6 +13,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "./ui/field";
+import { Alert } from "./ui/alert";
 export function LoginForm({
   sessionEnded = false,
   initialNotice,
@@ -72,16 +73,8 @@ export function LoginForm({
       aria-busy={pending}
     >
       <FieldGroup>
-        {sessionEnded && (
-          <p className="notice" role="status">
-            {SESSION_ENDED}
-          </p>
-        )}
-        {initialNotice && (
-          <p className="notice" role="status">
-            {initialNotice}
-          </p>
-        )}
+        {sessionEnded && <Alert role="status">{SESSION_ENDED}</Alert>}
+        {initialNotice && <Alert role="status">{initialNotice}</Alert>}
         <Field data-invalid={!!fields.email || undefined}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
