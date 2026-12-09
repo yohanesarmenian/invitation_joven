@@ -731,6 +731,7 @@ test("streamed invitation detail reaches the current fragment without remounting
     });
     const eligibility = page.getByRole("heading", {
       name: "Acara yang dapat dihadiri",
+      exact: true,
     });
     const sharing = page.getByRole("heading", {
       name: "Bagikan undangan",

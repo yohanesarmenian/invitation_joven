@@ -126,13 +126,15 @@ test("changed event time saves the selected minute and a rejected server write p
       .filter({ hasText: "Acara disimpan." })
       .last(),
   ).toBeVisible();
-  expect(
-    (
-      await fixture.prisma.event.findUniqueOrThrow({
-        where: { id: fixture.event.id },
-      })
-    ).endsAt?.toISOString(),
-  ).toBe("2027-01-02T13:15:00.000Z");
+  await expect
+    .poll(async () =>
+      (
+        await fixture.prisma.event.findUniqueOrThrow({
+          where: { id: fixture.event.id },
+        })
+      ).endsAt?.toISOString(),
+    )
+    .toBe("2027-01-02T13:15:00.000Z");
   await page.getByRole("button", { name: "Acara baru", exact: true }).click();
   await page
     .getByLabel("Nama acara", { exact: true })
@@ -172,7 +174,10 @@ test("six viewport navigation uses the real invitation and hides retired attenda
       await page.setViewportSize({ width, height: 900 });
       for (const path of ["/invitations/new", "/invitations/import"]) {
         await page.goto(path);
-        await expect(page.locator("#invitee-0, #import-file")).toBeVisible();
+        // A streamed copy can sit in a hidden React segment for a moment.
+        await expect(
+          page.locator("#invitee-0, #import-file").filter({ visible: true }),
+        ).toBeVisible();
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
@@ -300,7 +305,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       "Keep this venue edit",
     );
     expect(writes).toBe(0);
-    expect(await persisted()).toMatchObject({
+    await expect.poll(persisted).toMatchObject({
       startsAt: new Date(startTime),
       endsAt: new Date(endTime),
     });
@@ -308,7 +313,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await end.fill("2027-01-02T20:15");
     await save.click();
     await expect(success).toBeVisible();
-    expect(await persisted()).toMatchObject({
+    await expect.poll(persisted).toMatchObject({
       startsAt: new Date("2027-01-02T10:15:00.000Z"),
       endsAt: new Date("2027-01-02T13:15:00.000Z"),
       venueName: "Keep this venue edit",
@@ -340,7 +345,9 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     ).toHaveCount(0);
     await save.click();
     await expect(success).toBeVisible();
-    expect(await persisted()).toMatchObject({ startsAt: null, endsAt: null });
+    await expect
+      .poll(persisted)
+      .toMatchObject({ startsAt: null, endsAt: null });
     expect(writes).toBe(2);
   } finally {
     await fixture.prisma.event.delete({ where: { id: event.id } });
@@ -431,13 +438,16 @@ test("Event creation shows confirmed success and a pending save stays disabled u
         .filter({ hasText: "Acara disimpan." })
         .last(),
     ).toBeVisible();
-    expect(
-      (
-        await fixture.prisma.event.findUniqueOrThrow({
-          where: { id: created.id },
-        })
-      ).venueName,
-    ).toBe("Confirmed after database commit");
+    await expect
+      .poll(
+        async () =>
+          (
+            await fixture.prisma.event.findUniqueOrThrow({
+              where: { id: created.id },
+            })
+          ).venueName,
+      )
+      .toBe("Confirmed after database commit");
   } finally {
     await fixture.prisma.event.delete({ where: { id: created.id } });
   }

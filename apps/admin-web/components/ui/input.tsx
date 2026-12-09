@@ -10,7 +10,7 @@ function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       data-slot="input"
-      className={cn(controlLook, "min-h-9", className)}
+      className={cn(controlLook, "min-h-9 min-w-0", className)}
       {...props}
     />
   );

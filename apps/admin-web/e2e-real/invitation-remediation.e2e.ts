@@ -356,6 +356,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
         .filter({ hasText: "Acara disimpan." })
         .last(),
     ).toBeVisible();
+    // The first save's toast can still be on screen, so wait for the row itself.
+    await expect
+      .poll(() =>
+        fixture.prisma.event.findUnique({ where: { slug: ceremonySlug } }),
+      )
+      .not.toBeNull();
     const ceremony = await fixture.prisma.event.findUniqueOrThrow({
       where: { slug: ceremonySlug },
     });
@@ -809,6 +815,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await page.reload();
     const eligibility = page.getByRole("region", {
       name: "Acara yang dapat dihadiri",
+      exact: true,
     });
     const proposedSessions = eligibility.getByRole("group", {
       name: "Pilihan acara baru",

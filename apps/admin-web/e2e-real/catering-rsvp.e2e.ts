@@ -233,7 +233,7 @@ test("freeze recovery resolves a verified conflict and waits for deliberate new 
   expect(winner.status()).toBe(201);
   await checkFreeze(page).click();
   await expect(
-    page.getByText(/Permintaan Anda tidak diterapkan\. V1/),
+    page.getByText(/perubahan Anda tidak diterapkan\. Tinjau V1 /),
   ).toBeVisible();
   expect(conflict).toMatchObject({
     error: {
@@ -263,7 +263,9 @@ test("freeze recovery resolves a verified conflict and waits for deliberate new 
   expect(await fixture.prisma.cateringSnapshot.count()).toBe(1);
   await page.getByRole("button", { name: "Data terkini", exact: true }).click();
   await freezeButton(page).click();
-  await expect(page.getByText(/Laporan katering V2 tersimpan/)).toBeVisible();
+  await expect(
+    page.getByText(/Laporan katering V2 disimpan pada/),
+  ).toBeVisible();
   expect(attempts).toHaveLength(3);
   expect(attempts[2]!.expectedVersion).toBe(1);
   expect(attempts[2]!.operationId).not.toBe(original.operationId);

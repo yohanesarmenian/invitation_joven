@@ -295,7 +295,7 @@ export function InvitationList({
                   <TableHead
                     scope="row"
                     role="rowheader"
-                    className="h-auto min-w-40 py-2 align-top whitespace-normal"
+                    className="h-auto min-w-38 py-2 align-top whitespace-normal"
                   >
                     {/* One link keeps the guest-name selector and a single tab stop. */}
                     <Link
@@ -321,7 +321,7 @@ export function InvitationList({
                   </TableCell>
                   <TableCell
                     role="cell"
-                    className="min-w-28"
+                    className="min-w-38"
                     data-testid="invitation-eligibility"
                   >
                     <InvitationSessionLabels
@@ -352,7 +352,7 @@ export function InvitationList({
                     <RsvpStatusBadge status={item.rsvpStatus} />
                   </TableCell>
                   <TableCell role="cell">{item.inviteeCount}</TableCell>
-                  <TableCell role="cell" className="min-w-28">
+                  <TableCell role="cell">
                     <span>
                       {item.openCount === 0
                         ? "Belum dibuka"
@@ -397,7 +397,7 @@ export function InvitationList({
                       </CollapsibleContent>
                     </Collapsible>
                   </TableCell>
-                  <TableCell role="cell" className="min-w-36">
+                  <TableCell role="cell">
                     {item.status === "ACTIVE" && data.publicInvitationOrigin ? (
                       <InvitationRowSharing
                         invitationId={item.id}

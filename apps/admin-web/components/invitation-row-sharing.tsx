@@ -226,7 +226,8 @@ export function InvitationRowSharing({
       {copyOnly ? (
         copy
       ) : (
-        <div className="flex items-center gap-1">
+        // nowrap keeps the button's real width in the table's minimum; the menu may wrap below.
+        <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
           {copy}
           <RowActions label={menuLabel}>
             {children}
