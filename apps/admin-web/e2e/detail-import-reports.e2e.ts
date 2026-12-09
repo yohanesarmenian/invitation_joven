@@ -110,6 +110,13 @@ test("Laporan paints from server data in two tabs", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   expect(await tallHeaders(page)).toEqual([]);
   expect(await primaries(page).count()).toBeLessThanOrEqual(1);
+  // Check-in is retired: no check-in columns or wording on either tab.
+  await expect(
+    page.getByRole("columnheader", { name: /Check-in|Sebagian|Langsung/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(/check-in/i).filter({ visible: true }),
+  ).toHaveCount(0);
   await page.getByRole("tab", { name: "RSVP" }).click();
   await expect(
     page.getByRole("heading", { name: "Batas waktu RSVP" }),
@@ -119,6 +126,10 @@ test("Laporan paints from server data in two tabs", async ({ page }) => {
   ).toBeVisible();
   expect(await tallHeaders(page)).toEqual([]);
   expect(await primaries(page).count()).toBeLessThanOrEqual(1);
+  await expect(
+    page.getByText(/check-in/i).filter({ visible: true }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Jenis laporan")).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   expect(reads).toEqual([]);
 });
