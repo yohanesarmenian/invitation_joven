@@ -18,11 +18,7 @@ import {
   TableRow,
 } from "./ui/table";
 import { sideLabel } from "../src/invitations/side";
-const rsvpStatusLabels = {
-  PENDING: "Belum menjawab",
-  ACCEPTED: "Hadir",
-  DECLINED: "Tidak hadir",
-} satisfies Record<api.ReportList["items"][number]["rsvpStatus"], string>;
+import { RsvpStatusBadge } from "./status-badge";
 
 export function ReportsWorkspace() {
   const router = useRouter(),
@@ -371,7 +367,9 @@ export function ReportsWorkspace() {
                           ? " (diarsipkan)"
                           : ""}
                       </TableHead>
-                      <TableCell>{rsvpStatusLabels[r.rsvpStatus]}</TableCell>
+                      <TableCell>
+                        <RsvpStatusBadge status={r.rsvpStatus} />
+                      </TableCell>
                       <TableCell>{r.rsvpHouseholdSize}</TableCell>
                       <TableCell>{r.dietaryNotes ?? "—"}</TableCell>
                       {kind !== "RSVP" && (

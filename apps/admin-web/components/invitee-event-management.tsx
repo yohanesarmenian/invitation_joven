@@ -379,7 +379,14 @@ export function InviteeEventManagement({
             Tambah tamu
           </Button>
         </div>
-        <Table className="min-w-[720px] table-fixed">
+        <Table
+          className="min-w-[720px] table-fixed"
+          containerProps={{
+            role: "region",
+            "aria-label": "Tabel tamu",
+            tabIndex: 0,
+          }}
+        >
           <TableHeader>
             <TableRow>
               <TableHead scope="col" className="text-muted-foreground">

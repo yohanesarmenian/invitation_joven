@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
-import { Badge } from "./ui/badge";
+import { RsvpStatusBadge } from "./status-badge";
 import {
   Empty,
   EmptyContent,
@@ -72,14 +72,6 @@ function DateValue({ value }: { value: string }) {
 
 const disabledPageLink =
   "inline-flex min-h-9 items-center gap-1.5 px-4 text-sm font-medium text-muted-foreground";
-
-function statusLabel(status: "PENDING" | "ACCEPTED" | "DECLINED") {
-  return status === "PENDING"
-    ? "Belum menjawab"
-    : status === "ACCEPTED"
-      ? "Hadir"
-      : "Tidak hadir";
-}
 
 export function RsvpList({
   data,
@@ -185,11 +177,7 @@ export function RsvpList({
                     </span>
                   </TableHead>
                   <TableCell>
-                    <Badge
-                      variant={item.status === "ACCEPTED" ? "default" : "muted"}
-                    >
-                      {statusLabel(item.status)}
-                    </Badge>
+                    <RsvpStatusBadge status={item.status} />
                   </TableCell>
                   <TableCell>{item.attendeeCount}</TableCell>
                   <TableCell>{item.attendingEventCount}</TableCell>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
@@ -170,7 +171,7 @@ export function InvitationRowSharing({
       try {
         await navigator.clipboard.writeText(link);
         if (!controller.signal.aborted)
-          setFeedback({ tone: "success", message: "Tautan undangan disalin." });
+          toast.success("Tautan undangan disalin.");
       } catch {
         if (controller.signal.aborted) return;
         setPrepared({ link, action });

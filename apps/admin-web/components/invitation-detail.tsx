@@ -11,7 +11,7 @@ import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailFragment } from "./invitation-detail-fragment";
 import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
+import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import {
   Card,
   CardContent,
@@ -73,11 +73,9 @@ export function InvitationDetail({
   invitation: Invitation;
   publicInvitationOrigin?: string | null;
 }) {
-  const rsvpStatus = {
-    ACCEPTED: "Hadir",
-    DECLINED: "Tidak hadir",
-    PENDING: "Belum menjawab",
-  }[invitation.rsvp?.status ?? "PENDING"];
+  const rsvpStatus = (
+    <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+  );
   return (
     <div
       data-invitation-detail
@@ -129,11 +127,7 @@ export function InvitationDetail({
             rows={[
               {
                 label: "Status",
-                value: (
-                  <Badge>
-                    {invitation.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
-                  </Badge>
-                ),
+                value: <InvitationStatusBadge status={invitation.status} />,
               },
               {
                 label: "Status RSVP",

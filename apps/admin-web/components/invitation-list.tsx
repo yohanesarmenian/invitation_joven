@@ -45,6 +45,7 @@ import {
   TableRow,
 } from "./ui/table";
 import { Badge } from "./ui/badge";
+import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { sideLabel } from "../src/invitations/side";
 import { Alert } from "./ui/alert";
 
@@ -298,11 +299,7 @@ export function InvitationList({
                     </Badge>
                   </TableHead>
                   <TableCell role="cell">
-                    <Badge
-                      variant={item.status === "ARCHIVED" ? "muted" : "default"}
-                    >
-                      {item.status === "ACTIVE" ? "Aktif" : "Diarsipkan"}
-                    </Badge>
+                    <InvitationStatusBadge status={item.status} />
                   </TableCell>
                   <TableCell
                     role="cell"
@@ -334,18 +331,7 @@ export function InvitationList({
                     )}
                   </TableCell>
                   <TableCell role="cell">
-                    <Badge
-                      variant={
-                        item.rsvpStatus === "ACCEPTED" ? "default" : "muted"
-                      }
-                      data-rsvp-status={item.rsvpStatus}
-                    >
-                      {item.rsvpStatus === "PENDING"
-                        ? "Belum menjawab"
-                        : item.rsvpStatus === "ACCEPTED"
-                          ? "Hadir"
-                          : "Tidak hadir"}
-                    </Badge>
+                    <RsvpStatusBadge status={item.rsvpStatus} />
                   </TableCell>
                   <TableCell role="cell">{item.inviteeCount}</TableCell>
                   <TableCell role="cell" className="min-w-36">

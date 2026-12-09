@@ -15,6 +15,10 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -48,28 +52,32 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #172b3d;
+  --primary: #6b2d5c;
   --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   /* Darker than the shadcn 0.556 so muted text stays AA (4.5:1) on --muted surfaces too. */
   --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: #f3e8ee;
+  --accent-foreground: #6b2d5c;
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: #172b3d;
+  --ring: #6b2d5c;
+  --chart-1: #6b2d5c;
+  --chart-2: #8a6a2f;
+  --chart-3: #71717a;
+  --chart-4: #d4d4d8;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #172b3d;
+  --sidebar-primary: #6b2d5c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-accent: #f3e8ee;
+  --sidebar-accent-foreground: #6b2d5c;
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: #172b3d;
+  --sidebar-ring: #6b2d5c;
 }
 
 @layer base {

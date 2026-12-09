@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
-import { Badge } from "./ui/badge";
+import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { Alert } from "./ui/alert";
 import {
   Card,
@@ -82,14 +82,6 @@ function DetailCard({
   );
 }
 
-function statusLabel(status: Rsvp["status"]) {
-  return status === "PENDING"
-    ? "Belum menjawab"
-    : status === "ACCEPTED"
-      ? "Hadir"
-      : "Tidak hadir";
-}
-
 function attendeeLabel(type: Rsvp["attendees"][number]["type"]) {
   return type === "NAMED_INVITEE"
     ? "Tamu terdaftar"
@@ -121,7 +113,7 @@ export function RsvpDetail({
           rows={[
             {
               label: "Status",
-              value: <Badge>{statusLabel(rsvp.status)}</Badge>,
+              value: <RsvpStatusBadge status={rsvp.status} />,
             },
             {
               label: "Dikirim",
@@ -149,8 +141,7 @@ export function RsvpDetail({
             { label: "Nama tampilan", value: rsvp.invitation.displayName },
             {
               label: "Status undangan",
-              value:
-                rsvp.invitation.status === "ACTIVE" ? "Aktif" : "Diarsipkan",
+              value: <InvitationStatusBadge status={rsvp.invitation.status} />,
             },
             {
               label: "Undangan",

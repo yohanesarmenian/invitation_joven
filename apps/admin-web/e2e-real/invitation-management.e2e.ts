@@ -238,7 +238,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await row(first.name).getByRole("button", { name: "Salin tautan" }).click();
-    await expect(row(first.name).getByRole("status")).toHaveText(
+    await expect(page.locator("[data-sonner-toast]")).toContainText(
       "Tautan undangan disalin.",
     );
     expect(

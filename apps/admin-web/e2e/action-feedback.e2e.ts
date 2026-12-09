@@ -271,9 +271,11 @@ for (const width of [360, 1440]) {
         exact: true,
       });
       await copy.press("Enter");
-      await expect(sharing.getByRole("status")).toContainText(
-        "Tautan undangan disalin.",
-      );
+      // Review Focus 3: the toast is announced politely and does not steal focus.
+      await expect(
+        page.locator('section[aria-live="polite"] [data-sonner-toast]'),
+      ).toContainText("Tautan undangan disalin.");
+      await expect(copy).toBeFocused();
       const copiedLink = await page.evaluate(() =>
         navigator.clipboard.readText(),
       );
