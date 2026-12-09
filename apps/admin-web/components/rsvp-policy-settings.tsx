@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   readWibMinuteAtSave,
   readWibMinuteEdit,
@@ -20,6 +20,8 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
@@ -47,6 +49,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
   const initialInput = useRef<HTMLInputElement>(null);
   const finalInput = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
+  const lateId = useId();
 
   useEffect(() => {
     let active = true;
@@ -164,8 +167,8 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
       {policy ? (
         <>
           <form onSubmit={(event) => void submit(event)} noValidate>
-            <fieldset disabled={pending}>
-              <legend>Batas waktu RSVP daring</legend>
+            <FieldSet disabled={pending}>
+              <FieldLegend>Batas waktu RSVP daring</FieldLegend>
               <Label>
                 Batas waktu RSVP awal (WIB)
                 <Input
@@ -187,15 +190,17 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
               >
                 Hapus batas waktu awal
               </Button>
-              <Label className="checkbox-label">
-                <input
-                  type="checkbox"
+              <Field orientation="horizontal">
+                <Checkbox
                   checked={late}
-                  onChange={(event) => setLate(event.currentTarget.checked)}
+                  id={lateId}
+                  onCheckedChange={(checked) => setLate(checked === true)}
                 />
-                Izinkan tamu yang sudah menjawab untuk mengubah RSVP setelah
-                batas waktu awal
-              </Label>
+                <FieldLabel htmlFor={lateId}>
+                  Izinkan tamu yang sudah menjawab untuk mengubah RSVP setelah
+                  batas waktu awal
+                </FieldLabel>
+              </Field>
               {late && (
                 <>
                   <Label>
@@ -236,7 +241,7 @@ export function RsvpPolicySettings({ csrfToken }: { csrfToken: string }) {
               <Button type="submit">
                 {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
               </Button>
-            </fieldset>
+            </FieldSet>
           </form>
           <h3>
             Undangan aktif dengan batas waktu khusus (

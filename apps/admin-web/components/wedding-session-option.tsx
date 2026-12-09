@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
+import { Checkbox } from "./ui/checkbox";
 import { Label } from "./ui/label";
 
 type WeddingSession = AdminEventsResponse["events"][number];
@@ -72,14 +73,13 @@ export function WeddingSessionOption({
   const id = useId();
   return (
     <Label className="wedding-session-option">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
         disabled={disabled}
         aria-labelledby={`${id}-name`}
         aria-describedby={`${id}-details ${describedBy}`}
         aria-invalid={invalid || undefined}
-        onChange={(event) => onChange(event.target.checked)}
+        onCheckedChange={(value) => onChange(value === true)}
       />
       <span className="wedding-session-content">
         <strong id={`${id}-name`}>{session.name}</strong>

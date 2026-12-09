@@ -303,7 +303,7 @@ export function StaffManagement({ csrfToken }: { csrfToken: string }) {
               Halaman {data.page.number} dari{" "}
               {Math.max(1, data.page.totalPages)} · {data.page.totalItems} akun
             </p>
-            <div className="form-actions">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 disabled={pending || page <= 1}

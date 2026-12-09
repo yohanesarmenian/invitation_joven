@@ -20,6 +20,14 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import {
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  Field,
+} from "./ui/field";
 
 type ScheduleField = "startsAt" | "endsAt";
 const empty = (): api.EventFields => ({
@@ -326,9 +334,7 @@ export function EventManagement({
       className="event-content-workspace event-management-workspace"
       aria-label="Pengaturan acara"
     >
-      <p>
-        Jadwal acara menggunakan WIB.
-      </p>
+      <p>Jadwal acara menggunakan WIB.</p>
       <div className="event-workspace-actions">
         <Button
           type="button"
@@ -347,14 +353,14 @@ export function EventManagement({
         </Button>
       </div>
       <section aria-labelledby="event-catalog-title">
-        <h2 id="event-catalog-title" tabIndex={-1}>Daftar acara</h2>
+        <h2 id="event-catalog-title" tabIndex={-1}>
+          Daftar acara
+        </h2>
         {catalogLoaded && !items.length ? (
           <p>Belum ada acara tersimpan. Pilih Acara baru untuk membuat sesi.</p>
         ) : null}
         {items.length ? (
-          <p>
-            Jumlah tamu per sesi mengikuti jawaban RSVP.
-          </p>
+          <p>Jumlah tamu per sesi mengikuti jawaban RSVP.</p>
         ) : null}
         <ul className="event-catalog">
           {items.map((event) => (
@@ -614,9 +620,9 @@ export function EventManagement({
             <h2 ref={editorHeading} tabIndex={-1}>
               {saved ? "Ubah acara" : "Buat acara"}
             </h2>
-            <fieldset disabled={busy || blocked} aria-label="Pengaturan sesi">
-              <fieldset>
-                <legend>Identitas acara</legend>
+            <FieldSet disabled={busy || blocked} aria-label="Pengaturan sesi">
+              <FieldSet>
+                <FieldLegend>Identitas acara</FieldLegend>
                 {used ? (
                   <p>
                     Kode acara tidak dapat diubah karena sudah digunakan pada
@@ -653,9 +659,9 @@ export function EventManagement({
                     }
                   />
                 </Label>
-              </fieldset>
-              <fieldset>
-                <legend>Jadwal · WIB (Asia/Jakarta)</legend>
+              </FieldSet>
+              <FieldSet>
+                <FieldLegend>Jadwal · WIB (Asia/Jakarta)</FieldLegend>
                 {scheduleLocked ? (
                   <p>
                     Waktu mulai dan selesai tidak dapat diubah karena sudah ada
@@ -684,9 +690,9 @@ export function EventManagement({
                   onEdit={(edit) => changeTime("endsAt", edit)}
                   error={fieldErrors.endsAt}
                 />
-              </fieldset>
-              <fieldset>
-                <legend>Lokasi acara</legend>
+              </FieldSet>
+              <FieldSet>
+                <FieldLegend>Lokasi acara</FieldLegend>
                 <Label>
                   Nama tempat
                   <Input
@@ -721,13 +727,13 @@ export function EventManagement({
                   />
                 </Label>
                 {fieldErrors.googleMapsUrl ? (
-                  <p id="event-maps-error" className="field-error">
+                  <FieldError id="event-maps-error" role={undefined}>
                     {fieldErrors.googleMapsUrl}
-                  </p>
+                  </FieldError>
                 ) : null}
-              </fieldset>
-              <fieldset>
-                <legend>Tampilan dan status</legend>
+              </FieldSet>
+              <FieldSet>
+                <FieldLegend>Tampilan dan status</FieldLegend>
                 <p>
                   Gunakan nomor urut yang belum dipakai. Tamu akan melihat
                   perubahan saat membuka kembali undangan. Acara tidak dapat
@@ -754,19 +760,21 @@ export function EventManagement({
                     }
                   />
                 </Label>
-                <Label>
-                  <input
-                    type="checkbox"
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="managed-isActive"
                     checked={draft.isActive}
-                    onChange={(e) => change("isActive", e.target.checked)}
+                    onCheckedChange={(v) => change("isActive", v === true)}
                   />
-                  Acara aktif
-                </Label>
-              </fieldset>
+                  <FieldLabel htmlFor="managed-isActive">
+                    Acara aktif
+                  </FieldLabel>
+                </Field>
+              </FieldSet>
               <Button type="submit" disabled={!dirty}>
                 {busy ? "Menyimpan…" : "Simpan acara"}
               </Button>
-            </fieldset>
+            </FieldSet>
           </>
         ) : null}
         <div ref={feedback} tabIndex={-1} className="action-feedback-anchor">

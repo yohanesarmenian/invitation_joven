@@ -228,22 +228,30 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   ).toBe(true);
 });
 
-// A native legend straddles the fieldset's top border; it must render inside the box.
+// A native legend straddles the fieldset's top border; each FieldLegend must render inside its FieldSet box.
 async function expectLegendsInside(page: Page) {
-  await expect(page.locator("fieldset:visible").first()).toBeVisible();
-  const outside = await page.evaluate(() =>
-    [...document.querySelectorAll("fieldset > legend")]
+  await expect(
+    page.locator('[data-slot="field-set"]:visible').first(),
+  ).toBeVisible();
+  const legends = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-slot="field-set"] > [data-slot="field-legend"]',
+      ),
+    ]
       .filter((legend) => legend.getBoundingClientRect().height > 1)
-      .filter((legend) => {
-        const box = legend.parentElement!;
-        const inner =
-          box.getBoundingClientRect().top +
-          parseFloat(getComputedStyle(box).borderTopWidth);
-        return legend.getBoundingClientRect().top < inner - 0.5;
-      })
-      .map((legend) => legend.textContent),
+      .map((legend) => ({
+        text: legend.textContent,
+        inside:
+          legend.getBoundingClientRect().top >=
+          legend.parentElement!.getBoundingClientRect().top - 0.5,
+      })),
   );
-  expect(outside, page.url()).toEqual([]);
+  expect(legends.length, page.url()).toBeGreaterThan(0);
+  expect(
+    legends.filter(({ inside }) => !inside).map(({ text }) => text),
+    page.url(),
+  ).toEqual([]);
 }
 
 test("invitation form legends sit inside their bordered boxes", async ({

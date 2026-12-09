@@ -18,8 +18,11 @@ async function noOverflow(page: Page) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  // Radix Checkbox's aria-hidden bubble input is shifted off its box on purpose; it is not a user control.
   for (const control of await page
-    .locator("main input:visible, main select:visible, main button:visible")
+    .locator(
+      'main input:not([aria-hidden="true"]):visible, main select:visible, main button:visible',
+    )
     .all()) {
     const box = await control.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
