@@ -442,6 +442,30 @@ test("uncommitted uncertain request can be explicitly replayed with the identica
   expect(final.requests).toEqual([before.requests[0], before.requests[0]]);
 });
 
+test("a throttled wish says it was not sent and can be sent again later", async ({
+  page,
+  request,
+}) => {
+  await open(page);
+  await compose(page);
+  await configure(request, {
+    failure: { method: "PUT", status: 429, code: "TOO_MANY_REQUESTS" },
+  });
+  await message(page).fill("Doa yang tertahan");
+  await submit(page);
+  const status = dialog(page).getByRole("status");
+  await expect(status).toContainText("Ucapan belum terkirim");
+  await expect(status).toContainText("beberapa menit lagi");
+  await expect(message(page)).toHaveValue("Doa yang tertahan");
+  await expect(message(page)).toBeEnabled();
+  expect((await state(request)).commits).toBe(0);
+
+  await configure(request, {});
+  await submit(page);
+  await expect(publicCard(page, "Doa yang tertahan")).toBeVisible();
+  expect((await state(request)).commits).toBe(1);
+});
+
 test("failed initial read keeps RSVP available and avoids a blind create", async ({
   page,
   request,

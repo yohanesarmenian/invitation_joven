@@ -1,10 +1,10 @@
 "use client";
 
 export default function PublicInvitationError({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <main
@@ -13,7 +13,7 @@ export default function PublicInvitationError({
     >
       <h1 id="invitation-error-title">Undangan belum bisa dimuat</h1>
       <p>Silakan coba lagi sebentar lagi.</p>
-      <button type="button" onClick={reset}>
+      <button type="button" onClick={() => retry()}>
         Coba lagi
       </button>
     </main>

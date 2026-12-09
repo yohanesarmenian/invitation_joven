@@ -734,6 +734,43 @@ test("an uncertain save warns that reloading replaces the draft", async ({
   ).toContainText("Draf Anda akan diganti dengan jawaban yang tersimpan.");
 });
 
+test("a throttled save says nothing was stored and lets the guest retry later", async ({
+  page,
+  request,
+}) => {
+  await configure(request, {
+    rsvp: accepted,
+    failure: { status: 429, code: "TOO_MANY_REQUESTS", method: "PATCH" },
+  });
+  await open(page);
+  await editSaved(page);
+  await page
+    .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
+    .fill("Retried dietary notes");
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
+  const alert = page.locator(".public-rsvp-form").getByRole("alert");
+  await expect(alert).toContainText("Terlalu banyak percobaan");
+  await expect(alert).toContainText("belum tersimpan");
+  await expect(alert).not.toContainText("belum terverifikasi");
+  await expect(
+    alert.getByRole("button", { name: "Muat ulang RSVP" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Kebutuhan dan preferensi makanan (opsional)"),
+  ).toHaveValue("Retried dietary notes");
+
+  await configure(request, {});
+  await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
+  ).toBeVisible();
+  expect((await submissions(request)).map((body) => body.dietaryNotes)).toEqual(
+    ["Retried dietary notes", "Retried dietary notes"],
+  );
+});
+
 test("a failed edit reload keeps the edit intent when retried", async ({
   page,
   request,

@@ -64,6 +64,17 @@ describe("RSVP result notices", () => {
       section: "attendance",
     });
   });
+  it("says a throttled save was not stored and can be retried later", () => {
+    const notice = rsvpFailureNotice(api(429, "TOO_MANY_REQUESTS"));
+    expect(notice).toMatchObject({
+      tone: "error",
+      title: "Terlalu banyak percobaan",
+      recovery: "retry",
+    });
+    expect(notice.message).toContain("belum tersimpan");
+    expect(notice.message).toContain("beberapa menit lagi");
+    expect(notice.message).not.toContain("TOO_MANY_REQUESTS");
+  });
   it("keeps unavailable copy non-enumerating", () => {
     const notice = rsvpFailureNotice(api(404, "INVITATION_NOT_AVAILABLE"));
     expect(notice.message).toBe("Undangan ini sudah tidak tersedia.");
