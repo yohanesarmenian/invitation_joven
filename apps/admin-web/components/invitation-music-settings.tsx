@@ -8,6 +8,8 @@ import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 type Settings = ApiComponents["schemas"]["AdminInvitationMusicDto"];
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
@@ -260,18 +262,20 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       )}
       {draft && (
         <form onSubmit={save} aria-busy={busy}>
-          <fieldset disabled={busy} className="invitation-music-fields">
-            <legend>Pengaturan untuk semua undangan</legend>
-            <Label>
-              <input
-                type="checkbox"
+          <FieldSet disabled={busy} className="invitation-music-fields">
+            <FieldLegend>Pengaturan untuk semua undangan</FieldLegend>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="invitation-music-enabled"
                 checked={draft.enabled}
-                onChange={(event) =>
-                  setDraft({ ...draft, enabled: event.currentTarget.checked })
+                onCheckedChange={(checked) =>
+                  setDraft({ ...draft, enabled: checked === true })
                 }
               />
-              Aktifkan musik undangan
-            </Label>
+              <FieldLabel htmlFor="invitation-music-enabled">
+                Aktifkan musik undangan
+              </FieldLabel>
+            </Field>
             <Label>
               Pilihan musik
               <NativeSelect
@@ -323,7 +327,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               />
               <span aria-hidden="true">{draft.volume}%</span>
             </div>
-            <div className="form-actions">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
                 type="button"
@@ -362,7 +366,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 setPreviewFailed(true);
               }}
             />
-          </fieldset>
+          </FieldSet>
         </form>
       )}
     </Card>

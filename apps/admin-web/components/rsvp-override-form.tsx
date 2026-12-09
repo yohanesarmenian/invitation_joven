@@ -1,7 +1,7 @@
 "use client";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type {
   AdminInvitationDetailResponse,
@@ -18,6 +18,16 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./ui/field";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -278,6 +288,7 @@ function OverrideEditor({
   const notice = useRef<HTMLDivElement>(null);
   const firstInvalid = useRef<HTMLFormElement>(null);
   const busy = useRef(false);
+  const idBase = useId();
   const [expanded, setExpanded] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
@@ -429,9 +440,9 @@ function OverrideEditor({
         </Button>
       </div>
       {invitation.status !== "ACTIVE" && (
-        <p className="hint">
+        <FieldDescription>
           RSVP untuk undangan yang diarsipkan tidak dapat diubah.
-        </p>
+        </FieldDescription>
       )}
       <div ref={notice} tabIndex={-1}>
         {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
@@ -449,58 +460,59 @@ function OverrideEditor({
           onSubmit={requestConfirmation}
           ref={firstInvalid}
         >
-          <p className="hint">
+          <FieldDescription>
             Catatan tamu (hanya baca):{" "}
             {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
-          </p>
-          <fieldset disabled={locked || pending}>
-            <legend>Status baru</legend>
-            <Label className="checkbox-label">
-              <Input
-                checked={status === "ACCEPTED"}
-                name="rsvp-status"
-                onChange={() => setStatus("ACCEPTED")}
-                type="radio"
-              />
-              <span>Hadir</span>
-            </Label>
-            <Label className="checkbox-label">
-              <Input
-                checked={status === "DECLINED"}
-                name="rsvp-status"
-                onChange={() => setStatus("DECLINED")}
-                type="radio"
-              />
-              <span>Tidak hadir</span>
-            </Label>
-          </fieldset>
+          </FieldDescription>
+          <FieldSet disabled={locked || pending}>
+            <FieldLegend>Status baru</FieldLegend>
+            <RadioGroup
+              disabled={locked || pending}
+              name="rsvp-status"
+              onValueChange={(value) => setStatus(value as OverrideStatus)}
+              value={status}
+            >
+              <Field orientation="horizontal">
+                <RadioGroupItem id={`${idBase}-accepted`} value="ACCEPTED" />
+                <FieldLabel htmlFor={`${idBase}-accepted`}>Hadir</FieldLabel>
+              </Field>
+              <Field orientation="horizontal">
+                <RadioGroupItem id={`${idBase}-declined`} value="DECLINED" />
+                <FieldLabel htmlFor={`${idBase}-declined`}>
+                  Tidak hadir
+                </FieldLabel>
+              </Field>
+            </RadioGroup>
+          </FieldSet>
           {status === "ACCEPTED" && (
             <>
-              <fieldset
+              <FieldSet
                 aria-describedby={
                   errors.attendee ? "attendee-error" : undefined
                 }
                 disabled={locked || pending}
               >
-                <legend>Rincian tamu</legend>
+                <FieldLegend>Rincian tamu</FieldLegend>
                 {namedOptions.map((invitee) => (
-                  <Label className="checkbox-label" key={invitee.id}>
-                    <Input
+                  <Field orientation="horizontal" key={invitee.id}>
+                    <Checkbox
                       checked={selectedNamedIds.includes(invitee.id)}
-                      onChange={(event) =>
-                        toggleNamed(invitee.id, event.target.checked)
+                      id={`${idBase}-named-${invitee.id}`}
+                      onCheckedChange={(checked) =>
+                        toggleNamed(invitee.id, checked === true)
                       }
-                      type="checkbox"
                     />
-                    <span>
-                      {invitee.label}
-                      <span className="event-state">
-                        {invitee.inactive
-                          ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
-                          : "Tamu terdaftar"}
+                    <FieldLabel htmlFor={`${idBase}-named-${invitee.id}`}>
+                      <span>
+                        {invitee.label}
+                        <span className="event-state">
+                          {invitee.inactive
+                            ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
+                            : "Tamu terdaftar"}
+                        </span>
                       </span>
-                    </span>
-                  </Label>
+                    </FieldLabel>
+                  </Field>
                 ))}
                 <div className="override-grid">
                   <Label>
@@ -528,42 +540,44 @@ function OverrideEditor({
                     />
                   </Label>
                 </div>
-                <p className="hint">Jumlah tamu terpilih: {attendeeCount}</p>
+                <FieldDescription>
+                  Jumlah tamu terpilih: {attendeeCount}
+                </FieldDescription>
                 {errors.attendee && (
-                  <p className="field-error" id="attendee-error" role="alert">
-                    {errors.attendee}
-                  </p>
+                  <FieldError id="attendee-error">{errors.attendee}</FieldError>
                 )}
-              </fieldset>
-              <fieldset
+              </FieldSet>
+              <FieldSet
                 aria-describedby={
                   errors.eventSelections ? "eventSelections-error" : undefined
                 }
                 disabled={locked || pending}
               >
-                <legend>Pilihan acara yang dapat dihadiri</legend>
+                <FieldLegend>Pilihan acara yang dapat dihadiri</FieldLegend>
                 {invitation.eligibility.map(({ event }) => (
                   <div className="event-override-row" key={event.id}>
-                    <Label className="checkbox-label">
-                      <Input
+                    <Field orientation="horizontal">
+                      <Checkbox
                         checked={eventFields[event.id]?.attending ?? false}
                         disabled={!event.isActive}
-                        onChange={(change) =>
+                        id={`${idBase}-event-${event.id}`}
+                        onCheckedChange={(checked) =>
                           updateEvent(event.id, {
-                            attending: change.target.checked,
+                            attending: checked === true,
                           })
                         }
-                        type="checkbox"
                       />
-                      <span>
-                        {event.name}
-                        <span className="event-state">
-                          {event.isActive
-                            ? "Acara yang diizinkan"
-                            : "Acara tidak aktif"}
+                      <FieldLabel htmlFor={`${idBase}-event-${event.id}`}>
+                        <span>
+                          {event.name}
+                          <span className="event-state">
+                            {event.isActive
+                              ? "Acara yang diizinkan"
+                              : "Acara tidak aktif"}
+                          </span>
                         </span>
-                      </span>
-                    </Label>
+                      </FieldLabel>
+                    </Field>
                     <Label>
                       Perkiraan jumlah tamu
                       <Input
@@ -588,61 +602,61 @@ function OverrideEditor({
                   </div>
                 ))}
                 {errors.eventSelections && (
-                  <p
-                    className="field-error"
-                    id="eventSelections-error"
-                    role="alert"
-                  >
+                  <FieldError id="eventSelections-error">
                     {errors.eventSelections}
-                  </p>
+                  </FieldError>
                 )}
-              </fieldset>
-              <Label className="field">
-                Catatan makanan
+              </FieldSet>
+              <Field data-invalid={Boolean(errors.dietaryNotes) || undefined}>
+                <FieldLabel htmlFor={`${idBase}-dietary`}>
+                  Catatan makanan
+                </FieldLabel>
                 <Textarea
                   aria-describedby={
                     errors.dietaryNotes ? "dietaryNotes-error" : "dietary-count"
                   }
                   aria-invalid={Boolean(errors.dietaryNotes)}
+                  id={`${idBase}-dietary`}
                   value={dietaryNotes}
                   onChange={(event) => setDietaryNotes(event.target.value)}
                   rows={3}
                 />
-              </Label>
-              <p className="hint" id="dietary-count">
-                {dietaryCount}/{REASON_LIMIT} karakter.
-              </p>
-              {errors.dietaryNotes && (
-                <p className="field-error" id="dietaryNotes-error" role="alert">
-                  {errors.dietaryNotes}
-                </p>
-              )}
+                <FieldDescription id="dietary-count">
+                  {dietaryCount}/{REASON_LIMIT} karakter.
+                </FieldDescription>
+                {errors.dietaryNotes && (
+                  <FieldError id="dietaryNotes-error">
+                    {errors.dietaryNotes}
+                  </FieldError>
+                )}
+              </Field>
             </>
           )}
-          <Label className="field">
-            Alasan perubahan (wajib)
+          <Field data-invalid={Boolean(errors.reason) || undefined}>
+            <FieldLabel htmlFor={`${idBase}-reason`}>
+              Alasan perubahan (wajib)
+            </FieldLabel>
             <Textarea
               aria-describedby={errors.reason ? "reason-error" : "reason-count"}
               aria-invalid={Boolean(errors.reason)}
+              id={`${idBase}-reason`}
               required
               rows={4}
               value={overrideReason}
               onChange={(event) => setOverrideReason(event.target.value)}
             />
-          </Label>
-          <p className="hint" id="reason-count">
-            {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
-            perubahan terbaru oleh pemilik.
-          </p>
-          {errors.reason && (
-            <p className="field-error" id="reason-error" role="alert">
-              {errors.reason}
-            </p>
-          )}
+            <FieldDescription id="reason-count">
+              {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
+              perubahan terbaru oleh pemilik.
+            </FieldDescription>
+            {errors.reason && (
+              <FieldError id="reason-error">{errors.reason}</FieldError>
+            )}
+          </Field>
           <p role="status" aria-live="polite">
             {pending ? "Mengirim perubahan RSVP…" : ""}
           </p>
-          <div className="form-actions">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={locked || pending} type="submit">
               Periksa perubahan
             </Button>

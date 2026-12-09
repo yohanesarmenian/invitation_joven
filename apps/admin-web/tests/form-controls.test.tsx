@@ -63,3 +63,47 @@ it("uses the shared Label instead of raw labels", () => {
   );
   expect(raw).toEqual([]);
 });
+
+// shortcut: files owned by later plan tasks (5: lists, 6: detail/import, 7: reports); each task removes its entries.
+const pendingMigration = [
+  "invitation-filters.tsx",
+  "invitation-list.tsx",
+  "message-filters.tsx",
+  "message-list.tsx",
+  "rsvp-filters.tsx",
+  "rsvp-list.tsx",
+  "guest-import.tsx",
+  "import-preview.tsx",
+  "invitation-actions.tsx",
+  "invitation-share-link.tsx",
+  "catering-reports.tsx",
+  "reports-workspace.tsx",
+];
+const migrated = () =>
+  sources(join(__dirname, "..", "components")).filter(
+    (file) => !pendingMigration.some((name) => file.endsWith(name)),
+  );
+
+it("uses Checkbox and Collapsible instead of native checkboxes and details", () => {
+  const raw = migrated().flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/type="checkbox"|<details\b/g)].map(
+      ([match]) => `${file}: ${match}`,
+    ),
+  );
+  expect(raw).toEqual([]);
+});
+
+it("uses Field parts instead of the legacy form classes", () => {
+  const raw = migrated().flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/className="([^"]*)"/g)]
+      .filter(([, names]) =>
+        (names ?? "")
+          .split(/\s+/)
+          .some((name) =>
+            ["field-error", "hint", "checkbox-label"].includes(name),
+          ),
+      )
+      .map(([match]) => `${file}: ${match}`),
+  );
+  expect(raw).toEqual([]);
+});

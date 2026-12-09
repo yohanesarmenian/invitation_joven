@@ -531,6 +531,48 @@ test("multiple active sessions require explicit selection before create", async 
   expect(posts).toBe(1);
 });
 
+test("create form payload is unchanged by Checkbox migration", async ({
+  page,
+}) => {
+  await login(page, "payload-owner@example.com");
+  await page.goto("/invitations/new");
+  await page
+    .getByLabel("Nama lengkap (wajib)", { exact: true })
+    .fill("Payload guest");
+  await page
+    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+      exact: true,
+    })
+    .click();
+  await page.getByLabel("Izinkan satu pendamping").check();
+  const sessions = page.getByRole("group", { name: "Sesi pernikahan" });
+  await sessions.getByRole("checkbox", { name: "Ceremony" }).check();
+  await sessions.getByRole("checkbox", { name: "Reception" }).check();
+  const request = page.waitForRequest(
+    (candidate) =>
+      candidate.method() === "POST" &&
+      new URL(candidate.url()).pathname === "/api/admin/invitations",
+  );
+  await page
+    .getByRole("button", { name: "Buat undangan", exact: true })
+    .click();
+  // Recorded from the pre-migration native checkbox markup.
+  expect((await request).postDataJSON()).toEqual({
+    displayName: "Payload guest",
+    greetingName: null,
+    allowPlusOne: true,
+    maxAdditionalChildren: 0,
+    rsvpDeadlineAt: null,
+    notes: null,
+    side: null,
+    eventIds: [
+      "22222222-2222-4222-8222-222222222222",
+      "11111111-1111-4111-8111-111111111111",
+    ],
+    invitees: [{ fullName: "Payload guest", category: "ADULT", label: null }],
+  });
+});
+
 test("unavailable session storage blocks create before any POST", async ({
   page,
 }) => {

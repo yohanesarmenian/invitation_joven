@@ -30,7 +30,13 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Table } from "./ui/table";
-import { Label } from "./ui/label";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldSet,
+} from "./ui/field";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -341,7 +347,9 @@ export function InviteeEventManagement({
     <>
       {!dialog && noticeBlock}
       {invitation.status !== "ACTIVE" && (
-        <p className="hint">Undangan yang diarsipkan tidak dapat diubah.</p>
+        <FieldDescription>
+          Undangan yang diarsipkan tidak dapat diubah.
+        </FieldDescription>
       )}
       <section className="detail-section">
         <div className="section-heading management-heading">
@@ -456,7 +464,7 @@ export function InviteeEventManagement({
         <p role="status" aria-live="polite">
           {pending === "events" ? "Menyimpan akses sesi…" : ""}
         </p>
-        <div className="form-actions">
+        <div className="flex flex-wrap gap-2">
           <Button
             disabled={locked || pending !== null || overLimit}
             onClick={saveEvents}
@@ -500,9 +508,11 @@ export function InviteeEventManagement({
                 {dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}
               </DialogTitle>
               {noticeBlock}
-              <fieldset disabled={pending === "invitee" || locked}>
-                <div className="field">
-                  <Label htmlFor="invitee-fullName">Nama lengkap (wajib)</Label>
+              <FieldSet disabled={pending === "invitee" || locked}>
+                <Field data-invalid={Boolean(errors.fullName) || undefined}>
+                  <FieldLabel htmlFor="invitee-fullName">
+                    Nama lengkap (wajib)
+                  </FieldLabel>
                   <Input
                     id="invitee-fullName"
                     required
@@ -513,13 +523,13 @@ export function InviteeEventManagement({
                     {...errorProps("fullName")}
                   />
                   {errors.fullName && (
-                    <p className="field-error" id="fullName-error">
+                    <FieldError id="fullName-error" role={undefined}>
                       {errors.fullName}
-                    </p>
+                    </FieldError>
                   )}
-                </div>
-                <div className="field">
-                  <Label htmlFor="invitee-category">Kategori</Label>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="invitee-category">Kategori</FieldLabel>
                   <NativeSelect
                     id="invitee-category"
                     value={dialog.fields.category}
@@ -530,16 +540,16 @@ export function InviteeEventManagement({
                     <option value="ADULT">Dewasa</option>
                     <option value="CHILD">Anak</option>
                   </NativeSelect>
-                </div>
-                <div className="field">
-                  <Label htmlFor="invitee-label">Label</Label>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="invitee-label">Label</FieldLabel>
                   <Input
                     id="invitee-label"
                     value={dialog.fields.label}
                     onChange={(event) => setField("label", event.target.value)}
                   />
-                </div>
-              </fieldset>
+                </Field>
+              </FieldSet>
               <p role="status" aria-live="polite">
                 {pending === "invitee" ? "Menyimpan data tamu…" : ""}
               </p>

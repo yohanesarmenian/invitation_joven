@@ -21,6 +21,8 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
+import { Checkbox } from "./ui/checkbox";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 
 type Rundown = NonNullable<api.Body["rundown"]>;
 type EditableItem = Rundown["items"][number] & { timeEdit?: WibMinuteEdit };
@@ -431,30 +433,33 @@ export function EventContentWorkspace({
           ) : snapshot.published ? (
             <p>{publishedMaterialVisibility(eventIsActive)}</p>
           ) : null}
-          <fieldset disabled={disabled}>
-            <legend>Parkir</legend>
-            <Label>
-              <input
-                type="checkbox"
+          <FieldSet disabled={disabled}>
+            <FieldLegend>Parkir</FieldLegend>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="materials-parking"
                 checked={body.parking !== null}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   change({
                     ...body,
-                    parking: e.target.checked
-                      ? {
-                          title: "",
-                          instructions: [],
-                          mapAssetId: null,
-                          mapAlt: "",
-                          pdfAssetId: null,
-                          googleMapsUrl: null,
-                        }
-                      : null,
+                    parking:
+                      checked === true
+                        ? {
+                            title: "",
+                            instructions: [],
+                            mapAssetId: null,
+                            mapAlt: "",
+                            pdfAssetId: null,
+                            googleMapsUrl: null,
+                          }
+                        : null,
                   })
                 }
               />
-              Sertakan panduan parkir
-            </Label>
+              <FieldLabel htmlFor="materials-parking">
+                Sertakan panduan parkir
+              </FieldLabel>
+            </Field>
             {body.parking ? (
               <>
                 <Label>
@@ -563,22 +568,24 @@ export function EventContentWorkspace({
                 </Label>
               </>
             ) : null}
-          </fieldset>
-          <fieldset disabled={disabled} ref={rundownFields}>
-            <legend>Susunan acara untuk tamu</legend>
-            <Label>
-              <input
-                type="checkbox"
+          </FieldSet>
+          <FieldSet disabled={disabled} ref={rundownFields}>
+            <FieldLegend>Susunan acara untuk tamu</FieldLegend>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="materials-rundown"
                 checked={body.rundown !== null}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   change({
                     ...body,
-                    rundown: e.target.checked ? { title: "", items: [] } : null,
+                    rundown: checked === true ? { title: "", items: [] } : null,
                   })
                 }
               />
-              Sertakan susunan acara
-            </Label>
+              <FieldLabel htmlFor="materials-rundown">
+                Sertakan susunan acara
+              </FieldLabel>
+            </Field>
             {body.rundown ? (
               <>
                 <Label>
@@ -595,8 +602,8 @@ export function EventContentWorkspace({
                   />
                 </Label>
                 {body.rundown.items.map((item, index) => (
-                  <fieldset key={item.editorKey}>
-                    <legend>Kegiatan {index + 1}</legend>
+                  <FieldSet key={item.editorKey}>
+                    <FieldLegend>Kegiatan {index + 1}</FieldLegend>
                     <WibDateTimeField
                       id={`rundown-start-${item.editorKey}`}
                       label={`Mulai (WIB) ${index + 1}`}
@@ -662,7 +669,7 @@ export function EventContentWorkspace({
                     >
                       Hapus kegiatan {index + 1}
                     </Button>
-                  </fieldset>
+                  </FieldSet>
                 ))}
                 <Button
                   variant="secondary"
@@ -690,8 +697,8 @@ export function EventContentWorkspace({
                 </Button>
               </>
             ) : null}
-          </fieldset>
-          <div className="form-actions">
+          </FieldSet>
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               disabled={disabled || !dirty}
@@ -742,8 +749,8 @@ export function EventContentWorkspace({
               Sembunyikan materi terbit
             </Button>
           </div>
-          <fieldset disabled={disabled}>
-            <legend>Berkas pendukung</legend>
+          <FieldSet disabled={disabled}>
+            <FieldLegend>Berkas pendukung</FieldLegend>
             <p>
               Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MiB per berkas dan 8
               berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
@@ -814,7 +821,7 @@ export function EventContentWorkspace({
                 </li>
               ))}
             </ul>
-          </fieldset>
+          </FieldSet>
           {selectedPreview ? (
             <section aria-label="Pratinjau materi">
               <h2>
