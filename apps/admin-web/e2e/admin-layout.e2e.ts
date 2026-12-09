@@ -83,6 +83,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
         "Acara",
         "Materi acara",
         "Musik undangan",
+        "Templat pesan",
         "Staf",
       ]) {
         await expect(
@@ -331,6 +332,7 @@ const sweepRoutes = [
   "/events",
   "/event-content",
   "/settings/music",
+  "/settings/message-template",
   "/settings/staff",
   "/account/password",
 ];

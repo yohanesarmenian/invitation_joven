@@ -150,6 +150,13 @@ model InvitationMusic {
   @@map("invitation_music")
 }
 
+model InvitationMessageTemplate {
+  id       Int    @id
+  template String
+
+  @@map("invitation_message_template")
+}
+
 model CateringSnapshot {
   version       Int       @id
   operationId   String    @unique @map("operation_id") @db.Uuid
