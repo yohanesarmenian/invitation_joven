@@ -164,9 +164,9 @@ export function InvitationActions({
   }
 
   return (
-    <Card className="flex flex-col gap-4 border-t-4 border-t-destructive">
+    <Card className="flex flex-col gap-4">
       <CardHeader>
-        <CardTitle asChild className="text-lg">
+        <CardTitle asChild className="text-base">
           <h2>Tautan, arsip, dan penghapusan</h2>
         </CardTitle>
         <CardDescription>

@@ -286,7 +286,7 @@ export function CateringReports({
     <>
       <Card className="flex flex-col gap-4" aria-labelledby="catering-reports">
         <CardTitle asChild>
-          <h2 id="catering-reports" className="text-lg">
+          <h2 id="catering-reports" className="text-base">
             Laporan katering
           </h2>
         </CardTitle>

@@ -219,7 +219,7 @@ export function StaffManagement({
           aria-label="Akses sementara"
           className="flex flex-col items-start gap-3"
         >
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-base font-semibold">
             Kata sandi sementara (hanya ditampilkan sekali)
           </h2>
           <p>{credential.staff.email}</p>
@@ -246,7 +246,7 @@ export function StaffManagement({
         </Button>
       )}
       <Card variant="paper" className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Tambah staf</h2>
+        <h2 className="text-base font-semibold">Tambah staf</h2>
         <form
           className="grid max-w-md grid-cols-1 gap-3"
           onSubmit={(e) => {
@@ -288,7 +288,7 @@ export function StaffManagement({
         className="flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="staff-list-title" className="text-lg font-semibold">
+          <h2 id="staff-list-title" className="text-base font-semibold">
             Daftar akun
           </h2>
           <FormSelect

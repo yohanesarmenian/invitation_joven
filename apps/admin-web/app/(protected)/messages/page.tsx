@@ -40,7 +40,7 @@ export default async function MessagesPage({
       {params.deleted === "1" && <SuccessToast message="Ucapan dihapus." />}
       {!query ? (
         <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-lg font-semibold">Filter ucapan tidak valid</h2>
+          <h2 className="text-base font-semibold">Filter ucapan tidak valid</h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
           <Link href="/messages" prefetch={false}>
             Atur ulang filter ucapan

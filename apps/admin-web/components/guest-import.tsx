@@ -194,7 +194,7 @@ export function GuestImport({
           state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
         }
       >
-        <h2 id="template-title" className="text-lg font-semibold">
+        <h2 id="template-title" className="text-base font-semibold">
           1. Siapkan berkas
         </h2>
         {eventSlugs?.length === 0 && (
@@ -379,7 +379,7 @@ export function GuestImport({
         </p>
       </Card>
       <Card aria-labelledby="file-title" className="flex flex-col gap-4">
-        <h2 id="file-title" className="text-lg font-semibold">
+        <h2 id="file-title" className="text-base font-semibold">
           2. Pilih dan periksa berkas
         </h2>
         <Field>
@@ -507,7 +507,7 @@ export function GuestImport({
             aria-labelledby="uncertain-title"
             className="flex flex-col gap-4"
           >
-            <h2 id="uncertain-title" className="text-lg font-semibold">
+            <h2 id="uncertain-title" className="text-base font-semibold">
               Hasil impor belum terkonfirmasi
             </h2>
             <p role="alert">
@@ -532,7 +532,7 @@ export function GuestImport({
         )}
         {state.stage === "SUCCESS" && state.receipt && (
           <Card aria-labelledby="success-title" className="flex flex-col gap-4">
-            <h2 id="success-title" className="text-lg font-semibold">
+            <h2 id="success-title" className="text-base font-semibold">
               Impor selesai
             </h2>
             <ActionFeedback tone="success">

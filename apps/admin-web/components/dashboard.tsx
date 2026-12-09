@@ -36,7 +36,7 @@ function SectionHeading({
   return (
     <CardHeader className="mb-4">
       <CardTitle asChild>
-        <h2 id={id} className="text-lg">
+        <h2 id={id} className="text-base">
           {title}
         </h2>
       </CardTitle>
@@ -161,7 +161,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
               </p>
               <h2
                 id="dashboard-tasks-heading"
-                className="text-lg leading-snug font-semibold"
+                className="text-base leading-snug font-semibold"
               >
                 {pending === 0
                   ? "Semua undangan aktif sudah menjawab"
@@ -256,7 +256,7 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
       role={undefined}
       className="flex flex-col items-start gap-2"
     >
-      <h2 id="dashboard-error-title" className="text-lg font-semibold">
+      <h2 id="dashboard-error-title" className="text-base font-semibold">
         {forbidden ? "Akses tidak tersedia" : "Belum dapat memuat ringkasan"}
       </h2>
       <p role="alert">

@@ -413,10 +413,10 @@ function OverrideEditor({
   }
 
   return (
-    <Card className="flex flex-col gap-4 border-t-4 border-t-destructive">
+    <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <CardHeader>
-          <CardTitle asChild className="text-lg">
+          <CardTitle asChild className="text-base">
             <h2>Ubah RSVP sebagai pemilik</h2>
           </CardTitle>
           <CardDescription>
@@ -460,7 +460,7 @@ function OverrideEditor({
             {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
           </FieldDescription>
           <FieldSet
-            className="min-w-0 rounded-lg border p-4"
+            className="min-w-0 border-t pt-4"
             disabled={locked || pending}
           >
             <FieldLegend className={legendClass}>Status baru</FieldLegend>
@@ -485,7 +485,7 @@ function OverrideEditor({
           {status === "ACCEPTED" && (
             <>
               <FieldSet
-                className="min-w-0 rounded-lg border p-4"
+                className="min-w-0 border-t pt-4"
                 aria-describedby={
                   errors.attendee ? "attendee-error" : undefined
                 }
@@ -549,7 +549,7 @@ function OverrideEditor({
                 )}
               </FieldSet>
               <FieldSet
-                className="min-w-0 rounded-lg border p-4"
+                className="min-w-0 border-t pt-4"
                 aria-describedby={
                   errors.eventSelections ? "eventSelections-error" : undefined
                 }

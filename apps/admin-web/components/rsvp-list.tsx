@@ -35,7 +35,7 @@ export function RsvpReadError({
 }) {
   return (
     <Alert variant="error" className="flex flex-col items-start gap-2">
-      <h2 className="text-lg font-semibold">
+      <h2 className="text-base font-semibold">
         {forbidden ? "Akses RSVP tidak tersedia" : "RSVP belum dapat dimuat"}
       </h2>
       <p>

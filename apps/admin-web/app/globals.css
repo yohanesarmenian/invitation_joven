@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* shadcn neutral light theme; navy is the only brand colour (primary/ring). No dark mode. */
+/* shadcn neutral light theme; plum #6b2d5c is the only brand colour (primary/ring/sidebar). No dark mode. */
 @theme inline {
   --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   --font-heading: var(--font-geist-sans), Arial, Helvetica, sans-serif;

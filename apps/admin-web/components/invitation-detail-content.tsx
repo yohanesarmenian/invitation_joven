@@ -28,11 +28,12 @@ type DetailProps = {
 
 export async function DetailContent(props: DetailProps) {
   const { title, description, actions, body } = await detailBody(props);
+  // The header actions line up with the detail column, not the full page width.
   return (
-    <>
+    <div className="max-w-[980px]">
       <PageHeader title={title} description={description} actions={actions} />
       {body}
-    </>
+    </div>
   );
 }
 
@@ -56,7 +57,7 @@ async function detailBody({
       title,
       body: (
         <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-lg font-semibold">Undangan tidak ditemukan</h2>
+          <h2 className="text-base font-semibold">Undangan tidak ditemukan</h2>
           <p>Undangan ini tidak ditemukan.</p>
           <Link href="/invitations" prefetch={false}>
             Kembali ke undangan

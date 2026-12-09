@@ -162,7 +162,7 @@ export function ReportsWorkspace({
       <Card variant="paper" className="flex flex-col gap-4">
         <CardHeader>
           <CardTitle asChild>
-            <h2 className="text-lg">Filter laporan RSVP</h2>
+            <h2 className="text-base">Filter laporan RSVP</h2>
           </CardTitle>
           <CardDescription>
             Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering
@@ -234,7 +234,9 @@ export function ReportsWorkspace({
           <Card variant="paper" className="flex flex-col gap-4">
             <CardHeader>
               <CardTitle asChild>
-                <h2 className="text-lg">Perkiraan tamu dan riwayat check-in</h2>
+                <h2 className="text-base">
+                  Perkiraan tamu dan riwayat check-in
+                </h2>
               </CardTitle>
               <CardDescription>
                 Perkiraan jumlah tamu berasal dari RSVP tiap acara, jadi tamu
@@ -285,7 +287,7 @@ export function ReportsWorkspace({
           </Card>
           <Card variant="paper" className="flex flex-col gap-4">
             <CardTitle asChild>
-              <h2 className="text-lg">Ringkasan per pihak</h2>
+              <h2 className="text-base">Ringkasan per pihak</h2>
             </CardTitle>
             <Table className={reportTable}>
               <TableCaption>RSVP per pihak tamu</TableCaption>
@@ -321,7 +323,7 @@ export function ReportsWorkspace({
           </Card>
           <Card variant="paper" className="flex flex-col gap-4">
             <CardTitle asChild>
-              <h2 className="text-lg">Rincian per undangan</h2>
+              <h2 className="text-base">Rincian per undangan</h2>
             </CardTitle>
             <Field>
               <FieldLabel htmlFor="report-kind">Jenis laporan</FieldLabel>
