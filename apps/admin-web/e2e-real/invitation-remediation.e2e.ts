@@ -286,7 +286,9 @@ async function captureSessionPicker(
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width + 1);
-    for (const card of await picker.locator(".wedding-session-option").all()) {
+    for (const card of await picker
+      .getByTestId("wedding-session-option")
+      .all()) {
       const box = await card.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
     }

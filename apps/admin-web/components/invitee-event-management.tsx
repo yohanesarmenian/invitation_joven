@@ -29,7 +29,16 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
-import { Table } from "./ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+import { Alert } from "./ui/alert";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import {
   Field,
   FieldDescription,
@@ -351,13 +360,18 @@ export function InviteeEventManagement({
           Undangan yang diarsipkan tidak dapat diubah.
         </FieldDescription>
       )}
-      <section className="detail-section">
-        <div className="section-heading management-heading">
-          <div>
-            <h2>Daftar tamu</h2>
-            <p>Tambah, ubah, atau hapus tamu dalam undangan ini.</p>
-          </div>
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <CardHeader>
+            <CardTitle asChild className="text-lg">
+              <h2>Daftar tamu</h2>
+            </CardTitle>
+            <CardDescription>
+              Tambah, ubah, atau hapus tamu dalam undangan ini.
+            </CardDescription>
+          </CardHeader>
           <Button
+            className="max-sm:w-full"
             disabled={locked || pending !== null}
             onClick={openCreate}
             type="button"
@@ -365,23 +379,40 @@ export function InviteeEventManagement({
             Tambah tamu
           </Button>
         </div>
-        <Table className="detail-table invitee-management-table">
-          <thead>
-            <tr>
-              <th scope="col">Nama</th>
-              <th scope="col">Kategori</th>
-              <th scope="col">Label</th>
-              <th scope="col">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="min-w-[720px] table-fixed">
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col" className="text-muted-foreground">
+                Nama
+              </TableHead>
+              <TableHead scope="col" className="text-muted-foreground">
+                Kategori
+              </TableHead>
+              <TableHead scope="col" className="text-muted-foreground">
+                Label
+              </TableHead>
+              <TableHead scope="col" className="w-[34%] text-muted-foreground">
+                Tindakan
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sortedInvitees.map((invitee) => (
-              <tr key={invitee.id}>
-                <th scope="row">{invitee.fullName}</th>
-                <td>{invitee.category === "ADULT" ? "Dewasa" : "Anak"}</td>
-                <td>{invitee.label ?? "Tidak ada"}</td>
-                <td>
-                  <div className="table-actions">
+              <TableRow key={invitee.id}>
+                <TableHead
+                  scope="row"
+                  className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                >
+                  {invitee.fullName}
+                </TableHead>
+                <TableCell className="wrap-anywhere">
+                  {invitee.category === "ADULT" ? "Dewasa" : "Anak"}
+                </TableCell>
+                <TableCell className="wrap-anywhere">
+                  {invitee.label ?? "Tidak ada"}
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-2.5 max-sm:flex-col max-sm:items-stretch">
                     <Button
                       variant="secondary"
                       disabled={locked || pending !== null}
@@ -399,39 +430,41 @@ export function InviteeEventManagement({
                       Hapus
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
-      </section>
-      <section
-        className="detail-section"
+      </Card>
+      <Card
+        className="flex flex-col gap-4"
         aria-labelledby="eligible-events-title"
       >
-        <div className="section-heading">
-          <h2 id="eligible-events-title" tabIndex={-1}>
-            Acara yang dapat dihadiri
-          </h2>
-          <p id="edit-session-limit">
+        <CardHeader>
+          <CardTitle asChild className="text-lg">
+            <h2 id="eligible-events-title" tabIndex={-1}>
+              Acara yang dapat dihadiri
+            </h2>
+          </CardTitle>
+          <CardDescription id="edit-session-limit">
             Pilih maksimal dua sesi. Saat disimpan, pilihan ini menggantikan
             sesi sebelumnya. Sesi yang sudah tercantum dalam RSVP tidak dapat
             dihapus.
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
         {initialEventIds.size > MAX_ELIGIBLE_SESSIONS && (
-          <p className="wedding-session-warning">
+          <Alert variant="warning" role={undefined} className="my-0 text-sm">
             Undangan ini memiliki lebih dari dua sesi. Tamu baru dapat
             mengonfirmasi hadir setelah pilihan diperbaiki. Periksa pilihan
             sebelum menyimpan. Tidak ada sesi yang dihapus otomatis.
-          </p>
+          </Alert>
         )}
-        <p className="wedding-session-count" role="status">
+        <p className="text-sm font-semibold" role="status">
           {initialEventIds.size} sesi diizinkan saat ini · {selectedEvents.size}{" "}
           dipilih untuk pembaruan ini
         </p>
         <div
-          className="wedding-session-grid"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2.5"
           role="group"
           aria-label="Pilihan sesi baru"
         >
@@ -456,10 +489,10 @@ export function InviteeEventManagement({
           })}
         </div>
         {selectedEvents.size === 0 && (
-          <p className="wedding-session-warning">
+          <Alert variant="warning" role={undefined} className="my-0 text-sm">
             Menyimpan tanpa memilih sesi akan menghapus semua akses sesi yang
             boleh dihapus.
-          </p>
+          </Alert>
         )}
         <p role="status" aria-live="polite">
           {pending === "events" ? "Menyimpan akses sesi…" : ""}
@@ -474,7 +507,7 @@ export function InviteeEventManagement({
           </Button>
           <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
         </div>
-      </section>
+      </Card>
       {dialog && (
         <Dialog
           open
@@ -499,7 +532,7 @@ export function InviteeEventManagement({
               aria-label={
                 dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"
               }
-              className="invitation-dialog-form"
+              className="flex flex-col gap-4"
               noValidate
               onSubmit={submitInvitee}
               ref={form}
@@ -553,7 +586,7 @@ export function InviteeEventManagement({
               <p role="status" aria-live="polite">
                 {pending === "invitee" ? "Menyimpan data tamu…" : ""}
               </p>
-              <div className="dialog-actions">
+              <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
                 <Button disabled={locked || pending !== null} type="submit">
                   {pending === "invitee"
                     ? "Menyimpan…"

@@ -235,9 +235,9 @@ export function PersonalInviteMessage({
 
   const busy = !hydrated || pending || signingOut;
   return (
-    <div className="invitation-sharing-flow">
-      <div className="invitation-sharing-controls">
-        <div>
+    <div className="grid min-w-0 grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 items-end justify-start gap-x-3 gap-y-2 min-[701px]:grid-cols-[repeat(3,auto)]">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="personal-message-language">Bahasa pesan</Label>
           <NativeSelect
             id="personal-message-language"
@@ -266,8 +266,8 @@ export function PersonalInviteMessage({
         {copyLink}
       </div>
       {draft && (
-        <div className="invitation-message-editor">
-          <div>
+        <div className="mt-1 grid min-w-0 grid-cols-1 gap-3 border-t pt-4 min-[851px]:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="personal-message-wording">Isi pesan</Label>
             <Textarea
               ref={wordingInput}
@@ -287,7 +287,7 @@ export function PersonalInviteMessage({
               }
             />
           </div>
-          <div>
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="personal-message">Pratinjau pesan</Label>
             <Textarea
               ref={preview}
@@ -303,9 +303,11 @@ export function PersonalInviteMessage({
               readOnly
             />
           </div>
-          <div className="invitation-message-actions">
-            <p>Periksa penerima di WhatsApp sebelum mengirim.</p>
-            <div className="invitation-actions">
+          <div className="col-span-full flex flex-col gap-2">
+            <p className="text-muted-foreground">
+              Periksa penerima di WhatsApp sebelum mengirim.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 max-[600px]:flex-col max-[600px]:items-stretch">
               <Button disabled={busy} onClick={() => void share("whatsapp")}>
                 Buka WhatsApp
               </Button>

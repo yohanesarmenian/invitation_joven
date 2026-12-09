@@ -42,6 +42,10 @@ function rowsFor(email: string) {
             [...events],
           ][index % 5]!,
   }));
+  // Long-text fixture for the layout sweep: a 60-character household name.
+  if (email.startsWith("long-"))
+    baseRows[0]!.displayName =
+      "Keluarga Besar Bapak Alexander Wijayakusuma Hadiningrat Tama";
   const rows = [...(created.get(email) ?? []), ...baseRows];
   for (const row of rows) {
     const key = stateKey(email, row.id);

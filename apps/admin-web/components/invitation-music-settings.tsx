@@ -234,7 +234,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
   return (
     <Card
       lang="id"
-      className="invitation-music-settings"
+      className="flex max-w-2xl flex-col gap-4 [&>button]:self-start"
       aria-label="Pengaturan musik"
     >
       <p>
@@ -262,7 +262,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
       )}
       {draft && (
         <form onSubmit={save} aria-busy={busy}>
-          <FieldSet disabled={busy} className="invitation-music-fields">
+          <FieldSet disabled={busy} className="min-w-0 gap-3">
             <FieldLegend>Pengaturan untuk semua undangan</FieldLegend>
             <Field orientation="horizontal">
               <Checkbox
@@ -276,7 +276,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 Aktifkan musik undangan
               </FieldLabel>
             </Field>
-            <Label>
+            <Label className="grid grid-cols-1 gap-1.5">
               Pilihan musik
               <NativeSelect
                 value={draft.track}
@@ -296,7 +296,7 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
                 <option value="uploaded">MP3 sendiri</option>
               </NativeSelect>
             </Label>
-            <Label>
+            <Label className="grid grid-cols-1 gap-1.5">
               Unggah MP3
               <input
                 type="file"
@@ -311,10 +311,11 @@ export function InvitationMusicSettings({ csrfToken }: { csrfToken: string }) {
               pengaturan disimpan.
             </p>
             <Label htmlFor="invitation-music-volume">Volume awal</Label>
-            <div className="invitation-music-volume">
+            <div className="flex items-center gap-3">
               <input
                 id="invitation-music-volume"
                 type="range"
+                className="min-h-11 min-w-0 flex-1 accent-primary"
                 min={0}
                 max={100}
                 value={draft.volume}

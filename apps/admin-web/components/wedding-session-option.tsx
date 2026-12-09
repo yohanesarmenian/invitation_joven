@@ -39,7 +39,10 @@ export function WeddingSessionDetails({
     : "Tanggal dan jam mulai belum diisi";
 
   return (
-    <span className="wedding-session-details" id={id}>
+    <span
+      className="flex min-w-0 flex-col text-sm text-muted-foreground wrap-anywhere"
+      id={id}
+    >
       <span>{schedule}</span>
       {!end ? (
         <span>Tanggal dan jam selesai belum diisi</span>
@@ -72,7 +75,10 @@ export function WeddingSessionOption({
 }) {
   const id = useId();
   return (
-    <Label className="wedding-session-option">
+    <Label
+      data-testid="wedding-session-option"
+      className="grid min-h-11 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 rounded-md border border-input bg-card p-3 text-sm has-aria-checked:border-primary has-aria-checked:bg-muted has-aria-checked:ring-1 has-aria-checked:ring-primary has-aria-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default has-disabled:bg-muted"
+    >
       <Checkbox
         checked={checked}
         disabled={disabled}
@@ -80,13 +86,14 @@ export function WeddingSessionOption({
         aria-describedby={`${id}-details ${describedBy}`}
         aria-invalid={invalid || undefined}
         onCheckedChange={(value) => onChange(value === true)}
+        className="mt-0.5"
       />
-      <span className="wedding-session-content">
+      <span className="block min-w-0 wrap-anywhere">
         <strong id={`${id}-name`}>{session.name}</strong>
         <span id={`${id}-details`}>
           <WeddingSessionDetails session={session} />
           {(current || !session.isActive) && (
-            <span className="wedding-session-state">
+            <span className="block font-semibold">
               {session.isActive
                 ? "Sudah diizinkan"
                 : current
