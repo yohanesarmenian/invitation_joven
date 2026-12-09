@@ -20,6 +20,8 @@ import { Alert } from "../../../components/ui/alert";
 
 export const metadata = { title: "RSVP" };
 
+const tabStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
+
 export default async function RsvpsPage({
   searchParams,
 }: {
@@ -30,6 +32,14 @@ export default async function RsvpsPage({
   const reads = query && {
     events: started(getRsvpEvents()),
     rsvps: started(getRsvps(query)),
+    // One-row reads give each status tab its total under the current filters.
+    counts: started(
+      Promise.all(
+        tabStatuses.map((status) =>
+          getRsvps({ ...query, status, page: 1, pageSize: 1 }),
+        ),
+      ),
+    ),
   };
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -81,9 +91,10 @@ async function RsvpPageContent({
   reads: {
     events: ReturnType<typeof getRsvpEvents>;
     rsvps: ReturnType<typeof getRsvps>;
+    counts: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
   };
 }) {
-  const events = await reads.events;
+  const [events, totals] = await Promise.all([reads.events, reads.counts]);
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (events.kind !== "ready")
     return (
@@ -94,7 +105,18 @@ async function RsvpPageContent({
     );
   return (
     <>
-      <RsvpFilters events={events.data.events} query={query} />
+      <RsvpFilters
+        events={events.data.events}
+        query={query}
+        counts={Object.fromEntries(
+          tabStatuses.flatMap((status, index) => {
+            const total = totals[index]!;
+            return total.kind === "ready"
+              ? [[status, total.data.page.totalItems]]
+              : [];
+          }),
+        )}
+      />
       {/* Unkeyed: a filter change keeps the old list, dimmed, until the new one lands. */}
       <Suspense
         fallback={<ListSkeleton label="Memuat RSVP…" filters={false} />}
