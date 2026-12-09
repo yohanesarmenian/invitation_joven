@@ -16,18 +16,20 @@ vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 
 const link = "guest-1abcdefgh";
 const asset = "33333333-3333-4333-8333-333333333333";
-const seen: (string | null)[] = [];
+const seen: [string | null, string | null][] = [];
 
 beforeEach(() => {
   seen.length = 0;
   incoming.headers = new Headers({
-    "x-forwarded-for": "10.9.9.9, 203.0.113.9",
+    "x-forwarded-for": "10.9.9.9, 162.158.1.2",
+    "cf-connecting-ip": "203.0.113.9",
   });
   vi.stubEnv("INVITATION_API_BASE_URL", "http://api.test");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request | URL | string, init?: RequestInit) => {
-      seen.push(new Request(input, init).headers.get("x-forwarded-for"));
+      const sent = new Request(input, init).headers;
+      seen.push([sent.get("x-forwarded-for"), sent.get("cf-connecting-ip")]);
       return new Response(null, { status: 404 });
     }),
   );
@@ -38,9 +40,15 @@ afterEach(() => {
 });
 
 describe("guest address forwarding", () => {
-  it("keeps only the proxy-written (last) forwarded address", async () => {
+  it("keeps only the proxy-written (last) forwarded address plus cf-connecting-ip", async () => {
     expect(await guestAddressHeaders()).toEqual({
-      "x-forwarded-for": "203.0.113.9",
+      "x-forwarded-for": "162.158.1.2",
+      "cf-connecting-ip": "203.0.113.9",
+    });
+    // The API decides whether to trust cf-connecting-ip; it is passed on as is.
+    incoming.headers = new Headers({ "x-forwarded-for": "203.0.113.50" });
+    expect(await guestAddressHeaders()).toEqual({
+      "x-forwarded-for": "203.0.113.50",
     });
     incoming.headers = new Headers();
     expect(await guestAddressHeaders()).toEqual({});
@@ -71,6 +79,6 @@ describe("guest address forwarding", () => {
       new Request("http://web.test"),
       params({ publicCredential: link, eventId: asset }),
     );
-    expect(seen).toEqual(Array(9).fill("203.0.113.9"));
+    expect(seen).toEqual(Array(9).fill(["162.158.1.2", "203.0.113.9"]));
   });
 });

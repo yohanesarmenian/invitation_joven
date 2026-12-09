@@ -17,19 +17,25 @@ type InvitationWebEnv = Record<string, string | undefined>;
 export { isPublicLinkSegment } from "../../../../packages/shared-types/src/public-link";
 
 /**
- * The guest's address for the API's failed-link throttle. Traefik appends it as
- * the last X-Forwarded-For entry; earlier entries are client-controlled.
+ * The guest's address for the API's failed-link throttle. Traefik appends its
+ * peer as the last X-Forwarded-For entry; earlier entries are client-controlled.
+ * cf-connecting-ip is passed on as is: the API trusts it only when that peer is
+ * a Cloudflare edge.
  */
 export async function guestAddressHeaders(): Promise<Record<string, string>> {
-  let forwarded: string | null = null;
+  let incoming: Headers | undefined;
   try {
-    forwarded = (await headers()).get("x-forwarded-for");
+    incoming = await headers();
   } catch (error) {
     // Outside a request (tests, scripts) there is no guest to attribute.
     unstable_rethrow(error);
   }
-  const address = forwarded?.split(",").at(-1)?.trim();
-  return address ? { "x-forwarded-for": address } : {};
+  const address = incoming?.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  const visitor = incoming?.get("cf-connecting-ip")?.trim();
+  return {
+    ...(address ? { "x-forwarded-for": address } : {}),
+    ...(visitor ? { "cf-connecting-ip": visitor } : {}),
+  };
 }
 
 export type RetrievePublicInvitationResult =
@@ -40,6 +46,10 @@ export type RetrievePublicInvitationResult =
     }
   | {
       status: "unavailable";
+    }
+  | {
+      // The API's failed-link throttle answered 429 for this guest.
+      status: "throttled";
     };
 
 export type RetrievePublicInvitationOptions = {
@@ -152,6 +162,7 @@ export async function retrievePublicInvitation(
   ) {
     return { status: "unavailable" };
   }
+  if (result.response.status === 429) return { status: "throttled" };
 
   throw new PublicInvitationRetrievalError();
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { InvitationOpeningFlow } from "@/components/invitation/invitation-opening-flow";
 import {
   attendanceSchedule,
@@ -44,6 +44,10 @@ export default async function PublicInvitationPage({
 
   if (result.status === "unavailable") {
     notFound();
+  }
+  // A page cannot answer 429 itself; this route can.
+  if (result.status === "throttled") {
+    redirect(`/i/${encodeURIComponent(publicCredential)}/terlalu-banyak`);
   }
 
   const [initialRsvp, venueContent, soundtrack, initialWishes] =

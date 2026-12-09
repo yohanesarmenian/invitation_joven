@@ -38,10 +38,14 @@ function start(
   hooks: Record<string, Hook>,
   url: string,
   forwardedFor?: string,
+  cfConnectingIp?: string,
 ) {
   const request: FakeRequest = {
     url,
-    headers: forwardedFor ? { "x-forwarded-for": forwardedFor } : {},
+    headers: {
+      ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
+      ...(cfConnectingIp ? { "cf-connecting-ip": cfConnectingIp } : {}),
+    },
   };
   const reply: FakeReply = {
     statusCode: 200,
@@ -74,7 +78,8 @@ const call = (
   url: string,
   linkFails: boolean,
   forwardedFor?: string,
-) => start(hooks, url, forwardedFor).finish(linkFails);
+  cfConnectingIp?: string,
+) => start(hooks, url, forwardedFor, cfConnectingIp).finish(linkFails);
 
 describe("PublicLinkThrottle", () => {
   it("blocks a client after 30 failures until the 15-minute window ends", () => {
@@ -147,5 +152,15 @@ describe("registerPublicLinkThrottle", () => {
     }
     expect(call(hooks, path, false, "198.51.100.7").statusCode).toBe(200);
     expect(call(hooks, path, false).statusCode).toBe(200);
+  });
+
+  it("gives guests behind one Cloudflare edge their own buckets", () => {
+    const hooks = fakeApp(new PublicLinkThrottle());
+    const edge = "162.158.1.2";
+    for (let i = 0; i < 30; i++) {
+      call(hooks, path, true, edge, "198.51.100.7");
+    }
+    expect(call(hooks, path, false, edge, "198.51.100.7").statusCode).toBe(429);
+    expect(call(hooks, path, false, edge, "198.51.100.8").statusCode).toBe(200);
   });
 });
