@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
 import { isPreview, isReceipt } from "../src/imports/contract";
 import {
   BASE_HEADERS,
@@ -18,6 +21,7 @@ import { auth, failure, json } from "./fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { ImportPreview } from "../components/import-preview";
+import { GuestImport } from "../components/guest-import";
 
 const file = new File(["synthetic csv"], "households.csv", {
   type: "text/csv",
@@ -297,4 +301,23 @@ it("validate network failures are safe explicit revalidation failures", async ()
   expect(result.kind).toBe("rejected");
   expect(JSON.stringify(result)).not.toContain("private");
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+it("marks preview rows and the outcome with stable test ids", () => {
+  const rows = renderToStaticMarkup(
+    createElement(ImportPreview, { state: ready(), dispatch: () => undefined }),
+  );
+  expect(rows.match(/data-testid="import-row"/g)).toHaveLength(
+    preview.rows.length,
+  );
+  const page = renderToStaticMarkup(
+    createElement(GuestImport, {
+      csrfToken: "csrf",
+      eventSlugs: [],
+      sessionNames: [],
+      deadlineHint: "",
+    }),
+  );
+  expect(page).toMatch(
+    /<div [^>]*data-testid="import-outcome"[^>]*tabindex="-1"|<div [^>]*tabindex="-1"[^>]*data-testid="import-outcome"/i,
+  );
 });

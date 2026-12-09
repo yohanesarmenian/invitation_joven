@@ -206,3 +206,26 @@ it("withholds override form when supporting invitation context is unavailable", 
   expect(html).toContain("Data undangan terkait belum tersedia");
   expect(html).not.toContain("<form");
 });
+
+it("renders RSVP detail sections as shadcn cards titled by their headings", () => {
+  const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
+  for (const heading of [
+    "Ringkasan RSVP",
+    "Undangan terkait",
+    "Tamu dalam tanggapan ini",
+    "Pilihan acara",
+    "Catatan",
+    "Pembaruan pemilik",
+    "Riwayat perubahan RSVP",
+    "Ubah RSVP sebagai pemilik",
+  ])
+    expect(html).toMatch(
+      new RegExp(`<h2 [^>]*data-slot="card-title"[^>]*>${heading}</h2>`),
+    );
+  expect(html).toMatch(
+    /<section (?=[^>]*data-slot="card")(?=[^>]*aria-label="Riwayat perubahan RSVP")/,
+  );
+  expect(html).not.toMatch(
+    /class="[^"]*\b(detail-(section|list|table)|notice)\b/,
+  );
+});

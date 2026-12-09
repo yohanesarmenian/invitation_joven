@@ -8,6 +8,7 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { FieldDescription } from "./ui/field";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
@@ -32,7 +33,10 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
     }
   }
   return (
-    <div className="invitation-share">
+    <div
+      data-testid="invitation-share"
+      className="my-6 grid min-w-0 gap-4 rounded-md bg-muted p-4 sm:p-[22px]"
+    >
       <Label htmlFor="created-public-url">Tautan undangan publik</Label>
       <Input
         id="created-public-url"
@@ -41,12 +45,13 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         onFocus={(event) => event.currentTarget.select()}
         autoComplete="off"
         spellCheck={false}
+        className="max-w-full min-w-0"
       />
-      <p className="hint">
+      <FieldDescription>
         Siapa pun yang memiliki tautan ini dapat membuka undangan keluarga.
         Bagikan hanya kepada tamu yang dituju.
-      </p>
-      <div className="invitation-actions">
+      </FieldDescription>
+      <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
         <Button type="button" onClick={copy}>
           Salin tautan
         </Button>

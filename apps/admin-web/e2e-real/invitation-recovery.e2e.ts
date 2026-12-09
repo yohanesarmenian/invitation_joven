@@ -155,7 +155,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
   // Never capture bearer URLs, QR payloads or authenticated email in evidence.
   await page.locator(".invitation-created").screenshot({
     path: resolve(evidence, "isolated-after-success.png"),
-    mask: [page.locator(".invitation-share")],
+    mask: [page.getByTestId("invitation-share")],
   });
   const guestContext = await browser.newContext({ reducedMotion: "reduce" });
   const guest = await guestContext.newPage();

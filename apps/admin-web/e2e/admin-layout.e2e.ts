@@ -119,11 +119,10 @@ for (const width of [320, 375, 412, 768, 1280]) {
       has: page.getByRole("link", { name: "Household 01", exact: true }),
     });
     const identity = row.getByRole("rowheader");
-    // Streamed rows sit in a hidden S:* div first; measure the revealed copy.
-    await expect(identity).toBeVisible();
-    expect((await identity.boundingBox())!.width).toBeGreaterThan(
-      width <= 1100 ? 150 : 120,
-    );
+    // Streamed rows sit in a hidden S:* div first and get swapped; poll until the revealed copy measures.
+    await expect
+      .poll(async () => (await identity.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(width <= 1100 ? 150 : 120);
     if (width <= 1100) {
       // Narrow screens scroll inside the focusable table region, never the page.
       await expect(
