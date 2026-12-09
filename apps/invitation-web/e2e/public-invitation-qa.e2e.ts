@@ -406,6 +406,33 @@ test("unavailable invitation renders the generic not-found UI without leaking de
   }
 });
 
+test("Coba lagi on the error page fetches the invitation again from the server", async ({
+  page,
+  request,
+}) => {
+  const outage = (failing: boolean) =>
+    request.post(`${MOCK_API_BASE_URL}/__invitation-failure`, {
+      data: { failing },
+    });
+  expect((await outage(true)).ok()).toBe(true);
+  await page.goto(SUCCESS_PATH);
+  await expect(
+    page.getByRole("heading", { name: "Undangan belum bisa dimuat" }),
+  ).toBeVisible();
+  const failedReads = await readMockRequestCount(request);
+
+  expect((await outage(false)).ok()).toBe(true);
+  await page.getByRole("button", { name: "Coba lagi" }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Buka undangan" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Undangan belum bisa dimuat" }),
+  ).toHaveCount(0);
+  expect(await readMockRequestCount(request)).toBeGreaterThan(failedReads);
+});
+
 test("malformed 200 reaches the error boundary and never becomes not-found", async ({
   page,
   request,

@@ -144,6 +144,8 @@ export async function savePublicWish(
     if (response.status === 400 || response.status === 422)
       return { status: "invalid" };
     if (response.status === 404) return { status: "unavailable" };
+    // The API throttle answers 429 before any handler runs, so nothing was saved.
+    if (response.status === 429) return { status: "throttled" };
     if (response.status === 200) {
       const data = parseWishes(raw);
       if (data)
