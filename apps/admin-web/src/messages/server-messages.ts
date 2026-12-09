@@ -6,11 +6,7 @@ import {
 } from "@wedding-invitation/api-client/src/index";
 import { getAdminApiBaseUrl } from "../auth/api-config";
 import { isGuestMessageList } from "./contract";
-import {
-  isUuid,
-  messageQueryString,
-  type MessageQuery,
-} from "./query";
+import { isUuid, messageQueryString, type MessageQuery } from "./query";
 import { logReadFailure } from "../server-read-log";
 
 export type ReadResult<T> =
@@ -32,7 +28,11 @@ async function clientForRead(query: MessageQuery, scopedPath: boolean) {
   client.use({
     onRequest({ request }) {
       const url = new URL(request.url);
-      url.search = messageQueryString(query, { scopedPath });
+      // The API has no message search; the list filters its loaded page instead.
+      url.search = messageQueryString(
+        { ...query, search: undefined },
+        { scopedPath },
+      );
       return new Request(url, request);
     },
   });

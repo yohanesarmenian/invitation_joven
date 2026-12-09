@@ -14,6 +14,7 @@ export function ToolbarSearch({
   onSearch,
   errorId,
   disabled,
+  placeholder = "Nama undangan, sapaan, atau tamu",
 }: {
   label: string;
   /** The list's search (as shown, so it moves at once on reset). */
@@ -24,6 +25,7 @@ export function ToolbarSearch({
   /** Set while the typed search is rejected. */
   errorId?: string;
   disabled?: boolean;
+  placeholder?: string;
 }) {
   const [text, setText] = useState(value);
   // The list wins when it moves elsewhere (back, reset, tabs, filters), and a search still waiting
@@ -67,7 +69,7 @@ export function ToolbarSearch({
         spellCheck={false}
         enterKeyHint="search"
         aria-label={label}
-        placeholder="Nama undangan, sapaan, atau tamu"
+        placeholder={placeholder}
         value={text}
         disabled={disabled}
         aria-invalid={errorId ? true : undefined}
