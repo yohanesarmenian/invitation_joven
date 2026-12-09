@@ -122,6 +122,8 @@ function detailForInvitee(email: string, inviteeId: string) {
   return null;
 }
 
+const MOCK_MESSAGES_XLSX = "mock daftar-undangan workbook";
+
 export async function mockInvitations(
   request: IncomingMessage,
   response: ServerResponse,
@@ -133,7 +135,7 @@ export async function mockInvitations(
       "/api/admin/invitations",
       "/api/admin/events",
       "/api/admin/message-template",
-      "/api/admin/message-template/export",
+      "/api/admin/message-template/export.xlsx",
     ].includes(url.pathname) ||
     /^\/api\/admin\/invitations\/[^/]+(\/(archive|public-url|regenerate-token))?$/.test(
       url.pathname,
@@ -190,25 +192,23 @@ export async function mockInvitations(
       );
       return true;
     }
-    if (url.pathname.startsWith("/api/admin/message-template")) {
+    if (url.pathname === "/api/admin/message-template/export.xlsx") {
+      // The workbook is built and tested in the API; the mock only proves the download wiring.
+      response.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+      response.setHeader(
+        "Content-Disposition",
+        'attachment; filename="daftar-undangan.xlsx"',
+      );
+      response.end(MOCK_MESSAGES_XLSX);
+      return true;
+    }
+    if (url.pathname === "/api/admin/message-template") {
       const template =
         templates.get(session.email) ?? "Dear [Nama],\n\n[LINK UNDANGAN]";
-      response.end(
-        JSON.stringify(
-          url.pathname.endsWith("/export")
-            ? {
-                template,
-                invitations: rowsFor(session.email)
-                  .filter((row) => row.status === "ACTIVE")
-                  .map((row) => ({
-                    name: row.greetingName ?? row.displayName,
-                    side: row.side,
-                    publicUrl: mockPublicUrl(session.email, row.id),
-                  })),
-              }
-            : { template },
-        ),
-      );
+      response.end(JSON.stringify({ template }));
       return true;
     }
     if (url.pathname !== "/api/admin/invitations") {

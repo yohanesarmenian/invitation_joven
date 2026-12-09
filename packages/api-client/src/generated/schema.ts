@@ -208,7 +208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/message-template/export": {
+    "/api/admin/message-template/export.xlsx": {
         parameters: {
             query?: never;
             header?: never;
@@ -1440,16 +1440,6 @@ export interface components {
         };
         MessageTemplateDto: {
             template: string;
-        };
-        MessageExportInvitationDto: {
-            name: string;
-            /** @enum {string|null} */
-            side: "GROOM" | "BRIDE" | "SHARED" | null;
-            publicUrl: string;
-        };
-        MessageExportDto: {
-            template: string;
-            invitations: components["schemas"]["MessageExportInvitationDto"][];
         };
         CreateAdminInvitationInviteeDto: {
             fullName: string;
@@ -3486,7 +3476,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageExportDto"];
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             401: {

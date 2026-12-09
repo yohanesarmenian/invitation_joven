@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Header, Inject, Put } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Put,
+  StreamableFile,
+} from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -13,11 +21,12 @@ import { validationError } from "../auth/auth-errors.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { AdminRole } from "../generated/prisma/client.js";
+import { GUEST_WORKBOOK_MIME } from "../imports/guest-import-workbook.js";
 import { AdminReadService } from "./admin-read.service.js";
 import {
-  adminInvitationSides,
-  type AdminInvitationSide,
-} from "./dto/admin-read.dto.js";
+  buildInvitationMessageWorkbook,
+  INVITATION_MESSAGES_FILENAME,
+} from "./invitation-message-workbook.js";
 
 export const MAX_MESSAGE_TEMPLATE_LENGTH = 4000;
 
@@ -42,22 +51,6 @@ class MessageTemplateDto {
     maxLength: MAX_MESSAGE_TEMPLATE_LENGTH,
   })
   template!: string;
-}
-
-class MessageExportInvitationDto {
-  @ApiProperty({ type: String })
-  name!: string;
-
-  @ApiProperty({ type: String, enum: adminInvitationSides, nullable: true })
-  side!: AdminInvitationSide | null;
-
-  @ApiProperty({ type: String })
-  publicUrl!: string;
-}
-
-class MessageExportDto extends MessageTemplateDto {
-  @ApiProperty({ type: [MessageExportInvitationDto] })
-  invitations!: MessageExportInvitationDto[];
 }
 
 @ApiTags("Invitation message template")
@@ -107,14 +100,24 @@ export class AdminMessageTemplateController {
   }
 
   // Public URLs are bearer credentials: OWNER-only like public-url, never cached or logged.
-  @Get("export")
+  @Get("export.xlsx")
   @Header("Cache-Control", "no-store")
-  @ApiOkResponse({ type: MessageExportDto })
-  async export(): Promise<MessageExportDto> {
+  @ApiOkResponse({
+    content: {
+      [GUEST_WORKBOOK_MIME]: { schema: { type: "string", format: "binary" } },
+    },
+  })
+  async export(): Promise<StreamableFile> {
     const [{ template }, invitations] = await Promise.all([
       this.read(),
       this.reads.listActiveInvitationLinks(),
     ]);
-    return { template, invitations };
+    return new StreamableFile(
+      await buildInvitationMessageWorkbook(template, invitations),
+      {
+        type: GUEST_WORKBOOK_MIME,
+        disposition: `attachment; filename="${INVITATION_MESSAGES_FILENAME}"`,
+      },
+    );
   }
 }

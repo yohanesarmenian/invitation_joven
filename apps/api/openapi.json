@@ -1183,20 +1183,21 @@
         ]
       }
     },
-    "/api/admin/message-template/export": {
+    "/api/admin/message-template/export.xlsx": {
       "get": {
         "operationId": "AdminMessageTemplateController_export",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
             "content": {
-              "application/json": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageExportDto"
+                  "type": "string",
+                  "format": "binary"
                 }
               }
-            }
+            },
+            "description": ""
           },
           "401": {
             "description": "",
@@ -6507,51 +6508,6 @@
         },
         "required": [
           "template"
-        ]
-      },
-      "MessageExportInvitationDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "side": {
-            "type": "string",
-            "enum": [
-              "GROOM",
-              "BRIDE",
-              "SHARED"
-            ],
-            "nullable": true
-          },
-          "publicUrl": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "side",
-          "publicUrl"
-        ]
-      },
-      "MessageExportDto": {
-        "type": "object",
-        "properties": {
-          "template": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 4000
-          },
-          "invitations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MessageExportInvitationDto"
-            }
-          }
-        },
-        "required": [
-          "template",
-          "invitations"
         ]
       },
       "CreateAdminInvitationInviteeDto": {

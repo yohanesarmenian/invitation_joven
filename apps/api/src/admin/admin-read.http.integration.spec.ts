@@ -415,7 +415,7 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/invitations/:invitationId/messages",
       "GET /api/admin/invitations/:invitationId/public-url",
       "GET /api/admin/message-template",
-      "GET /api/admin/message-template/export",
+      "GET /api/admin/message-template/export.xlsx",
       "GET /api/admin/messages",
       "GET /api/admin/reception/actions/:operationId",
       "GET /api/admin/reception/households/:id",
