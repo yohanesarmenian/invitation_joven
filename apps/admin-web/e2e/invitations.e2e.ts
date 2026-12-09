@@ -401,9 +401,10 @@ test("empty, no matches, beyond last and invalid URL are distinct", async ({
   await expect(
     page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
+  // An empty list has no footer: nothing to count or page through.
   await expect(
     page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
-  ).toContainText("0 undangan");
+  ).toHaveCount(0);
   await page.goto("/invitations?search=absent");
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan yang cocok" }),
@@ -426,9 +427,7 @@ test("valid beyond-final page preserves truthful totals and recovery", async ({
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan di halaman ini" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
-  ).toContainText("27 undangan");
+  await expect(page.getByText("hanya berisi 27 undangan")).toBeVisible();
   await page
     .getByRole("link", { name: "Halaman pertama", exact: true })
     .click();

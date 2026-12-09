@@ -30,6 +30,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Akun pembantu | **staf**; nama perannya **Pengelola tamu** dan **Penerima tamu** | petugas, peran lama |
 | Status akun atau acara yang dimatikan | **Nonaktif** (label); tombolnya **Nonaktifkan** / **Aktifkan** | Tidak aktif, (nonaktif), Dinonaktifkan |
 | Undangan yang disimpan, tidak dipakai | **Diarsipkan**; tombolnya **Arsipkan** / **Pulihkan** | — |
+| Ucapan yang tidak boleh tampil di galeri | label **Tersembunyi** / **Tampil** (status moderasi saja, bukan janji tayang di galeri); tombolnya **Sembunyikan** / **Tampilkan** | Disembunyikan / Tidak disembunyikan (sebagai label), Hapus tanda sembunyi, Ditampilkan |
 | Menghapus permanen | **Hapus** | — |
 | Mengosongkan isi kolom | **Kosongkan** | Hapus (untuk isi kolom) |
 | Tautan ke halaman tamu | **tautan undangan** | tautan publik, tautan undangan publik, tautan terbaru |
@@ -139,6 +140,11 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Filter | Pihak tamu | Pihak |
 | Staf | Petugas penerima tamu (peran lama) / Akun petugas | Penerima tamu / Akun staf |
 | Halaman | Meja penerima tamu | Penerima tamu |
+| Aksi ucapan | Sembunyikan ucapan / Hapus tanda sembunyi (tombol baris) | Sembunyikan / Tampilkan (menu baris; judul dialog "Sembunyikan ucapan" / "Tampilkan ucapan") |
+| Badge ucapan | Tidak disembunyikan / Disembunyikan | Tampil / Tersembunyi |
+| Kolom ucapan | Penerima undangan | Undangan |
+| Filter ucapan | Hanya yang disembunyikan / Tidak disembunyikan | Tersembunyi / Tampil |
+| Toast ucapan | (catatan di bawah tabel) | Ucapan disembunyikan. · Ucapan tidak lagi disembunyikan. |
 
 Tetap sama: Masuk, Email, Kata sandi, Keluar, Buat undangan, Simpan perubahan, Simpan acara, Ubah RSVP, Buka undangan, Ubah undangan, Catatan internal, Batas waktu RSVP, Acara, Undangan, RSVP, Laporan, Pengaturan, Materi acara, Ubah kata sandi, Navigasi utama, Langsung ke konten, Hadir, Tidak hadir, Belum menjawab, dan Impor selesai.
 

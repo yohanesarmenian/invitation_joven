@@ -1,4 +1,4 @@
-import { Archive, CircleCheck, CircleX, Clock } from "lucide-react";
+import { Archive, CircleCheck, CircleX, Clock, EyeOff } from "lucide-react";
 
 import { Badge } from "./ui/badge";
 
@@ -41,5 +41,17 @@ export function InvitationStatusBadge({
       <Archive aria-hidden="true" className="size-3" />
       Diarsipkan
     </Badge>
+  );
+}
+
+/** Moderation state only: "Tampil" lifts no gallery rule (archived and legacy-private stay out). */
+export function MessageStatusBadge({ hidden }: { hidden: boolean }) {
+  return hidden ? (
+    <Badge variant="muted">
+      <EyeOff aria-hidden="true" className="size-3" />
+      Tersembunyi
+    </Badge>
+  ) : (
+    <Badge variant="outline">Tampil</Badge>
   );
 }

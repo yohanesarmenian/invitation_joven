@@ -21,24 +21,28 @@ import { messageList } from "./message-fixtures";
 
 const query = parseMessageQuery({})!;
 
-it("keeps moderation inline and moves delete into the row menu", () => {
+it("puts moderation and delete in one row menu, no row buttons", () => {
   const html = renderToStaticMarkup(
     <MessageList csrfToken="csrf" data={messageList} query={query} />,
   );
-  expect(html).toContain(">Sembunyikan ucapan<");
   expect(
     html.match(/aria-label="Aksi untuk ucapan dari Sample household"/g),
   ).toHaveLength(messageList.items.length);
+  expect(html).toMatch(/role="menuitem"[^>]*>(Sembunyikan|Tampilkan)</);
   expect(html).toMatch(/role="menuitem"[^>]*>Hapus</);
+  expect(html).not.toContain(">Sembunyikan ucapan<");
   expect(html).not.toContain(">Hapus ucapan<");
-  expect(html).toContain('scope="col">Ucapan</th>');
+  expect(html).toMatch(/>(Tampil|Tersembunyi)</);
+  expect(html).not.toContain(messageList.items[0]!.invitation.id + "<");
+  expect(html).toContain(">Ucapan</th>");
 });
 
 it("labels the message filters with the glossary terms", () => {
   const html = renderToStaticMarkup(<MessageFilters query={query} />);
   for (const label of [
     'aria-label="Filter ucapan tamu"',
-    ">/ halaman<",
+    ">Tampil<",
+    ">Tersembunyi<",
     ">Semua ucapan<",
     ">Terbaru<",
     ">Terlama<",

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { InvitationQuery } from "../src/invitations/query";
 import type { RsvpQuery } from "../src/rsvps/query";
+import type { MessageQuery } from "../src/messages/query";
 import { FormSelect } from "./form-select";
 
 const sizes = [10, 25, 50, 100];
@@ -13,8 +14,8 @@ export function ListPageSize({
   action,
   query,
 }: {
-  action: "/invitations" | "/rsvps";
-  query: InvitationQuery | RsvpQuery;
+  action: "/invitations" | "/rsvps" | "/messages";
+  query: InvitationQuery | RsvpQuery | MessageQuery;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

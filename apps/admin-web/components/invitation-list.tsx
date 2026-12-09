@@ -1,4 +1,4 @@
-import { ListPageSize } from "./list-page-size";
+import { ListFooter } from "./list-footer";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
@@ -8,8 +8,6 @@ import { listHref, type InvitationQuery } from "../src/invitations/query";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationFilters } from "./invitation-filters";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { Button } from "./ui/button";
 import { InfoTip } from "./info-tip";
 import { StatCard, StatGrid } from "./stat-card";
@@ -20,12 +18,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "./ui/empty";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from "./ui/pagination";
 import {
   Table,
   TableBody,
@@ -148,7 +140,6 @@ export function InvitationList({
     query.side ||
     query.opening,
   );
-  const first = (page.number - 1) * page.pageSize + 1;
   return (
     <section
       aria-label="Hasil pencarian undangan"
@@ -168,7 +159,7 @@ export function InvitationList({
             </EmptyTitle>
             <EmptyDescription>
               {page.totalItems > 0
-                ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat undangan."
+                ? `Hasil pencarian hanya berisi ${page.totalItems} undangan. Kembali ke halaman pertama untuk melihatnya.`
                 : filtered
                   ? "Coba pencarian lain atau hapus filter."
                   : "Buat undangan pertama atau impor dari Excel."}
@@ -372,61 +363,18 @@ export function InvitationList({
           </TableBody>
         </Table>
       )}
-      <Pagination
-        aria-label="Navigasi halaman undangan"
-        className="mx-0 flex-wrap items-center justify-between gap-3"
-      >
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {items.length
-            ? `${first}–${first + items.length - 1} dari ${page.totalItems} undangan`
-            : `${page.totalItems} undangan`}
-        </p>
-        <div className="flex items-center gap-2">
-          <ListPageSize action="/invitations" query={query} />
-          <PaginationContent>
-            <PaginationItem>
-              <PageLink
-                label="Sebelumnya"
-                href={page.number > 1 ? listHref(query, page.number - 1) : null}
-              >
-                <ChevronLeftIcon aria-hidden="true" />
-              </PageLink>
-            </PaginationItem>
-            <PaginationItem>
-              <PageLink
-                label="Berikutnya"
-                href={
-                  page.number < page.totalPages
-                    ? listHref(query, page.number + 1)
-                    : null
-                }
-              >
-                <ChevronRightIcon aria-hidden="true" />
-              </PageLink>
-            </PaginationItem>
-          </PaginationContent>
-        </div>
-      </Pagination>
+      {items.length > 0 && (
+        <ListFooter
+          label="Navigasi halaman undangan"
+          noun="undangan"
+          page={page}
+          shown={items.length}
+          href={(n) => listHref(query, n)}
+          action="/invitations"
+          query={query}
+        />
+      )}
     </section>
-  );
-}
-function PageLink({
-  label,
-  href,
-  children,
-}: {
-  label: string;
-  href: string | null;
-  children: ReactNode;
-}) {
-  return href ? (
-    <PaginationLink size="icon" href={href} aria-label={label}>
-      {children}
-    </PaginationLink>
-  ) : (
-    <Button variant="ghost" size="icon" disabled aria-label={label}>
-      {children}
-    </Button>
   );
 }
 // Archived invitations cannot be edited, so their menu links to the detail page only.
