@@ -1,5 +1,6 @@
 import {
   getInvitationApiBaseUrl,
+  guestAddressHeaders,
   isPublicLinkSegment,
 } from "@/src/server/public-invitation";
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export async function GET(
     const response = await fetch(
       `${getInvitationApiBaseUrl()}/api/public/invitations/${encodeURIComponent(publicCredential)}/venue-assets/${assetId}`,
       {
+        headers: await guestAddressHeaders(),
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.timeout(20_000),

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import {
   createInvitationApiClient,
   type ApiErrorEnvelope,
@@ -12,16 +14,22 @@ const INVITATION_NOT_AVAILABLE = "INVITATION_NOT_AVAILABLE";
 
 type InvitationWebEnv = Record<string, string | undefined>;
 
-// Mirrors apps/api/src/security/short-link.ts (short) and the legacy credential.
-const SHORT_LINK_SEGMENT =
-  /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[1-9][0-9]{0,8}[0-9a-z]{8}$/;
-const LEGACY_LINK_SEGMENT = /^[A-Za-z0-9_-]{43}$/;
+export { isPublicLinkSegment } from "../../../../packages/shared-types/src/public-link";
 
-export function isPublicLinkSegment(segment: string): boolean {
-  return (
-    (segment.length <= 64 && SHORT_LINK_SEGMENT.test(segment)) ||
-    LEGACY_LINK_SEGMENT.test(segment)
-  );
+/**
+ * The guest's address for the API's failed-link throttle. Traefik appends it as
+ * the last X-Forwarded-For entry; earlier entries are client-controlled.
+ */
+export async function guestAddressHeaders(): Promise<Record<string, string>> {
+  let forwarded: string | null = null;
+  try {
+    forwarded = (await headers()).get("x-forwarded-for");
+  } catch (error) {
+    // Outside a request (tests, scripts) there is no guest to attribute.
+    unstable_rethrow(error);
+  }
+  const address = forwarded?.split(",").at(-1)?.trim();
+  return address ? { "x-forwarded-for": address } : {};
 }
 
 export type RetrievePublicInvitationResult =
@@ -113,6 +121,7 @@ export async function retrievePublicInvitation(
   const result = await client
     .GET(PUBLIC_INVITATION_PATH, {
       cache: "no-store",
+      headers: await guestAddressHeaders(),
       params: {
         path: {
           publicCredential,

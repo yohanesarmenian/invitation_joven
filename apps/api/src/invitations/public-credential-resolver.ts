@@ -12,6 +12,9 @@ import {
   parseShortSegment,
 } from "../security/short-link.js";
 import { InvitationNotAvailableError } from "./invitation-not-available.error.js";
+import { markPublicLinkFailure } from "./public-link-throttle.js";
+
+const UNKNOWN_REFERENCE_ID = "00000000-0000-0000-0000-000000000000";
 
 /**
  * Turns a guest link segment (`<slug>-<ref><tag>` or a legacy 43-char
@@ -29,22 +32,25 @@ export async function resolvePublicLookupHash(
       where: { referenceCode: short.referenceCode },
       select: { id: true, publicTokenHash: true, publicTokenVersion: true },
     });
-    if (invitation) {
-      const credential = credentials.deriveCredential({
-        namespace: "invitation",
-        stableId: invitation.id,
-        version: invitation.publicTokenVersion,
-      });
-      if (
-        timingSafeEqual(
-          Buffer.from(deriveShortTag(credential)),
-          Buffer.from(short.tag),
-        ) &&
-        credentials.hashCredential(credential) === invitation.publicTokenHash
-      ) {
-        return invitation.publicTokenHash as CredentialLookupHash;
-      }
+    // Derive for unknown refs too, so response time does not reveal which refs exist.
+    const credential = credentials.deriveCredential({
+      namespace: "invitation",
+      stableId: invitation?.id ?? UNKNOWN_REFERENCE_ID,
+      version: invitation?.publicTokenVersion ?? 1,
+    });
+    const tagMatches = timingSafeEqual(
+      Buffer.from(deriveShortTag(credential)),
+      Buffer.from(short.tag),
+    );
+    if (
+      invitation &&
+      tagMatches &&
+      credentials.hashCredential(credential) === invitation.publicTokenHash
+    ) {
+      return invitation.publicTokenHash as CredentialLookupHash;
     }
+    // Counted even when the guess also fits the legacy shape below.
+    markPublicLinkFailure();
   }
   // A legacy credential can also look like a short segment; try it as one.
   if (LEGACY_PUBLIC_CREDENTIAL_PATTERN.test(segment)) {

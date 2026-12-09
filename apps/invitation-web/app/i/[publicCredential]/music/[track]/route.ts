@@ -1,6 +1,7 @@
 import { isMusicTrack, musicApiPath } from "@/src/server/invitation-music";
 import {
   getInvitationApiBaseUrl,
+  guestAddressHeaders,
   isPublicLinkSegment,
 } from "@/src/server/public-invitation";
 
@@ -26,7 +27,10 @@ export async function GET(
           getInvitationApiBaseUrl(),
         ),
         {
-          headers: range ? { range } : {},
+          headers: {
+            ...(range ? { range } : {}),
+            ...(await guestAddressHeaders()),
+          },
           cache: "no-store",
           redirect: "error",
           signal: AbortSignal.any([
