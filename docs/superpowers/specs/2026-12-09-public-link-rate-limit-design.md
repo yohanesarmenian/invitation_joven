@@ -49,12 +49,20 @@ the guest's address on.
   own address (and anyone sharing that NAT).
 - **A success does not clear the bucket.** Otherwise an attacker holding one
   valid link could reset their budget at will.
-- **Client key:** the last `X-Forwarded-For` entry (same rule as admin login,
-  see `loginClientAddress`). invitation-web reads its own incoming XFF, keeps
-  only the last entry (written by Traefik; earlier entries are client
-  supplied) and sends that as `X-Forwarded-For` on its API calls. The API is
-  not publicly routable, so nobody else can set that header. IPv6 addresses
-  are bucketed by /64, because one host usually owns the whole /64.
+- **Client key:** `clientAddress` in `apps/api/src/common/client-address.ts`,
+  shared with the admin login throttle. The peer is the last
+  `X-Forwarded-For` entry, written by Traefik; earlier entries are client
+  supplied. Both domains sit behind Cloudflare (confirmed 2026-12-09), so the
+  peer is usually a Cloudflare edge that many guests share. When the peer is
+  inside Cloudflare's published ranges (hardcoded from
+  cloudflare.com/ips-v4 and ips-v6, fetched 2026-12-09) and
+  `CF-Connecting-IP` holds one valid IP, the client is that IP. Otherwise the
+  client is the peer. `CF-Connecting-IP` from any other peer is ignored,
+  because anyone can reach the VPS directly and set it. invitation-web sends
+  its incoming last XFF entry plus `CF-Connecting-IP` on its API calls. The
+  admin-web rewrite passes both headers through unchanged. The API is not
+  publicly routable, so nobody else can set these headers. IPv6 addresses are
+  bucketed by /64, because one host usually owns the whole /64.
 - **No client address → no throttle.** That happens only for direct internal
   calls (tests, health checks). Falling back to the socket address would put
   every guest in invitation-web's one bucket, which an attacker could fill.
@@ -74,9 +82,10 @@ the guest's address on.
 - An attacker with many IPv4 addresses or IPv6 /64s gets 30 guesses for each.
   Even 10,000 addresses for a full year give about 2^33 guesses, roughly a
   0.5% chance of hitting any one link (each guess has a 2^-41 chance).
-- If a CDN is placed in front of Traefik, every guest shares the CDN's address
-  and one bucket. Switch to the CDN's client-IP header then (same note as the
-  admin login throttle).
-- invitation-web shows its generic error states for a 429; there is no
-  dedicated "try again later" message. Only a client that already made 30
-  failed lookups sees it.
+- The Cloudflare range list is hardcoded. If Cloudflare adds ranges, guests
+  behind a new edge share that edge's bucket until the list is updated.
+- The invitation page answers a 429 by redirecting (307) to
+  `/i/<link>/terlalu-banyak`, which returns 429 with "Terlalu banyak
+  percobaan. Coba lagi beberapa menit lagi." and a link back. A Next page
+  cannot set a 429 status itself. Other public calls (RSVP, wishes, music,
+  venue content, calendar) still show their generic error states for a 429.
