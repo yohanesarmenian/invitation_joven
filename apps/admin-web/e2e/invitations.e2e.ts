@@ -645,8 +645,11 @@ test("loading announces list and event reads without fake rows or an incomplete 
 }) => {
   await login(page, "list-slow@example.com");
   await page.goto("/invitations", { waitUntil: "commit" });
+  // The streamed page shell carries its own skeleton in a hidden swap div for a moment.
   await expect(
-    page.getByText("Memuat undangan…", { exact: true }),
+    page
+      .getByText("Memuat undangan…", { exact: true })
+      .filter({ visible: true }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
