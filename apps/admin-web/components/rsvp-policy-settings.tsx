@@ -172,7 +172,7 @@ export function RsvpPolicySettings({
   return (
     <Card aria-labelledby="rsvp-policy-title" className="flex flex-col gap-4">
       <CardHeader>
-        <CardTitle asChild className="text-lg">
+        <CardTitle asChild className="text-base">
           <h2 id="rsvp-policy-title">Batas waktu RSVP</h2>
         </CardTitle>
         <CardDescription>

@@ -26,7 +26,7 @@ async function EditContent({
   if (result.kind === "not-found")
     return (
       <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">Undangan tidak ditemukan</h2>
+        <h2 className="text-base font-semibold">Undangan tidak ditemukan</h2>
         <p>Undangan ini tidak ditemukan.</p>
         <Link href="/invitations" prefetch={false}>
           Kembali ke undangan
@@ -43,7 +43,7 @@ async function EditContent({
   if (result.data.invitation.status === "ARCHIVED")
     return (
       <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">Undangan diarsipkan</h2>
+        <h2 className="text-base font-semibold">Undangan diarsipkan</h2>
         <p>Undangan yang diarsipkan tidak dapat diubah.</p>
         <Link href={`/invitations/${id}`} prefetch={false}>
           Kembali ke detail

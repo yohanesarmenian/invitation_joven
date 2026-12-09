@@ -21,7 +21,7 @@ export async function RsvpDetailContent({
   if (result.kind === "not-found")
     return (
       <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">RSVP tidak ditemukan</h2>
+        <h2 className="text-base font-semibold">RSVP tidak ditemukan</h2>
         <p>RSVP ini tidak ditemukan.</p>
         <Link href="/rsvps" prefetch={false}>
           Kembali ke RSVP

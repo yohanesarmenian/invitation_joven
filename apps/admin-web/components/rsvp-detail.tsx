@@ -79,7 +79,7 @@ function DetailCard({
   return (
     <Card className={cn("flex flex-col gap-4", className)} {...props}>
       <CardHeader>
-        <CardTitle asChild className="text-lg">
+        <CardTitle asChild className="text-base">
           <h2>{title}</h2>
         </CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
@@ -156,6 +156,7 @@ export function RsvpDetail({
                 <Link
                   href={`/invitations/${rsvp.invitation.id}`}
                   prefetch={false}
+                  className="underline underline-offset-4"
                 >
                   Buka detail undangan
                 </Link>
@@ -358,7 +359,6 @@ export function RsvpDetail({
         <DetailCard
           title="Ubah RSVP sebagai pemilik"
           description="Data undangan terkait belum tersedia."
-          className="border-t-4 border-t-destructive"
         >
           <Alert className="my-0">
             Muat ulang detail RSVP sebelum mengubahnya sebagai pemilik.

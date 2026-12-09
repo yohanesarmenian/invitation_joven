@@ -831,7 +831,7 @@ export function EventContentWorkspace({
               aria-label="Pratinjau materi"
               className="flex flex-col gap-2"
             >
-              <h2 className="text-xl font-bold">
+              <h2 className="text-base font-semibold">
                 {preview === "draft"
                   ? "Pratinjau draf (belum diterbitkan)"
                   : "Pratinjau versi terbit saat ini"}

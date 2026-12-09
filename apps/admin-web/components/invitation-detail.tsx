@@ -80,10 +80,7 @@ export function InvitationDetail({
     <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
   );
   return (
-    <div
-      data-invitation-detail
-      className="max-w-[980px] [&_[tabindex='-1']]:scroll-mt-22"
-    >
+    <div data-invitation-detail className="[&_[tabindex='-1']]:scroll-mt-22">
       <InvitationDetailTabs invitationId={invitation.id}>
         {/* forceMount keeps unsaved guest and event edits when switching tabs. */}
         <TabsContent value="ringkasan" forceMount className={tabPanel}>
@@ -129,7 +126,7 @@ export function InvitationDetail({
             aria-labelledby="invitation-sharing-heading"
           >
             <CardHeader>
-              <CardTitle asChild className="text-xl leading-tight">
+              <CardTitle asChild className="text-base leading-tight">
                 <h2 id="invitation-sharing-heading" tabIndex={-1}>
                   Bagikan undangan
                 </h2>
@@ -165,7 +162,7 @@ export function InvitationDetail({
             <h2
               id="guest-management"
               tabIndex={-1}
-              className="text-lg font-semibold"
+              className="text-base font-semibold"
             >
               Tamu dan acara yang dapat dihadiri
             </h2>
@@ -186,7 +183,7 @@ export function InvitationDetail({
             aria-labelledby="invitation-activity"
           >
             <CardHeader>
-              <CardTitle asChild className="text-lg">
+              <CardTitle asChild className="text-base">
                 <h2 id="invitation-activity" tabIndex={-1}>
                   RSVP, pesan, dan aktivitas
                 </h2>
@@ -233,7 +230,7 @@ export function InvitationDetail({
                         {invitation.messages.total} seluruhnya,{" "}
                         {invitation.messages.hidden} disembunyikan
                         <Link
-                          className="mt-1 block w-fit"
+                          className="mt-1 block w-fit underline underline-offset-4"
                           href={`/messages?invitationId=${invitation.id}`}
                           prefetch={false}
                         >
@@ -275,7 +272,7 @@ export function InvitationDetail({
         >
           <Card className="flex flex-col gap-4">
             <CardHeader>
-              <CardTitle asChild className="text-lg">
+              <CardTitle asChild className="text-base">
                 <h2>Riwayat undangan</h2>
               </CardTitle>
             </CardHeader>
@@ -309,7 +306,7 @@ export function InvitationDetail({
           </Card>
           <Card className="flex flex-col gap-4">
             <CardHeader>
-              <CardTitle asChild className="text-lg">
+              <CardTitle asChild className="text-base">
                 <h2>Pengaturan undangan</h2>
               </CardTitle>
             </CardHeader>

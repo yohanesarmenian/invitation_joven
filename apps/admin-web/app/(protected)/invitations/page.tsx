@@ -58,7 +58,7 @@ export default async function InvitationsPage({
       />
       {!query ? (
         <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-base font-semibold">
             Pencarian atau filter tidak valid
           </h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>

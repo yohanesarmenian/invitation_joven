@@ -368,7 +368,7 @@ export function InviteeEventManagement({
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <CardHeader>
-            <CardTitle asChild className="text-lg">
+            <CardTitle asChild className="text-base">
               <h2>Daftar tamu</h2>
             </CardTitle>
             <CardDescription>
@@ -462,7 +462,7 @@ export function InviteeEventManagement({
         aria-labelledby="eligible-events-title"
       >
         <CardHeader>
-          <CardTitle asChild className="text-lg">
+          <CardTitle asChild className="text-base">
             <h2 id="eligible-events-title" tabIndex={-1}>
               Acara yang dapat dihadiri
             </h2>
@@ -524,7 +524,12 @@ export function InviteeEventManagement({
           >
             {pending === "events" ? "Menyimpan…" : "Simpan pilihan acara"}
           </Button>
-          <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
+          <a
+            className="self-center text-sm underline underline-offset-4"
+            href={reloadDetail(invitation.id)}
+          >
+            Muat ulang detail terbaru
+          </a>
         </div>
       </Card>
       {dialog && (

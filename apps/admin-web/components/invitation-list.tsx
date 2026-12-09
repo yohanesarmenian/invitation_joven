@@ -42,7 +42,7 @@ export function InvitationReadError({
 }) {
   return (
     <Alert variant="error" className="flex flex-col items-start gap-2">
-      <h2 className="text-lg font-semibold">
+      <h2 className="text-base font-semibold">
         {forbidden
           ? "Akses undangan tidak tersedia"
           : "Undangan belum dapat dimuat"}
