@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
-import { PageHeader } from "../../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { RsvpDetailContent } from "../../../../components/rsvp-detail-content";
-import { CardsSkeleton } from "../../../../components/skeletons";
+import Loading from "./loading";
 import { getRsvpDetail } from "../../../../src/rsvps/server-rsvps";
 import { started } from "../../../../src/started";
 
@@ -23,18 +22,13 @@ export default async function RsvpDetailPage({
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   return (
-    <>
-      <PageHeader
-        title="Detail RSVP"
-        description="Tinjau tamu, acara, dan catatan dalam RSVP undangan ini."
+    // The detail renders its own header so "Ubah RSVP" can sit in it.
+    <Suspense fallback={<Loading />}>
+      <RsvpDetailContent
+        csrfToken={session.auth.csrfToken}
+        id={id}
+        read={read}
       />
-      <Suspense fallback={<CardsSkeleton label="Memuat detail RSVP…" />}>
-        <RsvpDetailContent
-          csrfToken={session.auth.csrfToken}
-          id={id}
-          read={read}
-        />
-      </Suspense>
-    </>
+    </Suspense>
   );
 }
