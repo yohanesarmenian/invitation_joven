@@ -1,4 +1,5 @@
 import { SessionUnavailable } from "../../../../../components/session-unavailable";
+import { PageHeader } from "../../../../../components/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -67,14 +68,16 @@ export default async function EditInvitationPage({
   const { id } = await params;
   return (
     <>
-      <header className="dashboard-heading">
-        <p className="eyebrow">Pengelolaan tamu</p>
-        <h1>Ubah undangan</h1>
-        <p>Ubah nama keluarga, kuota tamu, atau batas waktu RSVP.</p>
-        <Link href={`/invitations/${id}`} prefetch={false}>
-          Kembali ke detail
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow="Pengelolaan tamu"
+        title="Ubah undangan"
+        description="Ubah nama keluarga, kuota tamu, atau batas waktu RSVP."
+        actions={
+          <Link href={`/invitations/${id}`} prefetch={false}>
+            Kembali ke detail
+          </Link>
+        }
+      />
       <Suspense fallback={<p role="status">Memuat formulir undangan…</p>}>
         <EditContent csrfToken={session.auth.csrfToken} id={id} />
       </Suspense>

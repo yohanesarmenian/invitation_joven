@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { getServerSession } from "../../src/auth/server-session";
@@ -19,18 +20,18 @@ export default async function DashboardPage() {
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   return (
     <>
-      <header className="dashboard-heading">
-        <div className="dashboard-heading-copy">
-          <p className="eyebrow">Ringkasan pernikahan</p>
-          <h1>Dashboard</h1>
-          <p>Pantau undangan, tanggapan tamu, dan persiapan acara.</p>
-        </div>
-        <Button asChild className="dashboard-primary">
-          <Link href="/invitations/new" prefetch={false}>
-            Buat undangan
-          </Link>
-        </Button>
-      </header>
+      <PageHeader
+        eyebrow="Ringkasan pernikahan"
+        title="Dashboard"
+        description="Pantau undangan, tanggapan tamu, dan persiapan acara."
+        actions={
+          <Button asChild>
+            <Link href="/invitations/new" prefetch={false}>
+              Buat undangan
+            </Link>
+          </Button>
+        }
+      />
       <Suspense fallback={<DashboardLoading />}>
         <DashboardContent />
       </Suspense>

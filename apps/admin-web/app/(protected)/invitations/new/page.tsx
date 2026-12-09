@@ -1,4 +1,5 @@
 import { SessionUnavailable } from "../../../../components/session-unavailable";
+import { PageHeader } from "../../../../components/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -30,16 +31,16 @@ export default async function NewInvitationPage() {
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   return (
     <>
-      <header className="dashboard-heading">
-        <p className="eyebrow">Undangan pribadi</p>
-        <h1>Buat undangan</h1>
-        <p>
-          Tambahkan tamu, periksa detailnya, lalu bagikan tautan undangan.
-        </p>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow="Undangan pribadi"
+        title="Buat undangan"
+        description="Tambahkan tamu, periksa detailnya, lalu bagikan tautan undangan."
+        actions={
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        }
+      />
       <Suspense fallback={<p role="status">Memuat acara pernikahan…</p>}>
         <CreateContent csrfToken={session.auth.csrfToken} />
       </Suspense>

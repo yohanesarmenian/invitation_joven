@@ -1,4 +1,5 @@
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
+import { PageHeader } from "../../../components/page-header";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -32,23 +33,23 @@ export default async function InvitationsPage({
     redirect(`/invitations?${queryString(query)}`);
   return (
     <>
-      <header className="dashboard-heading invitation-heading">
-        <div>
-          <h1>Undangan</h1>
-        </div>
-        <div className="invitation-actions">
-          <Button asChild variant="secondary">
-            <Link href="/invitations/import" prefetch={false}>
-              Impor daftar tamu
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/invitations/new" prefetch={false}>
-              Buat undangan
-            </Link>
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        title="Undangan"
+        actions={
+          <>
+            <Button asChild variant="secondary">
+              <Link href="/invitations/import" prefetch={false}>
+                Impor daftar tamu
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/invitations/new" prefetch={false}>
+                Buat undangan
+              </Link>
+            </Button>
+          </>
+        }
+      />
       {!query ? (
         <section className="dashboard-error" role="alert">
           <h2>Pencarian atau filter tidak valid</h2>

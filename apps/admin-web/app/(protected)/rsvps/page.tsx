@@ -1,4 +1,5 @@
 import { SessionUnavailable } from "../../../components/session-unavailable";
+import { PageHeader } from "../../../components/page-header";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -35,14 +36,17 @@ export default async function RsvpsPage({
     redirect(`/rsvps?${rsvpQueryString(query)}`);
   return (
     <>
-      <header className="dashboard-heading invitation-heading">
-        <div>
-          <h1>RSVP</h1>
-        </div>
-        <Link href="/invitations?status=ACTIVE&rsvpStatus=PENDING" prefetch={false}>
-          Lihat undangan yang belum dijawab
-        </Link>
-      </header>
+      <PageHeader
+        title="RSVP"
+        actions={
+          <Link
+            href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+            prefetch={false}
+          >
+            Lihat undangan yang belum dijawab
+          </Link>
+        }
+      />
       {!query ? (
         <section className="dashboard-error" role="alert">
           <h2>Pencarian atau filter tidak valid</h2>

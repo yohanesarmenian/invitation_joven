@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "../../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import Link from "next/link";
@@ -22,14 +23,14 @@ export default async function InvitationDetailPage({
   const [{ id }, search] = await Promise.all([params, searchParams]);
   return (
     <>
-      <header className="dashboard-heading invitation-heading">
-        <div>
-          <h1>Detail undangan</h1>
-        </div>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </header>
+      <PageHeader
+        title="Detail undangan"
+        actions={
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        }
+      />
       {search.updated === "1" && (
         <p className="notice" role="status">
           Undangan diperbarui.
