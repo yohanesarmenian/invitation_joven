@@ -153,7 +153,7 @@ test("complete workflow, actual download and multipart wire request, exact selec
     page.getByRole("heading", { name: "Impor selesai" }),
   ).toBeVisible();
   // The outcome keeps focus; closing the dialog must not pull it back to the trigger.
-  await expect(page.locator(".import-outcome")).toBeFocused();
+  await expect(page.getByTestId("import-outcome")).toBeFocused();
   expect(posts).toHaveLength(1);
   expect(JSON.parse(posts[0]!)).toEqual({
     previewId: preview.previewId,
@@ -225,7 +225,9 @@ for (const code of [
     await open(page);
     await validate(page);
     await confirm(page);
-    await expect(page.locator(".import-outcome [role=alert]")).toBeVisible();
+    await expect(
+      page.getByTestId("import-outcome").locator("[role=alert]"),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toHaveCount(0);
@@ -433,7 +435,7 @@ test("500 households retain independent selection and last-row keyboard details"
   );
   await open(page);
   await validate(page);
-  await expect(page.locator(".import-row")).toHaveCount(500);
+  await expect(page.getByTestId("import-row")).toHaveCount(500);
   await page.getByLabel("Pilih baris 501", { exact: true }).uncheck();
   await expect(
     page.getByText("499 undangan · 998 tamu dipilih.", { exact: true }),
@@ -441,7 +443,7 @@ test("500 households retain independent selection and last-row keyboard details"
   await page.getByText("Tamu (2) — baris 501", { exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.locator(".import-row").last().getByText("Example Child · CHILD"),
+    page.getByTestId("import-row").last().getByText("Example Child · CHILD"),
   ).toBeVisible();
 });
 for (const width of [320, 375, 412, 768, 1280])
@@ -527,7 +529,9 @@ test("malformed and unavailable previews remain explicit revalidation failures",
     await page
       .getByRole("button", { name: /^Periksa (?:ulang )?berkas$/ })
       .click();
-    await expect(page.locator(".import-outcome [role=alert]")).toBeVisible();
+    await expect(
+      page.getByTestId("import-outcome").locator("[role=alert]"),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Pratinjau keluarga" }),
     ).toHaveCount(0);

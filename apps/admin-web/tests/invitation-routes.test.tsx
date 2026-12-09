@@ -330,3 +330,41 @@ it("renders the shadcn table, pagination and empty state", () => {
     "Buat undangan pertama untuk mulai mengelola daftar tamu.",
   );
 });
+it("renders every detail section as a shadcn card titled by its original heading", () => {
+  const html = renderToStaticMarkup(
+    <InvitationDetail
+      csrfToken="csrf"
+      events={events}
+      invitation={detail.invitation}
+    />,
+  );
+  for (const id of [
+    "invitation-overview",
+    "invitation-sharing-heading",
+    "invitation-activity",
+  ]) {
+    expect(html).toMatch(
+      new RegExp(
+        `<section (?=[^>]*data-slot="card")(?=[^>]*aria-labelledby="${id}")`,
+      ),
+    );
+    expect(html).toMatch(
+      new RegExp(
+        `<h2 (?=[^>]*data-slot="card-title")(?=[^>]*id="${id}")(?=[^>]*tabindex="-1")`,
+      ),
+    );
+  }
+  expect(html).toMatch(
+    /<section (?=[^>]*data-slot="card")(?=[^>]*id="sharing")/,
+  );
+  for (const heading of [
+    "Riwayat undangan",
+    "Pengaturan undangan",
+    "Tautan, arsip, dan penghapusan",
+  ])
+    expect(html).toMatch(
+      new RegExp(`<h2 [^>]*data-slot="card-title"[^>]*>${heading}</h2>`),
+    );
+  // InviteeEventManagement still renders its own legacy sections.
+  expect(html).not.toMatch(/class="[^"]*\bdetail-list\b/);
+});

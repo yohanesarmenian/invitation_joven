@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { DetailContent } from "../../../../components/invitation-detail-content";
+import { Alert } from "../../../../components/ui/alert";
 
 export const metadata = { title: "Detail undangan" };
 
@@ -32,34 +33,22 @@ export default async function InvitationDetailPage({
         }
       />
       {search.updated === "1" && (
-        <p className="notice" role="status">
-          Undangan diperbarui.
-        </p>
+        <Alert role="status">Undangan diperbarui.</Alert>
       )}
       {search.archived === "1" && (
-        <p className="notice" role="status">
-          Undangan diarsipkan.
-        </p>
+        <Alert role="status">Undangan diarsipkan.</Alert>
       )}
       {search.inviteeCreated === "1" && (
-        <p className="notice" role="status">
-          Tamu ditambahkan.
-        </p>
+        <Alert role="status">Tamu ditambahkan.</Alert>
       )}
       {search.inviteeUpdated === "1" && (
-        <p className="notice" role="status">
-          Data tamu diperbarui.
-        </p>
+        <Alert role="status">Data tamu diperbarui.</Alert>
       )}
       {search.inviteeDeleted === "1" && (
-        <p className="notice" role="status">
-          Tamu dihapus.
-        </p>
+        <Alert role="status">Tamu dihapus.</Alert>
       )}
       {search.eventsUpdated === "1" && (
-        <p className="notice" role="status">
-          Akses sesi diperbarui.
-        </p>
+        <Alert role="status">Akses sesi diperbarui.</Alert>
       )}
       <Suspense fallback={<p role="status">Memuat detail undangan…</p>}>
         <DetailContent csrfToken={session.auth.csrfToken} id={id} />

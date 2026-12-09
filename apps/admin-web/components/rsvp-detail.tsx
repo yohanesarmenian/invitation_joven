@@ -1,12 +1,28 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "../lib/utils";
 import type {
   AdminInvitationDetailResponse,
   AdminRsvpDetailResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { RsvpOverrideForm } from "./rsvp-override-form";
-import { Table } from "./ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 import { Badge } from "./ui/badge";
+import { Alert } from "./ui/alert";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -35,14 +51,34 @@ function DefinitionList({
   rows: { label: string; value: ReactNode }[];
 }) {
   return (
-    <dl className="detail-list">
+    <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
       {rows.map((row) => (
-        <div key={row.label}>
-          <dt>{row.label}</dt>
-          <dd>{row.value}</dd>
+        <div key={row.label} className="flex min-w-0 flex-col gap-1">
+          <dt className="text-sm text-muted-foreground">{row.label}</dt>
+          <dd className="wrap-anywhere">{row.value}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+function DetailCard({
+  title,
+  description,
+  children,
+  className,
+  ...props
+}: ComponentProps<typeof Card> & { title: string; description?: string }) {
+  return (
+    <Card className={cn("flex flex-col gap-4", className)} {...props}>
+      <CardHeader>
+        <CardTitle asChild className="text-lg">
+          <h2>{title}</h2>
+        </CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
@@ -76,12 +112,11 @@ export function RsvpDetail({
   history?: AdminRsvpDetailResponse["history"];
 }) {
   return (
-    <div className="invitation-detail">
-      <section className="detail-section">
-        <div className="section-heading">
-          <h2>Ringkasan RSVP</h2>
-          <p>Tanggapan terakhir yang disimpan untuk keluarga ini.</p>
-        </div>
+    <div className="grid max-w-[980px] gap-6">
+      <DetailCard
+        title="Ringkasan RSVP"
+        description="Tanggapan terakhir yang disimpan untuk keluarga ini."
+      >
         <DefinitionList
           rows={[
             {
@@ -104,12 +139,11 @@ export function RsvpDetail({
             },
           ]}
         />
-      </section>
-      <section className="detail-section">
-        <div className="section-heading">
-          <h2>Undangan terkait</h2>
-          <p>Identitas undangan terkait.</p>
-        </div>
+      </DetailCard>
+      <DetailCard
+        title="Undangan terkait"
+        description="Identitas undangan terkait."
+      >
         <DefinitionList
           rows={[
             { label: "Nama tampilan", value: rsvp.invitation.displayName },
@@ -131,77 +165,97 @@ export function RsvpDetail({
             },
           ]}
         />
-      </section>
-      <section className="detail-section">
-        <div className="section-heading">
-          <h2>Tamu dalam tanggapan ini</h2>
-          <p>Data tamu saat tanggapan disimpan.</p>
-        </div>
+      </DetailCard>
+      <DetailCard
+        title="Tamu dalam tanggapan ini"
+        description="Data tamu saat tanggapan disimpan."
+      >
         {rsvp.attendees.length ? (
-          <Table className="detail-table">
-            <thead>
-              <tr>
-                <th scope="col">Tamu</th>
-                <th scope="col">Jenis</th>
-                <th scope="col">Jumlah</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="min-w-[560px] table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="text-muted-foreground">
+                  Tamu
+                </TableHead>
+                <TableHead scope="col" className="text-muted-foreground">
+                  Jenis
+                </TableHead>
+                <TableHead scope="col" className="text-muted-foreground">
+                  Jumlah
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rsvp.attendees.map((attendee, index) => (
-                <tr
+                <TableRow
                   key={`${attendee.type}-${attendee.inviteeId ?? "dynamic"}-${index}`}
                 >
-                  <th scope="row">
+                  <TableHead
+                    scope="row"
+                    className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                  >
                     {attendee.displayName ?? attendeeLabel(attendee.type)}
-                  </th>
-                  <td>{attendeeLabel(attendee.type)}</td>
-                  <td>{attendee.quantity}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell>{attendeeLabel(attendee.type)}</TableCell>
+                  <TableCell>{attendee.quantity}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <p>Belum ada data tamu.</p>
         )}
-      </section>
-      <section className="detail-section">
-        <div className="section-heading">
-          <h2>Pilihan acara</h2>
-          <p>Pilihan kehadiran dan perkiraan jumlah tamu yang tersimpan.</p>
-        </div>
+      </DetailCard>
+      <DetailCard
+        title="Pilihan acara"
+        description="Pilihan kehadiran dan perkiraan jumlah tamu yang tersimpan."
+      >
         {rsvp.eventSelections.length ? (
-          <Table className="detail-table">
-            <thead>
-              <tr>
-                <th scope="col">Acara</th>
-                <th scope="col">Hadir</th>
-                <th scope="col">Perkiraan jumlah tamu</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="min-w-[560px] table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="text-muted-foreground">
+                  Acara
+                </TableHead>
+                <TableHead scope="col" className="text-muted-foreground">
+                  Hadir
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="whitespace-normal text-muted-foreground"
+                >
+                  Perkiraan jumlah tamu
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rsvp.eventSelections.map((selection) => (
-                <tr key={selection.event.id}>
-                  <th scope="row">
+                <TableRow key={selection.event.id}>
+                  <TableHead
+                    scope="row"
+                    className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                  >
                     {selection.event.name}
                     {!selection.event.isActive && (
-                      <span className="event-state">Tidak aktif</span>
+                      <span className="block text-sm font-normal text-muted-foreground">
+                        Tidak aktif
+                      </span>
                     )}
-                  </th>
-                  <td>{selection.attending ? "Ya" : "Tidak"}</td>
-                  <td>{selection.expectedAttendeeCount}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell>{selection.attending ? "Ya" : "Tidak"}</TableCell>
+                  <TableCell>{selection.expectedAttendeeCount}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <p>Belum ada acara yang dipilih.</p>
         )}
-      </section>
-      <section className="detail-section">
-        <div className="section-heading">
-          <h2>Catatan</h2>
-          <p>Catatan RSVP keluarga. Pesan tamu tersedia di menu Pesan.</p>
-        </div>
+      </DetailCard>
+      <DetailCard
+        title="Catatan"
+        description="Catatan RSVP keluarga. Pesan tamu tersedia di menu Pesan."
+      >
         <DefinitionList
           rows={[
             {
@@ -214,12 +268,11 @@ export function RsvpDetail({
             },
           ]}
         />
-      </section>
-      <section className="detail-section">
-        <div className="section-heading">
-          <h2>Pembaruan pemilik</h2>
-          <p>Periksa apakah pemilik mengirim tanggapan terbaru.</p>
-        </div>
+      </DetailCard>
+      <DetailCard
+        title="Pembaruan pemilik"
+        description="Periksa apakah pemilik mengirim tanggapan terbaru."
+      >
         <DefinitionList
           rows={[
             {
@@ -236,14 +289,19 @@ export function RsvpDetail({
             },
           ]}
         />
-      </section>
-      <section className="detail-section" aria-label="Riwayat perubahan RSVP">
-        <h2>Riwayat perubahan RSVP</h2>
+      </DetailCard>
+      <DetailCard
+        title="Riwayat perubahan RSVP"
+        aria-label="Riwayat perubahan RSVP"
+      >
         {history.length ? (
-          <ol className="rsvp-history">
+          <ol className="flex flex-col">
             {history.map((entry) => (
-              <li key={entry.id}>
-                <h3>
+              <li
+                key={entry.id}
+                className="flex flex-col gap-2 border-t py-4 first:border-t-0 first:pt-0"
+              >
+                <h3 className="font-medium">
                   {entry.action === "INITIAL_SUBMISSION"
                     ? "Pengiriman RSVP pertama"
                     : entry.action === "OWNER_OVERRIDE"
@@ -254,7 +312,7 @@ export function RsvpDetail({
                           ? "RSVP di lokasi"
                           : "Tamu memperbarui RSVP"}
                 </h3>
-                <p>
+                <p className="text-sm text-muted-foreground">
                   <DateValue value={entry.createdAt} empty="" /> WIB —{" "}
                   {entry.actorCategory === "GUEST_LINK"
                     ? "Pemegang tautan undangan"
@@ -290,7 +348,7 @@ export function RsvpDetail({
             fitur ini tersedia.
           </p>
         )}
-      </section>
+      </DetailCard>
       {invitation && csrfToken ? (
         <RsvpOverrideForm
           csrfToken={csrfToken}
@@ -298,17 +356,17 @@ export function RsvpDetail({
           rsvp={rsvp}
         />
       ) : (
-        <section className="detail-section lifecycle-section">
-          <div className="section-heading">
-            <h2>Ubah RSVP sebagai pemilik</h2>
-            <p>Data undangan terkait belum tersedia.</p>
-          </div>
-          <p className="notice" role="alert">
+        <DetailCard
+          title="Ubah RSVP sebagai pemilik"
+          description="Data undangan terkait belum tersedia."
+          className="border-t-4 border-t-destructive"
+        >
+          <Alert className="my-0">
             Muat ulang detail RSVP sebelum mengubahnya sebagai pemilik.
-          </p>
-        </section>
+          </Alert>
+        </DetailCard>
       )}
-      <div className="detail-actions">
+      <div className="flex flex-wrap items-center gap-4">
         <Link href="/rsvps" prefetch={false}>
           Kembali ke RSVP
         </Link>

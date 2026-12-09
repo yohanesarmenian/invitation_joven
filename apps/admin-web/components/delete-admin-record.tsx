@@ -124,7 +124,7 @@ export function DeleteAdminRecord({
   }
 
   return (
-    <div className="record-delete">
+    <div className="mt-2 grid justify-items-start gap-2">
       <Button
         variant="destructive-outline"
         type="button"

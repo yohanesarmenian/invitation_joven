@@ -17,11 +17,21 @@ import {
 } from "../src/imports/state";
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ConfirmationDialog } from "./confirmation-dialog";
-import { ImportPreview } from "./import-preview";
+import { disclosure, ImportPreview, settingsGrid } from "./import-preview";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
-import { Table } from "./ui/table";
-import { Label } from "./ui/label";
+import { Collapsible, CollapsibleContent } from "./ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 
 const sessionKey = (name: string) =>
   name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
@@ -167,208 +177,234 @@ export function GuestImport({
   }
 
   return (
-    <div className="guest-import" data-state={state.stage}>
+    <div className="flex min-w-0 flex-col gap-6" data-state={state.stage}>
       <Card
         aria-labelledby="template-title"
+        className="flex flex-col gap-4"
         hidden={
           state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
         }
       >
-        <h2 id="template-title">1. Siapkan berkas</h2>
-        {eventSlugs?.length === 0 ? (
+        <h2 id="template-title" className="text-lg font-semibold">
+          1. Siapkan berkas
+        </h2>
+        {eventSlugs?.length === 0 && (
           <p>
             Aktifkan minimal satu sesi pernikahan di{" "}
             <Link href="/events">Acara</Link> untuk mengunduh templat Excel.
           </p>
-        ) : (
-          <Button
-            type="button"
-            onClick={() => downloadExcel(true)}
-            disabled={downloading}
-          >
-            {downloading
-              ? "Menyiapkan templat Excel…"
-              : "Unduh Excel sederhana"}
-          </Button>
         )}
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={!sessionNames.length}
-          onClick={() =>
-            download(
-              new Blob(
-                [
-                  "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n",
-                ],
-                { type: "text/csv;charset=utf-8" },
-              ),
-              "daftar-tamu.csv",
-            )
-          }
-        >
-          Unduh CSV sederhana
-        </Button>
-        <div aria-live="polite">{downloadError}</div>
+        <div className="flex flex-wrap gap-2">
+          {eventSlugs?.length !== 0 && (
+            <Button
+              type="button"
+              onClick={() => downloadExcel(true)}
+              disabled={downloading}
+            >
+              {downloading
+                ? "Menyiapkan templat Excel…"
+                : "Unduh Excel sederhana"}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={!sessionNames.length}
+            onClick={() =>
+              download(
+                new Blob(
+                  [
+                    "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n",
+                  ],
+                  { type: "text/csv;charset=utf-8" },
+                ),
+                "daftar-tamu.csv",
+              )
+            }
+          >
+            Unduh CSV sederhana
+          </Button>
+        </div>
+        <div aria-live="polite" className="text-sm text-destructive">
+          {downloadError}
+        </div>
         <p>
           Isi satu baris per orang. Tulis nama di undangan untuk memulai
           keluarga baru. Untuk menambahkan orang ke keluarga di atasnya,
           kosongkan nama di undangan dan sesi.
         </p>
-        <details>
-          <summary>Lihat contoh dan pilihan sesi</summary>
-          <Table className="guest-list-example">
-            <caption>Contoh undangan untuk keluarga dan perorangan</caption>
-            <thead>
-              <tr>
-                <th>Nama di undangan</th>
-                <th>Nama tamu</th>
-                <th>Sesi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Keluarga Bima</td>
-                <td>Bima</td>
-                <td>
-                  {sessionNames.length === 2
-                    ? "Kedua sesi"
-                    : (sessionOptions[0] ?? "Nama sesi")}
-                </td>
-              </tr>
-              <tr>
-                <td aria-label="Kosong"></td>
-                <td>Sari</td>
-                <td aria-label="Mengikuti keluarga"></td>
-              </tr>
-              <tr>
-                <td>Rina</td>
-                <td>Rina</td>
-                <td>{sessionOptions[0] ?? "Nama sesi"}</td>
-              </tr>
-            </tbody>
-          </Table>
-          <p>
-            Pilihan sesi: {sessionOptions.join(", ") || "Belum tersedia"}
-            {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika hanya
-            ada satu sesi, kolom Sesi boleh kosong. Untuk memilih dua sesi
-            tertentu, gunakan Sesi dan Sesi kedua.
-          </p>
-          <p>
-            Kategori kosong berarti dewasa. Tulis Anak untuk anak yang namanya
-            tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak tambahan
-            cukup diisi di baris pertama keluarga.
-          </p>
-          <p>
-            Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris pertama
-            keluarga. Kosongkan jika belum ditentukan.
-          </p>
-        </details>
-        <p className="hint">
+        <Collapsible>
+          {disclosure("Lihat contoh dan pilihan sesi")}
+          <CollapsibleContent
+            forceMount
+            className="flex flex-col gap-3 pt-2 data-[state=closed]:hidden"
+          >
+            <Table className="max-w-2xl table-fixed caption-top">
+              <TableCaption className="mt-0 mb-2 text-left">
+                Contoh undangan untuk keluarga dan perorangan
+              </TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama di undangan</TableHead>
+                  <TableHead>Nama tamu</TableHead>
+                  <TableHead>Sesi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell>Keluarga Bima</TableCell>
+                  <TableCell>Bima</TableCell>
+                  <TableCell>
+                    {sessionNames.length === 2
+                      ? "Kedua sesi"
+                      : (sessionOptions[0] ?? "Nama sesi")}
+                  </TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell aria-label="Kosong"></TableCell>
+                  <TableCell>Sari</TableCell>
+                  <TableCell aria-label="Mengikuti keluarga"></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell>Rina</TableCell>
+                  <TableCell>Rina</TableCell>
+                  <TableCell>{sessionOptions[0] ?? "Nama sesi"}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+            <p>
+              Pilihan sesi: {sessionOptions.join(", ") || "Belum tersedia"}
+              {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika hanya
+              ada satu sesi, kolom Sesi boleh kosong. Untuk memilih dua sesi
+              tertentu, gunakan Sesi dan Sesi kedua.
+            </p>
+            <p>
+              Kategori kosong berarti dewasa. Tulis Anak untuk anak yang namanya
+              tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak tambahan
+              cukup diisi di baris pertama keluarga.
+            </p>
+            <p>
+              Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris
+              pertama keluarga. Kosongkan jika belum ditentukan.
+            </p>
+          </CollapsibleContent>
+        </Collapsible>
+        <p className="text-sm text-muted-foreground">
           <strong>RSVP mengikuti pengaturan pernikahan.</strong> Tanggal yang
           diminta dalam undangan Jo &amp; Venta adalah 25 Desember 2026.{" "}
           {deadlineHint}
         </p>
-        <details>
-          <summary>Format CSV dan XLSX lama</summary>
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={downloading}
-            onClick={() => downloadExcel(false)}
+        <Collapsible>
+          {disclosure("Format CSV dan XLSX lama")}
+          <CollapsibleContent
+            forceMount
+            className="flex flex-col gap-3 pt-2 data-[state=closed]:hidden"
           >
-            Unduh templat Excel lama
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() =>
-              download(
-                new Blob([importTemplate(eventSlugs ?? [])], {
-                  type: "text/csv;charset=utf-8",
-                }),
-                "invitation-import-template.csv",
-              )
-            }
-          >
-            Unduh templat CSV
-          </Button>
-
-          <p>
-            Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau
-            false, dan maxAdditionalChildren dengan bilangan bulat nol atau
-            lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD HH:mm dalam
-            WIB.
-          </p>
-          <p>
-            Kolom invitees berisi array JSON. Gunakan kategori ADULT atau CHILD
-            dan label opsional. Contoh format:
-          </p>
-          <code className="import-example">
-            {'[{"fullName":"Example Adult","category":"ADULT","label":null}]'}
-          </code>
-          <p>
-            Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu atau
-            dua kolom acara aktif dengan true untuk setiap keluarga. Isi sisanya
-            dengan false atau kosongkan.
-          </p>
-          {eventSlugs === null ? (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={downloading}
+                onClick={() => downloadExcel(false)}
+              >
+                Unduh templat Excel lama
+              </Button>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() =>
+                  download(
+                    new Blob([importTemplate(eventSlugs ?? [])], {
+                      type: "text/csv;charset=utf-8",
+                    }),
+                    "invitation-import-template.csv",
+                  )
+                }
+              >
+                Unduh templat CSV
+              </Button>
+            </div>
             <p>
-              Daftar acara tidak tersedia. Templat hanya berisi kolom dasar.
-              Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug acara
-              yang berlaku.
+              Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau
+              false, dan maxAdditionalChildren dengan bilangan bulat nol atau
+              lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD HH:mm
+              dalam WIB.
             </p>
-          ) : (
             <p>
-              Kolom acara pada templat:{" "}
-              {eventSlugs.length
-                ? eventSlugs.map((s) => `event:${s}`).join(", ")
-                : "tidak ada acara aktif"}
-              .
+              Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
+              CHILD dan label opsional. Contoh format:
             </p>
-          )}
-          <p>
-            Templat hanya berisi nama kolom. Server akan membaca dan memvalidasi
-            berkas.
-          </p>
-        </details>
+            <code className="block rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
+              {'[{"fullName":"Example Adult","category":"ADULT","label":null}]'}
+            </code>
+            <p>
+              Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu
+              atau dua kolom acara aktif dengan true untuk setiap keluarga. Isi
+              sisanya dengan false atau kosongkan.
+            </p>
+            {eventSlugs === null ? (
+              <p>
+                Daftar acara tidak tersedia. Templat hanya berisi kolom dasar.
+                Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug
+                acara yang berlaku.
+              </p>
+            ) : (
+              <p>
+                Kolom acara pada templat:{" "}
+                {eventSlugs.length
+                  ? eventSlugs.map((s) => `event:${s}`).join(", ")
+                  : "tidak ada acara aktif"}
+                .
+              </p>
+            )}
+            <p>
+              Templat hanya berisi nama kolom. Server akan membaca dan
+              memvalidasi berkas.
+            </p>
+          </CollapsibleContent>
+        </Collapsible>
       </Card>
-      <Card aria-labelledby="file-title">
-        <h2 id="file-title">2. Pilih dan periksa berkas</h2>
-        <Label htmlFor="import-file">
-          {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
-        </Label>
-        <input
-          ref={input}
-          id="import-file"
-          type="file"
-          accept=".csv,.xlsx"
-          disabled={locked || confirming}
-          aria-describedby={
-            state.message ? "file-help import-message" : "file-help"
-          }
-          onChange={(e) => {
-            if (busy.current || locked) return;
-            const file = e.target.files?.[0] ?? null;
-            setExpired(false);
-            dispatch({
-              type: "file",
-              file,
-              problem: file ? fileProblem(file) : null,
-            });
-          }}
-        />
-        <p id="file-help" className="hint">
-          CSV atau XLSX, maksimal 5 MiB. Berkas baru diunggah saat Anda memulai
-          pemeriksaan.
-        </p>
+      <Card aria-labelledby="file-title" className="flex flex-col gap-4">
+        <h2 id="file-title" className="text-lg font-semibold">
+          2. Pilih dan periksa berkas
+        </h2>
+        <Field>
+          <FieldLabel htmlFor="import-file">
+            {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
+          </FieldLabel>
+          <Input
+            ref={input}
+            id="import-file"
+            type="file"
+            accept=".csv,.xlsx"
+            className="max-w-full min-w-0"
+            disabled={locked || confirming}
+            aria-describedby={
+              state.message ? "file-help import-message" : "file-help"
+            }
+            onChange={(e) => {
+              if (busy.current || locked) return;
+              const file = e.target.files?.[0] ?? null;
+              setExpired(false);
+              dispatch({
+                type: "file",
+                file,
+                problem: file ? fileProblem(file) : null,
+              });
+            }}
+          />
+          <FieldDescription id="file-help">
+            CSV atau XLSX, maksimal 5 MiB. Berkas baru diunggah saat Anda
+            memulai pemeriksaan.
+          </FieldDescription>
+        </Field>
         {state.file && (
           <p>
             Terpilih: <strong>{state.file.name}</strong> (
             {state.file.size.toLocaleString("id-ID")} bita)
           </p>
         )}
-        <div className="invitation-actions">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             onClick={validate}
@@ -404,7 +440,12 @@ export function GuestImport({
           )}
         </div>
       </Card>
-      <div ref={outcome} tabIndex={-1} className="import-outcome">
+      <div
+        ref={outcome}
+        tabIndex={-1}
+        data-testid="import-outcome"
+        className="flex flex-col gap-4"
+      >
         <p role="status">
           {state.stage === "VALIDATING"
             ? "Memeriksa berkas. Belum ada undangan yang dibuat."
@@ -423,13 +464,18 @@ export function GuestImport({
           </ActionFeedback>
         )}
         {expired && state.stage === "PREVIEW_READY" && (
-          <p role="alert">
+          <p role="alert" className="text-destructive">
             Pratinjau sudah kedaluwarsa. Periksa kembali berkas.
           </p>
         )}
         {state.stage === "COMMIT_UNCERTAIN" && (
-          <Card aria-labelledby="uncertain-title">
-            <h2 id="uncertain-title">Hasil impor belum terkonfirmasi</h2>
+          <Card
+            aria-labelledby="uncertain-title"
+            className="flex flex-col gap-4"
+          >
+            <h2 id="uncertain-title" className="text-lg font-semibold">
+              Hasil impor belum terkonfirmasi
+            </h2>
             <p role="alert">
               Impor mungkin sudah selesai. Pilihan awal Anda tersimpan di
               halaman ini dan tidak dapat diubah. Periksa hasil sebelum memulai
@@ -441,18 +487,24 @@ export function GuestImport({
               tindakan ini dapat menjalankan impor pertama. Permintaan tersimpan
               hilang jika Anda meninggalkan atau memuat ulang halaman.
             </p>
-            <Button type="button" onClick={() => commit(true)}>
+            <Button
+              type="button"
+              className="w-fit"
+              onClick={() => commit(true)}
+            >
               Periksa hasil impor
             </Button>
           </Card>
         )}
         {state.stage === "SUCCESS" && state.receipt && (
-          <Card aria-labelledby="success-title">
-            <h2 id="success-title">Impor selesai</h2>
+          <Card aria-labelledby="success-title" className="flex flex-col gap-4">
+            <h2 id="success-title" className="text-lg font-semibold">
+              Impor selesai
+            </h2>
             <ActionFeedback tone="success">
               Undangan berhasil diimpor dan sudah dikonfirmasi oleh server.
             </ActionFeedback>
-            <dl className="import-settings">
+            <dl className={settingsGrid}>
               <div>
                 <dt>ID kelompok impor</dt>
                 <dd>{state.receipt.importBatch.id}</dd>
@@ -474,15 +526,17 @@ export function GuestImport({
                 <dd>{state.receipt.importBatch.warningCount}</dd>
               </div>
             </dl>
-            <Link href="/invitations" prefetch={false}>
-              Lihat undangan
-            </Link>
+            <Button asChild variant="secondary" className="w-fit">
+              <Link href="/invitations" prefetch={false}>
+                Lihat undangan
+              </Link>
+            </Button>
           </Card>
         )}
       </div>
       <ImportPreview state={state} dispatch={dispatch} />
       {state.preview && (
-        <div className="import-commit">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-4">
           <p>
             {state.selected.length} undangan ·{" "}
             {state.preview.rows

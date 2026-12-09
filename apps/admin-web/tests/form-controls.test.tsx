@@ -64,15 +64,8 @@ it("uses the shared Label instead of raw labels", () => {
   expect(raw).toEqual([]);
 });
 
-// shortcut: files owned by later plan tasks (6: detail/import, 7: reports); each task removes its entries.
-const pendingMigration = [
-  "guest-import.tsx",
-  "import-preview.tsx",
-  "invitation-actions.tsx",
-  "invitation-share-link.tsx",
-  "catering-reports.tsx",
-  "reports-workspace.tsx",
-];
+// shortcut: files owned by later plan tasks (7: reports); each task removes its entries.
+const pendingMigration = ["catering-reports.tsx", "reports-workspace.tsx"];
 const migrated = () =>
   sources(join(__dirname, "..", "components")).filter(
     (file) => !pendingMigration.some((name) => file.endsWith(name)),
