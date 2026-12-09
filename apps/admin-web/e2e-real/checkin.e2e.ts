@@ -1,7 +1,25 @@
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
 const { admin: ADMIN_ORIGIN } = runnerOrigins();
+// exceljs is an API dependency only; borrow it to read the real download.
+const ExcelJS = createRequire(resolve(process.cwd(), "../api/package.json"))(
+  "exceljs",
+) as {
+  Workbook: new () => {
+    xlsx: { readFile(path: string): Promise<unknown> };
+    getWorksheet(name: string):
+      | {
+          getSheetValues(): unknown[][];
+          getCell(address: string): {
+            dataValidation: { formulae?: string[] };
+          };
+        }
+      | undefined;
+  };
+};
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
   fixture = await createWorkflowFixture();
@@ -63,15 +81,32 @@ test("personal message reads the current link without recording an open and dete
     await page.request.get(`/api/admin/invitations/${household.id}/public-url`)
   ).json();
   expect(copied).toBe(`Halo ${household.name},\nBuka ${link} ya.`);
-  const exported = await page.request.get("/api/admin/message-template/export");
+  // A second tab keeps this page's clipboard spy for the rotation checks below.
+  const list = await page.context().newPage();
+  await list.goto("/invitations");
+  const download = list.waitForEvent("download");
+  await list.getByRole("button", { name: "Download daftar (Excel)" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("daftar-undangan.xlsx");
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile((await file.path())!);
+  await list.close();
+  const sheet = book.getWorksheet("Daftar undangan")!;
+  const rows = sheet.getSheetValues().map((row) => row?.slice(1));
+  expect(rows[1]).toEqual(["Nama", "Sisi", "Link undangan", "Pesan"]);
+  expect(rows).toContainEqual([
+    household.name,
+    "",
+    link,
+    `Halo ${household.name},\nBuka ${link} ya.`,
+  ]);
+  expect(sheet.getCell("B2").dataValidation.formulae).toEqual([
+    '"Pria,Wanita,Bersama"',
+  ]);
+  const exported = await page.request.get(
+    "/api/admin/message-template/export.xlsx",
+  );
   expect(exported.headers()["cache-control"]).toBe("no-store");
-  const exportBody = await exported.json();
-  expect(exportBody.template).toBe("Halo [nama],\nBuka [Link Undangan] ya.");
-  expect(exportBody.invitations).toContainEqual({
-    name: household.name,
-    side: null,
-    publicUrl: link,
-  });
   const auth = await (await page.request.get("/api/admin/auth/me")).json();
   const rotation = await page.request.post(
     `/api/admin/invitations/${household.id}/regenerate-token`,

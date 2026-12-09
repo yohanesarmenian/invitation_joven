@@ -37,7 +37,7 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
 - Matching is exact, but allow any letter case.
 - Replace every occurrence.
 - Leave unknown bracket text unchanged.
-- Put the substitution in one shared pure function with unit tests.
+- Put the substitution in one pure function per runtime (API for the download, admin-web for the copy), tied together by a parity unit test.
 
 ## Decisions (OWNER, 2026-12-09)
 
@@ -46,7 +46,7 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
      - template storage plus an API;
      - a template settings page;
      - the detail-page message switched to the template;
-     - a CSV download.
+     - an Excel (XLSX) download.
    - Phase 2 adds per-row "Salin pesan" and "Kirim WhatsApp" actions in the invitation list. It waits until worktree `admin-design-fix` (Mind Utama, unmerged) is merged. That worktree rebuilds the list into one row menu. Phase 2 continues in this same worktree after a rebase.
 2. **The detail page uses only the template.**
    - `personal-invite-message.tsx` drops the ID/EN language choice and the auto-appended event list.
@@ -57,10 +57,11 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
      - clipboard fallback;
      - the session-ended path;
      - the origin check on the URL.
-3. **The download is a CSV.**
-   - Columns: Nama, Sisi (pria/wanita/empty), Link undangan, Pesan.
-   - Encoding: UTF-8 with a BOM so Excel shows emoji and Indonesian text correctly.
-   - Escape it properly: quotes, newlines inside the message, and formula injection. Prefix `=`, `+`, `-` and `@` cells with `'`.
+3. **The download is an Excel workbook (XLSX).** Amended 2026-12-09: OWNER replaced the CSV so nobody types the side by hand, and XLSX avoids the `;`/`,` separator issue of Indonesian-locale Excel.
+   - Columns: Nama, Sisi (Pria/Wanita/Bersama/empty), Link undangan, Pesan.
+   - Sisi has a Pria/Wanita/Bersama dropdown, the same as the import template.
+   - The API builds it with exceljs. The header is frozen, and Pesan wraps so its line breaks show.
+   - Every cell is a text cell, never a formula, so `=`, `+`, `-` and `@` need no prefix.
    - There is no phone column, because no phone field exists. WhatsApp opens with the text prefilled, and the admin picks the recipient.
    - Include only active invitations, not archived ones.
 
@@ -72,7 +73,7 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
   - Use the same admin roles and guards as similar settings.
   - Validate the body: a non-empty string with a sensible max length, such as 4000.
   - Return the default template when no template is stored.
-- Add an export endpoint that returns the rows for active invitations: name, side, public URL, and the filled-in message. Admin-web can then build the CSV, or the API can return CSV directly. Pick whichever fits the existing patterns.
+- Add `GET /api/admin/message-template/export.xlsx`, returning the workbook for active invitations: name, side, public URL, and the filled-in message.
   - The URLs are bearer credentials. Use the same role guard as `public-url`.
   - Send `Cache-Control: no-store`.
   - Don't log the URLs.
@@ -83,7 +84,7 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
   - It has a textarea, a live preview filled with sample values, a note that lists the two placeholders, and a Save button with feedback.
   - Add it to the navigation the same way the other settings pages are.
 - Switch the detail page's personal message to the template (decision 2).
-- Add a "Download daftar (CSV)" button to the invitations page header or toolbar.
+- Add a "Download daftar (Excel)" button to the invitations page header or toolbar.
   - This is a header or toolbar action. It is not a row action, so it does not conflict with the row menu in `admin-design-fix`.
   - Keep changes in `invitation-list.tsx` minimal, to limit conflicts.
 
@@ -97,9 +98,9 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
 
 - Saving a template, then copying the message on the detail page, gives that template with this invitation's name and link.
 - WhatsApp opens with the same text.
-- The CSV opens in Excel with correct emoji and line breaks, one row per active invitation, and a link that works.
+- `daftar-undangan.xlsx` opens in Excel with correct emoji and line breaks, the Sisi dropdown, one row per active invitation, and a link that works.
 - A role without access gets 403 on the template and export endpoints.
-- Unit tests cover substitution and CSV escaping. API tests cover the endpoints, roles, validation and default. Mock and e2e-real tests are updated for the detail page change.
+- Unit tests cover substitution and API/admin-web parity. API tests cover the endpoints, roles, validation and default. Mock and e2e-real tests are updated for the detail page change.
 
 ## Required checks before reporting done
 

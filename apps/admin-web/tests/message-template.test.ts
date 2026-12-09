@@ -1,8 +1,6 @@
 import { expect, it } from "vitest";
-import {
-  fillMessageTemplate,
-  invitationMessagesCsv,
-} from "../src/invitations/message-template";
+import { fillMessageTemplate as fillInApi } from "../../api/src/admin/message-template";
+import { fillMessageTemplate } from "../src/invitations/message-template";
 
 const values = {
   name: "Budi & Sari",
@@ -26,27 +24,19 @@ it("inserts names literally, without replacement patterns", () => {
   );
 });
 
-it("builds a BOM-prefixed CSV that escapes quotes, newlines and formulas", () => {
-  const csv = invitationMessagesCsv(
-    'Dear [Nama],\n"Hadir" 😊\n[LINK UNDANGAN]',
-    [
-      { name: "Budi", side: "GROOM", publicUrl: values.link },
-      { name: "=HYPERLINK(1)", side: null, publicUrl: values.link },
-      { name: "@Sari", side: "BRIDE", publicUrl: values.link },
-      { name: "-1", side: "SHARED", publicUrl: values.link },
-    ],
-  );
-  expect(csv.startsWith("\uFEFF")).toBe(true);
-  expect(csv.slice(1).split("\r\n")).toEqual([
-    '"Nama","Sisi","Link undangan","Pesan"',
-    `"Budi","pria","${values.link}","Dear Budi,\n""Hadir"" 😊\n${values.link}"`,
-    `"'=HYPERLINK(1)","","${values.link}","Dear =HYPERLINK(1),\n""Hadir"" 😊\n${values.link}"`,
-    `"'@Sari","wanita","${values.link}","Dear @Sari,\n""Hadir"" 😊\n${values.link}"`,
-    `"'-1","bersama","${values.link}","Dear -1,\n""Hadir"" 😊\n${values.link}"`,
-  ]);
-  expect(
-    invitationMessagesCsv("+[Nama]", [
-      { name: "A", side: null, publicUrl: "u" },
-    ]),
-  ).toContain(`"'+A"`);
+// The copy button fills messages here; the Excel download fills them in the API.
+it("fills exactly like the API twin used for the Excel download", () => {
+  const cases: [string, { name: string; link: string }][] = [
+    ["Dear [Nama],\n\n[LINK UNDANGAN]\n😊🫶🏽", values],
+    ["[nama][NAMA][Link Undangan][link undangan]", values],
+    ["[Tanggal] [Nama ] [LINK  UNDANGAN] [Nama", values],
+    ["Hi [Nama] [LINK UNDANGAN]", { name: "$& $1 $$ $'", link: "$`" }],
+    ["=[Nama]", { name: '=HYPERLINK("x")', link: "" }],
+    ["Tanpa placeholder.", values],
+    ["", values],
+  ];
+  for (const [template, input] of cases)
+    expect(fillMessageTemplate(template, input)).toBe(
+      fillInApi(template, input),
+    );
 });

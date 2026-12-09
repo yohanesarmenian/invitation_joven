@@ -60,24 +60,17 @@ test("a saved message template drives the preview and the copied message", async
     .toMatch(/^Halo Greeting 1! \[Acara\] http:\/\/localhost:3000\/i\//);
 });
 
-test("the invitation list downloads active invitations as a spreadsheet-safe CSV", async ({
+test("the invitation list downloads the Excel list the API builds", async ({
   page,
 }) => {
-  await login(page, "csv-owner@example.com");
+  await login(page, "xlsx-owner@example.com");
   await page.goto("/invitations");
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download daftar (CSV)" }).click();
+  await page.getByRole("button", { name: "Download daftar (Excel)" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe("daftar-undangan.csv");
-  const csv = await readFile((await file.path())!, "utf8");
-  expect(csv.startsWith("\uFEFF")).toBe(true);
-  const lines = csv.slice(1).split("\r\n");
-  expect(lines[0]).toBe('"Nama","Sisi","Link undangan","Pesan"');
-  // Mock: 27 households, the odd-indexed ones are archived.
-  expect(lines).toHaveLength(1 + 14);
-  expect(csv).toContain('"Greeting 1",');
-  expect(csv).not.toContain('"Greeting 2",');
-  expect(csv).toMatch(
-    /"Dear Greeting 1,\n\nhttp:\/\/localhost:3000\/i\/mock-[^"]+"/,
+  expect(file.suggestedFilename()).toBe("daftar-undangan.xlsx");
+  // The mock serves fixed bytes; the API tests cover the workbook itself.
+  expect(await readFile((await file.path())!, "utf8")).toBe(
+    "mock daftar-undangan workbook",
   );
 });

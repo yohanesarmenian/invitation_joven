@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
+import ExcelJS from "exceljs";
 import { NestFactory } from "@nestjs/core";
 import {
   FastifyAdapter,
@@ -137,7 +138,7 @@ describe("admin message template HTTP integration", () => {
   it("is OWNER-only for every route", async () => {
     const routes = [
       ["GET", ENDPOINT],
-      ["GET", `${ENDPOINT}/export`],
+      ["GET", `${ENDPOINT}/export.xlsx`],
       ["PUT", ENDPOINT],
     ] as const;
     for (const [method, url] of routes) {
@@ -205,7 +206,7 @@ describe("admin message template HTTP integration", () => {
     expect(await prisma.invitationMessageTemplate.count()).toBe(1);
   });
 
-  it("exports active invitations with their current public links", async () => {
+  it("exports active invitations as a workbook with filled messages", async () => {
     const owner = await createSession(AdminRole.OWNER);
     const bride = await createInvitation({
       displayName: "Keluarga Andi",
@@ -213,28 +214,57 @@ describe("admin message template HTTP integration", () => {
       side: InvitationSide.BRIDE,
     });
     const plain = await createInvitation({ displayName: "Budi" });
+    const formula = await createInvitation({
+      displayName: "Zed",
+      greetingName: '=HYPERLINK("x")',
+      side: InvitationSide.SHARED,
+    });
     await createInvitation({
       displayName: "Archived",
       status: InvitationStatus.ARCHIVED,
+    });
+    await inject("PUT", ENDPOINT, owner, {
+      template: "Halo [nama] 😊\n\n[Link Undangan]",
     });
 
     const publicUrl = async (id: string) =>
       (
         await inject("GET", `/api/admin/invitations/${id}/public-url`, owner)
       ).json().publicUrl as string;
-    const response = await inject("GET", `${ENDPOINT}/export`, owner);
+    const response = await inject("GET", `${ENDPOINT}/export.xlsx`, owner);
     expect(response.statusCode).toBe(200);
     expect(response.headers["cache-control"]).toBe("no-store");
-    expect(response.json()).toEqual({
-      template: DEFAULT_MESSAGE_TEMPLATE,
-      invitations: [
-        { name: "Budi", side: null, publicUrl: await publicUrl(plain) },
-        {
-          name: "Bapak Andi",
-          side: "BRIDE",
-          publicUrl: await publicUrl(bride),
-        },
-      ],
-    });
+    expect(response.headers["content-type"]).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(response.headers["content-disposition"]).toBe(
+      'attachment; filename="daftar-undangan.xlsx"',
+    );
+
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(response.rawPayload as unknown as ExcelJS.Buffer);
+    const sheet = book.getWorksheet("Daftar undangan")!;
+    expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 1 });
+    const rows = sheet
+      .getSheetValues()
+      .slice(1)
+      .map((row) => (row as unknown[]).slice(1));
+    const [budi, andi, zed] = await Promise.all(
+      [plain, bride, formula].map(publicUrl),
+    );
+    expect(rows).toEqual([
+      ["Nama", "Sisi", "Link undangan", "Pesan"],
+      ["Budi", "", budi, `Halo Budi 😊\n\n${budi}`],
+      ["Bapak Andi", "Wanita", andi, `Halo Bapak Andi 😊\n\n${andi}`],
+      ['=HYPERLINK("x")', "Bersama", zed, `Halo =HYPERLINK("x") 😊\n\n${zed}`],
+    ]);
+    expect(sheet.getCell("A4").type).toBe(ExcelJS.ValueType.String);
+    expect(sheet.getCell("D2").alignment).toMatchObject({ wrapText: true });
+    for (const cell of ["B2", "B4"]) {
+      expect(sheet.getCell(cell).dataValidation).toMatchObject({
+        type: "list",
+        formulae: ['"Pria,Wanita,Bersama"'],
+      });
+    }
   });
 });
