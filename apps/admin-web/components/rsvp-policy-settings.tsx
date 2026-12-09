@@ -249,10 +249,6 @@ export function RsvpPolicySettings({
                   </p>
                 </>
               )}
-              <p>
-                Pada hari pernikahan, tamu mengisi buku tamu fisik. RSVP
-                terkunci untuk undangan yang sudah check-in.
-              </p>
               <Button type="submit">
                 {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
               </Button>

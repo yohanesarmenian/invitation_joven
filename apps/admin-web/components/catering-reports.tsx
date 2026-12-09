@@ -52,9 +52,6 @@ const liveColumns = [
   ["Perkiraan", "Perkiraan jumlah tamu dari RSVP."],
   ["Penyesuaian", "Riwayat penyesuaian kapasitas di lokasi."],
   ["Total", "Perkiraan setelah penyesuaian kapasitas."],
-  ["Check-in", "Tamu yang tercatat hadir lewat check-in digital."],
-  ["Sebagian", "Undangan yang baru sebagian tamunya hadir."],
-  ["Langsung", "Tamu yang datang langsung tanpa RSVP."],
 ] as const;
 
 const viewLabels = {
@@ -352,9 +349,7 @@ export function CateringReports({
         )}
         {view === "LIVE" ? (
           <>
-            <h3 className="text-base font-medium">
-              Perkiraan jumlah tamu dan riwayat check-in
-            </h3>
+            <h3 className="text-base font-medium">Perkiraan jumlah tamu</h3>
             <FieldSet disabled={busy || !!uncertain}>
               <FieldLegend>
                 Filter data terkini dan versi resmi berikutnya
@@ -393,9 +388,7 @@ export function CateringReports({
                   {archived
                     ? "Termasuk undangan yang diarsipkan"
                     : "Hanya undangan aktif"}{" "}
-                  · Perkiraan katering mengacu pada jumlah tamu dalam RSVP.
-                  Riwayat check-in hanya mencakup catatan digital. Tamu yang
-                  hanya mengisi buku tamu fisik tidak terhitung.
+                  · Dari jumlah tamu dalam RSVP.
                 </p>
                 <HouseholdTotals data={live.totals} />
                 <Table className={reportTable}>
@@ -423,9 +416,6 @@ export function CateringReports({
                         <TableCell>{event.rsvpExpected}</TableCell>
                         <TableCell>{event.capacityAdjustment}</TableCell>
                         <TableCell>{event.expected}</TableCell>
-                        <TableCell>{event.actual}</TableCell>
-                        <TableCell>{event.partialHouseholds}</TableCell>
-                        <TableCell>{event.walkinActual}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

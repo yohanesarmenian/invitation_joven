@@ -51,17 +51,6 @@ test("household report columns match their data and long sessions fit on mobile"
     where: { id: fixture.event.id },
     data: { name: longName },
   });
-  const historic = await fixture.household("Historical guest");
-  await fixture.prisma.checkinRecord.create({
-    data: {
-      invitationId: historic.id,
-      eventId: fixture.event.id,
-      confirmedByAdminUserId: fixture.owner.id,
-      attendeeCount: 1,
-      method: "MANUAL",
-      checkedInAt: new Date("2027-01-09T03:47:00Z"),
-    },
-  });
   await page.reload();
   const tab = (name: string) =>
     page.getByRole("tab", { name, exact: true }).click();
@@ -88,25 +77,9 @@ test("household report columns match their data and long sessions fit on mobile"
     await expect(session).toHaveText(longName);
   }
   await tab("RSVP");
-  await chooseOption(page, "Jenis laporan", "Riwayat check-in");
-  const historical = page.getByRole("table", {
-    name: "Satu baris per undangan dan acara",
-  });
-  await expect(
-    historical.getByRole("columnheader", {
-      name: "Check-in (WIB)",
-    }),
-  ).toBeVisible();
-  await expect(
-    historical.getByRole("row", { name: /Historical guest/ }),
-  ).toContainText("10.47");
-  await chooseOption(page, "Jenis laporan", "Belum check-in");
-  await expect(
-    historical.getByRole("row", {
-      name: /Synthetic catering recovery household/,
-    }),
-  ).toBeVisible();
-  await expect(historical.getByRole("columnheader")).toHaveCount(6);
+  // Check-in is retired, so the RSVP breakdown is the only report kind.
+  await expect(page.getByLabel("Jenis laporan")).toHaveCount(0);
+  await expect(page.getByText(/check-in/i)).toHaveCount(0);
 });
 
 for (const failure of [
