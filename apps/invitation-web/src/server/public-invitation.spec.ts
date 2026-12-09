@@ -363,6 +363,21 @@ describe("public invitation retrieval", () => {
     ).resolves.toEqual({ status: "unavailable" });
   });
 
+  it("maps the API's 429 to throttled instead of a generic failure", async () => {
+    const fetch = async (): Promise<Response> =>
+      Response.json(
+        { error: { code: "TOO_MANY_REQUESTS", details: null } },
+        { status: 429 },
+      );
+
+    await expect(
+      retrievePublicInvitation(MIXED_CASE_CREDENTIAL, {
+        env: VALID_ENV,
+        fetch,
+      }),
+    ).resolves.toEqual({ status: "throttled" });
+  });
+
   it("treats backend 500 responses as unexpected failures", async () => {
     const fetch = async (): Promise<Response> =>
       Response.json(

@@ -11,17 +11,6 @@ const CLIENT_FAILURE_LIMIT = 20;
 const PROCESS_FAILURE_LIMIT = 100;
 const MAX_BUCKETS = 1000;
 
-// The API is only reachable through the edge proxy and the admin-web rewrite, which
-// forwards headers unchanged, so the last X-Forwarded-For entry is the one the edge
-// proxy appended; earlier entries are client-controlled.
-export function loginClientAddress(
-  headers: Record<string, string | string[] | undefined>,
-  socketAddress: string | undefined,
-): string | undefined {
-  const forwarded = [headers["x-forwarded-for"]].flat().join(",").split(",");
-  return forwarded.at(-1)?.trim() || socketAddress;
-}
-
 @Injectable()
 export class LoginThrottleService {
   private readonly failures = new Map<string, number[]>();

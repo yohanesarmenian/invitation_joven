@@ -31,7 +31,7 @@ import {
   type AuthenticatedAdminContext,
 } from "./admin-session.service.js";
 import { AdminCookieService } from "./cookie.service.js";
-import { loginClientAddress } from "./login-throttle.service.js";
+import { clientAddress } from "../common/client-address.js";
 import {
   AdminAuthResponseDto,
   AdminChangePasswordRequestDto,
@@ -83,7 +83,7 @@ export class AdminAuthController {
     this.originService.assertValidAdminOrigin(headers);
     const result = await this.authService.login(
       mapAdminLoginRequest(body),
-      loginClientAddress(headers, request.ip),
+      clientAddress(headers, request.ip),
     );
     reply.header(
       "set-cookie",
