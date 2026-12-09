@@ -84,7 +84,7 @@ export function InvitationDetailTabs({
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
-      {/* Tighter on phones so all four tabs fit 320px without a scroll strip. */}
+      {/* Tighter on phones so all four tabs fit 320px, Linux fonts included, without a scroll strip. */}
       <TabsList
         variant="line"
         aria-label="Bagian detail undangan"
@@ -97,7 +97,7 @@ export function InvitationDetailTabs({
             key={value}
             value={value}
             disabled={!hydrated && value !== tab}
-            className="disabled:opacity-100 max-sm:px-1"
+            className="disabled:opacity-100 max-sm:px-0.5 max-sm:text-[13px]"
           >
             {label}
           </TabsTrigger>

@@ -416,3 +416,20 @@ for (const width of [320, 375, 412, 768, 1280]) {
     }
   });
 }
+
+test("detail tabs fit 320px with room for wider Linux fonts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await login(page);
+  await page.goto("/invitations");
+  await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  const tabs = page.getByRole("tablist", { name: "Bagian detail undangan" });
+  await expect(tabs).toBeVisible();
+  // Linux renders the labels a few px wider than Windows, so keep spare room inside the column.
+  const { width, column } = await tabs.evaluate((node) => ({
+    width: node.scrollWidth,
+    column: node.parentElement!.clientWidth,
+  }));
+  expect(width).toBeLessThanOrEqual(column - 16);
+});
