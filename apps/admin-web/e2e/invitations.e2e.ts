@@ -69,13 +69,21 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
     page.getByRole("table").getByText("Hadir", { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Tidak hadir");
-  await page.getByLabel("Cari undangan", { exact: true }).fill("  Household  ");
-  await page.getByText("Filter lainnya", { exact: true }).click();
-  await chooseOption(page, "Status undangan", "Aktif");
-  await chooseOption(page, "Status RSVP", "Belum menjawab");
-  await chooseOption(page, "Urutkan", "Nama A–Z");
-  await page.getByRole("button", { name: "Terapkan filter" }).click();
+  const search = page.getByLabel("Cari undangan", { exact: true });
+  await search.fill("  Household  ");
+  await search.press("Enter");
   await expect(page).toHaveURL(/search=Household/);
+  await page.getByRole("button", { name: /^Filter lainnya/ }).click();
+  await chooseOption(page, "Status undangan", "Aktif");
+  await expect(page).toHaveURL(/status=ACTIVE/);
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("navigation", { name: "Status RSVP" })
+    .getByRole("link", { name: /^Belum menjawab/ })
+    .click();
+  await expect(page).toHaveURL(/rsvpStatus=PENDING/);
+  await chooseOption(page, "Urutkan", "Nama A–Z");
+  await expect(page).toHaveURL(/sortBy=displayName/);
   await page.getByLabel("Per halaman").fill("2");
   await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
   await expect(page).toHaveURL(/pageSize=2/);
@@ -90,10 +98,12 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   );
   await page.goBack();
   await expect(page).toHaveURL(/page=1/);
-  await page.getByRole("link", { name: "Atur ulang semua" }).click();
+  await page.getByRole("link", { name: "Hapus filter" }).click();
   await expect(page).toHaveURL(/\/invitations$/);
-  // The collapsed "Filter lainnya" hides the trigger; Radix keeps a native select in the form.
-  await expect(page.locator('select[name="status"]')).toHaveValue("");
+  await expect(search).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Filter lainnya", exact: true }),
+  ).toBeVisible();
 });
 test("sharing keeps delayed responses on their row and uses an honest clipboard fallback", async ({
   page,
@@ -362,28 +372,28 @@ test("eligibility form rejects duplicate event selections and restores URL state
 }) => {
   await login(page, "filter-owner@example.com");
   await page.goto("/invitations");
-  const apply = page.getByRole("button", { name: "Terapkan filter" });
-  await expect(apply).toBeEnabled();
-  await page.getByText("Filter lainnya", { exact: true }).click();
+  await page.getByRole("button", { name: /^Filter lainnya/ }).click();
   await chooseOption(page, "Kriteria acara", "Hanya acara terpilih");
+  // The criterion waits for its event; the URL cannot hold it alone.
+  await expect(page).not.toHaveURL(/eligibility=/);
   await chooseOption(page, "Acara", events[0]!.name);
+  await expect(page).toHaveURL(/eligibility=exact/);
   const second = page.getByRole("combobox", { name: "Acara kedua (opsional)" });
   await chooseOption(page, "Acara kedua (opsional)", events[0]!.name);
-  await apply.click();
   const error = page
-    .getByRole("form", { name: "Cari dan filter undangan" })
-    .getByRole("alert");
-  await expect(error).toContainText("Pilih acara yang berbeda");
-  await expect(error).toBeFocused();
+    .getByRole("alert")
+    .filter({ hasText: "Pilih acara yang berbeda" });
+  await expect(error).toBeVisible();
+  await expect(second).toHaveAttribute("aria-invalid", "true");
+  await expect(page).not.toHaveURL(/secondEventId=/);
   await chooseOption(page, "Acara kedua (opsional)", events[1]!.name);
-  await apply.click();
-  await expect(page).toHaveURL(/eligibility=exact/);
-  await expect(page.locator("#invitation-results-heading")).toBeFocused();
+  await expect(page).toHaveURL(/secondEventId=/);
+  await expect(error).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Hasil pencarian undangan" }),
   ).toContainText("6 undangan sesuai pencarian");
   await page.goBack();
-  await expect(page.locator('select[name="eligibility"]')).toHaveValue("");
+  await expect(second).toHaveText("Satu acara saja");
   await page.goForward();
   await expect(second).toHaveText(events[1]!.name);
 });
@@ -403,7 +413,8 @@ test("empty, no matches, beyond last and invalid URL are distinct", async ({
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan yang cocok" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Hapus filter" }).click();
+  // The toolbar and the empty result both offer it; use the result's.
+  await page.getByRole("link", { name: "Hapus filter" }).last().click();
   await expect(
     page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
@@ -1311,15 +1322,11 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     await login(page);
     await page.goto("/invitations");
-    const apply = page.getByRole("button", {
-      name: "Terapkan filter",
-      exact: true,
-    });
-    await expect(apply).toBeEnabled();
     const additional = page.getByRole("button", {
       name: "Filter lainnya",
       exact: true,
     });
+    await expect(additional).toBeEnabled();
     await expect(
       page.getByRole("combobox", { name: "Status undangan", exact: true }),
     ).toBeHidden();
@@ -1332,7 +1339,6 @@ for (const width of [360, 1440]) {
     });
     await expect(status).toBeVisible();
     await chooseOption(page, "Status undangan", "Diarsipkan");
-    await apply.click();
     await expect(page).toHaveURL(/status=ARCHIVED/);
     await expect(status).toBeVisible();
     await expect(status).toHaveText("Diarsipkan");
@@ -1340,10 +1346,10 @@ for (const width of [360, 1440]) {
       await page.goto(path);
       // The page-size form also renders a ListToolbar; pick the filter one.
       const toolbar = page.getByTestId("list-toolbar").filter({
-        has: page.getByRole("button", { name: "Terapkan filter" }),
+        has: page.getByRole("searchbox"),
       });
       await expect(toolbar).toBeVisible();
-      await expect(toolbar.getByRole("textbox")).toBeEnabled();
+      await expect(toolbar.getByRole("searchbox")).toBeEnabled();
       if (process.env.ADMIN_FILTER_SCREENSHOTS === "1") {
         await toolbar.screenshot({
           caret: "initial",
@@ -1353,13 +1359,24 @@ for (const width of [360, 1440]) {
       expect(
         await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
+      // Overflowing tabs scroll from their start; the first tab is never clipped.
+      const tabs = page.getByRole("navigation", {
+        name: /^(Status|Daftar) RSVP$/,
+      });
+      expect(
+        await tabs.evaluate(
+          (el) =>
+            el.firstElementChild!.getBoundingClientRect().left >=
+            el.getBoundingClientRect().left,
+        ),
+      ).toBe(true);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await toolbar.getByRole("textbox").fill("Household");
-      await toolbar.getByRole("button", { name: "Terapkan filter" }).click();
+      await toolbar.getByRole("searchbox").fill("Household");
+      await toolbar.getByRole("searchbox").press("Enter");
       await expect(page).toHaveURL(/search=Household/);
     }
   });

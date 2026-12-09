@@ -523,6 +523,7 @@ export async function InvitationResults({
           name,
           isActive,
         }))}
+        rsvp={result.data.overview.rsvp}
       />
       <InvitationList data={result.data} query={query} />
     </>

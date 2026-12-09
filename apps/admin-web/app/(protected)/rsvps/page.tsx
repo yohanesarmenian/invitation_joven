@@ -7,7 +7,6 @@ import { getServerSession } from "../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import {
   parseRsvpQuery,
-  rsvpListHref,
   rsvpQueryString,
   type SearchParams,
 } from "../../../src/rsvps/query";
@@ -95,37 +94,9 @@ async function RsvpPageContent({
     );
   return (
     <>
-      <nav aria-label="Daftar RSVP" className="mb-4 flex flex-wrap gap-2">
-        {(
-          [
-            ["Semua RSVP", undefined],
-            ["Belum menjawab", "PENDING"],
-            ["Hadir", "ACCEPTED"],
-            ["Tidak hadir", "DECLINED"],
-          ] as const
-        ).map(([label, status]) => (
-          <Button
-            key={label}
-            asChild
-            variant={query.status === status ? "secondary" : "ghost"}
-          >
-            <Link
-              aria-current={query.status === status ? "page" : undefined}
-              href={rsvpListHref({ ...query, status }, 1)}
-              prefetch={false}
-            >
-              {label}
-            </Link>
-          </Button>
-        ))}
-      </nav>
-      <RsvpFilters
-        key={"filters-" + rsvpQueryString(query)}
-        events={events.data.events}
-        query={query}
-      />
+      <RsvpFilters events={events.data.events} query={query} />
+      {/* Unkeyed: a filter change keeps the old list, dimmed, until the new one lands. */}
       <Suspense
-        key={"results-" + rsvpQueryString(query)}
         fallback={<ListSkeleton label="Memuat RSVP…" filters={false} />}
       >
         <RsvpResults query={query} read={reads.rsvps} />

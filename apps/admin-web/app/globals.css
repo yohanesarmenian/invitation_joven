@@ -91,6 +91,10 @@
     outline: 3px solid var(--ring);
     outline-offset: 3px;
   }
+  /* A filter toolbar marks itself pending; the stale results after it dim until the new ones land. */
+  [data-list-pending] ~ * {
+    opacity: 0.6;
+  }
   .skip-link {
     @apply absolute -top-24 z-10 bg-background p-3;
   }

@@ -31,6 +31,7 @@ type FormSelectProps = {
   disabled?: boolean;
   required?: boolean;
   className?: string;
+  "aria-label"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
 };

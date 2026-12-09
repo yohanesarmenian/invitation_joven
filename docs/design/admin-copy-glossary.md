@@ -66,6 +66,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Pagination | Sebelumnya · Berikutnya. aria-label: "Halaman sebelumnya" / "Halaman berikutnya" | — |
 | Urutan | Label "Urutkan". Opsi "Terbaru" / "Terlama" (atau "Nama A–Z") | — |
 | Loading halaman | "Memuat {objek}…" | Memuat undangan… |
+| Toolbar filter daftar | Filter langsung diterapkan saat dipilih (pencarian setelah jeda mengetik); tanpa tombol "Terapkan". Tombol kembali ke bawaan: **Hapus filter** (bukan Reset / Atur ulang). Filter tambahan di tombol **Filter** (aria-label "Filter lainnya"). | Hapus filter · Filter lainnya, 2 aktif |
 | Waktu | Zona WIB, ditulis "WIB", bukan "Asia/Jakarta (UTC+07:00)" | 12 Des 2026, 18.00 WIB |
 
 ## 4. Terjemahan bawaan komponen ui
