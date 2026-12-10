@@ -77,6 +77,11 @@ test("Ucapan search filters the loaded page and keeps the term in the URL", asyn
   const rows = page.getByRole("table").locator("tbody tr");
   await expect(rows).toHaveCount(12);
   const search = page.getByLabel("Cari ucapan", { exact: true });
+  // Mind ruling: page-only search says so before anyone types.
+  await expect(search).toHaveAttribute(
+    "placeholder",
+    "Cari ucapan di halaman ini",
+  );
   await search.fill("archived");
   await expect(page).toHaveURL(/search=archived/);
   await expect(rows).toHaveCount(1);
@@ -96,6 +101,10 @@ test("Ucapan search filters the loaded page and keeps the term in the URL", asyn
   await search.fill("zzz");
   await expect(
     page.getByRole("heading", { name: "Tidak ada ucapan yang cocok" }),
+  ).toBeVisible();
+  // The search covers this page only, so paging stays reachable.
+  await expect(
+    page.getByRole("navigation", { name: "Navigasi halaman ucapan" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Hapus filter" }).first().click();
   await expect(page).toHaveURL(/\/messages$/);
