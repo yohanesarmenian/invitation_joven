@@ -50,7 +50,7 @@ it("invalid URL does not request backend data or echo its contents", async () =>
 });
 it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () => {
   const html = renderToStaticMarkup(
-    <InvitationList query={query} data={list} />,
+    <InvitationList csrfToken="test-csrf" query={query} data={list} />,
   );
   for (const value of [
     "Sample household",
@@ -69,7 +69,7 @@ it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () =
 });
 it("keeps one semantic table and one detail link per invitation for responsive rows", () => {
   const html = renderToStaticMarkup(
-    <InvitationList query={query} data={list} />,
+    <InvitationList csrfToken="test-csrf" query={query} data={list} />,
   );
   expect(html.match(/<table\b/g)).toHaveLength(1);
   expect(html.match(/<tbody\b/g)).toHaveLength(1);
@@ -122,6 +122,7 @@ it.each([
   (status, rsvpStatus, statusLabel, rsvpLabel) => {
     const html = renderToStaticMarkup(
       <InvitationList
+        csrfToken="test-csrf"
         query={query}
         data={{
           ...list,
@@ -162,6 +163,7 @@ it("names an archived invitation in its row while the Status column is hidden", 
   const archived = { ...list.items[0]!, status: "ARCHIVED" as const };
   const html = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={query}
       data={{ ...list, items: [archived, list.items[0]!] }}
     />,
@@ -181,6 +183,7 @@ it("retains filtered totals and query parameters in both pagination links", () =
   })!;
   const html = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={filteredQuery}
       data={{
         ...list,
@@ -207,7 +210,9 @@ it("retains filtered totals and query parameters in both pagination links", () =
 });
 it("opens with a four-card KPI row above the list", async () => {
   read.mockResolvedValue({ kind: "ready", data: list });
-  const html = renderToStaticMarkup(await InvitationResults({ query }));
+  const html = renderToStaticMarkup(
+    await InvitationResults({ query, csrfToken: "test-csrf" }),
+  );
   const grid = html.match(
     /aria-label="Ringkasan undangan aktif"><dl[\s\S]*?<\/dl>/,
   )?.[0];
@@ -241,6 +246,7 @@ it.each([
   (filtered, totalItems, heading, href, action) => {
     const html = renderToStaticMarkup(
       <InvitationList
+        csrfToken="test-csrf"
         query={
           filtered
             ? parseInvitationQuery({ search: "Sample", page: "2" })!
@@ -257,13 +263,15 @@ it.each([
 );
 it("late backend 401 redirects; 403 remains bounded", async () => {
   read.mockResolvedValue({ kind: "unauthenticated" });
-  await expect(InvitationResults({ query })).rejects.toThrow(
-    "redirect:/login?session=ended",
-  );
+  await expect(
+    InvitationResults({ query, csrfToken: "test-csrf" }),
+  ).rejects.toThrow("redirect:/login?session=ended");
   read.mockResolvedValue({ kind: "forbidden" });
-  expect(renderToStaticMarkup(await InvitationResults({ query }))).toContain(
-    "Akses undangan tidak tersedia",
-  );
+  expect(
+    renderToStaticMarkup(
+      await InvitationResults({ query, csrfToken: "test-csrf" }),
+    ),
+  ).toContain("Akses undangan tidak tersedia");
 });
 it("maps detail fields and excludes sensitive values", () => {
   const html = renderToStaticMarkup(
@@ -353,6 +361,7 @@ it("titles a loaded detail page with the invitation name", async () => {
 it("renders the shadcn table, pagination and empty state", () => {
   const html = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={query}
       data={{ ...list, page: { ...list.page, number: 2, totalPages: 3 } }}
     />,
@@ -376,6 +385,7 @@ it("renders the shadcn table, pagination and empty state", () => {
 
   const empty = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={query}
       data={{ ...list, items: [], page: { ...list.page, totalItems: 0 } }}
     />,

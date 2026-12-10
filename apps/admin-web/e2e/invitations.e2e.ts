@@ -1148,6 +1148,42 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
     0,
   );
 });
+test("row menu archives an active invitation after the same confirmation", async ({
+  page,
+}) => {
+  await login(page, "row-archive-owner@example.com");
+  await page.goto("/invitations");
+  const row = (name: string) =>
+    page.getByRole("row").filter({
+      has: page.getByRole("link", { name, exact: true }),
+    });
+  // An archived row offers no second archive.
+  const archivedMenu = await openRowMenu(row("Household 02"));
+  await expect(
+    archivedMenu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await chooseRowAction(row("Household 03"), "Arsipkan");
+  const dialog = page.getByRole("alertdialog", { name: "Arsipkan undangan" });
+  await expect(dialog).toContainText(
+    "Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan ucapan.",
+  );
+  await dialog.getByRole("button", { name: "Batal" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rowMenuTrigger(row("Household 03"))).toBeFocused();
+  await chooseRowAction(row("Household 03"), "Arsipkan");
+  await dialog
+    .getByRole("button", { name: "Arsipkan undangan", exact: true })
+    .click();
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "Undangan diarsipkan.",
+  );
+  await expect(row("Household 03")).toContainText("Diarsipkan");
+  const menu = await openRowMenu(row("Household 03"));
+  await expect(
+    menu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toHaveCount(0);
+});
 test("client validation focuses errors without POST, dynamic remove retains rows", async ({
   page,
 }) => {
