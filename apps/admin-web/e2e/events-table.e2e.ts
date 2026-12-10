@@ -57,6 +57,9 @@ test("Ubah opens the editor sheet; a dirty close asks first", async ({
   const sheet = page.getByRole("dialog", { name: "Ubah acara" });
   await chooseRowAction(row(page, "Resepsi"), "Ubah");
   await expect(sheet.getByLabel("Nama acara")).toHaveValue("Resepsi");
+  // Digital check-in is retired; its wording is gone from the editor.
+  await expect(sheet).toContainText("digunakan pada undangan atau RSVP.");
+  await expect(sheet.getByText(/check-in/i)).toHaveCount(0);
   await sheet.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(sheet).toHaveCount(0);
 

@@ -87,7 +87,7 @@ const messages: Record<string, string> = {
   EVENT_IN_USE:
     "Tidak dapat mengubah kode acara karena acara ini sudah dipakai. Sebelum menonaktifkan acara, arsipkan undangan aktif yang masih terhubung.",
   EVENT_SCHEDULE_LOCKED:
-    "Tidak dapat mengubah jadwal karena check-in sudah dimulai.",
+    "Tidak dapat mengubah jadwal karena kehadiran tamu sudah tercatat.",
   EVENT_UNIQUE_CONFLICT:
     "Kode acara atau urutan tampilan sudah digunakan. Gunakan nilai lain.",
   VALIDATION_ERROR:
@@ -817,7 +817,7 @@ export function EventManagement({
                     {used ? (
                       <FieldDescription id="event-slug-help">
                         Kode acara tidak dapat diubah karena sudah digunakan
-                        pada undangan, RSVP, atau check-in.
+                        pada undangan atau RSVP.
                       </FieldDescription>
                     ) : null}
                   </div>
@@ -836,8 +836,8 @@ export function EventManagement({
                   <FieldLegend>Jadwal · WIB</FieldLegend>
                   {scheduleLocked ? (
                     <FieldDescription>
-                      Waktu mulai dan selesai tidak dapat diubah karena check-in
-                      sudah dimulai.
+                      Waktu mulai dan selesai tidak dapat diubah karena
+                      kehadiran tamu sudah tercatat.
                     </FieldDescription>
                   ) : null}
                   <WibDateTimeField
