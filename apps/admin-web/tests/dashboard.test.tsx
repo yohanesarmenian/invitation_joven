@@ -63,7 +63,7 @@ it("opens with a KPI row of real invitation counts and preserves event order", (
     ...html.matchAll(
       /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a><\/dt><dd[^>]*>(.*?)<\/dd>/g,
     ),
-  ].map((match) => [match[2], match[3], match[1].replaceAll("&amp;", "&")]);
+  ].map((match) => [match[2], match[3], match[1]!.replaceAll("&amp;", "&")]);
   expect(kpis).toEqual([
     ["Undangan aktif", "7", "/invitations?status=ACTIVE"],
     ["Sudah dibuka", "5", "/invitations?status=ACTIVE&opening=opened"],
