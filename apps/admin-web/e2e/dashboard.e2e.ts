@@ -81,6 +81,11 @@ test("KPI cards link to their filtered lists with a visible focus ring", async (
   await page.keyboard.press("Tab");
   await expect(link).toBeFocused();
   await expect(card).toHaveCSS("outline-style", "solid");
+  // It looks clickable: a corner arrow, and the border darkens on hover.
+  await expect(card.locator("svg.lucide-arrow-up-right")).toBeVisible();
+  const border = await card.evaluate((el) => getComputedStyle(el).borderColor);
+  await link.hover();
+  await expect(card).not.toHaveCSS("border-color", border);
   // The whole tile is the target, not just its label.
   const box = (await card.boundingBox())!;
   await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);

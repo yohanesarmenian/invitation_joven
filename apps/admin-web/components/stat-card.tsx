@@ -1,5 +1,7 @@
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { cn } from "cn";
 
 /** One KPI tile inside a `StatGrid`. */
 export function StatCard({
@@ -17,9 +19,19 @@ export function StatCard({
   return (
     <div
       data-testid="metric"
-      className="relative rounded-lg border bg-card p-4 transition-colors has-[a:hover]:bg-muted/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-ring"
+      className={cn(
+        "relative rounded-lg border bg-card p-4",
+        href &&
+          "group transition-colors has-[a:hover]:border-foreground/25 has-[a:hover]:bg-muted/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-ring",
+      )}
     >
-      <dt className="text-sm text-muted-foreground">
+      {href && (
+        <ArrowUpRight
+          aria-hidden="true"
+          className="absolute top-3 right-3 size-4 text-muted-foreground transition-colors group-has-[a:hover]:text-foreground"
+        />
+      )}
+      <dt className={cn("text-sm text-muted-foreground", href && "pr-6")}>
         {href ? (
           <Link
             href={href}
