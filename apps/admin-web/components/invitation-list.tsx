@@ -6,7 +6,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getInvitations } from "../src/invitations/server-invitations";
 import { listHref, type InvitationQuery } from "../src/invitations/query";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
-import { InvitationRowSharing } from "./invitation-row-sharing";
+import { InvitationRowMenu } from "./invitation-row-menu";
 import { InvitationFilters } from "./invitation-filters";
 import { Button } from "./ui/button";
 import { InfoTip } from "./info-tip";
@@ -127,9 +127,11 @@ function InvitationOverview({
 export function InvitationList({
   data,
   query,
+  csrfToken,
 }: {
   data: AdminInvitationListResponse;
   query: InvitationQuery;
+  csrfToken: string;
 }) {
   const { items, page } = data;
   const filtered = Boolean(
@@ -345,21 +347,23 @@ export function InvitationList({
                     />
                   </TableCell>
                   <TableCell role="cell" className="py-2 pr-2 text-right">
-                    <InvitationRowSharing
+                    <InvitationRowMenu
                       invitationId={item.id}
+                      displayName={item.displayName}
+                      active={item.status === "ACTIVE"}
+                      csrfToken={csrfToken}
                       publicInvitationOrigin={
                         item.status === "ACTIVE"
                           ? (data.publicInvitationOrigin ?? undefined)
                           : undefined
                       }
-                      menuLabel={`Aksi untuk ${item.displayName}`}
                     >
                       <RowLinks
                         id={item.id}
                         active={item.status === "ACTIVE"}
                         checkEvents={needsEvents}
                       />
-                    </InvitationRowSharing>
+                    </InvitationRowMenu>
                   </TableCell>
                 </TableRow>
               );
@@ -420,9 +424,11 @@ function RowLinks({
 }
 export async function InvitationResults({
   query,
+  csrfToken,
   read = getInvitations(query),
 }: {
   query: InvitationQuery;
+  csrfToken: string;
   read?: ReturnType<typeof getInvitations>;
 }) {
   const result = await read;
@@ -446,7 +452,7 @@ export async function InvitationResults({
         }))}
         rsvp={result.data.overview.rsvp}
       />
-      <InvitationList data={result.data} query={query} />
+      <InvitationList data={result.data} query={query} csrfToken={csrfToken} />
     </>
   );
 }

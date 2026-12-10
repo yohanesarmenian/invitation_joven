@@ -79,7 +79,11 @@ export default async function InvitationsPage({
           {/* Unkeyed: a filter change keeps the toolbar mounted (focus, typed search) and the old list,
               dimmed, until the new one lands. */}
           <Suspense fallback={<InvitationListSkeleton />}>
-            <InvitationResults query={query} read={read!} />
+            <InvitationResults
+              query={query}
+              csrfToken={session.auth.csrfToken}
+              read={read!}
+            />
           </Suspense>
         </>
       )}
