@@ -21,13 +21,7 @@ import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { Card, CardTitle } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "./ui/field";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 import {
   Table,
   TableBody,
@@ -282,15 +276,17 @@ export function CateringReports({
   return (
     <>
       <Card className="flex flex-col gap-4" aria-labelledby="catering-reports">
-        <CardTitle asChild>
-          <h2 id="catering-reports" className="text-base">
-            Laporan katering
-          </h2>
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Jumlah tamu dihitung per acara. Satu orang bisa terhitung di beberapa
-          acara.
-        </p>
+        <div className="flex items-center gap-1">
+          <CardTitle asChild>
+            <h2 id="catering-reports" className="text-base">
+              Laporan katering
+            </h2>
+          </CardTitle>
+          <InfoTip
+            label="Tentang laporan katering"
+            text="Jumlah tamu dihitung per acara, jadi satu orang bisa terhitung di beberapa acara. Filter di sini terpisah dari laporan RSVP dan juga menentukan cakupan versi resmi berikutnya."
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Segmented control: the pressed view is raised, not a second primary button. */}
           <div
@@ -349,15 +345,10 @@ export function CateringReports({
         )}
         {view === "LIVE" ? (
           <>
-            <h3 className="text-base font-medium">Perkiraan jumlah tamu</h3>
             <FieldSet disabled={busy || !!uncertain}>
-              <FieldLegend>
-                Filter data terkini dan versi resmi berikutnya
+              <FieldLegend className="sr-only">
+                Filter laporan katering
               </FieldLegend>
-              <FieldDescription>
-                Filter ini terpisah dari filter laporan RSVP, karena juga
-                menentukan cakupan versi resmi berikutnya.
-              </FieldDescription>
               <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
                 <Field className="sm:w-64">
                   <FieldLabel htmlFor="catering-event">Acara</FieldLabel>
@@ -383,13 +374,6 @@ export function CateringReports({
             </FieldSet>
             {liveMatches && (
               <>
-                <p>
-                  Diperbarui pada {stamp(live.generatedAt)} ·{" "}
-                  {archived
-                    ? "Termasuk undangan yang diarsipkan"
-                    : "Hanya undangan aktif"}{" "}
-                  · Dari jumlah tamu dalam RSVP.
-                </p>
                 <HouseholdTotals data={live.totals} />
                 <Table className={reportTable}>
                   <TableCaption>Jumlah tamu terkini per acara</TableCaption>
@@ -420,6 +404,13 @@ export function CateringReports({
                     ))}
                   </TableBody>
                 </Table>
+                <p className="text-sm text-muted-foreground">
+                  Diperbarui pada {stamp(live.generatedAt)} ·{" "}
+                  {archived
+                    ? "Termasuk undangan yang diarsipkan"
+                    : "Hanya undangan aktif"}{" "}
+                  · Dari jumlah tamu dalam RSVP.
+                </p>
                 <p>
                   {snapshots?.length
                     ? `Versi resmi terbaru: V${snapshots[0]!.version}.`

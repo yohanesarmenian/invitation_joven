@@ -12,12 +12,21 @@ import { ReportsWorkspace } from "../components/reports-workspace";
 import { RsvpPolicySettings } from "../components/rsvp-policy-settings";
 
 // The two report filters stay separate because the catering one also scopes the next frozen version.
-it("each report filter says which report it changes", () => {
+// The explanations live in info tips so the numbers lead each card.
+it("each report filter is named and explained in an info tip, not a paragraph", () => {
   const catering = renderToStaticMarkup(<CateringReports csrfToken="csrf" />);
   const rsvp = renderToStaticMarkup(<ReportsWorkspace />);
-  expect(catering).toContain("terpisah dari filter laporan RSVP");
-  expect(rsvp).toContain("Filter laporan RSVP");
-  expect(rsvp).toContain("Laporan katering memakai filternya sendiri");
+  expect(catering).toMatch(/<legend[^>]*sr-only[^>]*>Filter laporan katering</);
+  expect(catering).toContain('aria-label="Tentang laporan katering"');
+  expect(rsvp).toContain('aria-label="Filter laporan RSVP"');
+  expect(rsvp).toContain('aria-label="Tentang filter laporan RSVP"');
+  for (const gone of [
+    "Filter data terkini",
+    "Perkiraan jumlah tamu</h3>",
+    "Satu orang bisa terhitung",
+    "Hanya mengubah laporan RSVP",
+  ])
+    expect(catering + rsvp).not.toContain(gone);
 });
 
 it("renders reports on shadcn cards, tables and an open deadline card", () => {
@@ -36,7 +45,7 @@ it("renders reports on shadcn cards, tables and an open deadline card", () => {
     expect(html).toMatch(
       /role="checkbox"[^>]*id="[^"]+"[\s\S]*<label[^>]*for=/,
     );
-  expect(rsvp).toMatch(/data-slot="card"[\s\S]*data-slot="card-title"/);
+  expect(rsvp).toMatch(/data-slot="card"[^>]*aria-label="Filter laporan RSVP"/);
   // Tables only render with data, so check the sources for the legacy markup.
   for (const name of ["catering-reports.tsx", "reports-workspace.tsx"]) {
     const source = readFileSync(join(__dirname, "../components", name), "utf8");

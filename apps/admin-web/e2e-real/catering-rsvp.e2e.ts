@@ -65,7 +65,7 @@ test("household report columns match their data and long sessions fit on mobile"
   await expect(rows.getByRole("columnheader")).toHaveCount(4);
   await tab("Katering");
   const filters = page.getByRole("group", {
-    name: "Filter data terkini dan versi resmi berikutnya",
+    name: "Filter laporan katering",
   });
   const session = filters.getByRole("combobox", { name: "Acara", exact: true });
   await chooseOption(filters, "Acara", longName);
@@ -123,7 +123,7 @@ for (const failure of [
 
     await chooseOption(
       page.getByRole("group", {
-        name: "Filter data terkini dan versi resmi berikutnya",
+        name: "Filter laporan katering",
       }),
       "Acara",
       fixture.event.name,
@@ -375,7 +375,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
 
     await page.getByRole("tab", { name: "Katering", exact: true }).click();
     const filters = page.getByRole("group", {
-      name: "Filter data terkini dan versi resmi berikutnya",
+      name: "Filter laporan katering",
     });
     const session = filters.getByRole("combobox", {
       name: "Acara",
