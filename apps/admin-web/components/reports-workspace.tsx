@@ -228,7 +228,7 @@ export function ReportsWorkspace({
             WIB. Berkas yang diunduh kemudian dapat memuat RSVP terbaru.
           </p>
           <Card variant="paper" className="flex flex-col gap-4">
-            <CardHeader className="flex items-center gap-1">
+            <CardHeader className="flex-row items-center gap-1">
               <CardTitle asChild>
                 <h2 className="text-base">Perkiraan tamu per acara</h2>
               </CardTitle>
