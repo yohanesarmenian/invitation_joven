@@ -88,15 +88,7 @@ export function MessageList({
   query: MessageQuery;
 }) {
   const { page } = data;
-  // shortcut: search covers the loaded page only; needs an API search param to cover every page.
-  const needle = query.search?.toLocaleLowerCase("id-ID");
-  const items = needle
-    ? data.items.filter((item) =>
-        [item.invitation.displayName, item.message, signature(item)].some(
-          (text) => text.toLocaleLowerCase("id-ID").includes(needle),
-        ),
-      )
-    : data.items;
+  const { items } = data;
   const scopedInvitation = query.invitationId
     ? data.items.find((item) => item.invitation.id === query.invitationId)
         ?.invitation
@@ -120,11 +112,6 @@ export function MessageList({
             {scopedInvitation?.displayName ?? "ini"}
           </Link>
           .
-        </p>
-      )}
-      {query.search && (
-        <p className="text-sm text-muted-foreground">
-          Pencarian hanya mencakup ucapan di halaman ini.
         </p>
       )}
       {!items.length ? (
@@ -298,7 +285,6 @@ export function MessageList({
           </TableBody>
         </Table>
       )}
-      {/* Counts the loaded page: a page-only search must still reach the other pages. */}
       {data.items.length > 0 && (
         <ListFooter
           label="Navigasi halaman ucapan"

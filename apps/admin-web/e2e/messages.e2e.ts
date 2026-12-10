@@ -69,26 +69,32 @@ test("message list filters, pagination, scoped context and safe text rendering",
   await expect(page.locator("body")).not.toContainText("Message Household 04");
 });
 
-test("Ucapan search filters the loaded page and keeps the term in the URL", async ({
+test("Ucapan search covers every page and keeps the term in the URL", async ({
   page,
 }) => {
   await login(page);
-  await page.goto("/messages");
+  // Newest first, 5 per page: "Archived household" sits on page 2.
+  await page.goto("/messages?pageSize=5&page=3");
   const rows = page.getByRole("table").locator("tbody tr");
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(2);
   const search = page.getByLabel("Cari ucapan", { exact: true });
-  // Mind ruling: page-only search says so before anyone types.
-  await expect(search).toHaveAttribute(
-    "placeholder",
-    "Cari ucapan di halaman ini",
-  );
   await search.fill("archived");
-  await expect(page).toHaveURL(/search=archived/);
+  await expect(page).toHaveURL(/page=1&pageSize=5.*search=archived/);
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Archived household");
-  await expect(
-    page.getByText("Pencarian hanya mencakup ucapan di halaman ini."),
-  ).toBeVisible();
+  await expect(page.getByText("1–1 dari 1 ucapan")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("di halaman ini");
+  // The search combines with the moderation filter and the invitation scope.
+  await search.fill("message");
+  await expect(page.getByText("1–5 dari 11 ucapan")).toBeVisible();
+  await chooseOption(page, "Status moderasi", "Tersembunyi");
+  await expect(page.getByText("1–3 dari 3 ucapan")).toBeVisible();
+  await page.goto(
+    `/messages?invitationId=${messageItem.invitation.id}&search=body+2`,
+  );
+  await expect(rows).toHaveCount(1);
+  await page.goto("/messages");
+  await expect(rows).toHaveCount(12);
   // The signature and the message text are searched too.
   await search.fill("Message Guest 5");
   await expect(page).toHaveURL(/search=Message\+Guest\+5/);
@@ -102,10 +108,9 @@ test("Ucapan search filters the loaded page and keeps the term in the URL", asyn
   await expect(
     page.getByRole("heading", { name: "Tidak ada ucapan yang cocok" }),
   ).toBeVisible();
-  // The search covers this page only, so paging stays reachable.
   await expect(
     page.getByRole("navigation", { name: "Navigasi halaman ucapan" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   // Too long a term says why instead of silently keeping the old results.
   await search.fill("x".repeat(101));
   await expect(page.locator("#message-search-error")).toHaveText(
@@ -146,6 +151,9 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
   await expect(
     page.getByRole("heading", { name: "Tidak ada ucapan di halaman ini" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Halaman pertama" }).click();
+  await expect(page).toHaveURL(/page=1&.*search=Message/);
+  await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(11);
 });
 
 test("separates invitation origin, signature and moderation from publication", async ({

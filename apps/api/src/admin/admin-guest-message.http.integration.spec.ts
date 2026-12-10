@@ -467,7 +467,8 @@ describe("admin guest message HTTP integration", () => {
       "/api/admin/messages?hidden=maybe",
       "/api/admin/messages?pageSize=101",
       "/api/admin/messages?sortBy=message",
-      "/api/admin/messages?search=Alpha",
+      `/api/admin/messages?search=${"x".repeat(101)}`,
+      "/api/admin/messages?search=a&search=b",
       "/api/admin/messages?q=Alpha",
     ]) {
       const response = await app
@@ -484,6 +485,84 @@ describe("admin guest message HTTP integration", () => {
         error: { code: "VALIDATION_ERROR" },
       });
     }
+  });
+
+  it("searches message text, signature and invitation name across pages", async () => {
+    const session = await createOwnerAndSession();
+    const alpha = await createInvitation(credentialService, {
+      displayName: "Alpha Household",
+    });
+    const beta = await createInvitation(credentialService, {
+      displayName: "Beta Household",
+    });
+    const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 2, minute, 0));
+    // Oldest first: the default (newest first) order puts these on later pages.
+    const byText = await createMessage({
+      createdAt: at(0),
+      invitationId: beta.invitation.id,
+      message: "Selamat MENEMPUH hidup baru",
+    });
+    const bySignature = await createMessage({
+      authorName: "Paman Menempuh",
+      createdAt: at(1),
+      invitationId: beta.invitation.id,
+      isHidden: true,
+    });
+    const byInvitation = await createMessage({
+      createdAt: at(2),
+      invitationId: alpha.invitation.id,
+    });
+    for (let minute = 3; minute < 8; minute += 1) {
+      await createMessage({
+        createdAt: at(minute),
+        invitationId: beta.invitation.id,
+      });
+    }
+
+    const ids = async (query: string, path = "/api/admin/messages") => {
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: { cookie: session.cookie },
+          method: "GET",
+          url: `${path}?${query}`,
+        });
+      expect(response.statusCode, query).toBe(200);
+      const body = response.json();
+      return {
+        ids: body.items.map((item: { id: string }) => item.id),
+        page: body.page,
+      };
+    };
+
+    // Unsearched, page 1 of 2 holds none of the three.
+    expect((await ids("pageSize=5")).ids).not.toContain(byText.id);
+    expect(await ids("pageSize=5&search=menempuh")).toEqual({
+      ids: [bySignature.id, byText.id],
+      page: { number: 1, pageSize: 5, totalItems: 2, totalPages: 1 },
+    });
+    expect(await ids("pageSize=1&page=2&search=%20menempuh%20")).toEqual({
+      ids: [byText.id],
+      page: { number: 2, pageSize: 1, totalItems: 2, totalPages: 2 },
+    });
+    expect((await ids("search=alpha%20house")).ids).toEqual([byInvitation.id]);
+    expect((await ids("search=menempuh&hidden=hidden")).ids).toEqual([
+      bySignature.id,
+    ]);
+    expect(
+      (await ids(`search=menempuh&invitationId=${alpha.invitation.id}`)).ids,
+    ).toEqual([]);
+    expect(
+      (
+        await ids(
+          "search=menempuh&hidden=visible",
+          `/api/admin/invitations/${beta.invitation.id}/messages`,
+        )
+      ).ids,
+    ).toEqual([byText.id]);
+    // A blank search is no search.
+    expect((await ids("search=%20")).page.totalItems).toBe(8);
   });
 
   it("lists invitation-scoped guest messages without open-count side effects", async () => {
