@@ -343,3 +343,45 @@ test("RSVP list and detail fit all required widths", async ({ page }) => {
     }
   }
 });
+
+test("status tabs wrap on phones instead of scrolling sideways", async ({
+  page,
+}) => {
+  await login(page);
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, name] of [
+      ["/rsvps", "Daftar RSVP"],
+      ["/invitations", "Status RSVP"],
+    ] as const) {
+      await page.goto(path);
+      const tabs = page.getByRole("navigation", { name });
+      // Streaming can park the nav in a hidden container first; measure it in place.
+      await expect(tabs).toBeVisible();
+      // The counts stay, so the tabs are at their widest.
+      await expect(
+        tabs.getByRole("link", { name: /^Belum menjawab/ }),
+      ).toHaveText(/\d/);
+      const fit = await tabs.evaluate((nav) => {
+        const links = [...nav.querySelectorAll("a")];
+        return {
+          scrolls: nav.scrollWidth > nav.clientWidth,
+          right: nav.getBoundingClientRect().right,
+          // Linux CI fonts render ~3% wider: the widest tab keeps 16px spare.
+          spare:
+            nav.clientWidth -
+            Math.max(...links.map((a) => a.getBoundingClientRect().width)),
+          inside: links.every(
+            (a) =>
+              a.getBoundingClientRect().right <=
+              nav.getBoundingClientRect().right,
+          ),
+        };
+      });
+      expect(fit.scrolls, `${path} at ${width}`).toBe(false);
+      expect(fit.inside, `${path} at ${width}`).toBe(true);
+      expect(fit.right).toBeLessThanOrEqual(width);
+      expect(fit.spare).toBeGreaterThanOrEqual(16);
+    }
+  }
+});

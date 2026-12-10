@@ -27,7 +27,8 @@ export function StatusTabs<T extends string | undefined>({
       aria-label={label}
       className={cn(
         tabsListVariants(),
-        "h-9 max-w-full justify-start overflow-x-auto",
+        // Wraps onto a second row on phones: every status stays visible, none scrolls away.
+        "h-auto min-h-9 max-w-full flex-wrap justify-start",
       )}
     >
       {options.map(([status, text, count]) => (
@@ -40,7 +41,7 @@ export function StatusTabs<T extends string | undefined>({
             event.preventDefault();
             if (status !== value) onChange(status);
           }}
-          className="inline-flex h-full items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground/60 no-underline transition-colors hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
+          className="inline-flex h-[30px] items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground/60 no-underline transition-colors hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
         >
           {text}
           {count !== undefined && (
