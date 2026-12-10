@@ -143,6 +143,30 @@ test("personal message reads the current link without recording an open and dete
       })
     ).openCount,
   ).toBe(0);
+
+  // The list row menu copies and sends the same filled message with the rotated link.
+  const { publicUrl: rotatedLink } = await (
+    await page.request.get(`/api/admin/invitations/${household.id}/public-url`)
+  ).json();
+  const expected = `Halo ${household.name},\nBuka ${rotatedLink} ya.`;
+  await page.goto("/invitations");
+  const row = page.getByRole("row").filter({ hasText: household.name });
+  await chooseRowAction(row, "Salin pesan");
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "copiedMessages")))
+    .toEqual([expected]);
+  let sent: string | null = null;
+  await page.context().route("https://wa.me/**", async (route) => {
+    sent = new URL(route.request().url()).searchParams.get("text");
+    await route.fulfill({ body: "Intercepted WhatsApp handoff" });
+  });
+  await chooseRowAction(row, "Kirim WhatsApp");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Buka WhatsApp" })
+    .click();
+  await expect(page.getByText("Intercepted WhatsApp handoff")).toBeVisible();
+  expect(sent).toBe(expected);
 });
 test("real OWNER reset and disable revoke staff sessions; first sign-in enforces password change", async ({
   page,

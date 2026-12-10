@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import Link from "next/link";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { useHydrated } from "../src/invitations/use-hydrated";
@@ -10,11 +9,16 @@ import {
   safeInvitationUrl,
   whatsappInvitationUrl,
 } from "../src/invitations/create-workflow";
-import { loadPublicUrl } from "../src/invitations/lifecycle";
+import {
+  loadMessageContext,
+  loadPublicUrl,
+} from "../src/invitations/lifecycle";
+import { fillMessageTemplate } from "../src/invitations/message-template";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { RowActions } from "./row-actions";
@@ -25,7 +29,8 @@ let handoffInFlight: AbortController | null = null;
 
 type PreparedLink =
   | { action: "copy"; link: string }
-  | { action: "whatsapp"; link: string; version: number };
+  | { action: "message"; link: string; text: string }
+  | { action: "whatsapp"; link: string; version: number; text: string };
 
 export function InvitationRowSharing({
   invitationId,
@@ -80,7 +85,7 @@ export function InvitationRowSharing({
     else toast[next.tone](next.message);
   }
 
-  async function share(action: "copy" | "whatsapp" | "handoff") {
+  async function share(action: "copy" | "message" | "whatsapp" | "handoff") {
     if (request.current || isSignoutPending()) return;
     if (action === "handoff" && prepared?.action !== "whatsapp") return;
     if (action === "handoff" && handoffInFlight) {
@@ -91,32 +96,39 @@ export function InvitationRowSharing({
       });
       return;
     }
-    if (action === "copy" && copyInFlight) {
+    const copying = action === "copy" || action === "message";
+    if (copying && copyInFlight) {
       report({
         tone: "info",
-        message: "Tautan lain sedang disalin. Coba lagi setelah selesai.",
+        message: `${action === "copy" ? "Tautan" : "Pesan"} lain sedang disalin. Coba lagi setelah selesai.`,
       });
       return;
     }
     const controller = new AbortController();
     request.current = controller;
-    if (action === "copy") copyInFlight = controller;
+    if (copying) copyInFlight = controller;
     if (action === "handoff") handoffInFlight = controller;
     setPending(true);
     if (action !== "handoff") setPrepared(undefined);
     setFeedback(undefined);
     const loading = `share-${invitationId}`;
     if (!copyOnly && action !== "handoff")
-      toast.loading("Memuat tautan undangan…", { id: loading });
+      toast.loading(
+        action === "copy" ? "Memuat tautan undangan…" : "Menyiapkan pesan…",
+        { id: loading },
+      );
     try {
       const timeout = window.setTimeout(
         () => controller.abort("timeout"),
         20_000,
       );
-      const result = await loadPublicUrl(
-        invitationId,
-        controller.signal,
-      ).finally(() => window.clearTimeout(timeout));
+      // Messages use the saved template and current name, read alongside the link.
+      const [result, context] = await Promise.all([
+        loadPublicUrl(invitationId, controller.signal),
+        action === "copy"
+          ? undefined
+          : loadMessageContext(invitationId, controller.signal),
+      ]).finally(() => window.clearTimeout(timeout));
       if (controller.signal.aborted) {
         if (
           request.current === controller &&
@@ -130,7 +142,10 @@ export function InvitationRowSharing({
         }
         return;
       }
-      if (result.kind === "session-ended") {
+      if (
+        result.kind === "session-ended" ||
+        context?.kind === "session-ended"
+      ) {
         setPrepared(undefined);
         window.location.replace(SESSION_ENDED_PATH);
         return;
@@ -138,11 +153,12 @@ export function InvitationRowSharing({
       if (
         result.kind !== "loaded" ||
         !safeInvitationUrl(result.data.publicUrl) ||
-        new URL(result.data.publicUrl).origin !== publicInvitationOrigin
+        new URL(result.data.publicUrl).origin !== publicInvitationOrigin ||
+        (context && context.kind !== "loaded")
       ) {
         setPrepared(undefined);
         const message =
-          result.kind === "archived"
+          result.kind === "archived" || context?.kind === "archived"
             ? "Undangan ini sudah diarsipkan. Muat ulang daftar."
             : result.kind === "not-found"
               ? "Undangan ini tidak ditemukan."
@@ -154,8 +170,15 @@ export function InvitationRowSharing({
       }
       const link = result.data.publicUrl;
       const version = result.data.publicTokenVersion;
+      const text =
+        context?.kind === "loaded"
+          ? fillMessageTemplate(context.data.template, {
+              name: context.data.name,
+              link,
+            })
+          : "";
       if (action === "whatsapp") {
-        setPrepared({ link, version, action });
+        setPrepared({ link, version, text, action });
         setFeedback({
           tone: "info",
           message:
@@ -165,16 +188,19 @@ export function InvitationRowSharing({
       }
       if (action === "handoff") {
         if (prepared?.action !== "whatsapp") return;
-        if (prepared.link !== link || prepared.version !== version) {
-          setPrepared({ link, version, action: "whatsapp" });
+        const linkChanged =
+          prepared.link !== link || prepared.version !== version;
+        if (linkChanged || prepared.text !== text) {
+          setPrepared({ link, version, text, action: "whatsapp" });
           setFeedback({
             tone: "warning",
-            message:
-              "Tautan undangan berubah. Konfirmasikan lagi untuk membuka WhatsApp.",
+            message: linkChanged
+              ? "Tautan undangan berubah. Konfirmasikan lagi untuk membuka WhatsApp."
+              : "Nama undangan atau templat pesan berubah. Periksa pesan lalu konfirmasikan lagi.",
           });
           return;
         }
-        const href = whatsappInvitationUrl(link);
+        const href = whatsappInvitationUrl(link, text);
         if (!href) return;
 
         // Same-tab navigation works after the authorized read without a popup.
@@ -187,16 +213,21 @@ export function InvitationRowSharing({
         return;
       }
       try {
-        await navigator.clipboard.writeText(link);
+        await navigator.clipboard.writeText(action === "copy" ? link : text);
         if (!controller.signal.aborted)
-          toast.success("Tautan undangan disalin.");
+          toast.success(
+            action === "copy"
+              ? "Tautan undangan disalin."
+              : "Pesan WhatsApp disalin.",
+          );
       } catch {
         if (controller.signal.aborted) return;
-        setPrepared({ link, action });
+        setPrepared(
+          action === "copy" ? { link, action } : { link, text, action },
+        );
         setFeedback({
           tone: "warning",
-          message:
-            "Papan klip tidak tersedia. Pilih dan salin tautan secara manual.",
+          message: `Papan klip tidak tersedia. Pilih dan salin ${action === "copy" ? "tautan" : "pesan"} secara manual.`,
         });
       }
     } finally {
@@ -224,6 +255,22 @@ export function InvitationRowSharing({
       />
     </Label>
   );
+  const messageField = prepared && prepared.action !== "copy" && (
+    <Label className="flex w-full min-w-0 flex-col items-start gap-1">
+      Pratinjau pesan
+      <Textarea
+        readOnly
+        lang="id"
+        rows={8}
+        className="max-h-72 w-full"
+        value={prepared.text}
+        // Pre-select only for manual copy; the WhatsApp preview is for reading.
+        onFocus={(event) =>
+          prepared.action === "message" && event.currentTarget.select()
+        }
+      />
+    </Label>
+  );
   const close = () => {
     // Escape or the overlay can close the dialog mid-check; the handoff must not run after that.
     request.current?.abort();
@@ -237,7 +284,7 @@ export function InvitationRowSharing({
       disabled={pending}
       onClick={close}
     >
-      Tutup tautan
+      Tutup
     </Button>
   );
   const message = feedback && (
@@ -280,14 +327,16 @@ export function InvitationRowSharing({
         <DropdownMenuItem
           disabled={sharingDisabled}
           aria-disabled={sharingDisabled || pending || undefined}
+          onSelect={() => void share("message")}
+        >
+          Salin pesan
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={sharingDisabled}
+          aria-disabled={sharingDisabled || pending || undefined}
           onSelect={() => void share("whatsapp")}
         >
-          Siapkan WhatsApp
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!shareable} asChild>
-          <Link href={`/invitations/${invitationId}#sharing`} prefetch={false}>
-            Pesan WhatsApp
-          </Link>
+          Kirim WhatsApp
         </DropdownMenuItem>
       </RowActions>
       {/* Closing returns focus to the row menu trigger, which held it when the dialog opened. */}
@@ -299,11 +348,14 @@ export function InvitationRowSharing({
           <DialogTitle>
             {prepared?.action === "whatsapp"
               ? "Buka WhatsApp?"
-              : "Salin tautan undangan"}
+              : prepared?.action === "message"
+                ? "Salin pesan"
+                : "Salin tautan undangan"}
           </DialogTitle>
           <div className="flex flex-col gap-3">
             {message}
             {linkField}
+            {messageField}
             {status}
             <div className="flex flex-wrap justify-end gap-2">
               {closeButton}
