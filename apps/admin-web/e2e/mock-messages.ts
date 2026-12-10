@@ -201,6 +201,13 @@ export async function mockMessages(
   const hidden = url.searchParams.get("hidden") ?? "all";
   if (hidden === "visible") rows = rows.filter((row) => !row.isHidden);
   if (hidden === "hidden") rows = rows.filter((row) => row.isHidden);
+  const search = url.searchParams.get("search")?.trim().toLowerCase();
+  if (search)
+    rows = rows.filter((row) =>
+      [row.invitation.displayName, row.message, row.authorName ?? ""].some(
+        (text) => text.toLowerCase().includes(search),
+      ),
+    );
   const order = url.searchParams.get("sortOrder") === "asc" ? 1 : -1;
   rows = [...rows].sort(
     (a, b) => order * a.createdAt.localeCompare(b.createdAt),

@@ -364,6 +364,9 @@ export class AdminGuestMessageListQueryDto {
   @ApiPropertyOptional({ format: "uuid", type: String })
   invitationId?: string;
 
+  @ApiPropertyOptional({ maxLength: 100, type: String })
+  search?: string;
+
   @ApiPropertyOptional({ enum: adminGuestMessageSortFields, type: String })
   sortBy?: AdminGuestMessageSortField;
 

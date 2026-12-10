@@ -28,11 +28,7 @@ async function clientForRead(query: MessageQuery, scopedPath: boolean) {
   client.use({
     onRequest({ request }) {
       const url = new URL(request.url);
-      // The API has no message search; the list filters its loaded page instead.
-      url.search = messageQueryString(
-        { ...query, search: undefined },
-        { scopedPath },
-      );
+      url.search = messageQueryString(query, { scopedPath });
       return new Request(url, request);
     },
   });
