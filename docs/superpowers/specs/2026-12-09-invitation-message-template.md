@@ -113,3 +113,44 @@ Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽
 ## Stopping point
 
 Stop at a verified, committed branch, with no push and no PR. Mind 2 opens the PR after the OWNER says so.
+
+## Phase 2: row actions (OWNER go, 2026-12-10)
+
+Base: origin/master d72b9af. It includes Phase 1 (#155) and the admin-design-fix row menu (#156).
+
+**Scope.** Add two items to the invitation list's existing single row menu (`components/invitation-row-menu.tsx` / `invitation-row-sharing.tsx`):
+- **Salin pesan:** copies the saved template, filled in with this invitation's name and current link.
+- **Kirim WhatsApp:** opens WhatsApp with the same filled-in text.
+
+Both reuse `fillMessageTemplate` and the existing template read in `lifecycle.ts`. They also keep the per-row safety already used for links:
+- abort and timeout handling;
+- origin check;
+- the link-changed confirmation before the WhatsApp handoff;
+- clipboard fallback;
+- session-ended and archived handling;
+- the shared in-flight guards.
+
+**Menu rules (admin design bar):**
+- Keep one "…" menu per row, with no extra visible buttons.
+- No row growth, no inline expanders, and one focus ring.
+- The current link-only actions and "Siapkan WhatsApp" are reshaped as follows:
+  - The WhatsApp entry sends the template message. A link-only WhatsApp share is not needed.
+  - "Salin tautan" stays.
+- Menu items fit on one line at 375.
+- Disabled states are announced correctly.
+
+**Out of scope:**
+- Bulk send.
+- Phone numbers.
+- Per-invitation message edits.
+
+**Acceptance:**
+- From the list, Salin pesan gives exactly the same text as the detail page's copy for that invitation.
+- Kirim WhatsApp opens `wa.me` with that text.
+- A stale link prompts reconfirmation.
+- Unit tests, mock E2E, and e2e-real cover both actions.
+- Screenshots of the open menu at 375, 768, 1280 and 1920.
+- Production build.
+- The DOM budget on Undangan stays under 900 nodes at 1280 and 375. Phase 1 left only a thin margin.
+
+**Stop:** a verified local commit, with no push and no PR.
