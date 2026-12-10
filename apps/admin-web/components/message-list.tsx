@@ -296,12 +296,13 @@ export function MessageList({
           </TableBody>
         </Table>
       )}
-      {items.length > 0 && (
+      {/* Counts the loaded page: a page-only search must still reach the other pages. */}
+      {data.items.length > 0 && (
         <ListFooter
           label="Navigasi halaman ucapan"
           noun="ucapan"
           page={page}
-          shown={items.length}
+          shown={data.items.length}
           href={(n) => messageListHref(query, n)}
           action="/messages"
           query={query}
