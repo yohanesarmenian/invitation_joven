@@ -72,7 +72,7 @@ export function parseMessageQuery(params: SearchParams): MessageQuery | null {
   if (invitationId !== undefined && !isUuid(invitationId)) return null;
 
   const search = typeof params.search === "string" ? params.search.trim() : "";
-  if (search.length > 100) return null;
+  if ([...search].length > 100) return null;
 
   return {
     page,

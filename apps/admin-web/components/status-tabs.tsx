@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cn } from "cn";
 import { tabsListVariants } from "./ui/tabs";
 
@@ -17,7 +18,7 @@ export function StatusTabs<T extends string | undefined>({
 }: {
   label: string;
   value: T;
-  options: readonly (readonly [status: T, label: string, count?: number])[];
+  options: readonly (readonly [status: T, label: string, count?: ReactNode])[];
   href: (status: T) => string;
   onChange: (status: T) => void;
 }) {
@@ -43,7 +44,9 @@ export function StatusTabs<T extends string | undefined>({
         >
           {text}
           {count !== undefined && (
-            <span className="text-muted-foreground tabular-nums">{count}</span>
+            <span className="text-muted-foreground tabular-nums empty:hidden">
+              {count}
+            </span>
           )}
         </Link>
       ))}

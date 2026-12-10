@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { archiveInvitation } from "../src/invitations/lifecycle";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { ArchiveInvitationDialog, archiveFailure } from "./invitation-actions";
@@ -28,13 +29,14 @@ export function InvitationRowMenu({
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const signingOut = useSignoutPending();
   const [csrf, setCsrf] = useState(csrfToken);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
 
   async function confirm() {
-    if (pendingRef.current) return;
+    if (pendingRef.current || isSignoutPending()) return;
     pendingRef.current = true;
     setPending(true);
     const result = await archiveInvitation(invitationId, csrf);
@@ -62,7 +64,7 @@ export function InvitationRowMenu({
         {children}
         {active && (
           <DropdownMenuItem
-            disabled={!hydrated || pending}
+            disabled={!hydrated || pending || signingOut}
             onSelect={() => setOpen(true)}
           >
             Arsipkan

@@ -105,6 +105,8 @@ export function MessageList({
     query.hidden !== "all" ||
     Boolean(query.invitationId) ||
     Boolean(query.search);
+  // Past the last page: the API returned nothing although the list has rows.
+  const beyond = !data.items.length && page.totalItems > 0;
   const refreshHref = messageListHref(query, query.page);
   return (
     <section
@@ -130,7 +132,7 @@ export function MessageList({
           <EmptyHeader>
             <EmptyTitle>
               <h3>
-                {page.totalItems > 0 && !query.search
+                {beyond
                   ? "Tidak ada ucapan di halaman ini"
                   : filtered
                     ? "Tidak ada ucapan yang cocok"
@@ -138,7 +140,7 @@ export function MessageList({
               </h3>
             </EmptyTitle>
             <EmptyDescription>
-              {page.totalItems > 0 && !query.search
+              {beyond
                 ? "Halaman ini di luar hasil pencarian. Kembali ke halaman pertama untuk melihat ucapan."
                 : filtered
                   ? "Coba filter lain atau hapus filter."
@@ -149,7 +151,7 @@ export function MessageList({
             <Button asChild variant="secondary">
               <Link
                 href={
-                  page.totalItems > 0 && !query.search
+                  beyond
                     ? messageListHref(query, 1)
                     : filtered
                       ? "/messages"
@@ -157,7 +159,7 @@ export function MessageList({
                 }
                 prefetch={false}
               >
-                {page.totalItems > 0 && !query.search
+                {beyond
                   ? "Halaman pertama"
                   : filtered
                     ? "Hapus filter"
@@ -285,7 +287,7 @@ export function MessageList({
                     deletedHref={`${messageListHref(
                       query,
                       // The last row of a later page would leave that page empty.
-                      items.length === 1 && page.number > 1
+                      data.items.length === 1 && page.number > 1
                         ? page.number - 1
                         : page.number,
                     )}&deleted=1`}
