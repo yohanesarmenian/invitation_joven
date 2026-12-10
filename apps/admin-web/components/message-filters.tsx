@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import {
   messageListHref,
   messageQueryString,
@@ -21,6 +21,12 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
   const hydrated = useHydrated();
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(query);
+  const [searchError, setSearchError] = useState("");
+  const [seen, setSeen] = useState(() => messageQueryString(query));
+  if (messageQueryString(query) !== seen) {
+    setSeen(messageQueryString(query));
+    setSearchError("");
+  }
 
   function apply(patch: Partial<Record<keyof MessageQuery, string>>) {
     const next = parseMessageQuery(
@@ -30,7 +36,10 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
           .map(([key, value]) => [key, String(value)]),
       ),
     );
-    if (!next) return;
+    // The selects only offer valid values, so a rejected query is a too-long search.
+    if (!next)
+      return setSearchError("Gunakan maksimal 100 karakter untuk pencarian.");
+    setSearchError("");
     startTransition(() => {
       setShown(next);
       router.push(messageListHref(next, 1), { scroll: false });
@@ -58,6 +67,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
           value={shown.search ?? ""}
           at={messageQueryString(shown)}
           disabled={!hydrated}
+          errorId={searchError ? "message-search-error" : undefined}
           onSearch={(search) => apply({ search })}
         />
         <FormSelect
@@ -101,6 +111,13 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
           ]}
         />
       </ListToolbar>
+      <p
+        id="message-search-error"
+        className="text-sm text-destructive empty:hidden"
+        role={searchError ? "alert" : undefined}
+      >
+        {searchError}
+      </p>
       <p className="sr-only" role="status">
         {pending ? "Memuat ucapan…" : ""}
       </p>

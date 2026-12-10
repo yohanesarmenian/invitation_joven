@@ -94,7 +94,7 @@ async function RsvpPageContent({
     counts: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
   };
 }) {
-  const [events, totals] = await Promise.all([reads.events, reads.counts]);
+  const events = await reads.events;
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (events.kind !== "ready")
     return (
@@ -109,12 +109,13 @@ async function RsvpPageContent({
         events={events.data.events}
         query={query}
         counts={Object.fromEntries(
-          tabStatuses.flatMap((status, index) => {
-            const total = totals[index]!;
-            return total.kind === "ready"
-              ? [[status, total.data.page.totalItems]]
-              : [];
-          }),
+          tabStatuses.map((status, index) => [
+            status,
+            // Streams in: the tab counts never hold back the list.
+            <Suspense key={status} fallback={null}>
+              <TabCount read={reads.counts} index={index} />
+            </Suspense>,
+          ]),
         )}
       />
       {/* Unkeyed: a filter change keeps the old list, dimmed, until the new one lands. */}
@@ -125,4 +126,15 @@ async function RsvpPageContent({
       </Suspense>
     </>
   );
+}
+
+async function TabCount({
+  read,
+  index,
+}: {
+  read: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
+  index: number;
+}) {
+  const total = (await read)[index]!;
+  return total.kind === "ready" ? total.data.page.totalItems : null;
 }

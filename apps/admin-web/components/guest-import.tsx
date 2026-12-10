@@ -392,7 +392,11 @@ export function GuestImport({
               event.preventDefault();
               setDragging(true);
             }}
-            onDragLeave={() => setDragging(false)}
+            onDragLeave={(event) => {
+              // Moving onto a child also fires dragleave on the zone.
+              if (!event.currentTarget.contains(event.relatedTarget as Node))
+                setDragging(false);
+            }}
             onDrop={(event) => {
               event.preventDefault();
               setDragging(false);

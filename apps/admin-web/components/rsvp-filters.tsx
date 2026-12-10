@@ -4,7 +4,7 @@ import { ListSort } from "./list-sort";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
 import {
   parseRsvpQuery,
@@ -34,7 +34,7 @@ export function RsvpFilters({
   events: AdminEventsResponse["events"];
   query: RsvpQuery;
   /** Totals per status tab; a missing status shows no count. */
-  counts?: Partial<Record<NonNullable<RsvpQuery["status"]>, number>>;
+  counts?: Partial<Record<NonNullable<RsvpQuery["status"]>, ReactNode>>;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();

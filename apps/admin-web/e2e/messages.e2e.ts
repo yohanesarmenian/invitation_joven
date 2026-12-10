@@ -106,6 +106,12 @@ test("Ucapan search filters the loaded page and keeps the term in the URL", asyn
   await expect(
     page.getByRole("navigation", { name: "Navigasi halaman ucapan" }),
   ).toBeVisible();
+  // Too long a term says why instead of silently keeping the old results.
+  await search.fill("x".repeat(101));
+  await expect(page.locator("#message-search-error")).toHaveText(
+    "Gunakan maksimal 100 karakter untuk pencarian.",
+  );
+  await expect(search).toHaveAttribute("aria-invalid", "true");
   await page.getByRole("link", { name: "Hapus filter" }).first().click();
   await expect(page).toHaveURL(/\/messages$/);
   await expect(rows).toHaveCount(12);
@@ -132,6 +138,11 @@ test("message empty, no matches, beyond last and invalid URL are distinct", asyn
     page.getByRole("heading", { name: "Filter ucapan tidak valid" }),
   ).toBeVisible();
   await page.goto("/messages?page=99");
+  await expect(
+    page.getByRole("heading", { name: "Tidak ada ucapan di halaman ini" }),
+  ).toBeVisible();
+  // Past the last page is still past the last page while searching.
+  await page.goto("/messages?page=99&search=Message");
   await expect(
     page.getByRole("heading", { name: "Tidak ada ucapan di halaman ini" }),
   ).toBeVisible();

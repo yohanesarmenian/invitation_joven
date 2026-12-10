@@ -64,3 +64,9 @@ it("keeps a trimmed search in list links and drops an empty one", () => {
   expect(messageListHref(query!, 1)).toContain("search=Budi");
   expect(parseMessageQuery({ search: "  " })).not.toHaveProperty("search");
 });
+
+it("counts search length in characters, not UTF-16 units", () => {
+  expect(parseMessageQuery({ search: "😀".repeat(100) })).toMatchObject({
+    search: "😀".repeat(100),
+  });
+});
