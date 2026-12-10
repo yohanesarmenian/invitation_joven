@@ -6,7 +6,8 @@ import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
-import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardHeader, CardTitle } from "./ui/card";
+import { InfoTip } from "./info-tip";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel } from "./ui/field";
 import {
@@ -21,68 +22,77 @@ import {
 import { sideLabel } from "../src/invitations/side";
 import { RsvpStatusBadge } from "./status-badge";
 
-const reportKindOptions = [
-  ["RSVP", "RSVP dan catatan makanan"],
-  ["CHECKIN", "Riwayat check-in"],
-  ["NOT_ARRIVED", "Belum check-in"],
-] as const;
+// Column headers stay on one line; row headers (names) may wrap.
+const reportTable = "wrap-normal [&_tbody_th]:whitespace-normal";
 
-export function ReportsWorkspace() {
+export function ReportsWorkspace({
+  initial,
+}: {
+  /** Server-read first paint for the default filters; skips the first browser read. */
+  initial?: { summary: api.Summary; list: api.ReportList };
+} = {}) {
   const router = useRouter(),
     epoch = useRef(0),
     exportLock = useRef(false);
-  const [summary, setSummary] = useState<api.Summary | null>(null),
-    [rows, setRows] = useState<api.ReportList | null>(null),
+  const [summary, setSummary] = useState(initial?.summary ?? null),
+    [rows, setRows] = useState(initial?.list ?? null),
     [eventId, setEvent] = useState(""),
     [archived, setArchived] = useState(false),
-    [kind, setKind] = useState<api.ReportKind>("RSVP"),
     [page, setPage] = useState(1),
     [reload, setReload] = useState(0),
-    [loading, setLoading] = useState(true),
+    [loading, setLoading] = useState(!initial),
     [message, setMessage] = useState(""),
     [exporting, setExporting] = useState(false);
-  const [eventOptions, setEventOptions] = useState<api.Summary["events"]>([]);
+  const [eventOptions, setEventOptions] = useState<api.Summary["events"]>(
+    initial?.summary.events ?? [],
+  );
+  const readKey = `${archived}|${eventId}|${page}|${reload}`;
+  // A ref, not a flag: StrictMode re-runs the effect and must skip it again.
+  const skip = useRef(initial ? readKey : "");
   useEffect(() => {
+    if (readKey === skip.current) return;
+    skip.current = "";
     let live = true;
     const filter: api.Filters = {
       archived: archived ? "include" : "exclude",
       ...(eventId ? { eventId } : {}),
     };
-    void Promise.all([api.summary(filter), api.list(filter, kind, page)]).then(
-      ([s, r]) => {
-        if (!live) return;
-        setLoading(false);
-        if (s.kind === "ok" && r.kind === "ok") {
-          setSummary(s.data);
-          if (!eventId) setEventOptions(s.data.events);
-          setRows(r.data);
-          setMessage("");
-          return;
-        }
-        setSummary(null);
-        setRows(null);
-        if (
-          [s, r].some(
-            (result) =>
-              result.kind === "error" && result.code === "UNAUTHENTICATED",
-          )
-        ) {
-          router.replace(SESSION_ENDED_PATH);
-          return;
-        }
-        setMessage(
-          [s, r].some(
-            (result) => result.kind === "error" && result.code === "FORBIDDEN",
-          )
-            ? "Hanya pemilik yang dapat melihat laporan."
-            : "Belum dapat memuat laporan. Coba lagi.",
-        );
-      },
-    );
+    void Promise.all([
+      api.summary(filter),
+      api.list(filter, "RSVP", page),
+    ]).then(([s, r]) => {
+      if (!live) return;
+      setLoading(false);
+      if (s.kind === "ok" && r.kind === "ok") {
+        setSummary(s.data);
+        if (!eventId) setEventOptions(s.data.events);
+        setRows(r.data);
+        setMessage("");
+        return;
+      }
+      setSummary(null);
+      setRows(null);
+      if (
+        [s, r].some(
+          (result) =>
+            result.kind === "error" && result.code === "UNAUTHENTICATED",
+        )
+      ) {
+        router.replace(SESSION_ENDED_PATH);
+        return;
+      }
+      setMessage(
+        [s, r].some(
+          (result) => result.kind === "error" && result.code === "FORBIDDEN",
+        )
+          ? "Hanya pemilik yang dapat melihat laporan."
+          : "Belum dapat memuat laporan. Coba lagi.",
+      );
+    });
     return () => {
       live = false;
     };
-  }, [archived, eventId, kind, page, reload, router]);
+  }, [archived, eventId, page, reload, router, readKey]);
   function changed() {
     epoch.current++;
     setLoading(true);
@@ -144,58 +154,60 @@ export function ReportsWorkspace() {
   }
   return (
     <div className="flex flex-col gap-6">
-      <Card variant="paper" className="flex flex-col gap-4">
-        <CardHeader>
-          <CardTitle asChild>
-            <h2 className="text-lg">Filter laporan RSVP</h2>
-          </CardTitle>
-          <CardDescription>
-            Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering
-            memakai filternya sendiri.
-          </CardDescription>
-        </CardHeader>
-        <Field orientation="horizontal">
-          <Checkbox
-            id="report-archived"
-            checked={archived}
-            disabled={exporting}
-            onCheckedChange={(checked) => {
+      <Card
+        variant="paper"
+        className="flex flex-col gap-4"
+        aria-label="Filter laporan RSVP"
+      >
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <Field className="sm:w-64">
+            <div className="flex items-center gap-1">
+              <FieldLabel htmlFor="report-event">Acara</FieldLabel>
+              <InfoTip
+                label="Tentang filter laporan RSVP"
+                text="Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering memakai filternya sendiri."
+              />
+            </div>
+            <FormSelect
+              id="report-event"
+              value={eventId}
+              disabled={exporting}
+              emptyLabel="Semua acara"
+              options={eventOptions.map((event) => [
+                event.id,
+                event.isActive ? event.name : `${event.name} · Nonaktif`,
+              ])}
+              onValueChange={(id) => {
+                changed();
+                setEvent(id);
+              }}
+            />
+          </Field>
+          <Field orientation="horizontal" className="min-h-9 w-auto">
+            <Checkbox
+              id="report-archived"
+              checked={archived}
+              disabled={exporting}
+              onCheckedChange={(checked) => {
+                changed();
+                setArchived(checked === true);
+              }}
+            />
+            <FieldLabel htmlFor="report-archived">
+              Sertakan undangan yang diarsipkan
+            </FieldLabel>
+          </Field>
+          <Button
+            variant="secondary"
+            disabled={loading || exporting}
+            onClick={() => {
               changed();
-              setArchived(checked === true);
+              setReload((n) => n + 1);
             }}
-          />
-          <FieldLabel htmlFor="report-archived">
-            Sertakan undangan yang diarsipkan
-          </FieldLabel>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="report-event">Acara</FieldLabel>
-          <FormSelect
-            id="report-event"
-            value={eventId}
-            disabled={exporting}
-            emptyLabel="Semua acara"
-            options={eventOptions.map((event) => [
-              event.id,
-              event.isActive ? event.name : `${event.name} · Nonaktif`,
-            ])}
-            onValueChange={(id) => {
-              changed();
-              setEvent(id);
-            }}
-          />
-        </Field>
-        <Button
-          variant="secondary"
-          className="self-start"
-          disabled={loading || exporting}
-          onClick={() => {
-            changed();
-            setReload((n) => n + 1);
-          }}
-        >
-          Muat ulang laporan
-        </Button>
+          >
+            Muat ulang laporan
+          </Button>
+        </div>
       </Card>
       <p role="status">
         {loading
@@ -206,7 +218,7 @@ export function ReportsWorkspace() {
       </p>
       {!loading && summary && rows && (
         <>
-          <p>
+          <p className="text-sm text-muted-foreground">
             Ringkasan diperbarui pada{" "}
             {new Intl.DateTimeFormat("id-ID", {
               timeZone: "Asia/Jakarta",
@@ -216,32 +228,26 @@ export function ReportsWorkspace() {
             WIB. Berkas yang diunduh kemudian dapat memuat RSVP terbaru.
           </p>
           <Card variant="paper" className="flex flex-col gap-4">
-            <CardHeader>
+            <CardHeader className="flex-row items-center gap-1">
               <CardTitle asChild>
-                <h2 className="text-lg">Perkiraan tamu dan riwayat check-in</h2>
+                <h2 className="text-base">Perkiraan tamu per acara</h2>
               </CardTitle>
-              <CardDescription>
-                Perkiraan jumlah tamu berasal dari RSVP tiap acara, jadi tamu
-                yang hadir di beberapa acara dihitung di setiap acara. Check-in
-                hanya mencakup catatan digital, bukan buku tamu fisik.
-              </CardDescription>
+              <InfoTip
+                label="Tentang perkiraan tamu per acara"
+                text="Dari RSVP. Tamu yang hadir di beberapa acara dihitung di setiap acara."
+              />
             </CardHeader>
-            <Table className="wrap-normal [&_th]:whitespace-normal">
+            <Table className={reportTable}>
               <TableCaption>Kehadiran per acara</TableCaption>
               <TableHeader>
                 <TableRow>
-                  {[
-                    "Acara",
-                    "Perkiraan jumlah tamu",
-                    "Sudah datang",
-                    "Perkiraan jumlah undangan hadir",
-                    "Undangan sudah datang",
-                    "Belum check-in",
-                  ].map((label) => (
-                    <TableHead key={label} scope="col">
-                      {label}
-                    </TableHead>
-                  ))}
+                  {["Acara", "Perkiraan tamu", "Perkiraan undangan"].map(
+                    (label) => (
+                      <TableHead key={label} scope="col">
+                        {label}
+                      </TableHead>
+                    ),
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -249,16 +255,14 @@ export function ReportsWorkspace() {
                   <TableRow key={e.id}>
                     <TableHead scope="row">{e.name}</TableHead>
                     <TableCell>{e.expectedAttendeeCount}</TableCell>
-                    <TableCell>{e.actualAttendeeCount}</TableCell>
                     <TableCell>{e.expectedHouseholds}</TableCell>
-                    <TableCell>{e.checkedInHouseholds}</TableCell>
-                    <TableCell>{e.notArrivedHouseholds}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             {summary.events.length === 0 && <p>Tidak ada acara yang cocok</p>}
             <Button
+              variant="secondary"
               className="self-start"
               disabled={exporting}
               onClick={() => void download("SUMMARY")}
@@ -268,9 +272,9 @@ export function ReportsWorkspace() {
           </Card>
           <Card variant="paper" className="flex flex-col gap-4">
             <CardTitle asChild>
-              <h2 className="text-lg">Ringkasan per pihak</h2>
+              <h2 className="text-base">Ringkasan per pihak</h2>
             </CardTitle>
-            <Table className="wrap-normal [&_th]:whitespace-normal">
+            <Table className={reportTable}>
               <TableCaption>RSVP per pihak tamu</TableCaption>
               <TableHeader>
                 <TableRow>
@@ -304,52 +308,22 @@ export function ReportsWorkspace() {
           </Card>
           <Card variant="paper" className="flex flex-col gap-4">
             <CardTitle asChild>
-              <h2 className="text-lg">Rincian per undangan</h2>
+              <h2 className="text-base">Rincian per undangan</h2>
             </CardTitle>
-            <Field>
-              <FieldLabel htmlFor="report-kind">Jenis laporan</FieldLabel>
-              <FormSelect
-                id="report-kind"
-                value={kind}
-                disabled={exporting}
-                options={reportKindOptions}
-                onValueChange={(next) => {
-                  changed();
-                  setKind(next as api.ReportKind);
-                }}
-              />
-            </Field>
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang cocok</p>
             ) : (
-              <Table className="wrap-normal [&_th]:whitespace-normal">
-                <TableCaption>
-                  {kind === "RSVP"
-                    ? "Satu baris per undangan"
-                    : "Satu baris per undangan dan acara"}
-                </TableCaption>
+              <Table className={reportTable}>
+                <TableCaption>Satu baris per undangan</TableCaption>
                 <TableHeader>
                   <TableRow>
-                    {[
-                      "Undangan",
-                      "RSVP",
-                      "Jumlah tamu dalam RSVP",
-                      "Catatan makanan",
-                      ...(kind === "RSVP"
-                        ? []
-                        : ["Acara", "Perkiraan jumlah tamu"]),
-                      ...(kind === "CHECKIN"
-                        ? [
-                            "Jumlah tamu sudah datang",
-                            "Waktu check-in (WIB)",
-                            "Metode / staf",
-                          ]
-                        : []),
-                    ].map((label) => (
-                      <TableHead scope="col" key={label}>
-                        {label}
-                      </TableHead>
-                    ))}
+                    {["Undangan", "RSVP", "Jumlah tamu", "Catatan makanan"].map(
+                      (label) => (
+                        <TableHead scope="col" key={label}>
+                          {label}
+                        </TableHead>
+                      ),
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -366,34 +340,6 @@ export function ReportsWorkspace() {
                       </TableCell>
                       <TableCell>{r.rsvpHouseholdSize}</TableCell>
                       <TableCell>{r.dietaryNotes ?? "—"}</TableCell>
-                      {kind !== "RSVP" && (
-                        <>
-                          <TableCell>{r.eventName ?? "—"}</TableCell>
-                          <TableCell>
-                            {r.expectedAttendeeCount ?? "—"}
-                          </TableCell>
-                        </>
-                      )}
-                      {kind === "CHECKIN" && (
-                        <>
-                          <TableCell>{r.actualAttendeeCount ?? "—"}</TableCell>
-                          <TableCell>
-                            {r.checkedInAt
-                              ? new Intl.DateTimeFormat("id-ID", {
-                                  timeZone: "Asia/Jakarta",
-                                  dateStyle: "short",
-                                  timeStyle: "short",
-                                }).format(new Date(r.checkedInAt))
-                              : "—"}
-                          </TableCell>
-                          <TableCell>
-                            {r.method === "MANUAL"
-                              ? "Dicatat pemilik"
-                              : (r.method ?? "—")}{" "}
-                            {r.operatorEmail ?? ""}
-                          </TableCell>
-                        </>
-                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -427,23 +373,22 @@ export function ReportsWorkspace() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
+                variant="secondary"
                 type="button"
                 disabled={exporting}
-                onClick={() => void download(kind)}
+                onClick={() => void download("RSVP")}
               >
                 Unduh rincian undangan (CSV)
               </Button>
-              {kind === "RSVP" && (
-                <Button
-                  variant="secondary"
-                  type="button"
-                  lang="id"
-                  disabled={exporting}
-                  onClick={() => void download("RSVP_XLSX")}
-                >
-                  Unduh Excel (.xlsx)
-                </Button>
-              )}
+              <Button
+                variant="secondary"
+                type="button"
+                lang="id"
+                disabled={exporting}
+                onClick={() => void download("RSVP_XLSX")}
+              >
+                Unduh Excel (.xlsx)
+              </Button>
             </div>
           </Card>
         </>

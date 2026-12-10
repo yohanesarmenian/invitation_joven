@@ -8,7 +8,8 @@ import {
 } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
-import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
+import { chooseRowAction } from "../e2e/helpers/row-menu";
+import { openDetailTab } from "../e2e/helpers/detail-tab";
 
 const origins = runnerOrigins();
 
@@ -330,7 +331,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(page).toHaveURL(`${origins.admin}/`);
     await page.goto("/events");
     const pickEvent = (name: string) =>
-      chooseOption(page, "Acara yang akan diubah", eventOption(name));
+      chooseRowAction(
+        page.getByRole("row").filter({
+          has: page.getByRole("rowheader").getByText(name, { exact: true }),
+        }),
+        "Ubah",
+      );
     await pickEvent(fixture.event.name);
     await page.getByLabel("Nama acara").fill(receptionName);
     await page.getByRole("button", { name: "Simpan acara" }).click();
@@ -340,7 +346,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
         .filter({ hasText: "Acara disimpan." })
         .last(),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Acara baru", exact: true }).click();
+    await page.getByRole("button", { name: "Buat acara", exact: true }).click();
     await page.getByLabel("Nama acara").fill(ceremonyName);
     await page
       .getByLabel("Kode acara (slug)", { exact: true })
@@ -390,6 +396,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(page.getByLabel("Nama tempat")).toHaveValue(
       "Synthetic ceremony venue",
     );
+    await page.keyboard.press("Escape");
     await pickEvent(receptionName);
     await expect(page.getByLabel("Nama acara")).toHaveValue(receptionName);
     await expect(page.getByLabel("Nama tempat")).toHaveValue("Synthetic venue");
@@ -792,6 +799,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       }),
     ).toBe(0);
     await page.goto(`/invitations/${receptionOnly.id}`);
+    await openDetailTab(page, "Tamu");
     await page.getByRole("checkbox", { name: /Pemberkatan/ }).check();
     await page.getByRole("button", { name: "Simpan pilihan acara" }).click();
     await expect(
@@ -805,6 +813,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       )
       .toEqual([...eventIds].sort());
     await page.reload();
+    await openDetailTab(page, "Tamu");
     await expect(
       page.getByRole("checkbox", { name: /Pemberkatan/ }),
     ).toBeChecked();
@@ -813,6 +822,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       data: { invitationId: receptionOnly.id, eventId: unrelated.id },
     });
     await page.reload();
+    await openDetailTab(page, "Tamu");
     const eligibility = page.getByRole("region", {
       name: "Acara yang dapat dihadiri",
       exact: true,

@@ -2,120 +2,125 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-  type FormEvent,
-} from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import {
   messageListHref,
+  messageQueryString,
   parseMessageQuery,
   type MessageQuery,
 } from "../src/messages/query";
+import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import { FormSelect } from "./form-select";
-import { Field, FieldError, FieldLabel } from "./ui/field";
 import { ListToolbar } from "./list-toolbar";
+import { ToolbarSearch } from "./toolbar-search";
 
+/** Selects apply at once; the page size lives in the list footer. */
 export function MessageFilters({ query }: { query: MessageQuery }) {
   const router = useRouter();
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    formRef.current?.reset();
-  }, [query]);
-  const [error, setError] = useState("");
+  const hydrated = useHydrated();
   const [pending, startTransition] = useTransition();
+  const [shown, setShown] = useOptimistic(query);
+  const [searchError, setSearchError] = useState("");
+  const [seen, setSeen] = useState(() => messageQueryString(query));
+  if (messageQueryString(query) !== seen) {
+    setSeen(messageQueryString(query));
+    setSearchError("");
+  }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  function apply(patch: Partial<Record<keyof MessageQuery, string>>) {
     const next = parseMessageQuery(
       Object.fromEntries(
-        [...form.entries()].map(([key, value]) => [key, String(value)]),
+        Object.entries({ ...shown, ...patch, page: undefined })
+          .filter(([, value]) => value !== undefined)
+          .map(([key, value]) => [key, String(value)]),
       ),
     );
-    if (!next) {
-      setError(
-        "Periksa filter dan ID undangan. Tampilkan 1–100 hasil per halaman.",
-      );
-      return;
-    }
-    setError("");
-    startTransition(() => router.push(messageListHref(next, 1)));
+    // The selects only offer valid values, so a rejected query is a too-long search.
+    if (!next)
+      return setSearchError("Gunakan maksimal 100 karakter untuk pencarian.");
+    setSearchError("");
+    startTransition(() => {
+      setShown(next);
+      router.push(messageListHref(next, 1), { scroll: false });
+    });
   }
+  const reset = {
+    ...parseMessageQuery({})!,
+    invitationId: query.invitationId,
+  };
+  const resetHref = query.invitationId
+    ? `/messages?invitationId=${query.invitationId}`
+    : "/messages";
 
   return (
     <form
-      ref={formRef}
-      className="mb-6 flex flex-col gap-2"
-      onSubmit={submit}
+      className="mb-4 flex flex-col gap-2"
       aria-label="Filter ucapan tamu"
+      data-list-pending={pending || undefined}
+      onSubmit={(event) => event.preventDefault()}
     >
-      <input
-        type="hidden"
-        name="invitationId"
-        value={query.invitationId ?? ""}
-      />
       <ListToolbar>
-        <Field className="min-w-48 flex-1">
-          <FieldLabel htmlFor="hidden">Status moderasi</FieldLabel>
-          <FormSelect
-            id="hidden"
-            name="hidden"
-            defaultValue={query.hidden}
-            options={[
-              ["all", "Semua ucapan"],
-              ["visible", "Tidak disembunyikan"],
-              ["hidden", "Hanya yang disembunyikan"],
-            ]}
-          />
-        </Field>
-        <Field className="min-w-48 flex-1">
-          <FieldLabel htmlFor="sortOrder">Urutkan</FieldLabel>
-          <FormSelect
-            id="sortOrder"
-            name="sortOrder"
-            defaultValue={query.sortOrder}
-            options={[
-              ["desc", "Terbaru"],
-              ["asc", "Terlama"],
-            ]}
-          />
-        </Field>
-        <Field className="w-28">
-          <FieldLabel htmlFor="pageSize">Per halaman</FieldLabel>
-          <Input
-            id="pageSize"
-            name="pageSize"
-            type="number"
-            min={1}
-            max={100}
-            step={1}
-            required
-            defaultValue={query.pageSize}
-          />
-        </Field>
-        <input type="hidden" name="sortBy" value="createdAt" />
-        <Button disabled={pending}>
-          {pending ? "Memuat…" : "Terapkan filter"}
-        </Button>
-        <Button asChild variant="ghost">
-          <Link
-            href={
-              query.invitationId
-                ? `/messages?invitationId=${query.invitationId}`
-                : "/messages"
-            }
-            prefetch={false}
-          >
-            Atur ulang filter
-          </Link>
-        </Button>
+        <ToolbarSearch
+          label="Cari ucapan"
+          placeholder="Cari ucapan di halaman ini"
+          value={shown.search ?? ""}
+          at={messageQueryString(shown)}
+          disabled={!hydrated}
+          errorId={searchError ? "message-search-error" : undefined}
+          onSearch={(search) => apply({ search })}
+        />
+        <FormSelect
+          id="hidden"
+          aria-label="Status moderasi"
+          className="w-auto min-w-48"
+          value={shown.hidden}
+          onValueChange={(hidden) => apply({ hidden })}
+          options={[
+            ["all", "Semua ucapan"],
+            ["visible", "Tampil"],
+            ["hidden", "Tersembunyi"],
+          ]}
+        />
+        {(shown.hidden !== reset.hidden || shown.search) && (
+          <Button asChild variant="ghost">
+            <Link
+              href={resetHref}
+              prefetch={false}
+              onNavigate={(event) => {
+                event.preventDefault();
+                startTransition(() => {
+                  setShown(reset);
+                  router.push(resetHref, { scroll: false });
+                });
+              }}
+            >
+              Hapus filter
+            </Link>
+          </Button>
+        )}
+        <FormSelect
+          id="sortOrder"
+          aria-label="Urutkan"
+          className="ml-auto w-auto min-w-36"
+          value={shown.sortOrder}
+          onValueChange={(sortOrder) => apply({ sortOrder })}
+          options={[
+            ["desc", "Terbaru"],
+            ["asc", "Terlama"],
+          ]}
+        />
       </ListToolbar>
-      <FieldError id="message-filter-error">{error}</FieldError>
+      <p
+        id="message-search-error"
+        className="text-sm text-destructive empty:hidden"
+        role={searchError ? "alert" : undefined}
+      >
+        {searchError}
+      </p>
+      <p className="sr-only" role="status">
+        {pending ? "Memuat ucapan…" : ""}
+      </p>
     </form>
   );
 }

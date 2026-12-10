@@ -11,6 +11,7 @@ import {
   EmptyTitle,
 } from "./ui/empty";
 import { Skeleton } from "./ui/skeleton";
+import { StatCard, StatGrid } from "./stat-card";
 import {
   Table,
   TableBody,
@@ -22,20 +23,6 @@ import {
 } from "./ui/table";
 
 const count = (value: number) => value.toLocaleString("id-ID");
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return (
-    <Card asChild>
-      <div
-        data-testid="metric"
-        className="flex flex-col gap-1 [&_dd]:text-3xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-sm [&_dt]:text-muted-foreground"
-      >
-        <dt>{label}</dt>
-        <dd>{count(value)}</dd>
-      </div>
-    </Card>
-  );
-}
 
 function SectionHeading({
   id,
@@ -49,7 +36,7 @@ function SectionHeading({
   return (
     <CardHeader className="mb-4">
       <CardTitle asChild>
-        <h2 id={id} className="text-lg">
+        <h2 id={id} className="text-base">
           {title}
         </h2>
       </CardTitle>
@@ -115,24 +102,41 @@ function RsvpProgress({
   );
 }
 
-export function Dashboard({ data }: { data: AdminDashboardResponse }) {
+export function Dashboard({
+  data,
+  eligible,
+}: {
+  data: AdminDashboardResponse;
+  /** Active invitations per event id, from the invitation overview; absent when that read failed. */
+  eligible?: Record<string, number>;
+}) {
   const { pending, accepted, declined } = data.rsvp;
   const answered = accepted + declined;
   const total = pending + answered;
   return (
     <div className="flex flex-col gap-6">
-      <dl
-        aria-label="Undangan"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <Metric label="Undangan aktif" value={data.invitations.active} />
-        <Metric label="Sudah dibuka" value={data.invitations.openedActive} />
-        <Metric
-          label="Belum dibuka"
-          value={data.invitations.active - data.invitations.openedActive}
+      <StatGrid label="Undangan">
+        <StatCard
+          label="Undangan aktif"
+          value={count(data.invitations.active)}
+          href="/invitations?status=ACTIVE"
         />
-        <Metric label="Diarsipkan" value={data.invitations.archived} />
-      </dl>
+        <StatCard
+          label="Sudah dibuka"
+          value={count(data.invitations.openedActive)}
+          href="/invitations?status=ACTIVE&opening=opened"
+        />
+        <StatCard
+          label="Belum dibuka"
+          value={count(data.invitations.active - data.invitations.openedActive)}
+          href="/invitations?status=ACTIVE&opening=unopened"
+        />
+        <StatCard
+          label="Diarsipkan"
+          value={count(data.invitations.archived)}
+          href="/invitations?status=ARCHIVED"
+        />
+      </StatGrid>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card aria-labelledby="rsvp-heading">
           <SectionHeading
@@ -171,7 +175,7 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
               </p>
               <h2
                 id="dashboard-tasks-heading"
-                className="text-lg leading-snug font-semibold"
+                className="text-base leading-snug font-semibold"
               >
                 {pending === 0
                   ? "Semua undangan aktif sudah menjawab"
@@ -214,6 +218,9 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
               <TableRow>
                 <TableHead scope="col">Acara</TableHead>
                 <TableHead scope="col" className="text-right">
+                  Undangan
+                </TableHead>
+                <TableHead scope="col" className="text-right">
                   Akan hadir
                 </TableHead>
               </TableRow>
@@ -224,6 +231,11 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
                   <TableHead scope="row" className="whitespace-normal">
                     {row.event.name}
                   </TableHead>
+                  <TableCell className="text-right tabular-nums">
+                    {eligible?.[row.event.id] === undefined
+                      ? "—"
+                      : count(eligible[row.event.id]!)}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {count(row.expectedAttendeeCount)}
                   </TableCell>
@@ -266,7 +278,7 @@ export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
       role={undefined}
       className="flex flex-col items-start gap-2"
     >
-      <h2 id="dashboard-error-title" className="text-lg font-semibold">
+      <h2 id="dashboard-error-title" className="text-base font-semibold">
         {forbidden ? "Akses tidak tersedia" : "Belum dapat memuat ringkasan"}
       </h2>
       <p role="alert">

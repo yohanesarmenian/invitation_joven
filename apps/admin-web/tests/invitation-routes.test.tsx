@@ -12,6 +12,7 @@ vi.mock("../src/invitations/server-invitations", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/invitations",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
@@ -49,7 +50,7 @@ it("invalid URL does not request backend data or echo its contents", async () =>
 });
 it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () => {
   const html = renderToStaticMarkup(
-    <InvitationList query={query} data={list} />,
+    <InvitationList csrfToken="test-csrf" query={query} data={list} />,
   );
   for (const value of [
     "Sample household",
@@ -58,9 +59,9 @@ it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () =
     "Aktif",
     "Hadir",
     ">3<",
-    ">7 kali dibuka<",
-    "02 Okt 2026, 00.30",
-    "25 Des 2026, 23.59",
+    ">7 kali<time",
+    ">2 Okt, 00.30</time>",
+    "WIB",
   ])
     expect(html).toContain(value);
   expect(html).not.toContain(`>${list.items[0]!.id}<`);
@@ -68,7 +69,7 @@ it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () =
 });
 it("keeps one semantic table and one detail link per invitation for responsive rows", () => {
   const html = renderToStaticMarkup(
-    <InvitationList query={query} data={list} />,
+    <InvitationList csrfToken="test-csrf" query={query} data={list} />,
   );
   expect(html.match(/<table\b/g)).toHaveLength(1);
   expect(html.match(/<tbody\b/g)).toHaveLength(1);
@@ -76,7 +77,7 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   expect(html.match(/scope="row"/g)).toHaveLength(list.items.length);
   expect(html).toMatch(/<table data-slot="table" [^>]*role="table"/);
   expect(html).toContain('aria-label="Tabel undangan"');
-  expect(html).toContain('aria-describedby="table-help" tabindex="0"');
+  expect(html).toContain('aria-label="Tabel undangan" tabindex="0"');
   expect(html).not.toContain("invitation-table--responsive");
   expect(html).not.toContain("data-label=");
   const identities =
@@ -84,7 +85,7 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   expect(identities).toHaveLength(list.items.length);
   expect(identities[0]?.match(/<a\b/g)).toHaveLength(1);
   expect(identities[0]).toContain(`href="/invitations/${list.items[0]!.id}"`);
-  // Secondary row actions sit in the "Aksi untuk {nama}" menu next to the inline copy action.
+  // Every row action, sharing included, sits in the one "Aksi untuk {nama}" menu.
   expect(html).toContain('aria-label="Aksi untuk Sample household"');
   for (const [href, label] of [
     [`/invitations/${list.items[0]!.id}`, "Lihat"],
@@ -93,23 +94,22 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   ])
     expect(html).toContain(`href="${href}">${label}</a>`);
   expect(html).toMatch(/role="menuitem"[^>]*>Siapkan WhatsApp</);
-  expect(identities[0]).toContain(
-    '<span data-testid="invitation-name">Sample household</span>',
+  // The test id rides on the link: no wrapper node per row (DOM budget).
+  expect(identities[0]).toMatch(
+    /<a [^>]*data-testid="invitation-name"[^>]*>Sample household<\/a>/,
   );
   expect(html.match(/>Sample household</g)).toHaveLength(1);
   expect(html.match(/Dear sample guests/g)).toHaveLength(1);
-  for (const label of [
-    "Undangan",
-    "Status",
-    "Acara",
-    "RSVP",
-    "Tamu diundang",
-    "Riwayat pembukaan",
-    "Aksi",
-  ])
+  for (const label of ["Undangan", "Status", "Acara", "RSVP", "Tamu"])
     expect(html).toMatch(
       new RegExp(`<th [^>]*scope="col" role="columnheader">${label}</th>`),
     );
+  expect(html).toMatch(
+    /<th [^>]*scope="col" role="columnheader"><span[^>]*>Dibuka<button[^>]*aria-label="Tentang kolom Dibuka"/,
+  );
+  expect(html).toMatch(
+    /<th [^>]*scope="col" role="columnheader"><span class="sr-only">Aksi<\/span><\/th>/,
+  );
   expect(html).toMatch(/<td [^>]*data-testid="invitation-eligibility"/);
   expect(html).not.toContain("scroll the table horizontally");
 });
@@ -122,6 +122,7 @@ it.each([
   (status, rsvpStatus, statusLabel, rsvpLabel) => {
     const html = renderToStaticMarkup(
       <InvitationList
+        csrfToken="test-csrf"
         query={query}
         data={{
           ...list,
@@ -142,7 +143,7 @@ it.each([
     );
     expect(html).toMatch(
       new RegExp(
-        `data-slot="badge" data-variant="${status === "ARCHIVED" ? "secondary" : "outline"}" class="[^"]*">(<svg[^]*?</svg>)?${statusLabel}</span>`,
+        `data-slot="badge" data-variant="${status === "ARCHIVED" ? "muted" : "outline"}" class="[^"]*">(<svg[^]*?</svg>)?${statusLabel}</span>`,
       ),
     );
     expect(html).toMatch(
@@ -151,13 +152,28 @@ it.each([
       ),
     );
     expect(html).toMatch(/<td [^>]*role="cell">0<\/td>/);
-    expect(html).toMatch(/<td [^>]*role="cell"><span>Belum dibuka<\/span>/);
-    expect(html).toContain("Belum dibuka");
-    expect(html).toContain("Ikuti batas waktu umum");
+    expect(html).toMatch(
+      /<td [^>]*role="cell"><span class="text-muted-foreground">Belum dibuka<\/span>/,
+    );
     expect(html).not.toContain("Dear sample guests");
     expect(html).not.toContain("<time");
   },
 );
+it("names an archived invitation in its row while the Status column is hidden", () => {
+  const archived = { ...list.items[0]!, status: "ARCHIVED" as const };
+  const html = renderToStaticMarkup(
+    <InvitationList
+      csrfToken="test-csrf"
+      query={query}
+      data={{ ...list, items: [archived, list.items[0]!] }}
+    />,
+  );
+  const [archivedRow, activeRow] =
+    html.match(/<th [^>]*scope="row"[\s\S]*?<\/th>/g) ?? [];
+  expect(archivedRow).toMatch(/class="xl:hidden"> · Diarsipkan</);
+  expect(activeRow).not.toContain("Diarsipkan");
+});
+
 it("retains filtered totals and query parameters in both pagination links", () => {
   const filteredQuery = parseInvitationQuery({
     search: "Sample & family",
@@ -167,6 +183,7 @@ it("retains filtered totals and query parameters in both pagination links", () =
   })!;
   const html = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={filteredQuery}
       data={{
         ...list,
@@ -174,8 +191,7 @@ it("retains filtered totals and query parameters in both pagination links", () =
       }}
     />,
   );
-  expect(html).toContain("51 undangan sesuai pencarian dan filter");
-  expect(html).toContain("Halaman 2 dari 3");
+  expect(html).toContain("26–26 dari 51 undangan");
   for (const [page, label] of [
     [1, "Sebelumnya"],
     [3, "Berikutnya"],
@@ -187,26 +203,33 @@ it("retains filtered totals and query parameters in both pagination links", () =
           `href="/invitations?page=${page}&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;status=ARCHIVED&amp;rsvpStatus=PENDING&amp;search=Sample+%26+family"`,
         ),
       );
-    expect(link?.split("</a>")[0]).toContain(label);
+    // Icon-only links: the name is the aria-label, the chevron is decorative.
+    expect(link?.split("</a>")[0]).toContain(`aria-label="${label}"`);
+    expect(link?.split("</a>")[0]).toMatch(/<svg[^>]*aria-hidden="true"/);
   }
-  expect(html).toMatch(
-    /<svg [^>]*data-icon="inline-start"[^>]*>.*?<\/svg>Sebelumnya<\/a>/,
-  );
-  expect(html).toMatch(/>Berikutnya<svg [^>]*data-icon="inline-end"/);
 });
-it("links the RSVP summary counts to the matching filter", async () => {
+it("opens with a four-card KPI row above the list", async () => {
   read.mockResolvedValue({ kind: "ready", data: list });
-  const html = renderToStaticMarkup(await InvitationResults({ query }));
-  for (const [status, label] of [
-    ["ACCEPTED", "Hadir"],
-    ["PENDING", "Belum menjawab"],
-    ["DECLINED", "Tidak hadir"],
-  ])
-    expect(html).toMatch(
-      new RegExp(
-        `href="/invitations[?]page=1&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;rsvpStatus=${status}#invitation-results-heading"[^>]*><span[^>]*>${label}</span>`,
-      ),
-    );
+  const html = renderToStaticMarkup(
+    await InvitationResults({ query, csrfToken: "test-csrf" }),
+  );
+  const grid = html.match(
+    /aria-label="Ringkasan undangan aktif"><dl[\s\S]*?<\/dl>/,
+  )?.[0];
+  const cards = [
+    ...(grid ?? "").matchAll(
+      /data-testid="metric"[^>]*><dt[^>]*>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g,
+    ),
+  ].map((match) => [match[1], match[2]]);
+  expect(cards).toEqual([
+    ["Undangan", "1"],
+    ["Tamu diundang", "3"],
+    ["Sudah dibuka", "1"],
+    ["Belum menjawab", "0"],
+  ]);
+  expect(html.indexOf("Ringkasan undangan aktif")).toBeLessThan(
+    html.indexOf("Tabel undangan"),
+  );
 });
 it.each([
   [false, 0, "Belum ada undangan", "/invitations/new", "Buat undangan"],
@@ -223,6 +246,7 @@ it.each([
   (filtered, totalItems, heading, href, action) => {
     const html = renderToStaticMarkup(
       <InvitationList
+        csrfToken="test-csrf"
         query={
           filtered
             ? parseInvitationQuery({ search: "Sample", page: "2" })!
@@ -231,7 +255,7 @@ it.each([
         data={{ ...list, items: [], page: { ...list.page, totalItems } }}
       />,
     );
-    expect(html).toContain(`<h3>${heading}</h3>`);
+    expect(html).toContain(`<h2>${heading}</h2>`);
     expect(html).toContain(`href="${href}">${action}</a>`);
     expect(html).not.toContain("<table");
     expect(html).not.toContain("Aksi untuk");
@@ -239,13 +263,15 @@ it.each([
 );
 it("late backend 401 redirects; 403 remains bounded", async () => {
   read.mockResolvedValue({ kind: "unauthenticated" });
-  await expect(InvitationResults({ query })).rejects.toThrow(
-    "redirect:/login?session=ended",
-  );
+  await expect(
+    InvitationResults({ query, csrfToken: "test-csrf" }),
+  ).rejects.toThrow("redirect:/login?session=ended");
   read.mockResolvedValue({ kind: "forbidden" });
-  expect(renderToStaticMarkup(await InvitationResults({ query }))).toContain(
-    "Akses undangan tidak tersedia",
-  );
+  expect(
+    renderToStaticMarkup(
+      await InvitationResults({ query, csrfToken: "test-csrf" }),
+    ),
+  ).toContain("Akses undangan tidak tersedia");
 });
 it("maps detail fields and excludes sensitive values", () => {
   const html = renderToStaticMarkup(
@@ -256,7 +282,6 @@ it("maps detail fields and excludes sensitive values", () => {
     />,
   );
   for (const value of [
-    "Sample household",
     "Internal note",
     "Sample guest",
     "Sample child",
@@ -312,13 +337,31 @@ it.each([
     }),
   );
   expect(html).toContain(copy);
+  expect(html).toMatch(/<h1[^>]*>Detail undangan<\/h1>/);
   expect(html).not.toContain("Private backend diagnostic");
   expect(html).not.toContain("publicUrl");
   expect(html).not.toContain("qrPayload");
 });
+it("titles a loaded detail page with the invitation name", async () => {
+  session.mockResolvedValue({ kind: "authenticated", auth });
+  read
+    .mockResolvedValueOnce({ kind: "ready", data: detail })
+    .mockResolvedValueOnce({ kind: "ready", data: { events } });
+  const html = renderToStaticMarkup(
+    await DetailContent({
+      csrfToken: auth.csrfToken,
+      id: detail.invitation.id,
+    }),
+  );
+  expect(html.match(/<h1[^>]*>([^<]*)<\/h1>/g)).toEqual([
+    expect.stringContaining(`>${detail.invitation.displayName}</h1>`),
+  ]);
+  expect(html).not.toContain("Detail undangan");
+});
 it("renders the shadcn table, pagination and empty state", () => {
   const html = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={query}
       data={{ ...list, page: { ...list.page, number: 2, totalPages: 3 } }}
     />,
@@ -336,12 +379,13 @@ it("renders the shadcn table, pagination and empty state", () => {
   ] as const)
     expect(nav).toMatch(
       new RegExp(
-        String.raw`<a (?=[^>]*href="/invitations\?page=${page}&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc")(?=[^>]*data-slot="pagination-link")[^>]*>(?:(?!</a>)[\s\S])*${label}`,
+        String.raw`<a (?=[^>]*href="/invitations\?page=${page}&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc")(?=[^>]*data-slot="pagination-link")(?=[^>]*aria-label="${label}")`,
       ),
     );
 
   const empty = renderToStaticMarkup(
     <InvitationList
+      csrfToken="test-csrf"
       query={query}
       data={{ ...list, items: [], page: { ...list.page, totalItems: 0 } }}
     />,

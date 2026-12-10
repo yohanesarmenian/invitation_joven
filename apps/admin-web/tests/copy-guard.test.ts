@@ -48,7 +48,8 @@ const allowed = (file: string, term: string) =>
   /guest-import\.tsx$/.test(file) && /^[Ss]esi$/.test(term);
 
 it("reads the forbidden terms from the glossary", () => {
-  expect(terms).toContain("Dashboard");
+  expect(terms).toContain("Dasbor");
+  expect(terms).not.toContain("Dashboard");
   expect(terms).toContain("Asia/Jakarta");
   expect(terms.length).toBeGreaterThan(20);
 });

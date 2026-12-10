@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-const staff = new Map<
+type Staff = Map<
   string,
   {
     id: string;
@@ -10,7 +10,9 @@ const staff = new Map<
     createdAt: string;
     lastLoginAt: null;
   }
->();
+>;
+// Per owner login, so one spec's staff never shows up in another spec's list.
+const staffByOwner = new Map<string, Staff>();
 export async function mockStaff(
   request: IncomingMessage,
   response: ServerResponse,
@@ -38,6 +40,8 @@ export async function mockStaff(
     fail(403, "FORBIDDEN");
     return true;
   }
+  const staff: Staff = staffByOwner.get(session.email) ?? new Map();
+  staffByOwner.set(session.email, staff);
   if (request.method === "GET") {
     response.end(
       JSON.stringify({

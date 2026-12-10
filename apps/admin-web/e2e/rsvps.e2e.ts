@@ -11,7 +11,7 @@ async function login(page: Page, email = "rsvp-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 
@@ -40,18 +40,26 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Pemilik");
   await expect(page.getByRole("table")).toContainText("Tamu");
-  await page
-    .getByRole("navigation", { name: "Daftar RSVP" })
-    .getByRole("link", { name: "Hadir", exact: true })
-    .click();
+  // Each status tab shows how many RSVPs it holds under the current filters.
+  const tabs = page.getByRole("navigation", { name: "Daftar RSVP" });
+  for (const name of ["Belum menjawab 4", "Hadir 4", "Tidak hadir 4"])
+    await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
+  await expect(
+    tabs.getByRole("link", { name: "Semua RSVP", exact: true }),
+  ).toBeVisible();
+  await tabs.getByRole("link", { name: /^Hadir \d+$/ }).click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByLabel("Cari RSVP", { exact: true }).fill("  Household  ");
-  await chooseOption(page, "Acara", rsvpEvents[1]!.name);
-  await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
-  await page.getByRole("button", { name: "Terapkan filter" }).click();
+  await page.getByLabel("Cari RSVP", { exact: true }).press("Enter");
   await expect(page).toHaveURL(/search=Household/);
-  await page.getByLabel("Per halaman").fill("2");
-  await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+  await chooseOption(page, "Acara", rsvpEvents[1]!.name);
+  await expect(page).toHaveURL(/eventId=/);
+  await chooseOption(page, "Urutkan", "Belum menjawab dahulu");
+  await expect(page).toHaveURL(/sortBy=status/);
+  await chooseOption(page, "Per halaman", "10 / halaman");
+  await expect(page).toHaveURL(/page=1&pageSize=10/);
+  // The picker offers 10+; a smaller URL size gives this flow a second page.
+  await page.goto(page.url().replace("pageSize=10", "pageSize=2"));
   await expect(page).toHaveURL(/pageSize=2/);
   await expect(page).toHaveURL(/eventId=/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
@@ -62,14 +70,14 @@ test("RSVP list filters, pagination, persisted rows and navigation", async ({
   );
   const queues = page.getByRole("navigation", { name: "Daftar RSVP" });
   await expect(
-    queues.getByRole("link", { name: "Hadir", exact: true }),
+    queues.getByRole("link", { name: /^Hadir \d+$/ }),
   ).toHaveAttribute("aria-current", "page");
   await queues.getByRole("link", { name: "Belum menjawab" }).click();
   await expect(page).toHaveURL(/status=PENDING/);
   await expect(page).toHaveURL(/search=Household/);
   await expect(page).toHaveURL(/eventId=/);
   await expect(page).toHaveURL(/page=1(?:&|$)/);
-  await queues.getByRole("link", { name: "Hadir", exact: true }).click();
+  await queues.getByRole("link", { name: /^Hadir \d+$/ }).click();
   await expect(page).toHaveURL(/status=ACCEPTED/);
   await page.getByRole("table").getByRole("link").first().click();
   await expect(
@@ -89,7 +97,10 @@ test("RSVP empty, no matches, beyond last and invalid URL are distinct", async (
   await expect(
     page.getByRole("heading", { name: "Tidak ada RSVP yang cocok" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Hapus filter", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Hasil pencarian RSVP" })
+    .getByRole("link", { name: "Hapus filter", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/rsvps$/);
   await expect(
     page.getByRole("heading", { name: "Belum ada RSVP" }),
@@ -147,8 +158,14 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
   });
   await login(page);
   await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
-  await page.getByRole("button", { name: "Ubah RSVP" }).click();
-  await expect(page.getByText("Catatan tamu (hanya baca)")).toBeVisible();
+  // The edit action sits in the page header, like Undangan detail, and opens a sheet.
+  await page
+    .locator("[data-slot=page-header-actions]")
+    .getByRole("button", { name: "Ubah RSVP" })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Ubah RSVP sebagai pemilik" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("Catatan tamu (hanya baca)")).toBeVisible();
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
   await expect(page.getByText("Masukkan alasan perubahan.")).toBeVisible();
   await page
@@ -172,6 +189,7 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
     .locator("[data-sonner-toast]")
     .filter({ hasText: "RSVP disimpan." });
   await expect(receipt).toBeVisible();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByText("Tidak hadir", { exact: true })).toBeVisible();
   await expect(page.getByText("Guest called the owner")).toBeVisible();
   expect(puts).toHaveLength(1);
@@ -322,6 +340,48 @@ test("RSVP list and detail fit all required widths", async ({ page }) => {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+    }
+  }
+});
+
+test("status tabs wrap on phones instead of scrolling sideways", async ({
+  page,
+}) => {
+  await login(page);
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, name] of [
+      ["/rsvps", "Daftar RSVP"],
+      ["/invitations", "Status RSVP"],
+    ] as const) {
+      await page.goto(path);
+      const tabs = page.getByRole("navigation", { name });
+      // Streaming can park the nav in a hidden container first; measure it in place.
+      await expect(tabs).toBeVisible();
+      // The counts stay, so the tabs are at their widest.
+      await expect(
+        tabs.getByRole("link", { name: /^Belum menjawab/ }),
+      ).toHaveText(/\d/);
+      const fit = await tabs.evaluate((nav) => {
+        const links = [...nav.querySelectorAll("a")];
+        return {
+          scrolls: nav.scrollWidth > nav.clientWidth,
+          right: nav.getBoundingClientRect().right,
+          // Linux CI fonts render ~3% wider: the widest tab keeps 16px spare.
+          spare:
+            nav.clientWidth -
+            Math.max(...links.map((a) => a.getBoundingClientRect().width)),
+          inside: links.every(
+            (a) =>
+              a.getBoundingClientRect().right <=
+              nav.getBoundingClientRect().right,
+          ),
+        };
+      });
+      expect(fit.scrolls, `${path} at ${width}`).toBe(false);
+      expect(fit.inside, `${path} at ${width}`).toBe(true);
+      expect(fit.right).toBeLessThanOrEqual(width);
+      expect(fit.spare).toBeGreaterThanOrEqual(16);
     }
   }
 });

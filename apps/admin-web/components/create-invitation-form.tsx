@@ -325,7 +325,7 @@ export function CreateInvitationForm({
   if (prerequisite)
     return (
       <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-base font-semibold">
           Acara pernikahan tidak tersedia
         </h2>
         <p>{prerequisite}</p>
@@ -479,7 +479,7 @@ export function CreateInvitationForm({
           >
             <FieldLegend className="sr-only">Data tamu</FieldLegend>
             {step(first, "Tamu")}
-            <h2 className="text-lg font-semibold">Siapa yang Anda undang?</h2>
+            <h2 className="text-base font-semibold">Siapa yang Anda undang?</h2>
             <FieldDescription>
               Tambahkan satu baris untuk setiap tamu yang menggunakan tautan
               ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi
@@ -646,7 +646,7 @@ export function CreateInvitationForm({
               Pengaturan undangan opsional
             </FieldLegend>
             {step(first + 1, "Undangan")}
-            <h2 className="text-lg font-semibold">Detail undangan</h2>
+            <h2 className="text-base font-semibold">Detail undangan</h2>
             <Field>
               <FieldLabel htmlFor="side">Pihak</FieldLabel>
               <FormSelect

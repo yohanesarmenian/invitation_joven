@@ -9,6 +9,15 @@ import {
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 
+/** The element to refocus when a dialog closes: a row-menu item unmounts with its menu, so use the menu's trigger. */
+export function focusOrigin() {
+  const active = document.activeElement as HTMLElement | null;
+  const menu = active?.closest("[role=menu]");
+  return menu
+    ? document.querySelector<HTMLElement>(`[aria-controls="${menu.id}"]`)
+    : active;
+}
+
 export function ConfirmationDialog({
   children,
   confirmLabel,
@@ -35,7 +44,7 @@ export function ConfirmationDialog({
   // Callers mount this only while open, so there is no Radix Trigger to refocus; return focus to the opener.
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    opener.current = document.activeElement as HTMLElement | null;
+    opener.current = focusOrigin();
   }, []);
   return (
     <AlertDialog

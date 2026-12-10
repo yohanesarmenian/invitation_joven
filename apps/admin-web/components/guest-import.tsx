@@ -17,12 +17,17 @@ import {
 } from "../src/imports/state";
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ConfirmationDialog } from "./confirmation-dialog";
-import { disclosure, ImportPreview, settingsGrid } from "./import-preview";
+import { ImportPreview, settingsGrid } from "./import-preview";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
-import { Collapsible, CollapsibleContent } from "./ui/collapsible";
+import { DownloadIcon, UploadIcon } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "./ui/accordion";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
-import { Input } from "./ui/input";
 import {
   Table,
   TableBody,
@@ -32,6 +37,9 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
+
+const accordionBody =
+  "flex flex-col gap-3 text-base [&_p:not(:last-child)]:mb-0";
 
 const sessionKey = (name: string) =>
   name.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
@@ -66,6 +74,7 @@ export function GuestImport({
   const outcome = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [expired, setExpired] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -185,7 +194,7 @@ export function GuestImport({
           state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
         }
       >
-        <h2 id="template-title" className="text-lg font-semibold">
+        <h2 id="template-title" className="text-base font-semibold">
           1. Siapkan berkas
         </h2>
         {eventSlugs?.length === 0 && (
@@ -197,10 +206,12 @@ export function GuestImport({
         <div className="flex flex-wrap gap-2">
           {eventSlugs?.length !== 0 && (
             <Button
+              variant="secondary"
               type="button"
               onClick={() => downloadExcel(true)}
               disabled={downloading}
             >
+              <DownloadIcon data-icon="inline-start" />
               {downloading
                 ? "Menyiapkan templat Excel…"
                 : "Unduh Excel sederhana"}
@@ -222,6 +233,7 @@ export function GuestImport({
               )
             }
           >
+            <DownloadIcon data-icon="inline-start" />
             Unduh CSV sederhana
           </Button>
         </div>
@@ -233,177 +245,226 @@ export function GuestImport({
           undangan baru. Untuk menambahkan orang ke undangan di atasnya,
           kosongkan kolom Nama di undangan dan Sesi.
         </p>
-        <Collapsible>
-          {disclosure("Lihat contoh dan pilihan acara")}
-          <CollapsibleContent
-            forceMount
-            className="flex flex-col gap-3 pt-2 data-[state=closed]:hidden"
-          >
-            <Table className="max-w-2xl table-fixed caption-top">
-              <TableCaption className="mt-0 mb-2 text-left">
-                Contoh undangan bersama dan perorangan
-              </TableCaption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama di undangan</TableHead>
-                  <TableHead>Nama tamu</TableHead>
-                  <TableHead>Sesi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell>Keluarga Bima</TableCell>
-                  <TableCell>Bima</TableCell>
-                  <TableCell>
-                    {sessionNames.length === 2
-                      ? "Kedua sesi"
-                      : (sessionOptions[0] ?? "Nama acara")}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell aria-label="Kosong"></TableCell>
-                  <TableCell>Sari</TableCell>
-                  <TableCell aria-label="Mengikuti undangan di atasnya"></TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Rina</TableCell>
-                  <TableCell>Rina</TableCell>
-                  <TableCell>{sessionOptions[0] ?? "Nama acara"}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-            <p>
-              Pilihan acara: {sessionOptions.join(", ") || "Belum tersedia"}
-              {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika hanya
-              ada satu acara, kolom Sesi boleh kosong. Untuk memilih dua acara
-              tertentu, gunakan kolom Sesi dan Sesi kedua.
-            </p>
-            <p>
-              Kategori kosong berarti dewasa. Tulis Anak untuk anak yang namanya
-              tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak tambahan
-              cukup diisi di baris pertama setiap undangan.
-            </p>
-            <p>
-              Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris
-              pertama setiap undangan. Kosongkan jika belum ditentukan.
-            </p>
-          </CollapsibleContent>
-        </Collapsible>
+        <Accordion type="multiple" className="border-y">
+          <AccordionItem value="contoh">
+            <AccordionTrigger className="py-3 text-base">
+              Lihat contoh dan pilihan acara
+            </AccordionTrigger>
+            <AccordionContent className={accordionBody}>
+              <Table className="max-w-2xl table-fixed caption-top">
+                <TableCaption className="mt-0 mb-2 text-left">
+                  Contoh undangan bersama dan perorangan
+                </TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nama di undangan</TableHead>
+                    <TableHead>Nama tamu</TableHead>
+                    <TableHead>Sesi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>Keluarga Bima</TableCell>
+                    <TableCell>Bima</TableCell>
+                    <TableCell>
+                      {sessionNames.length === 2
+                        ? "Kedua sesi"
+                        : (sessionOptions[0] ?? "Nama acara")}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell aria-label="Kosong"></TableCell>
+                    <TableCell>Sari</TableCell>
+                    <TableCell aria-label="Mengikuti undangan di atasnya"></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Rina</TableCell>
+                    <TableCell>Rina</TableCell>
+                    <TableCell>{sessionOptions[0] ?? "Nama acara"}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+              <p>
+                Pilihan acara: {sessionOptions.join(", ") || "Belum tersedia"}
+                {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika
+                hanya ada satu acara, kolom Sesi boleh kosong. Untuk memilih dua
+                acara tertentu, gunakan kolom Sesi dan Sesi kedua.
+              </p>
+              <p>
+                Kategori kosong berarti dewasa. Tulis Anak untuk anak yang
+                namanya tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak
+                tambahan cukup diisi di baris pertama setiap undangan.
+              </p>
+              <p>
+                Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris
+                pertama setiap undangan. Kosongkan jika belum ditentukan.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="lama">
+            <AccordionTrigger className="py-3 text-base">
+              Format CSV dan XLSX lama
+            </AccordionTrigger>
+            <AccordionContent className={accordionBody}>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={downloading}
+                  onClick={() => downloadExcel(false)}
+                >
+                  Unduh templat Excel lama
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() =>
+                    download(
+                      new Blob([importTemplate(eventSlugs ?? [])], {
+                        type: "text/csv;charset=utf-8",
+                      }),
+                      "invitation-import-template.csv",
+                    )
+                  }
+                >
+                  Unduh templat CSV
+                </Button>
+              </div>
+              <p>
+                Pertahankan nama kolom templat. Isi allowPlusOne dengan true
+                atau false, dan maxAdditionalChildren dengan bilangan bulat nol
+                atau lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD
+                HH:mm dalam WIB.
+              </p>
+              <p>
+                Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
+                CHILD dan label opsional. Contoh format:
+              </p>
+              <code className="block rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
+                {
+                  '[{"fullName":"Example Adult","category":"ADULT","label":null}]'
+                }
+              </code>
+              <p>
+                Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu
+                atau dua kolom acara aktif dengan true untuk setiap undangan.
+                Isi sisanya dengan false atau kosongkan.
+              </p>
+              {eventSlugs === null ? (
+                <p>
+                  Daftar acara tidak tersedia. Templat hanya berisi kolom dasar.
+                  Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug
+                  acara yang berlaku.
+                </p>
+              ) : (
+                <p>
+                  Kolom acara pada templat:{" "}
+                  {eventSlugs.length
+                    ? eventSlugs.map((s) => `event:${s}`).join(", ")
+                    : "tidak ada acara aktif"}
+                  .
+                </p>
+              )}
+              <p>
+                Templat hanya berisi nama kolom. Server akan membaca dan
+                memvalidasi berkas.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
         <p className="text-sm text-muted-foreground">
           <strong>RSVP mengikuti pengaturan pernikahan.</strong> Tanggal yang
           diminta dalam undangan Jo &amp; Venta adalah 25 Desember 2026.{" "}
           {deadlineHint}
         </p>
-        <Collapsible>
-          {disclosure("Format CSV dan XLSX lama")}
-          <CollapsibleContent
-            forceMount
-            className="flex flex-col gap-3 pt-2 data-[state=closed]:hidden"
-          >
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={downloading}
-                onClick={() => downloadExcel(false)}
-              >
-                Unduh templat Excel lama
-              </Button>
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() =>
-                  download(
-                    new Blob([importTemplate(eventSlugs ?? [])], {
-                      type: "text/csv;charset=utf-8",
-                    }),
-                    "invitation-import-template.csv",
-                  )
-                }
-              >
-                Unduh templat CSV
-              </Button>
-            </div>
-            <p>
-              Pertahankan nama kolom templat. Isi allowPlusOne dengan true atau
-              false, dan maxAdditionalChildren dengan bilangan bulat nol atau
-              lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD HH:mm
-              dalam WIB.
-            </p>
-            <p>
-              Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
-              CHILD dan label opsional. Contoh format:
-            </p>
-            <code className="block rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
-              {'[{"fullName":"Example Adult","category":"ADULT","label":null}]'}
-            </code>
-            <p>
-              Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu
-              atau dua kolom acara aktif dengan true untuk setiap undangan. Isi
-              sisanya dengan false atau kosongkan.
-            </p>
-            {eventSlugs === null ? (
-              <p>
-                Daftar acara tidak tersedia. Templat hanya berisi kolom dasar.
-                Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug
-                acara yang berlaku.
-              </p>
-            ) : (
-              <p>
-                Kolom acara pada templat:{" "}
-                {eventSlugs.length
-                  ? eventSlugs.map((s) => `event:${s}`).join(", ")
-                  : "tidak ada acara aktif"}
-                .
-              </p>
-            )}
-            <p>
-              Templat hanya berisi nama kolom. Server akan membaca dan
-              memvalidasi berkas.
-            </p>
-          </CollapsibleContent>
-        </Collapsible>
       </Card>
       <Card aria-labelledby="file-title" className="flex flex-col gap-4">
-        <h2 id="file-title" className="text-lg font-semibold">
+        <h2 id="file-title" className="text-base font-semibold">
           2. Pilih dan periksa berkas
         </h2>
         <Field>
-          <FieldLabel htmlFor="import-file">
-            {state.file ? "Ganti berkas CSV/XLSX" : "Berkas CSV/XLSX"}
-          </FieldLabel>
-          <Input
-            ref={input}
-            id="import-file"
-            type="file"
-            accept=".csv,.xlsx"
-            className="max-w-full min-w-0"
-            disabled={locked || confirming}
-            aria-describedby={
-              state.message ? "file-help import-message" : "file-help"
-            }
-            onChange={(e) => {
-              if (busy.current || locked) return;
-              const file = e.target.files?.[0] ?? null;
-              setExpired(false);
-              dispatch({
-                type: "file",
-                file,
-                problem: file ? fileProblem(file) : null,
-              });
+          <FieldLabel htmlFor="import-file">Berkas CSV/XLSX</FieldLabel>
+          <div
+            data-dropzone
+            data-dragging={dragging || undefined}
+            // Drops on the frame reach the same input instead of opening the file in the tab.
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
             }}
-          />
+            onDragLeave={(event) => {
+              // Moving onto a child also fires dragleave on the zone.
+              if (!event.currentTarget.contains(event.relatedTarget as Node))
+                setDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              if (!input.current || input.current.disabled) return;
+              input.current.files = event.dataTransfer.files;
+              input.current.dispatchEvent(
+                new Event("change", { bubbles: true }),
+              );
+            }}
+            className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center data-dragging:border-primary data-dragging:bg-muted/50"
+          >
+            <UploadIcon
+              aria-hidden="true"
+              className="size-6 text-muted-foreground"
+            />
+            {/* The native input keeps the label and keyboard; the button below only mirrors it. */}
+            <input
+              ref={input}
+              id="import-file"
+              type="file"
+              accept=".csv,.xlsx"
+              className="peer sr-only"
+              disabled={locked || confirming}
+              aria-describedby={
+                state.message ? "file-help import-message" : "file-help"
+              }
+              onChange={(e) => {
+                if (busy.current || locked) return;
+                const file = e.target.files?.[0] ?? null;
+                setExpired(false);
+                dispatch({
+                  type: "file",
+                  file,
+                  problem: file ? fileProblem(file) : null,
+                });
+              }}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              aria-hidden="true"
+              tabIndex={-1}
+              disabled={locked || confirming}
+              onClick={() => input.current?.click()}
+              className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
+            >
+              {state.file ? "Ganti berkas" : "Pilih berkas"}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              atau tarik berkas ke kotak ini
+            </p>
+            <p className="max-w-full min-w-0 text-sm break-all">
+              {state.file ? (
+                <>
+                  <strong>{state.file.name}</strong> (
+                  {Math.ceil(state.file.size / 1024).toLocaleString("id-ID")}{" "}
+                  KB)
+                </>
+              ) : (
+                "Belum ada berkas dipilih"
+              )}
+            </p>
+          </div>
           <FieldDescription id="file-help">
             CSV atau XLSX, maksimal 5 MB. Berkas baru diunggah saat Anda memulai
             pemeriksaan.
           </FieldDescription>
         </Field>
-        {state.file && (
-          <p>
-            Terpilih: <strong>{state.file.name}</strong> (
-            {Math.ceil(state.file.size / 1024).toLocaleString("id-ID")} KB)
-          </p>
-        )}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -473,7 +534,7 @@ export function GuestImport({
             aria-labelledby="uncertain-title"
             className="flex flex-col gap-4"
           >
-            <h2 id="uncertain-title" className="text-lg font-semibold">
+            <h2 id="uncertain-title" className="text-base font-semibold">
               Hasil impor belum terkonfirmasi
             </h2>
             <p role="alert">
@@ -498,7 +559,7 @@ export function GuestImport({
         )}
         {state.stage === "SUCCESS" && state.receipt && (
           <Card aria-labelledby="success-title" className="flex flex-col gap-4">
-            <h2 id="success-title" className="text-lg font-semibold">
+            <h2 id="success-title" className="text-base font-semibold">
               Impor selesai
             </h2>
             <ActionFeedback tone="success">

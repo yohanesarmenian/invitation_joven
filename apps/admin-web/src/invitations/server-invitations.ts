@@ -89,7 +89,7 @@ export function isInvitationList(v: unknown): v is AdminInvitationListResponse {
     )
   );
 }
-async function clientForRead() {
+export async function clientForRead() {
   const name =
     process.env.NODE_ENV === "production"
       ? "__Host-admin_session"

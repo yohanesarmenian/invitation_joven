@@ -4,10 +4,13 @@ import { getServerSession } from "../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { InvitationMusicSettings } from "../../../../components/invitation-music-settings";
+import { getMusicInitial } from "../../../../src/music/server-music";
+import { started } from "../../../../src/started";
 
 export const metadata = { title: "Musik undangan" };
 
 export default async function InvitationMusicPage() {
+  const initial = started(getMusicInitial());
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
@@ -18,7 +21,10 @@ export default async function InvitationMusicPage() {
   return (
     <>
       <PageHeader title="Musik undangan" />
-      <InvitationMusicSettings csrfToken={session.auth.csrfToken} />
+      <InvitationMusicSettings
+        csrfToken={session.auth.csrfToken}
+        initial={await initial}
+      />
     </>
   );
 }

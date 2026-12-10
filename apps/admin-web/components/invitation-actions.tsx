@@ -10,6 +10,7 @@ import {
   loadPublicUrl,
   regenerateInvitationToken,
   UNCERTAIN_REGENERATION,
+  type ArchiveInvitationResult,
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
@@ -23,6 +24,50 @@ import {
   CardHeader,
   CardTitle,
 } from "./ui/card";
+
+/** The archive failures both the detail page and the list row menu report. */
+export function archiveFailure(
+  result: Exclude<
+    ArchiveInvitationResult,
+    { kind: "archived" | "session-ended" | "csrf" }
+  >,
+) {
+  return result.kind === "not-found"
+    ? "Undangan tidak ditemukan."
+    : result.kind === "conflict"
+      ? "Undangan belum dapat diarsipkan. Muat ulang detail terbaru sebelum mencoba lagi."
+      : result.kind === "rejected"
+        ? result.message
+        : "Pengarsipan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru.";
+}
+
+export function ArchiveInvitationDialog({
+  onCancel,
+  onConfirm,
+  pending,
+}: {
+  onCancel: () => void;
+  onConfirm: () => void;
+  pending: boolean;
+}) {
+  return (
+    <ConfirmationDialog
+      confirmLabel="Arsipkan undangan"
+      destructive
+      describedBy="archive-desc"
+      heading="Arsipkan undangan"
+      id="archive-title"
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+      pending={pending}
+    >
+      <p>
+        Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan
+        ucapan. Riwayatnya tetap tersedia di Admin.
+      </p>
+    </ConfirmationDialog>
+  );
+}
 
 export function InvitationActions({
   archivedAt,
@@ -100,7 +145,9 @@ export function InvitationActions({
     const result = await archiveInvitation(invitationId, csrf);
     setPending(null);
     if (result.kind === "archived") {
-      window.location.replace(`/invitations/${invitationId}?archived=1`);
+      window.location.replace(
+        `/invitations/${invitationId}?tab=pengaturan&archived=1`,
+      );
       return;
     }
     setDialog(null);
@@ -113,15 +160,7 @@ export function InvitationActions({
       notify(result.message);
       return;
     }
-    notify(
-      result.kind === "not-found"
-        ? "Undangan tidak ditemukan."
-        : result.kind === "conflict"
-          ? "Undangan belum dapat diarsipkan. Muat ulang detail terbaru sebelum mencoba lagi."
-          : result.kind === "rejected"
-            ? result.message
-            : "Pengarsipan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru.",
-    );
+    notify(archiveFailure(result));
   }
 
   async function confirmRegenerate() {
@@ -162,9 +201,9 @@ export function InvitationActions({
   }
 
   return (
-    <Card className="flex flex-col gap-4 border-t-4 border-t-destructive">
+    <Card className="flex flex-col gap-4">
       <CardHeader>
-        <CardTitle asChild className="text-lg">
+        <CardTitle asChild className="text-base">
           <h2>Tautan, arsip, dan penghapusan</h2>
         </CardTitle>
         <CardDescription>
@@ -247,21 +286,11 @@ export function InvitationActions({
           </Button>
         )}
         {dialog === "archive" && (
-          <ConfirmationDialog
-            confirmLabel="Arsipkan undangan"
-            destructive
-            describedBy="archive-desc"
-            heading="Arsipkan undangan"
-            id="archive-title"
+          <ArchiveInvitationDialog
             onCancel={() => setDialog(null)}
             onConfirm={confirmArchive}
             pending={pending === "archive"}
-          >
-            <p>
-              Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau
-              meninggalkan ucapan. Riwayatnya tetap tersedia di Admin.
-            </p>
-          </ConfirmationDialog>
+          />
         )}
         {dialog === "regenerate" && (
           <ConfirmationDialog

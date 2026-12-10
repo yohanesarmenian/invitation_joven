@@ -2,10 +2,12 @@
 import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarDays, RefreshCw } from "lucide-react";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import * as api from "../src/events/client";
 import { eventHref, replaceEventSelection } from "../src/events/selection";
 import { useEditorNavigation } from "../src/events/use-editor-navigation";
+import { useHydrated } from "../src/invitations/use-hydrated";
 import {
   readWibMinuteAtSave,
   wibMinuteError,
@@ -15,23 +17,46 @@ import {
 import { DeleteAdminRecord } from "./delete-admin-record";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
-import { EventFacts, EventReadiness } from "./event-overview";
+import { MaterialBadge, publishedMaterialVisibility } from "./event-overview";
+import { PageHeader } from "./page-header";
+import { InfoTip } from "./info-tip";
+import { useUnsavedChanges } from "./unsaved-changes";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
 import { Input } from "./ui/input";
-import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty";
+import {
+  FieldDescription,
   FieldError,
   FieldLabel,
   FieldLegend,
   FieldSet,
   Field,
 } from "./ui/field";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 
 type ScheduleField = "startsAt" | "endsAt";
+type Tone = "info" | "success" | "error" | "warning";
 const empty = (): api.EventFields => ({
   slug: "",
   name: "",
@@ -44,13 +69,25 @@ const empty = (): api.EventFields => ({
   displayOrder: 0,
   isActive: true,
 });
+const fieldsOf = (row: api.ManagedEvent): api.EventFields => ({
+  slug: row.slug,
+  name: row.name,
+  description: row.description,
+  startsAt: row.startsAt,
+  endsAt: row.endsAt,
+  venueName: row.venueName,
+  address: row.address,
+  googleMapsUrl: row.googleMapsUrl,
+  displayOrder: row.displayOrder,
+  isActive: row.isActive,
+});
 const messages: Record<string, string> = {
   EVENT_VERSION_CONFLICT:
     "Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda.",
   EVENT_IN_USE:
     "Tidak dapat mengubah kode acara karena acara ini sudah dipakai. Sebelum menonaktifkan acara, arsipkan undangan aktif yang masih terhubung.",
   EVENT_SCHEDULE_LOCKED:
-    "Tidak dapat mengubah jadwal karena check-in sudah dimulai.",
+    "Tidak dapat mengubah jadwal karena kehadiran tamu sudah tercatat.",
   EVENT_UNIQUE_CONFLICT:
     "Kode acara atau urutan tampilan sudah digunakan. Gunakan nilai lain.",
   VALIDATION_ERROR:
@@ -58,38 +95,87 @@ const messages: Record<string, string> = {
   CSRF_INVALID: "Halaman diperbarui. Simpan sekali lagi.",
   FORBIDDEN: "Hanya pemilik yang dapat mengelola acara.",
 };
+const UNAVAILABLE = "Belum dapat memuat data acara. Coba lagi.";
+const INVALID_SELECTION =
+  "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara dari daftar.";
+const day = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const time = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+function scheduleText({ startsAt, endsAt }: api.ManagedEvent) {
+  if (!startsAt) return null;
+  const start = new Date(startsAt);
+  const range = endsAt
+    ? `${time.format(start)}–${time.format(new Date(endsAt))}`
+    : time.format(start);
+  return `${day.format(start)}, ${range}`;
+}
+const visibleMaterial = (overview?: api.EventOverview) =>
+  !!overview &&
+  [overview.parking, overview.rundown].some(
+    (state) => state === "published" || state === "changed",
+  );
+
 export function EventManagement({
   csrfToken,
   initialSelection,
+  initialItems,
 }: {
   csrfToken: string;
   initialSelection: string | null;
+  /** Catalog read on the server; null when it was unavailable. */
+  initialItems: api.ManagedEventOverview[] | null;
 }) {
   const router = useRouter();
+  const hydrated = useHydrated();
+  const { guard } = useUnsavedChanges();
+  const initialRow =
+    initialItems?.find((item) => item.id === initialSelection) ?? null;
   const [csrf, setCsrf] = useState(csrfToken);
-  const [items, setItems] = useState<api.ManagedEvent[]>([]);
+  const [items, setItems] = useState<api.ManagedEvent[]>(initialItems ?? []);
   const [overviews, setOverviews] = useState<Map<string, api.EventOverview>>(
-    new Map(),
+    () => new Map(initialItems?.map((row) => [row.id, row.overview])),
   );
-  const [catalogLoaded, setCatalogLoaded] = useState(false);
-  const [saved, setSaved] = useState<api.ManagedEvent | null>(null);
+  const [catalogLoaded, setCatalogLoaded] = useState(initialItems !== null);
+  const [saved, setSaved] = useState<api.ManagedEvent | null>(initialRow);
   const [creating, setCreating] = useState(false);
-  const [reviewRundown, setReviewRundown] = useState(false);
-  const [draft, setDraft] = useState<api.EventFields>(empty);
-  const [busy, setBusy] = useState(true);
-  const [blocked, setBlocked] = useState(true);
+  const [draft, setDraft] = useState<api.EventFields>(() =>
+    initialRow ? fieldsOf(initialRow) : empty(),
+  );
+  const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState(initialItems === null);
   const [dirty, setDirty] = useState(false);
-  const [message, setMessage] = useState("Memuat data acara…");
-  const [tone, setTone] = useState<"info" | "success" | "error" | "warning">(
-    "info",
+  const [message, setMessage] = useState(
+    initialItems === null
+      ? UNAVAILABLE
+      : initialSelection && !initialRow
+        ? INVALID_SELECTION
+        : "Data acara telah dimuat.",
+  );
+  const [tone, setTone] = useState<Tone>(
+    initialItems === null
+      ? "error"
+      : initialSelection && !initialRow
+        ? "warning"
+        : "info",
   );
   const submission = useRef(false);
   const stopped = useRef(false);
   const recoverySlug = useRef<string | null>(null);
-  const requested = useRef(initialSelection);
+  const requested = useRef(initialRow?.id ?? null);
+  // Row whose menu opened the sheet; focus returns there on close.
+  const returnTo = useRef<string | null>(initialRow?.id ?? null);
   const form = useRef<HTMLFormElement>(null);
-  const editorHeading = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
+  const createButton = useRef<HTMLButtonElement>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [schedule, setSchedule] = useState<
     Partial<Record<ScheduleField, WibMinuteEdit>>
@@ -97,6 +183,7 @@ export function EventManagement({
   const [scheduleRevision, setScheduleRevision] = useState(0);
   const used = saved ? Object.values(saved.usage).some((n) => n > 0) : false;
   const scheduleLocked = !!saved && saved.usage.checkins > 0;
+  const open = saved !== null || creating;
   function nativeTime(key: ScheduleField) {
     return readWibMinuteAtSave(
       form.current?.querySelector<HTMLInputElement>(`#managed-${key}`),
@@ -117,8 +204,7 @@ export function EventManagement({
   }
   useEditorNavigation(
     () => ({
-      pending:
-        !stopped.current && (submission.current || (catalogLoaded && busy)),
+      pending: !stopped.current && (submission.current || busy),
       blocked: !stopped.current && catalogLoaded && blocked,
       dirty: !stopped.current && hasDraft(),
     }),
@@ -135,34 +221,23 @@ export function EventManagement({
     setOverviews(new Map(rows.map((row) => [row.id, row.overview])));
   }
   function loadRow(row: api.ManagedEvent | null, rows = items) {
-    setReviewRundown(false);
     setFieldErrors({});
     setSchedule({});
     setScheduleRevision((revision) => revision + 1);
     setSaved(row);
-    if (row) {
-      setDraft({
-        slug: row.slug,
-        name: row.name,
-        description: row.description,
-        startsAt: row.startsAt,
-        endsAt: row.endsAt,
-        venueName: row.venueName,
-        address: row.address,
-        googleMapsUrl: row.googleMapsUrl,
-        displayOrder: row.displayOrder,
-        isActive: row.isActive,
-      });
-    } else
-      setDraft({
-        ...empty(),
-        displayOrder: rows.length
-          ? Math.min(
-              2147483647,
-              Math.max(...rows.map((r) => r.displayOrder)) + 1,
-            )
-          : 0,
-      });
+    setDraft(
+      row
+        ? fieldsOf(row)
+        : {
+            ...empty(),
+            displayOrder: rows.length
+              ? Math.min(
+                  2147483647,
+                  Math.max(...rows.map((r) => r.displayOrder)) + 1,
+                )
+              : 0,
+          },
+    );
     setDirty(false);
   }
   function fail(result: Exclude<api.Result<unknown>, { kind: "ok" }>) {
@@ -193,13 +268,10 @@ export function EventManagement({
         ].includes(result.code)
       )
         setBlocked(true);
-      setMessage(
-        messages[result.code] ?? "Belum dapat memuat data acara. Coba lagi.",
-      );
+      setMessage(messages[result.code] ?? UNAVAILABLE);
     }
   }
   useEffect(() => {
-    let active = true;
     const signout = () => {
       stopped.current = true;
       setItems([]);
@@ -210,39 +282,10 @@ export function EventManagement({
       setBlocked(true);
     };
     window.addEventListener("admin:session-ended", signout);
-    void api.list().then((result) => {
-      if (!active || stopped.current) return;
-      if (result.kind === "ok") {
-        installCatalog(result.data.items);
-        setBlocked(false);
-        const row = result.data.items.find(
-          (item) => item.id === initialSelection,
-        );
-        loadRow(row ?? null, result.data.items);
-        setMessage(
-          initialSelection && !row
-            ? "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara dari daftar."
-            : "Data acara telah dimuat.",
-        );
-      } else fail(result);
-      setBusy(false);
-    });
-    return () => {
-      active = false;
-      window.removeEventListener("admin:session-ended", signout);
-    };
-    // Initial session-bound load only; later reloads are explicit actions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => window.removeEventListener("admin:session-ended", signout);
   }, []);
-  async function reload() {
+  async function reloadNow() {
     if (submission.current || busy || stopped.current) return;
-    if (
-      hasDraft() &&
-      !window.confirm(
-        "Muat ulang data acara dan buang perubahan yang belum disimpan?",
-      )
-    )
-      return;
     submission.current = true;
     setBusy(true);
     setBlocked(true);
@@ -263,49 +306,57 @@ export function EventManagement({
       setCreating(creating && !slug && !row);
       if (slug) {
         requested.current = row?.id ?? null;
+        returnTo.current = row?.id ?? null;
         replaceEventSelection("/events", row?.id);
       }
       setBlocked(false);
-      setTone("info");
-      if (slug)
+      if (slug) {
+        setTone("warning");
         setMessage(
           row
             ? "Kode acara ini sudah digunakan. Periksa data acara yang tersimpan sebelum melanjutkan."
             : "Tidak ditemukan acara dengan kode tersebut. Periksa daftar sebelum membuat acara baru.",
         );
-      else
-        setMessage(
-          requested.current && !row
-            ? "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara dari daftar."
-            : "Data acara telah dimuat.",
-        );
+      } else if (requested.current && !row) {
+        setTone("warning");
+        setMessage(INVALID_SELECTION);
+      } else {
+        setTone("info");
+        setMessage("Data acara telah dimuat.");
+      }
     } else {
       setOverviews(new Map());
       fail(result);
     }
     setBusy(false);
   }
-  function select(row: api.ManagedEvent | null, focusEditor = false) {
+  const reload = () => guard(() => void reloadNow());
+  function select(row: api.ManagedEvent | null) {
     if (submission.current || busy || blocked || stopped.current) return;
-    if (row && row.id === saved?.id) {
-      if (focusEditor) editorHeading.current?.focus();
-      return;
-    }
-    if (
-      hasDraft() &&
-      !window.confirm(
-        "Buang perubahan yang belum disimpan dan beralih ke acara lain?",
-      )
-    )
-      return;
     setCreating(!row);
     requested.current = row?.id ?? null;
+    returnTo.current = row?.id ?? null;
     replaceEventSelection("/events", row?.id);
     loadRow(row);
     setTone("info");
     setMessage(row ? "Data tersimpan telah dimuat." : "Draf acara baru.");
-    if (focusEditor)
-      requestAnimationFrame(() => editorHeading.current?.focus());
+  }
+  function close() {
+    setCreating(false);
+    requested.current = null;
+    replaceEventSelection("/events");
+    loadRow(null);
+    // A blocked state stays on the page so its reason and reload remain visible.
+    if (!blocked) setMessage("");
+  }
+  function requestClose() {
+    if (stopped.current) return close();
+    if (submission.current || busy) {
+      setTone("warning");
+      setMessage("Tunggu sampai acara selesai disimpan.");
+      return;
+    }
+    guard(close);
   }
   function change<K extends keyof api.EventFields>(
     key: K,
@@ -330,460 +381,625 @@ export function EventManagement({
       return next;
     });
   }
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (
+      busy ||
+      blocked ||
+      submission.current ||
+      stopped.current ||
+      (!saved && !creating)
+    )
+      return;
+    const startEdit = scheduleLocked ? undefined : nativeTime("startsAt");
+    const endEdit = scheduleLocked ? undefined : nativeTime("endsAt");
+    const errors: Record<string, string> = {};
+    const startsAt = wibMinuteTimestamp(draft.startsAt, startEdit, null);
+    const endsAt = wibMinuteTimestamp(draft.endsAt, endEdit, null);
+    if (startEdit?.kind === "invalid") errors.startsAt = wibMinuteError;
+    if (endEdit?.kind === "invalid") errors.endsAt = wibMinuteError;
+    if (!errors.startsAt && !errors.endsAt && endsAt) {
+      if (!startsAt)
+        errors.startsAt = "Isi waktu mulai atau kosongkan waktu selesai.";
+      else if (Date.parse(endsAt) <= Date.parse(startsAt))
+        errors.endsAt = "Waktu selesai harus setelah waktu mulai dalam WIB.";
+    }
+    if (draft.googleMapsUrl) {
+      try {
+        const url = new URL(draft.googleMapsUrl);
+        if (
+          url.protocol !== "https:" ||
+          url.username ||
+          url.password ||
+          url.port ||
+          !(
+            (["google.com", "www.google.com"].includes(url.hostname) &&
+              /^\/maps(?:\/|$)/.test(url.pathname)) ||
+            (url.hostname === "maps.app.goo.gl" && url.pathname.length > 1)
+          )
+        )
+          errors.googleMapsUrl =
+            "Masukkan tautan HTTPS Google Maps yang didukung.";
+      } catch {
+        errors.googleMapsUrl = "Masukkan tautan Google Maps yang valid.";
+      }
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      setTone("error");
+      setMessage("Periksa kolom acara yang ditandai.");
+      const target = e.currentTarget;
+      requestAnimationFrame(() =>
+        (
+          target.querySelector<HTMLElement>(
+            '[aria-invalid="true"]:not(:disabled)',
+          ) ?? feedback.current
+        )?.focus(),
+      );
+      return;
+    }
+    if (
+      saved?.isActive &&
+      !draft.isActive &&
+      !window.confirm(
+        `Nonaktifkan ${saved.name}? Acara ini akan dihapus dari pilihan undangan baru, templat Excel, dan tampilan awal laporan perencanaan. Riwayatnya tetap tersedia.`,
+      )
+    )
+      return;
+    submission.current = true;
+    setBusy(true);
+    setTone("info");
+    setMessage("Menyimpan acara…");
+    const result = await api.save({ ...draft, startsAt, endsAt }, csrf, saved);
+    if (stopped.current) return;
+    if (
+      result.kind === "ok" &&
+      (saved
+        ? result.data.id === saved.id &&
+          result.data.version === saved.version + 1
+        : result.data.slug === draft.slug && result.data.version === 1)
+    ) {
+      let rows: api.ManagedEvent[] = [
+        ...items.filter((r) => r.id !== result.data.id),
+        result.data,
+      ].sort((a, b) => a.displayOrder - b.displayOrder);
+      setItems(rows);
+      setOverviews(new Map());
+      const overview = await api.list();
+      if (stopped.current) return;
+      if (overview.kind === "ok") {
+        installCatalog(overview.data.items);
+        rows = overview.data.items;
+      } else if (
+        overview.kind === "error" &&
+        overview.code === "UNAUTHENTICATED"
+      ) {
+        fail(overview);
+        return;
+      }
+      const scheduleChanged =
+        saved &&
+        (saved.startsAt !== result.data.startsAt ||
+          saved.endsAt !== result.data.endsAt);
+      returnTo.current = result.data.id;
+      setCreating(false);
+      requested.current = null;
+      replaceEventSelection("/events");
+      loadRow(null, rows);
+      setMessage("");
+      toast.success(
+        "Acara disimpan.",
+        scheduleChanged
+          ? {
+              description:
+                "Jadwal tersimpan. Periksa susunan acara terkait di Materi acara.",
+            }
+          : undefined,
+      );
+    } else {
+      const failure =
+        result.kind === "ok" ? { kind: "uncertain" as const } : result;
+      if (!saved && failure.kind === "uncertain")
+        recoverySlug.current = draft.slug;
+      fail(failure);
+      requestAnimationFrame(() => {
+        feedback.current?.focus();
+        feedback.current?.scrollIntoView({ block: "nearest" });
+      });
+    }
+    setBusy(false);
+    submission.current = false;
+  }
+  const alertTone = tone === "error" || tone === "warning";
+  // One live message: visible for problems, announced only for progress.
+  const feedbackNode = alertTone ? (
+    <div ref={feedback} tabIndex={-1} className="scroll-my-4 outline-none">
+      <ActionFeedback tone={tone}>{message}</ActionFeedback>
+    </div>
+  ) : (
+    <p role="status" className="sr-only">
+      {message}
+    </p>
+  );
+  const overview = saved ? overviews.get(saved.id) : undefined;
   return (
     <section
-      className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
+      className="flex min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Pengaturan acara"
     >
-      <p>Jadwal acara menggunakan WIB.</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          disabled={busy || blocked}
-          onClick={() => select(null, true)}
+      <PageHeader
+        title="Acara"
+        description="Jadwal memakai WIB."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Muat ulang"
+              title="Muat ulang"
+              disabled={!hydrated || busy}
+              onClick={reload}
+            >
+              <RefreshCw aria-hidden="true" />
+            </Button>
+            <Button
+              ref={createButton}
+              type="button"
+              disabled={!hydrated || busy || blocked}
+              onClick={() => select(null)}
+            >
+              Buat acara
+            </Button>
+          </>
+        }
+      />
+      {open ? null : feedbackNode}
+      {catalogLoaded && !items.length && !blocked ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <CalendarDays aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>
+              <h2>Belum ada acara</h2>
+            </EmptyTitle>
+            <EmptyDescription>
+              Buat acara agar tamu dapat diundang dan mengisi RSVP.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              type="button"
+              disabled={!hydrated || busy || blocked}
+              onClick={() => select(null)}
+            >
+              Buat acara
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : items.length ? (
+        <Table
+          containerClassName="rounded-lg border"
+          containerProps={{
+            id: "events-table",
+            role: "region",
+            "aria-label": "Tabel acara",
+            tabIndex: 0,
+          }}
+          role="table"
         >
-          Acara baru
-        </Button>
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => void reload()}
-        >
-          Muat ulang data acara
-        </Button>
-      </div>
-      <section
-        aria-labelledby="event-catalog-title"
-        className="flex flex-col gap-2"
-      >
-        <h2
-          id="event-catalog-title"
-          tabIndex={-1}
-          className="text-xl font-bold"
-        >
-          Daftar acara
-        </h2>
-        {catalogLoaded && !items.length ? (
-          <p>Belum ada acara. Pilih Acara baru untuk membuatnya.</p>
-        ) : null}
-        {items.length ? <p>Jumlah tamu per acara mengikuti RSVP.</p> : null}
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
-          {items.map((event) => (
-            <Card asChild key={event.id}>
-              <li className="flex min-w-0 flex-col gap-2 [&>button]:self-start">
-                <h3 className="text-[1.0625rem] font-semibold">{event.name}</h3>
-                <p>
-                  {event.isActive ? "Aktif" : "Nonaktif"}
-                  {event.id === saved?.id ? " · Dipilih" : ""}
-                </p>
-                <EventFacts event={event} overview={overviews.get(event.id)} />
-                {event.usage.checkins ? (
-                  <p>
-                    Kode dan jadwal acara tidak dapat diubah. Periksa undangan
-                    yang masih aktif sebelum menonaktifkan acara.
-                  </p>
-                ) : Object.values(event.usage).some((count) => count > 0) ? (
-                  <p>
-                    Kode acara tidak dapat diubah. Periksa undangan yang masih
-                    aktif sebelum menonaktifkan acara.
-                  </p>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busy || blocked}
-                  onClick={() => select(event, true)}
-                >
-                  <span aria-hidden="true">Atur acara</span>
-                  <span className="sr-only">Atur {event.name}</span>
-                </Button>
-                <DeleteAdminRecord
-                  kind="event"
-                  id={event.id}
-                  name={event.name}
-                  csrfToken={csrf}
-                  disabled={busy || blocked || dirty}
-                  onDeleted={() => {
-                    const remaining = items.filter(
-                      (item) => item.id !== event.id,
-                    );
-                    setItems(remaining);
-                    if (requested.current === event.id) {
-                      requested.current = null;
-                      replaceEventSelection("/events", undefined);
-                      loadRow(null, remaining);
-                    }
-                    setMessage("");
-                    toast.success("Acara dihapus.");
-                    requestAnimationFrame(() =>
-                      document.getElementById("event-catalog-title")?.focus(),
-                    );
-                  }}
-                />
-              </li>
-            </Card>
-          ))}
-        </ul>
-      </section>
-      <div className="flex max-w-160 flex-col gap-1.5">
-        <Label htmlFor="managed-event-picker">Acara yang akan diubah</Label>
-        <FormSelect
-          id="managed-event-picker"
-          disabled={busy || blocked}
-          value={saved?.id ?? ""}
-          placeholder={creating ? "Acara baru" : "Pilih acara"}
-          options={items.map((r) => [
-            r.id,
-            r.isActive ? r.name : `${r.name} · Nonaktif`,
-          ])}
-          onValueChange={(id) => select(items.find((r) => r.id === id) ?? null)}
-        />
-      </div>
-      {saved ? (
-        <Card className="my-4 flex flex-col gap-2">
-          <h2 className="text-xl font-bold">{saved.name}</h2>
-          <p>{saved.isActive ? "Acara aktif" : "Acara nonaktif"}</p>
-          <p>
-            Versi {saved.version} · {saved.usage.invitations} tautan undangan
-            lama dan saat ini · {saved.usage.rsvps} pilihan acara pada RSVP ·{" "}
-            {saved.usage.checkins} check-in
-          </p>
-          <EventReadiness event={saved} overview={overviews.get(saved.id)} />
-          {reviewRundown ? (
-            <p>
-              Jadwal tersimpan. Periksa susunan acara terkait di Materi acara.
-            </p>
-          ) : null}
-          <nav
-            aria-label="Tindakan untuk acara terpilih"
-            className="flex flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4"
-          >
-            {busy || blocked ? (
-              <span>
-                Selesaikan tindakan ini atau muat ulang data untuk membuka
-                halaman terkait.
-              </span>
-            ) : (
-              <>
-                <a
-                  href={`/invitations?status=ACTIVE&eligibility=includes&eventId=${saved.id}`}
-                >
-                  Lihat undangan aktif untuk acara ini, termasuk tamu yang
-                  mendaftar di lokasi
-                </a>
-                <a href={`/rsvps?eventId=${saved.id}`}>
-                  Lihat jawaban RSVP untuk acara ini
-                </a>
-                <a href={eventHref("/event-content", saved.id)}>
-                  Kelola materi acara
-                </a>
-              </>
-            )}
-          </nav>
-        </Card>
-      ) : null}
-      <form
-        ref={form}
-        className="flex flex-col gap-4"
-        aria-busy={busy}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (
-            busy ||
-            blocked ||
-            submission.current ||
-            stopped.current ||
-            (!saved && !creating)
-          )
-            return;
-          const startEdit = scheduleLocked ? undefined : nativeTime("startsAt");
-          const endEdit = scheduleLocked ? undefined : nativeTime("endsAt");
-          const errors: Record<string, string> = {};
-          const startsAt = wibMinuteTimestamp(draft.startsAt, startEdit, null);
-          const endsAt = wibMinuteTimestamp(draft.endsAt, endEdit, null);
-          if (startEdit?.kind === "invalid") errors.startsAt = wibMinuteError;
-          if (endEdit?.kind === "invalid") errors.endsAt = wibMinuteError;
-          if (!errors.startsAt && !errors.endsAt && endsAt) {
-            if (!startsAt)
-              errors.startsAt = "Isi waktu mulai atau kosongkan waktu selesai.";
-            else if (Date.parse(endsAt) <= Date.parse(startsAt))
-              errors.endsAt =
-                "Waktu selesai harus setelah waktu mulai dalam WIB.";
-          }
-          if (draft.googleMapsUrl) {
-            try {
-              const url = new URL(draft.googleMapsUrl);
-              if (
-                url.protocol !== "https:" ||
-                url.username ||
-                url.password ||
-                url.port ||
-                !(
-                  (["google.com", "www.google.com"].includes(url.hostname) &&
-                    /^\/maps(?:\/|$)/.test(url.pathname)) ||
-                  (url.hostname === "maps.app.goo.gl" &&
-                    url.pathname.length > 1)
-                )
-              )
-                errors.googleMapsUrl =
-                  "Masukkan tautan HTTPS Google Maps yang didukung.";
-            } catch {
-              errors.googleMapsUrl = "Masukkan tautan Google Maps yang valid.";
-            }
-          }
-          setFieldErrors(errors);
-          if (Object.keys(errors).length) {
-            setTone("error");
-            setMessage("Periksa kolom acara yang ditandai.");
-            const form = e.currentTarget;
-            requestAnimationFrame(() =>
-              (
-                form.querySelector<HTMLElement>(
-                  '[aria-invalid="true"]:not(:disabled)',
-                ) ?? feedback.current
-              )?.focus(),
-            );
-            return;
-          }
-          if (
-            saved?.isActive &&
-            !draft.isActive &&
-            !window.confirm(
-              `Nonaktifkan ${saved.name}? Acara ini akan dihapus dari pilihan undangan baru, templat Excel, dan tampilan awal laporan perencanaan. Riwayatnya tetap tersedia.`,
-            )
-          )
-            return;
-          submission.current = true;
-          setBusy(true);
-          setTone("info");
-          setMessage("Menyimpan acara…");
-          const result = await api.save(
-            { ...draft, startsAt, endsAt },
-            csrf,
-            saved,
-          );
-          if (stopped.current) return;
-          if (
-            result.kind === "ok" &&
-            (saved
-              ? result.data.id === saved.id &&
-                result.data.version === saved.version + 1
-              : result.data.slug === draft.slug && result.data.version === 1)
-          ) {
-            const rows = [
-              ...items.filter((r) => r.id !== result.data.id),
-              result.data,
-            ].sort((a, b) => a.displayOrder - b.displayOrder);
-            setItems(rows);
-            loadRow(result.data, rows);
-            setCreating(false);
-            requested.current = result.data.id;
-            replaceEventSelection("/events", result.data.id);
-            setOverviews(new Map());
-            const overview = await api.list();
-            if (stopped.current) return;
-            if (overview.kind === "ok") {
-              installCatalog(overview.data.items);
-              const latest = overview.data.items.find(
-                (row) => row.id === result.data.id,
+          <TableCaption className="sr-only">
+            Acara, status, jadwal, undangan, kehadiran, dan materi
+          </TableCaption>
+          <TableHeader role="rowgroup">
+            <TableRow role="row" className="hover:bg-transparent">
+              <TableHead scope="col" role="columnheader">
+                Acara
+              </TableHead>
+              <TableHead scope="col" role="columnheader" className="w-24">
+                Status
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden lg:table-cell"
+              >
+                Jadwal
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden text-right md:table-cell"
+              >
+                Undangan
+              </TableHead>
+              <TableHead scope="col" role="columnheader" className="text-right">
+                <span className="inline-flex items-center gap-1">
+                  Hadir
+                  <InfoTip
+                    label="Tentang jumlah hadir"
+                    text="Jumlah tamu yang mengonfirmasi hadir lewat RSVP."
+                  />
+                </span>
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden xl:table-cell"
+              >
+                Materi
+              </TableHead>
+              <TableHead scope="col" role="columnheader" className="w-10">
+                <span className="sr-only">Aksi</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody role="rowgroup">
+            {items.map((event) => {
+              const when = scheduleText(event);
+              const facts = overviews.get(event.id);
+              return (
+                <TableRow key={event.id} role="row">
+                  <TableHead
+                    scope="row"
+                    role="rowheader"
+                    className="py-2 font-normal whitespace-normal"
+                  >
+                    <span className="block font-medium">{event.name}</span>
+                    {when || event.venueName ? (
+                      <span className="block text-xs text-muted-foreground">
+                        {when ? (
+                          <span className="lg:hidden">
+                            {when}
+                            {event.venueName ? " · " : ""}
+                          </span>
+                        ) : null}
+                        {event.venueName}
+                      </span>
+                    ) : null}
+                  </TableHead>
+                  <TableCell role="cell">
+                    {event.isActive ? (
+                      <Badge variant="outline">Aktif</Badge>
+                    ) : (
+                      <Badge variant="muted">Nonaktif</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell
+                    role="cell"
+                    className="hidden whitespace-nowrap tabular-nums lg:table-cell"
+                  >
+                    {when ?? (
+                      <span className="text-muted-foreground">Belum diisi</span>
+                    )}
+                  </TableCell>
+                  <TableCell
+                    role="cell"
+                    className="hidden text-right tabular-nums md:table-cell"
+                  >
+                    {facts?.activeEligibleHouseholds ?? "–"}
+                  </TableCell>
+                  <TableCell role="cell" className="text-right tabular-nums">
+                    {facts?.confirmedPeople ?? "–"}
+                  </TableCell>
+                  <TableCell role="cell" className="hidden xl:table-cell">
+                    {facts ? (
+                      <span className="flex flex-wrap gap-1">
+                        <MaterialBadge label="Parkir" state={facts.parking} />
+                        <MaterialBadge
+                          label="Susunan acara"
+                          state={facts.rundown}
+                        />
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell role="cell" data-event-id={event.id}>
+                    <DeleteAdminRecord
+                      kind="event"
+                      id={event.id}
+                      name={event.name}
+                      csrfToken={csrf}
+                      disabled={busy || blocked}
+                      menuLabel={`Aksi untuk ${event.name}`}
+                      menuItems={
+                        <>
+                          <DropdownMenuItem
+                            disabled={busy || blocked}
+                            onSelect={() => select(event)}
+                          >
+                            Ubah
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={busy || blocked}
+                            onSelect={() =>
+                              router.push(eventHref("/event-content", event.id))
+                            }
+                          >
+                            Atur materi
+                          </DropdownMenuItem>
+                        </>
+                      }
+                      onDeleted={() => {
+                        setItems((rows) =>
+                          rows.filter((row) => row.id !== event.id),
+                        );
+                        setMessage("");
+                        toast.success("Acara dihapus.");
+                        requestAnimationFrame(() =>
+                          (
+                            document.getElementById("events-table") ??
+                            createButton.current
+                          )?.focus(),
+                        );
+                      }}
+                    />
+                  </TableCell>
+                </TableRow>
               );
-              if (latest) loadRow(latest, overview.data.items);
-            } else if (
-              overview.kind === "error" &&
-              overview.code === "UNAUTHENTICATED"
-            ) {
-              fail(overview);
-              return;
-            }
-            const scheduleChanged =
-              saved &&
-              (saved.startsAt !== result.data.startsAt ||
-                saved.endsAt !== result.data.endsAt);
-            setMessage("");
-            toast.success("Acara disimpan.");
-            setReviewRundown(Boolean(scheduleChanged));
-          } else {
-            const failure =
-              result.kind === "ok" ? { kind: "uncertain" as const } : result;
-            if (!saved && failure.kind === "uncertain")
-              recoverySlug.current = draft.slug;
-            fail(failure);
-            requestAnimationFrame(() => {
-              feedback.current?.focus();
-              feedback.current?.scrollIntoView({ block: "nearest" });
-            });
-          }
-          setBusy(false);
-          submission.current = false;
+            })}
+          </TableBody>
+        </Table>
+      ) : null}
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) requestClose();
         }}
       >
-        {saved || creating ? (
-          <>
-            <h2 ref={editorHeading} tabIndex={-1} className="text-xl font-bold">
+        <SheetContent
+          className="w-full gap-0 p-0 sm:max-w-xl"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const id = returnTo.current;
+            const trigger = id
+              ? document.querySelector<HTMLElement>(
+                  `[data-event-id="${id}"] button`,
+                )
+              : null;
+            (trigger ?? createButton.current)?.focus();
+          }}
+        >
+          <SheetHeader className="border-b">
+            <SheetTitle className="text-lg font-semibold">
               {saved ? "Ubah acara" : "Buat acara"}
-            </h2>
-            <FieldSet disabled={busy || blocked} aria-label="Formulir acara">
-              <FieldSet className="rounded-md border p-4">
-                <FieldLegend>Identitas acara</FieldLegend>
-                {used ? (
-                  <p>
-                    Kode acara tidak dapat diubah karena sudah digunakan pada
-                    undangan, RSVP, atau check-in.
-                  </p>
-                ) : null}
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Nama acara
-                  <Input
-                    required
-                    maxLength={200}
-                    value={draft.name}
-                    onChange={(e) => change("name", e.target.value)}
+            </SheetTitle>
+          </SheetHeader>
+          <form
+            ref={form}
+            className="flex flex-1 flex-col"
+            aria-busy={busy}
+            onSubmit={(e) => void submit(e)}
+          >
+            <div className="flex flex-1 flex-col gap-6 p-4">
+              {feedbackNode}
+              {alertTone && blocked ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="self-start"
+                  disabled={busy}
+                  onClick={reload}
+                >
+                  Muat ulang data acara
+                </Button>
+              ) : null}
+              <FieldSet
+                disabled={busy || blocked}
+                aria-label="Formulir acara"
+                className="gap-6"
+              >
+                <FieldSet>
+                  <FieldLegend>Identitas acara</FieldLegend>
+                  <Label className="flex flex-col gap-1.5">
+                    Nama acara
+                    <Input
+                      required
+                      maxLength={200}
+                      value={draft.name}
+                      onChange={(e) => change("name", e.target.value)}
+                    />
+                  </Label>
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="flex flex-col gap-1.5">
+                      Kode acara (slug)
+                      <Input
+                        required
+                        maxLength={80}
+                        pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                        disabled={used}
+                        aria-describedby={used ? "event-slug-help" : undefined}
+                        value={draft.slug}
+                        onChange={(e) => change("slug", e.target.value)}
+                      />
+                    </Label>
+                    {used ? (
+                      <FieldDescription id="event-slug-help">
+                        Kode acara tidak dapat diubah karena sudah digunakan
+                        pada undangan atau RSVP.
+                      </FieldDescription>
+                    ) : null}
+                  </div>
+                  <Label className="flex flex-col gap-1.5">
+                    Deskripsi
+                    <Textarea
+                      maxLength={2000}
+                      value={draft.description ?? ""}
+                      onChange={(e) =>
+                        change("description", e.target.value || null)
+                      }
+                    />
+                  </Label>
+                </FieldSet>
+                <FieldSet>
+                  <FieldLegend>Jadwal · WIB</FieldLegend>
+                  {scheduleLocked ? (
+                    <FieldDescription>
+                      Waktu mulai dan selesai tidak dapat diubah karena
+                      kehadiran tamu sudah tercatat.
+                    </FieldDescription>
+                  ) : null}
+                  <WibDateTimeField
+                    id="managed-startsAt"
+                    key={`start-${scheduleRevision}`}
+                    label="Mulai (WIB)"
+                    clearLabel="Hapus waktu mulai"
+                    disabled={scheduleLocked}
+                    original={draft.startsAt}
+                    edit={schedule.startsAt}
+                    onEdit={(edit) => changeTime("startsAt", edit)}
+                    error={fieldErrors.startsAt}
                   />
-                </Label>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Kode acara (slug)
-                  <Input
-                    required
-                    maxLength={80}
-                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                    disabled={used}
-                    value={draft.slug}
-                    onChange={(e) => change("slug", e.target.value)}
+                  <WibDateTimeField
+                    id="managed-endsAt"
+                    key={`end-${scheduleRevision}`}
+                    label="Selesai (WIB)"
+                    clearLabel="Hapus waktu selesai"
+                    disabled={scheduleLocked}
+                    original={draft.endsAt}
+                    edit={schedule.endsAt}
+                    onEdit={(edit) => changeTime("endsAt", edit)}
+                    error={fieldErrors.endsAt}
                   />
-                </Label>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Deskripsi
-                  <Textarea
-                    maxLength={2000}
-                    value={draft.description ?? ""}
-                    onChange={(e) =>
-                      change("description", e.target.value || null)
-                    }
-                  />
-                </Label>
+                </FieldSet>
+                <FieldSet>
+                  <FieldLegend>Lokasi acara</FieldLegend>
+                  <Label className="flex flex-col gap-1.5">
+                    Nama tempat
+                    <Input
+                      maxLength={300}
+                      value={draft.venueName ?? ""}
+                      onChange={(e) =>
+                        change("venueName", e.target.value || null)
+                      }
+                    />
+                  </Label>
+                  <Label className="flex flex-col gap-1.5">
+                    Alamat
+                    <Textarea
+                      maxLength={2000}
+                      value={draft.address ?? ""}
+                      onChange={(e) =>
+                        change("address", e.target.value || null)
+                      }
+                    />
+                  </Label>
+                  <Label className="flex flex-col gap-1.5">
+                    Tautan Google Maps
+                    <Input
+                      type="url"
+                      maxLength={2048}
+                      value={draft.googleMapsUrl ?? ""}
+                      aria-invalid={!!fieldErrors.googleMapsUrl}
+                      aria-describedby={
+                        fieldErrors.googleMapsUrl
+                          ? "event-maps-error"
+                          : undefined
+                      }
+                      onChange={(e) =>
+                        change("googleMapsUrl", e.target.value || null)
+                      }
+                    />
+                  </Label>
+                  {fieldErrors.googleMapsUrl ? (
+                    <FieldError id="event-maps-error" role={undefined}>
+                      {fieldErrors.googleMapsUrl}
+                    </FieldError>
+                  ) : null}
+                </FieldSet>
+                <FieldSet>
+                  <FieldLegend>Tampilan dan status</FieldLegend>
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="flex flex-col gap-1.5">
+                      Urutan tampilan
+                      <Input
+                        type="number"
+                        required
+                        min={0}
+                        max={2147483647}
+                        step={1}
+                        aria-describedby="event-order-help"
+                        value={draft.displayOrder}
+                        onChange={(e) =>
+                          change("displayOrder", Number(e.target.value))
+                        }
+                      />
+                    </Label>
+                    <FieldDescription id="event-order-help">
+                      Gunakan nomor urut yang belum dipakai. Tamu akan melihat
+                      perubahan saat membuka kembali undangan.
+                    </FieldDescription>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Field orientation="horizontal">
+                      <Checkbox
+                        id="managed-isActive"
+                        checked={draft.isActive}
+                        onCheckedChange={(v) => change("isActive", v === true)}
+                      />
+                      <FieldLabel htmlFor="managed-isActive">
+                        Acara aktif
+                      </FieldLabel>
+                    </Field>
+                    {used && saved?.isActive ? (
+                      <FieldDescription>
+                        Sebelum menonaktifkan acara, arsipkan undangan aktif
+                        yang masih terhubung. Riwayat undangan yang diarsipkan
+                        tetap tersedia.
+                      </FieldDescription>
+                    ) : null}
+                    {saved && visibleMaterial(overview) ? (
+                      <FieldDescription>
+                        {publishedMaterialVisibility(saved.isActive)}
+                      </FieldDescription>
+                    ) : null}
+                  </div>
+                </FieldSet>
               </FieldSet>
-              <FieldSet className="rounded-md border p-4">
-                <FieldLegend>Jadwal · WIB</FieldLegend>
-                {scheduleLocked ? (
-                  <p>
-                    Waktu mulai dan selesai tidak dapat diubah karena check-in
-                    sudah dimulai.
-                  </p>
-                ) : null}
-                <WibDateTimeField
-                  id="managed-startsAt"
-                  key={`start-${scheduleRevision}`}
-                  label="Mulai (WIB)"
-                  clearLabel="Hapus waktu mulai"
-                  disabled={scheduleLocked}
-                  original={draft.startsAt}
-                  edit={schedule.startsAt}
-                  onEdit={(edit) => changeTime("startsAt", edit)}
-                  error={fieldErrors.startsAt}
-                />
-                <WibDateTimeField
-                  id="managed-endsAt"
-                  key={`end-${scheduleRevision}`}
-                  label="Selesai (WIB)"
-                  clearLabel="Hapus waktu selesai"
-                  disabled={scheduleLocked}
-                  original={draft.endsAt}
-                  edit={schedule.endsAt}
-                  onEdit={(edit) => changeTime("endsAt", edit)}
-                  error={fieldErrors.endsAt}
-                />
-              </FieldSet>
-              <FieldSet className="rounded-md border p-4">
-                <FieldLegend>Lokasi acara</FieldLegend>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Nama tempat
-                  <Input
-                    maxLength={300}
-                    value={draft.venueName ?? ""}
-                    onChange={(e) =>
-                      change("venueName", e.target.value || null)
-                    }
-                  />
-                </Label>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Alamat
-                  <Textarea
-                    maxLength={2000}
-                    value={draft.address ?? ""}
-                    onChange={(e) => change("address", e.target.value || null)}
-                  />
-                </Label>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Tautan Google Maps
-                  <Input
-                    type="url"
-                    maxLength={2048}
-                    value={draft.googleMapsUrl ?? ""}
-                    aria-invalid={!!fieldErrors.googleMapsUrl}
-                    aria-describedby={
-                      fieldErrors.googleMapsUrl ? "event-maps-error" : undefined
-                    }
-                    onChange={(e) =>
-                      change("googleMapsUrl", e.target.value || null)
-                    }
-                  />
-                </Label>
-                {fieldErrors.googleMapsUrl ? (
-                  <FieldError id="event-maps-error" role={undefined}>
-                    {fieldErrors.googleMapsUrl}
-                  </FieldError>
-                ) : null}
-              </FieldSet>
-              <FieldSet className="rounded-md border p-4">
-                <FieldLegend>Tampilan dan status</FieldLegend>
-                <p>
-                  Gunakan nomor urut yang belum dipakai. Tamu akan melihat
-                  perubahan saat membuka kembali undangan. Acara tidak dapat
-                  dihapus di sini.
-                </p>
-                {used && saved?.isActive ? (
-                  <p>
-                    Sebelum menonaktifkan acara, arsipkan undangan aktif yang
-                    masih terhubung. Riwayat undangan yang diarsipkan tetap
-                    tersedia.
-                  </p>
-                ) : null}
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Urutan tampilan
-                  <Input
-                    type="number"
-                    required
-                    min={0}
-                    max={2147483647}
-                    step={1}
-                    value={draft.displayOrder}
-                    onChange={(e) =>
-                      change("displayOrder", Number(e.target.value))
-                    }
-                  />
-                </Label>
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id="managed-isActive"
-                    checked={draft.isActive}
-                    onCheckedChange={(v) => change("isActive", v === true)}
-                  />
-                  <FieldLabel htmlFor="managed-isActive">
-                    Acara aktif
-                  </FieldLabel>
-                </Field>
-              </FieldSet>
-              <Button type="submit" disabled={!dirty} className="self-start">
+              {saved ? (
+                <nav
+                  aria-label="Tindakan untuk acara terpilih"
+                  className="flex flex-col gap-1 border-t pt-4 text-sm [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4"
+                >
+                  {busy || blocked ? (
+                    <span className="text-muted-foreground">
+                      Selesaikan tindakan ini atau muat ulang data untuk membuka
+                      halaman terkait.
+                    </span>
+                  ) : (
+                    <>
+                      <a
+                        href={`/invitations?status=ACTIVE&eligibility=includes&eventId=${saved.id}`}
+                      >
+                        Lihat undangan aktif untuk acara ini, termasuk tamu yang
+                        mendaftar di lokasi
+                      </a>
+                      <a href={`/rsvps?eventId=${saved.id}`}>
+                        Lihat jawaban RSVP untuk acara ini
+                      </a>
+                      <a href={eventHref("/event-content", saved.id)}>
+                        Kelola materi acara
+                      </a>
+                    </>
+                  )}
+                </nav>
+              ) : null}
+            </div>
+            <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background p-4">
+              <Button type="button" variant="secondary" onClick={requestClose}>
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                disabled={!hydrated || !dirty || busy || blocked}
+              >
                 {busy ? "Menyimpan…" : "Simpan acara"}
               </Button>
-            </FieldSet>
-          </>
-        ) : null}
-        <div ref={feedback} tabIndex={-1} className="scroll-my-4">
-          <ActionFeedback tone={tone}>{message}</ActionFeedback>
-        </div>
-      </form>
+            </div>
+          </form>
+        </SheetContent>
+      </Sheet>
     </section>
   );
 }

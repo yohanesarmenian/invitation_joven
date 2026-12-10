@@ -20,7 +20,10 @@ export default async function EventContentPage({
   if (session.auth.user.role !== "OWNER") redirect("/checkin");
   return (
     <>
-      <PageHeader title="Materi acara" />
+      <PageHeader
+        title="Materi acara"
+        description="Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu. Semua waktu menggunakan WIB."
+      />
       <EventContentWorkspace
         csrfToken={session.auth.csrfToken}
         initialSelection={eventSelection((await searchParams).eventId)}

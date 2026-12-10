@@ -7,11 +7,12 @@ import { getServerSession } from "../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import {
   parseRsvpQuery,
-  rsvpListHref,
   rsvpQueryString,
   type SearchParams,
 } from "../../../src/rsvps/query";
-import { getRsvpEvents } from "../../../src/rsvps/server-rsvps";
+import { getRsvpEvents, getRsvps } from "../../../src/rsvps/server-rsvps";
+import { started } from "../../../src/started";
+import { ListSkeleton } from "../../../components/skeletons";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
 import { Button } from "../../../components/ui/button";
@@ -19,17 +20,31 @@ import { Alert } from "../../../components/ui/alert";
 
 export const metadata = { title: "RSVP" };
 
+const tabStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
+
 export default async function RsvpsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const params = await searchParams;
+  const query = parseRsvpQuery(params);
+  const reads = query && {
+    events: started(getRsvpEvents()),
+    rsvps: started(getRsvps(query)),
+    // One-row reads give each status tab its total under the current filters.
+    counts: started(
+      Promise.all(
+        tabStatuses.map((status) =>
+          getRsvps({ ...query, status, page: 1, pageSize: 1 }),
+        ),
+      ),
+    ),
+  };
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const params = await searchParams;
-  const query = parseRsvpQuery(params);
   if (
     query &&
     typeof params.search === "string" &&
@@ -41,17 +56,19 @@ export default async function RsvpsPage({
       <PageHeader
         title="RSVP"
         actions={
-          <Link
-            href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-            prefetch={false}
-          >
-            Lihat undangan yang belum dijawab
-          </Link>
+          <Button asChild variant="secondary">
+            <Link
+              href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+              prefetch={false}
+            >
+              Lihat undangan yang belum dijawab
+            </Link>
+          </Button>
         }
       />
       {!query ? (
         <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-base font-semibold">
             Pencarian atau filter tidak valid
           </h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
@@ -60,7 +77,7 @@ export default async function RsvpsPage({
           </Link>
         </Alert>
       ) : (
-        <RsvpPageContent query={query} />
+        <RsvpPageContent query={query} reads={reads!} />
       )}
     </>
   );
@@ -68,10 +85,16 @@ export default async function RsvpsPage({
 
 async function RsvpPageContent({
   query,
+  reads,
 }: {
   query: NonNullable<ReturnType<typeof parseRsvpQuery>>;
+  reads: {
+    events: ReturnType<typeof getRsvpEvents>;
+    rsvps: ReturnType<typeof getRsvps>;
+    counts: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
+  };
 }) {
-  const events = await getRsvpEvents();
+  const events = await reads.events;
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (events.kind !== "ready")
     return (
@@ -82,41 +105,36 @@ async function RsvpPageContent({
     );
   return (
     <>
-      <nav aria-label="Daftar RSVP" className="mb-4 flex flex-wrap gap-2">
-        {(
-          [
-            ["Semua RSVP", undefined],
-            ["Belum menjawab", "PENDING"],
-            ["Hadir", "ACCEPTED"],
-            ["Tidak hadir", "DECLINED"],
-          ] as const
-        ).map(([label, status]) => (
-          <Button
-            key={label}
-            asChild
-            variant={query.status === status ? "secondary" : "ghost"}
-          >
-            <Link
-              aria-current={query.status === status ? "page" : undefined}
-              href={rsvpListHref({ ...query, status }, 1)}
-              prefetch={false}
-            >
-              {label}
-            </Link>
-          </Button>
-        ))}
-      </nav>
       <RsvpFilters
-        key={"filters-" + rsvpQueryString(query)}
         events={events.data.events}
         query={query}
+        counts={Object.fromEntries(
+          tabStatuses.map((status, index) => [
+            status,
+            // Streams in: the tab counts never hold back the list.
+            <Suspense key={status} fallback={null}>
+              <TabCount read={reads.counts} index={index} />
+            </Suspense>,
+          ]),
+        )}
       />
+      {/* Unkeyed: a filter change keeps the old list, dimmed, until the new one lands. */}
       <Suspense
-        key={"results-" + rsvpQueryString(query)}
-        fallback={<p role="status">Memuat RSVP…</p>}
+        fallback={<ListSkeleton label="Memuat RSVP…" filters={false} />}
       >
-        <RsvpResults query={query} />
+        <RsvpResults query={query} read={reads.rsvps} />
       </Suspense>
     </>
   );
+}
+
+async function TabCount({
+  read,
+  index,
+}: {
+  read: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
+  index: number;
+}) {
+  const total = (await read)[index]!;
+  return total.kind === "ready" ? total.data.page.totalItems : null;
 }

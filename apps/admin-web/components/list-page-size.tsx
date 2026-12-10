@@ -1,42 +1,45 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import type { InvitationQuery } from "../src/invitations/query";
 import type { RsvpQuery } from "../src/rsvps/query";
-import { Button } from "./ui/button";
-import { Field, FieldLabel } from "./ui/field";
-import { Input } from "./ui/input";
-import { ListToolbar } from "./list-toolbar";
+import type { MessageQuery } from "../src/messages/query";
+import { FormSelect } from "./form-select";
 
+const sizes = [10, 25, 50, 100];
+
+/** Footer page-size picker: applies on change and returns to page 1 with the other filters kept. */
 export function ListPageSize({
   action,
   query,
 }: {
-  action: "/invitations" | "/rsvps";
-  query: InvitationQuery | RsvpQuery;
+  action: "/invitations" | "/rsvps" | "/messages";
+  query: InvitationQuery | RsvpQuery | MessageQuery;
 }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  // A size typed into the URL (e.g. 2) stays selectable so the control shows the truth.
+  const options = [...new Set([...sizes, query.pageSize])]
+    .sort((a, b) => a - b)
+    .map((size) => [String(size), `${size} / halaman`] as const);
   return (
-    <form action={action} method="get">
-      {Object.entries(query).map(([key, value]) =>
-        key !== "page" && key !== "pageSize" && value !== undefined ? (
-          <input key={key} type="hidden" name={key} value={value} />
-        ) : null,
-      )}
-      <input type="hidden" name="page" value="1" />
-      <ListToolbar>
-        <Field className="w-28">
-          <FieldLabel htmlFor="pageSize">Per halaman</FieldLabel>
-          <Input
-            id="pageSize"
-            name="pageSize"
-            type="number"
-            min={1}
-            max={100}
-            required
-            defaultValue={query.pageSize}
-          />
-        </Field>
-        <Button variant="secondary" type="submit">
-          Tampilkan
-        </Button>
-      </ListToolbar>
-    </form>
+    <FormSelect
+      id="pageSize"
+      aria-label="Per halaman"
+      className="w-auto min-w-32"
+      value={String(query.pageSize)}
+      disabled={pending}
+      options={options}
+      onValueChange={(pageSize) => {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries(query))
+          if (value !== undefined && key !== "page" && key !== "pageSize")
+            params.set(key, String(value));
+        params.set("page", "1");
+        params.set("pageSize", pageSize);
+        startTransition(() => router.push(`${action}?${params}`));
+      }}
+    />
   );
 }

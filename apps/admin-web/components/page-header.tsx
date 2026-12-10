@@ -18,7 +18,9 @@ export function PageHeader({
           <p className="text-sm font-medium text-muted-foreground">{eyebrow}</p>
         )}
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="text-muted-foreground">{description}</p>}
+        {description && (
+          <p className="text-sm text-muted-foreground">{description}</p>
+        )}
       </div>
       {actions && (
         <div

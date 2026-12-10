@@ -51,18 +51,10 @@ test("household report columns match their data and long sessions fit on mobile"
     where: { id: fixture.event.id },
     data: { name: longName },
   });
-  const historic = await fixture.household("Historical guest");
-  await fixture.prisma.checkinRecord.create({
-    data: {
-      invitationId: historic.id,
-      eventId: fixture.event.id,
-      confirmedByAdminUserId: fixture.owner.id,
-      attendeeCount: 1,
-      method: "MANUAL",
-      checkedInAt: new Date("2027-01-09T03:47:00Z"),
-    },
-  });
   await page.reload();
+  const tab = (name: string) =>
+    page.getByRole("tab", { name, exact: true }).click();
+  await tab("RSVP");
   const rows = page.getByRole("table", {
     name: "Satu baris per undangan",
     exact: true,
@@ -71,8 +63,9 @@ test("household report columns match their data and long sessions fit on mobile"
     rows.getByRole("row", { name: /Synthetic catering recovery household/ }),
   ).toContainText("Hadir");
   await expect(rows.getByRole("columnheader")).toHaveCount(4);
+  await tab("Katering");
   const filters = page.getByRole("group", {
-    name: "Filter data terkini dan versi resmi berikutnya",
+    name: "Filter laporan katering",
   });
   const session = filters.getByRole("combobox", { name: "Acara", exact: true });
   await chooseOption(filters, "Acara", longName);
@@ -83,25 +76,10 @@ test("household report columns match their data and long sessions fit on mobile"
     ).toBeLessThanOrEqual(width);
     await expect(session).toHaveText(longName);
   }
-  await chooseOption(page, "Jenis laporan", "Riwayat check-in");
-  const historical = page.getByRole("table", {
-    name: "Satu baris per undangan dan acara",
-  });
-  await expect(
-    historical.getByRole("columnheader", {
-      name: "Waktu check-in (WIB)",
-    }),
-  ).toBeVisible();
-  await expect(
-    historical.getByRole("row", { name: /Historical guest/ }),
-  ).toContainText("10.47");
-  await chooseOption(page, "Jenis laporan", "Belum check-in");
-  await expect(
-    historical.getByRole("row", {
-      name: /Synthetic catering recovery household/,
-    }),
-  ).toBeVisible();
-  await expect(historical.getByRole("columnheader")).toHaveCount(6);
+  await tab("RSVP");
+  // Check-in is retired, so the RSVP breakdown is the only report kind.
+  await expect(page.getByLabel("Jenis laporan")).toHaveCount(0);
+  await expect(page.getByText(/check-in/i)).toHaveCount(0);
 });
 
 for (const failure of [
@@ -145,7 +123,7 @@ for (const failure of [
 
     await chooseOption(
       page.getByRole("group", {
-        name: "Filter data terkini dan versi resmi berikutnya",
+        name: "Filter laporan katering",
       }),
       "Acara",
       fixture.event.name,
@@ -363,7 +341,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/reports");
-    await page.getByText("Atur batas waktu RSVP", { exact: true }).click();
+    await page.getByRole("tab", { name: "RSVP", exact: true }).click();
     await page.getByLabel("Batas waktu umum (WIB)").fill("2026-01-02T00:30");
     await page
       .getByRole("checkbox", {
@@ -395,8 +373,9 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       data: { rsvpDeadlineAt: null },
     });
 
+    await page.getByRole("tab", { name: "Katering", exact: true }).click();
     const filters = page.getByRole("group", {
-      name: "Filter data terkini dan versi resmi berikutnya",
+      name: "Filter laporan katering",
     });
     const session = filters.getByRole("combobox", {
       name: "Acara",

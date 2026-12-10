@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseRowAction } from "./helpers/row-menu";
 
 test("invitee Edit cannot silently lose a click before detail hydration", async ({
   page,
@@ -12,7 +13,7 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await page.goto("/invitations");
   const href = await page
@@ -29,23 +30,31 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
   try {
     await page.goto(href!, { waitUntil: "commit" });
     await expect(
-      page.getByRole("heading", { name: "Detail undangan", exact: true }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Household 01",
+        exact: true,
+      }),
     ).toBeVisible();
-    const edit = page
-      .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })
-      .getByRole("button", { name: "Ubah", exact: true });
-    const initiallyEnabled = await edit.isEnabled();
+    // Guests live behind the Tamu tab, so that is the first click a user can lose.
+    const guests = page.getByRole("tab", { name: "Tamu", exact: true });
+    const initiallyEnabled = await guests.isEnabled();
     const info = test.info();
     info.annotations.push({
       type: "before-hydration",
       description: initiallyEnabled
-        ? "Edit enabled before handlers attached"
-        : "Edit disabled until handlers attach",
+        ? "Tamu tab enabled before handlers attached"
+        : "Tamu tab disabled until handlers attach",
     });
-    if (initiallyEnabled) await edit.click();
+    if (initiallyEnabled) await guests.click();
     release();
     await page.waitForLoadState("load");
-    if (!initiallyEnabled) await edit.click();
+    if (!initiallyEnabled) await guests.click();
+    await expect(guests).toHaveAttribute("aria-selected", "true");
+    await chooseRowAction(
+      page.getByRole("row", { name: /Sample guest Dewasa Tidak ada/ }),
+      "Ubah",
+    );
     await expect(
       page.getByRole("form", { name: "Ubah tamu", exact: true }),
     ).toBeVisible();

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
   moderateGuestMessage,
@@ -9,7 +10,8 @@ import {
   type ModerateMessageResult,
 } from "../src/messages/moderation";
 import { ConfirmationDialog } from "./confirmation-dialog";
-import { Button } from "./ui/button";
+import { DeleteAdminRecord } from "./delete-admin-record";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
 
 function messageForResult(result: ModerateMessageResult) {
   switch (result.kind) {
@@ -25,41 +27,48 @@ function messageForResult(result: ModerateMessageResult) {
     case "uncertain":
       return UNCERTAIN_MESSAGE_MODERATION;
     case "updated":
+      // "Tampil" only lifts the hide; it never promises gallery publication.
       return result.data.isHidden
-        ? "Ucapan disembunyikan. Memperbarui daftar."
+        ? "Ucapan disembunyikan."
         : result.data.nameMode === null
-          ? "Tanda sembunyi dihapus. Ucapan lama ini tetap privat."
-          : "Tanda sembunyi dihapus.";
+          ? "Ucapan tidak lagi disembunyikan. Ucapan lama ini tetap privat."
+          : "Ucapan tidak lagi disembunyikan.";
   }
 }
 
+/** The row menu of an Ucapan row: Sembunyikan/Tampilkan, then Hapus. Outcomes are toasts. */
 export function MessageModerationActions({
   csrfToken,
   isHidden,
   legacy,
   messageId,
   refreshHref,
+  name,
+  menuLabel,
+  deletedHref,
 }: {
   csrfToken: string;
   isHidden: boolean;
   legacy: boolean;
   messageId: string;
   refreshHref: string;
+  name: string;
+  menuLabel: string;
+  deletedHref: string;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [token, setToken] = useState(csrfToken);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
+  const [uncertain, setUncertain] = useState(false);
   const [open, setOpen] = useState(false);
   const dialogId = useId();
-  const noticeRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
   const targetHidden = !isHidden;
-  const action = targetHidden ? "Sembunyikan ucapan" : "Hapus tanda sembunyi";
+  const action = targetHidden ? "Sembunyikan" : "Tampilkan";
 
   async function confirm() {
-    if (pendingRef.current || message === UNCERTAIN_MESSAGE_MODERATION) return;
+    if (pendingRef.current || uncertain) return;
     pendingRef.current = true;
     setPending(true);
     const result = await moderateGuestMessage(
@@ -70,44 +79,52 @@ export function MessageModerationActions({
     pendingRef.current = false;
     setPending(false);
     setOpen(false);
-    setMessage(messageForResult(result));
-    setTimeout(() => noticeRef.current?.focus(), 0);
-    if (result.kind === "csrf") setToken(result.csrfToken);
-    if (result.kind === "session-ended") router.push("/login?session=ended");
-    if (result.kind === "updated") router.refresh();
+    const text = messageForResult(result);
+    if (result.kind === "updated") {
+      toast.success(text);
+      router.refresh();
+    } else if (result.kind === "uncertain") {
+      // Never replay: the change may have committed, so only a reload re-enables the item.
+      setUncertain(true);
+      toast.warning(text, {
+        duration: Infinity,
+        action: {
+          label: "Muat ulang daftar ucapan",
+          onClick: () => window.location.assign(refreshHref),
+        },
+      });
+    } else if (result.kind === "session-ended") {
+      router.push("/login?session=ended");
+    } else {
+      if (result.kind === "csrf") setToken(result.csrfToken);
+      toast.warning(text);
+    }
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <Button
-        type="button"
-        onClick={() => setOpen(true)}
-        disabled={
-          !hydrated || pending || message === UNCERTAIN_MESSAGE_MODERATION
+    <>
+      <DeleteAdminRecord
+        kind="message"
+        id={messageId}
+        name={name}
+        menuLabel={menuLabel}
+        csrfToken={token}
+        deletedHref={deletedHref}
+        menuItems={
+          <DropdownMenuItem
+            disabled={!hydrated || pending || uncertain}
+            onSelect={() => setOpen(true)}
+          >
+            {action}
+          </DropdownMenuItem>
         }
-      >
-        {action}
-      </Button>
-      <div
-        ref={noticeRef}
-        tabIndex={-1}
-        role={message ? "alert" : undefined}
-        data-testid="message-action-notice"
-        className="text-sm text-muted-foreground outline-none empty:hidden"
-      >
-        {message}
-      </div>
-      {message === UNCERTAIN_MESSAGE_MODERATION && (
-        <Button asChild variant="secondary">
-          <a href={refreshHref}>Muat ulang daftar ucapan</a>
-        </Button>
-      )}
+      />
       {open && (
         <ConfirmationDialog
           id={`${dialogId}-title`}
           describedBy={`${dialogId}-description`}
-          heading={action}
-          confirmLabel={action}
+          heading={`${action} ucapan`}
+          confirmLabel={`${action} ucapan`}
           pending={pending}
           onCancel={() => setOpen(false)}
           onConfirm={() => void confirm()}
@@ -117,10 +134,10 @@ export function MessageModerationActions({
               ? "Ucapan lama ini tetap privat, apa pun status moderasinya."
               : targetHidden
                 ? "Ucapan akan disembunyikan dari galeri dan tetap tersembunyi meski tamu mengeditnya."
-                : "Setelah tanda sembunyi dihapus, ucapan dapat muncul di galeri jika undangan asalnya aktif."}
+                : "Ucapan dapat muncul lagi di galeri jika undangan asalnya aktif."}
           </p>
         </ConfirmationDialog>
       )}
-    </div>
+    </>
   );
 }

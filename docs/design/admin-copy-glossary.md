@@ -1,6 +1,6 @@
 # Glosarium & Pedoman Teks Admin (admin-web)
 
-Status: DISETUJUI OWNER 2026-12-09 (keputusan A = Ucapan, B = Ringkasan). Berlaku untuk admin-web saja; invitation-web (halaman tamu) dan template WhatsApp untuk tamu tidak ikut diubah.
+Status: DISETUJUI OWNER 2026-12-09 (keputusan A = Ucapan, B = Dashboard (OWNER 2026-12-09, reverses Ringkasan)). Berlaku untuk admin-web saja; invitation-web (halaman tamu) dan template WhatsApp untuk tamu tidak ikut diubah.
 
 Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi). Worker menerapkan aturan di bawah ke **semua** teks admin. Tabel "Lama → Baru" di bagian 5 wajib diikuti persis. Teks lain ditulis ulang mengikuti bagian 1–4.
 
@@ -10,7 +10,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 - **Huruf.** Semua judul, label, tombol, dan menu memakai *sentence case*: hanya huruf pertama yang kapital. Nama halaman yang disebut di tengah kalimat ditulis sama persis dengan menu, misalnya "di halaman Acara".
 - **Pendek.** Satu pesan berisi paling banyak dua kalimat: apa yang terjadi, lalu satu langkah berikutnya. Jangan menumpuk "Muat ulang… Coba lagi… Hubungi…".
 - **Tanpa jargon teknis.** Jangan tampilkan nama enum (OWNER, CHECKIN_STAFF), kode HTTP, "token", atau "CSRF". Satuan memakai MB, bukan MiB atau bita.
-- **Bahasa Indonesia penuh.** Bahasa Inggris hanya untuk istilah di daftar §2: RSVP, WhatsApp, Excel, CSV, MP3, dan nama produk.
+- **Bahasa Indonesia penuh.** Bahasa Inggris hanya untuk istilah di daftar §2: RSVP, WhatsApp, Excel, CSV, MP3, Dashboard, dan nama produk.
 
 ## 2. Kamus istilah
 
@@ -30,6 +30,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Akun pembantu | **staf**; nama perannya **Pengelola tamu** dan **Penerima tamu** | petugas, peran lama |
 | Status akun atau acara yang dimatikan | **Nonaktif** (label); tombolnya **Nonaktifkan** / **Aktifkan** | Tidak aktif, (nonaktif), Dinonaktifkan |
 | Undangan yang disimpan, tidak dipakai | **Diarsipkan**; tombolnya **Arsipkan** / **Pulihkan** | — |
+| Ucapan yang tidak boleh tampil di galeri | label **Tersembunyi** / **Tampil** (status moderasi saja, bukan janji tayang di galeri); tombolnya **Sembunyikan** / **Tampilkan** | Disembunyikan / Tidak disembunyikan (sebagai label), Hapus tanda sembunyi, Ditampilkan |
 | Menghapus permanen | **Hapus** | — |
 | Mengosongkan isi kolom | **Kosongkan** | Hapus (untuk isi kolom) |
 | Tautan ke halaman tamu | **tautan undangan** | tautan publik, tautan undangan publik, tautan terbaru |
@@ -38,7 +39,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Batas waktu jawaban | **batas waktu RSVP**; nilai bawaannya **batas waktu umum** | batas waktu awal, daring, batas akhir perubahan, bawaan pernikahan |
 | Pihak keluarga | label **Pihak**; nilainya **Pihak Pria · Pihak Wanita · Bersama · Belum ditentukan** | Pihak tamu, Pria/Wanita saja |
 | Dokumen yang diunggah atau diunduh | **berkas** (Excel, CSV, MP3) | file |
-| Halaman utama admin | **Ringkasan** | Dashboard, Dasbor |
+| Halaman utama admin | **Dashboard** | Dasbor, Ringkasan |
 | Jumlah orang di semua undangan | **Tamu diundang** | Tamu terdaftar, Jumlah tamu |
 | Jumlah orang yang menjawab RSVP "Hadir" | **Akan hadir** | Perkiraan kehadiran, Tamu yang mengonfirmasi hadir |
 | Jumlah orang yang tercatat datang di lokasi | **Sudah datang** | Tamu tercatat hadir, Jumlah tamu hadir |
@@ -51,6 +52,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Tombol utama | Kata kerja + objek. Satu tombol utama per layar. | Buat undangan · Simpan acara · Impor tamu |
 | Tombol simpan pada form ubah | Simpan perubahan | — |
 | Tombol batal | Batal | — |
+| Breadcrumb | Grup / halaman / daun. Daun: Impor, Buat, Detail, Ubah. Breadcrumb menggantikan tautan "Kembali ke …" di kepala halaman. | Tamu / Undangan / Impor |
 | Tombol saat proses | Kata kerja + "…" | Menyimpan… · Mengimpor… · Sedang keluar… |
 | Toast sukses | Objek + kata kerja pasif + titik. Tanpa tanda seru. | Acara disimpan. · Undangan diarsipkan. · Ucapan disembunyikan. |
 | Error yang bisa dicoba lagi (Alert) | "Belum dapat {aksi}." + satu langkah pemulihan | Belum dapat menyimpan acara. Coba lagi. |
@@ -65,6 +67,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Pagination | Sebelumnya · Berikutnya. aria-label: "Halaman sebelumnya" / "Halaman berikutnya" | — |
 | Urutan | Label "Urutkan". Opsi "Terbaru" / "Terlama" (atau "Nama A–Z") | — |
 | Loading halaman | "Memuat {objek}…" | Memuat undangan… |
+| Toolbar filter daftar | Filter langsung diterapkan saat dipilih (pencarian setelah jeda mengetik); tanpa tombol "Terapkan". Tombol kembali ke bawaan: **Hapus filter** (bukan Reset / Atur ulang). Filter tambahan di tombol **Filter** (aria-label "Filter lainnya"). | Hapus filter · Filter lainnya, 2 aktif |
 | Waktu | Zona WIB, ditulis "WIB", bukan "Asia/Jakarta (UTC+07:00)" | 12 Des 2026, 18.00 WIB |
 
 ## 4. Terjemahan bawaan komponen ui
@@ -84,16 +87,17 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 
 | Lokasi | Lama | Baru |
 |---|---|---|
-| Nav / h1 / metadata | Dashboard | Ringkasan |
+| Nav / h1 / metadata | Dasbor / Ringkasan | Dashboard |
 | Nav grup | Tamu | Tamu |
+| Nav grup | Perencanaan | (dihapus; Laporan masuk grup Tamu) |
 | Nav | Pesan | Ucapan |
-| Nav / h1 | Musik Undangan | Musik undangan |
+| Nav / h1 | Musik Undangan | Nav "Musik", h1 "Musik undangan" |
 | Nav | Staf | Staf (h1 "Akun staf" → "Staf") |
 | Nav footer | Akun pemilik | (diganti NavUser: email + menu "Ubah kata sandi", "Keluar") |
 | Eyebrow halaman | Pengelolaan tamu | (dihapus; diganti breadcrumb) |
 | h1 impor | Impor daftar tamu (metadata "Impor undangan") | Impor undangan (h1 dan metadata) |
 | Kalimat | Memuat Dashboard… | Memuat ringkasan… |
-| Tautan | Kembali ke Dashboard | Kembali ke Ringkasan |
+| Tautan | Kembali ke Ringkasan | Kembali ke Dashboard |
 | Heading | Akses Dashboard tidak tersedia / Akses admin tidak tersedia | Akses tidak tersedia |
 | Pesan logout | Sesi Anda sudah diperbarui. Pilih Keluar sekali lagi untuk melanjutkan. | Pilih Keluar sekali lagi untuk keluar. |
 | Pesan login berakhir | Sesi admin telah berakhir | Anda perlu masuk lagi. |
@@ -136,6 +140,11 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Filter | Pihak tamu | Pihak |
 | Staf | Petugas penerima tamu (peran lama) / Akun petugas | Penerima tamu / Akun staf |
 | Halaman | Meja penerima tamu | Penerima tamu |
+| Aksi ucapan | Sembunyikan ucapan / Hapus tanda sembunyi (tombol baris) | Sembunyikan / Tampilkan (menu baris; judul dialog "Sembunyikan ucapan" / "Tampilkan ucapan") |
+| Badge ucapan | Tidak disembunyikan / Disembunyikan | Tampil / Tersembunyi |
+| Kolom ucapan | Penerima undangan | Undangan |
+| Filter ucapan | Hanya yang disembunyikan / Tidak disembunyikan | Tersembunyi / Tampil |
+| Toast ucapan | (catatan di bawah tabel) | Ucapan disembunyikan. · Ucapan tidak lagi disembunyikan. |
 
 Tetap sama: Masuk, Email, Kata sandi, Keluar, Buat undangan, Simpan perubahan, Simpan acara, Ubah RSVP, Buka undangan, Ubah undangan, Catatan internal, Batas waktu RSVP, Acara, Undangan, RSVP, Laporan, Pengaturan, Materi acara, Ubah kata sandi, Navigasi utama, Langsung ke konten, Hadir, Tidak hadir, Belum menjawab, dan Impor selesai.
 
@@ -143,6 +152,6 @@ Tetap sama: Masuk, Email, Kata sandi, Keluar, Buat undangan, Simpan perubahan, S
 
 Teks berikut tidak boleh muncul di teks yang dilihat pengguna admin-web (JSX text, `aria-label`, `title`, `placeholder`, `metadata`, dan string toast/alert):
 
-`Dashboard`, `Pengelolaan tamu`, `sesi` / `Sesi` (semua makna), `tanggapan`, `Plus-one`, `OWNER`, `petugas`, `MiB`, `bita`, `Tautan publik`, `Pesan pribadi`, `Tidak aktif`, `(nonaktif)`, `Dinonaktifkan`, `Toggle Sidebar`, `Go to `, `More pages`, `Silakan`, `Mohon`, `gagal`, `Musik Undangan`, `Nama tampilan`, `Nama keluarga`, `Asia/Jakarta`.
+`Dasbor`, `Pengelolaan tamu`, `sesi` / `Sesi` (semua makna), `tanggapan`, `Plus-one`, `OWNER`, `petugas`, `MiB`, `bita`, `Tautan publik`, `Pesan pribadi`, `Tidak aktif`, `(nonaktif)`, `Dinonaktifkan`, `Toggle Sidebar`, `Go to `, `More pages`, `Silakan`, `Mohon`, `gagal`, `Musik Undangan`, `Nama tampilan`, `Nama keluarga`, `Asia/Jakarta`.
 
 Pengecualian: kode yang tidak tampil (enum, nama variabel, URL, test id).

@@ -71,7 +71,7 @@ export function ImportPreview({
   const editable = state.stage === "PREVIEW_READY";
   return (
     <section aria-labelledby="preview-title" className="flex flex-col gap-4">
-      <h2 id="preview-title" className="text-lg font-semibold">
+      <h2 id="preview-title" className="text-base font-semibold">
         Pratinjau undangan
       </h2>
       <p>

@@ -1,27 +1,5 @@
-import type { EventOverview, ManagedEvent } from "../src/events/client";
-
-const wib = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  dateStyle: "medium",
-  timeStyle: "short",
-  hourCycle: "h23",
-});
-const materialLabels: Record<EventOverview["parking"], string> = {
-  missing: "Belum diatur · opsional",
-  draft: "Draf tersimpan · belum diterbitkan",
-  published: "Sudah diterbitkan",
-  changed: "Sudah diterbitkan · draf telah berubah",
-  unavailable: "Tidak tersedia",
-};
-
-function materialLabel(state: EventOverview["parking"], isActive: boolean) {
-  if (isActive) return materialLabels[state];
-  if (state === "published")
-    return "Versi terbit tersimpan · tersembunyi dari tamu";
-  if (state === "changed")
-    return "Versi terbit tersimpan · draf telah berubah · tersembunyi dari tamu";
-  return materialLabels[state];
-}
+import type { EventOverview } from "../src/events/contract";
+import { Badge } from "./ui/badge";
 
 export function publishedMaterialVisibility(isActive: boolean) {
   return isActive
@@ -29,129 +7,56 @@ export function publishedMaterialVisibility(isActive: boolean) {
     : "Versi terbit tetap tersimpan. Tamu tidak dapat melihat materi untuk acara yang tidak aktif ini.";
 }
 
-export function EventFacts({
-  event,
-  overview,
-}: {
-  event: ManagedEvent;
-  overview?: EventOverview;
-}) {
-  return (
-    <dl className="my-3 grid gap-2.5 [&_dt]:font-semibold">
-      <div>
-        <dt>Jadwal (WIB)</dt>
-        <dd>
-          {event.startsAt ? (
-            <time dateTime={event.startsAt}>
-              {wib.format(new Date(event.startsAt))}
-            </time>
-          ) : (
-            "Waktu mulai belum diisi"
-          )}
-          {" → "}
-          {event.endsAt ? (
-            <time dateTime={event.endsAt}>
-              {wib.format(new Date(event.endsAt))}
-            </time>
-          ) : (
-            "Tanpa waktu selesai"
-          )}
-        </dd>
-      </div>
-      <div>
-        <dt>Tempat</dt>
-        <dd>
-          {event.venueName || "Belum diisi"}
-          {event.address ? (
-            <>
-              <br />
-              {event.address}
-            </>
-          ) : (
-            <>
-              <br />
-              Alamat belum diisi
-            </>
-          )}
-        </dd>
-      </div>
-      <div>
-        <dt>Google Maps</dt>
-        <dd>
-          {event.googleMapsUrl ? "Sudah diatur" : "Belum diisi · opsional"}
-        </dd>
-      </div>
-      <div>
-        <dt>Undangan aktif untuk acara ini</dt>
-        <dd>{overview?.activeEligibleHouseholds ?? "Tidak tersedia"}</dd>
-      </div>
-      <div>
-        <dt>Undangan yang mengonfirmasi hadir</dt>
-        <dd>{overview?.acceptedHouseholds ?? "Tidak tersedia"}</dd>
-      </div>
-      <div>
-        <dt>Tamu undangan yang mengonfirmasi hadir</dt>
-        <dd>{overview?.confirmedPeople ?? "Tidak tersedia"}</dd>
-      </div>
-      <div>
-        <dt>Parkir</dt>
-        <dd>
-          {materialLabel(overview?.parking ?? "unavailable", event.isActive)}
-        </dd>
-      </div>
-      <div>
-        <dt>Susunan acara</dt>
-        <dd>
-          {materialLabel(overview?.rundown ?? "unavailable", event.isActive)}
-        </dd>
-      </div>
-    </dl>
-  );
-}
+type MaterialState = EventOverview["parking"];
+// Shape differs per state (filled, ring, dashed) so the dot never relies on colour alone.
+const states: Record<
+  MaterialState,
+  { short: string; long: string; dot: string }
+> = {
+  published: {
+    short: "terbit",
+    long: "Sudah diterbitkan",
+    dot: "bg-success-foreground",
+  },
+  changed: {
+    short: "draf",
+    long: "Sudah diterbitkan · draf telah berubah",
+    dot: "border-[1.5px] border-warning-foreground",
+  },
+  draft: {
+    short: "draf",
+    long: "Draf tersimpan · belum diterbitkan",
+    dot: "border-[1.5px] border-warning-foreground",
+  },
+  missing: {
+    short: "belum",
+    long: "Belum diatur · opsional",
+    dot: "border border-dashed border-muted-foreground",
+  },
+  unavailable: {
+    short: "tidak tersedia",
+    long: "Tidak tersedia",
+    dot: "border border-dashed border-muted-foreground",
+  },
+};
 
-export function EventReadiness({
-  event,
-  overview,
+export function MaterialBadge({
+  label,
+  state,
 }: {
-  event: ManagedEvent;
-  overview?: EventOverview;
+  label: string;
+  state: MaterialState;
 }) {
-  const states = [overview?.parking, overview?.rundown];
-  const hasPublication =
-    states.includes("published") || states.includes("changed");
+  const { short, long, dot } = states[state];
   return (
-    <section aria-label="Kesiapan acara">
-      <h3>Kesiapan acara</h3>
-      <ul className="list-disc ps-5">
-        <li>
-          Tanggal dan waktu mulai ·{" "}
-          {event.startsAt ? "Sudah diatur" : "Belum diisi"}
-        </li>
-        <li>
-          Tanggal dan waktu selesai ·{" "}
-          {event.endsAt ? "Sudah diatur" : "Opsional"}
-        </li>
-        <li>Tempat · {event.venueName ? "Sudah diatur" : "Belum diisi"}</li>
-        <li>Alamat · {event.address ? "Sudah diatur" : "Belum diisi"}</li>
-        <li>
-          Google Maps ·{" "}
-          {event.googleMapsUrl ? "Sudah diatur" : "Belum diisi · opsional"}
-        </li>
-        <li>
-          Parkir ·{" "}
-          {materialLabel(overview?.parking ?? "unavailable", event.isActive)}
-        </li>
-        <li>
-          Susunan acara ·{" "}
-          {materialLabel(overview?.rundown ?? "unavailable", event.isActive)}
-        </li>
-      </ul>
-      {hasPublication ? (
-        <p>{publishedMaterialVisibility(event.isActive)}</p>
-      ) : null}
-      {states.includes("changed") ? (
-        <p>Terbitkan kembali agar tamu dapat melihat perubahan draf.</p>
-      ) : null}
-    </section>
+    <Badge
+      variant="outline"
+      title={`${label}: ${long}`}
+      className="font-normal"
+    >
+      <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
+      {label}
+      <span className="sr-only">: {short}</span>
+    </Badge>
   );
 }

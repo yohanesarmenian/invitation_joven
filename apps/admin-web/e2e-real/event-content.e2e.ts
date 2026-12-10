@@ -320,6 +320,13 @@ test("failed sign-out preserves material drafts and selected files until the ses
     /Pilih Keluar sekali lagi untuk keluar/,
   ]) {
     await signOutFromMenu(page);
+    // Signing out with an unsaved draft asks first (in-app, not a browser dialog).
+    await page
+      .getByRole("alertdialog", {
+        name: "Buang perubahan yang belum disimpan?",
+      })
+      .getByRole("button", { name: "Buang" })
+      .click();
     // The header copy of this status only shows below 768px.
     await expect(
       page.getByText(message).filter({ visible: true }),
@@ -359,6 +366,12 @@ test("failed sign-out preserves material drafts and selected files until the ses
     await readStarted.promise;
     await expect(title).toBeDisabled();
     await signOutFromMenu(page);
+    await page
+      .getByRole("alertdialog", {
+        name: "Buang perubahan yang belum disimpan?",
+      })
+      .getByRole("button", { name: "Buang" })
+      .click();
     await expect(page).toHaveURL(new URL("/login", origins.admin).href);
   } finally {
     releaseRead.resolve();
