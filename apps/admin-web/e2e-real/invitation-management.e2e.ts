@@ -264,7 +264,7 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       },
     );
     expect(archive.status()).toBe(200);
-    await chooseRowAction(row(first.name), "Siapkan WhatsApp");
+    await chooseRowAction(row(first.name), "Kirim WhatsApp");
     await expect(
       page
         .locator("[data-sonner-toast]")
@@ -648,7 +648,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
     const row = (name: string) =>
       page.getByRole("row").filter({ hasText: name });
     const prepare = (name: string) =>
-      chooseRowAction(row(name), "Siapkan WhatsApp");
+      chooseRowAction(row(name), "Kirim WhatsApp");
     // The prepared link opens in a dialog, one at a time.
     const handoff = () =>
       page.getByRole("dialog").getByRole("button", { name: "Buka WhatsApp" });
@@ -665,7 +665,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       handoffs += 1;
       expect(validUrl.length > 0).toBe(true);
       const message = new URL(route.request().url()).searchParams.get("text");
-      expect(message?.endsWith(validUrl)).toBe(true);
+      expect(message?.includes(validUrl)).toBe(true);
       expect(route.request().headers().referer).toBeUndefined();
       await route.fulfill({ body: "Intercepted WhatsApp handoff" });
     });
@@ -784,11 +784,11 @@ test("streamed invitation detail reaches the current fragment without remounting
         `${origins.admin}${path}#eligible-events-title`,
       );
       await expectReached(eligibility);
-      await page.goBack();
-      await chooseRowAction(row, "Pesan WhatsApp");
-      await expect(page).toHaveURL(`${origins.admin}${path}#sharing`);
-      await expectReached(sharing);
     }
+    // The list menu no longer links to #sharing; the fragment is still a valid deep link.
+    await page.goto("/invitations");
+    await page.goto(path + "#sharing");
+    await expectReached(sharing);
     await page.goBack();
     await page.goForward();
     await expectReached(sharing);

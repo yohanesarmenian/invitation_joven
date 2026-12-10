@@ -90,10 +90,11 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   for (const [href, label] of [
     [`/invitations/${list.items[0]!.id}`, "Lihat"],
     [`/invitations/${list.items[0]!.id}/edit`, "Ubah"],
-    [`/invitations/${list.items[0]!.id}#sharing`, "Pesan WhatsApp"],
   ])
     expect(html).toContain(`href="${href}">${label}</a>`);
-  expect(html).toMatch(/role="menuitem"[^>]*>Siapkan WhatsApp</);
+  expect(html).not.toContain("#sharing");
+  for (const label of ["Salin tautan", "Salin pesan", "Kirim WhatsApp"])
+    expect(html).toMatch(new RegExp(`role="menuitem"[^>]*>${label}<`));
   // The test id rides on the link: no wrapper node per row (DOM budget).
   expect(identities[0]).toMatch(
     /<a [^>]*data-testid="invitation-name"[^>]*>Sample household<\/a>/,
