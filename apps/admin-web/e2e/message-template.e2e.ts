@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { chooseRowAction } from "./helpers/row-menu";
 
 async function login(page: Page, email: string) {
   await page.goto("/login");
@@ -55,9 +56,37 @@ test("a saved message template drives the preview and the copied message", async
   await page
     .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
     .click();
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .poll(clipboard)
     .toMatch(/^Halo Greeting 1! \[Acara\] http:\/\/localhost:3000\/i\//);
+  const detailText = await clipboard();
+
+  // The list row menu copies and sends exactly the detail page's message.
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await page.goto("/invitations");
+  const row = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: "Household 01" }) });
+  await chooseRowAction(row, "Salin pesan");
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Pesan WhatsApp disalin." }),
+  ).toBeVisible();
+  expect(await clipboard()).toBe(detailText);
+
+  let sent: string | null = null;
+  await context.route("https://wa.me/**", async (route) => {
+    sent = new URL(route.request().url()).searchParams.get("text");
+    await route.fulfill({ body: "Intercepted WhatsApp handoff" });
+  });
+  await chooseRowAction(row, "Kirim WhatsApp");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Pratinjau pesan")).toHaveValue(detailText);
+  await dialog.getByRole("button", { name: "Buka WhatsApp" }).click();
+  await expect(page.getByText("Intercepted WhatsApp handoff")).toBeVisible();
+  expect(sent).toBe(detailText);
 });
 
 test("the invitation list downloads the Excel list the API builds", async ({

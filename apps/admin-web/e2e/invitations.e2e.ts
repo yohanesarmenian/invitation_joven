@@ -164,7 +164,7 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
     await expect(toasts).toContainText("Memuat tautan undangan…");
     await expect(
       (await openRowMenu(first)).getByRole("menuitem", {
-        name: "Siapkan WhatsApp",
+        name: "Kirim WhatsApp",
       }),
     ).toBeDisabled();
     await page.keyboard.press("Escape");
@@ -192,17 +192,17 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
           ].some((value) => value.includes("localhost:3000/i/")),
       ),
     ).toBe(true);
-    await dialog.getByRole("button", { name: "Tutup tautan" }).click();
+    await dialog.getByRole("button", { name: "Tutup", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     const third = results.getByRole("row").filter({ hasText: "Household 05" });
-    await chooseRowAction(third, "Siapkan WhatsApp");
+    await chooseRowAction(third, "Kirim WhatsApp");
     await expect(
       toasts.filter({ hasText: "belum dapat diverifikasi" }),
     ).toBeVisible();
     await expect(dialog).toHaveCount(0);
     expect((await page.content()).includes(wrongOriginLink)).toBe(false);
 
-    await chooseRowAction(second, "Siapkan WhatsApp");
+    await chooseRowAction(second, "Kirim WhatsApp");
     await expect(dialog).toContainText("Periksa penerima");
     await page.context().route("https://wa.me/**", async (route) => {
       expect(
@@ -238,7 +238,7 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
   await login(page, "sharing-check-owner@example.com");
   await page.goto("/invitations");
   const row = page.getByRole("row").filter({ hasText: "Household 01" });
-  const prepare = () => chooseRowAction(row, "Siapkan WhatsApp");
+  const prepare = () => chooseRowAction(row, "Kirim WhatsApp");
   const handoff = page
     .getByRole("dialog")
     .getByRole("button", { name: "Buka WhatsApp" });
@@ -322,7 +322,7 @@ test("pending WhatsApp validation runs once and cancels on navigation or dismiss
       .catch(() => undefined);
   });
   for (const exit of ["navigate", "dismiss"]) {
-    await chooseRowAction(first, "Siapkan WhatsApp");
+    await chooseRowAction(first, "Kirim WhatsApp");
     await expect(open).toBeEnabled();
     const received = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
