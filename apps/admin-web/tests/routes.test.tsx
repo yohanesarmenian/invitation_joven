@@ -138,7 +138,8 @@ it("login page follows login-03: the logo sits above one centered card", async (
 it("check-in route renders the restricted staff workspace without OWNER navigation", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
   const html = renderToStaticMarkup(await CheckinPage());
-  expect(html).toContain("Check-in digital ditutup");
+  expect(html).toContain("Gunakan buku tamu fisik");
+  expect(html).not.toMatch(/check-in/i);
   expect(html).not.toContain("Select an event");
   expect(html).not.toContain("Validate QR");
   expect(html).toContain("staff@example.com");

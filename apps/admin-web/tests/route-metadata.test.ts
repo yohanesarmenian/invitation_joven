@@ -38,7 +38,7 @@ it.each([
   [staff, "Staf"],
   [messageTemplate, "Templat pesan"],
   [password, "Ubah kata sandi"],
-  [checkin, "Check-in"],
+  [checkin, "Buku tamu"],
   [login, "Masuk"],
   [reception, "Penerima tamu"],
 ])("route title is %j → %s", (metadata, title) => {

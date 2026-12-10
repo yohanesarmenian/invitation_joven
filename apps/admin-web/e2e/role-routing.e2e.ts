@@ -101,7 +101,7 @@ async function expectCheckinHoldingRoute(
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
     page.getByRole("heading", {
-      name: "Check-in digital ditutup",
+      name: "Gunakan buku tamu fisik",
       exact: true,
       level: 1,
     }),
