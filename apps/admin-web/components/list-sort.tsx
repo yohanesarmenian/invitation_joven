@@ -1,5 +1,4 @@
 import { FormSelect } from "./form-select";
-import { Field, FieldLabel } from "./ui/field";
 const dateOptions = [
   ["createdAt:desc", "Terbaru"],
   ["createdAt:asc", "Terlama"],
@@ -31,18 +30,18 @@ export function ListSort({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field className="min-w-48 flex-1">
-      <FieldLabel htmlFor="sort">Urutkan</FieldLabel>
-      <FormSelect
-        id="sort"
-        value={value}
-        disabled={disabled}
-        onValueChange={onChange}
-        options={[
-          ...dateOptions,
-          ...(invitations ? invitationOptions : rsvpOptions),
-        ]}
-      />
-    </Field>
+    // Pushed to the row's end; no width floor on phones so it shares the filter row.
+    <FormSelect
+      id="sort"
+      aria-label="Urutkan"
+      className="ml-auto w-auto sm:min-w-40"
+      value={value}
+      disabled={disabled}
+      onValueChange={onChange}
+      options={[
+        ...dateOptions,
+        ...(invitations ? invitationOptions : rsvpOptions),
+      ]}
+    />
   );
 }

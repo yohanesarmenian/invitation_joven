@@ -9,20 +9,24 @@ import { getInvitationDetail } from "../../../../../src/invitations/server-invit
 import { InvitationReadError } from "../../../../../components/invitation-list";
 import { EditInvitationForm } from "../../../../../components/edit-invitation-form";
 import { Alert } from "../../../../../components/ui/alert";
+import { CardsSkeleton } from "../../../../../components/skeletons";
+import { started } from "../../../../../src/started";
 
 async function EditContent({
   csrfToken,
   id,
+  read,
 }: {
   csrfToken: string;
   id: string;
+  read: ReturnType<typeof getInvitationDetail>;
 }) {
-  const result = await getInvitationDetail(id);
+  const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
     return (
       <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">Undangan tidak ditemukan</h2>
+        <h2 className="text-base font-semibold">Undangan tidak ditemukan</h2>
         <p>Undangan ini tidak ditemukan.</p>
         <Link href="/invitations" prefetch={false}>
           Kembali ke undangan
@@ -39,7 +43,7 @@ async function EditContent({
   if (result.data.invitation.status === "ARCHIVED")
     return (
       <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">Undangan diarsipkan</h2>
+        <h2 className="text-base font-semibold">Undangan diarsipkan</h2>
         <p>Undangan yang diarsipkan tidak dapat diubah.</p>
         <Link href={`/invitations/${id}`} prefetch={false}>
           Kembali ke detail
@@ -62,24 +66,24 @@ export default async function EditInvitationPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
+  const read = started(getInvitationDetail(id));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const { id } = await params;
   return (
     <>
       <PageHeader
         title="Ubah undangan"
         description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
-        actions={
-          <Link href={`/invitations/${id}`} prefetch={false}>
-            Kembali ke detail
-          </Link>
-        }
       />
-      <Suspense fallback={<p role="status">Memuat formulir undangan…</p>}>
-        <EditContent csrfToken={session.auth.csrfToken} id={id} />
+      <Suspense
+        fallback={
+          <CardsSkeleton label="Memuat formulir undangan…" cards={[96]} />
+        }
+      >
+        <EditContent csrfToken={session.auth.csrfToken} id={id} read={read} />
       </Suspense>
     </>
   );

@@ -6,13 +6,7 @@ import { signIn } from "../src/auth/browser-client";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "./ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
 import { Alert } from "./ui/alert";
 export function LoginForm({
   sessionEnded = false,
@@ -103,13 +97,8 @@ export function LoginForm({
             required
             disabled={pending || !hydrated}
             aria-invalid={!!fields.password}
-            aria-describedby={
-              fields.password ? "password-hint password-error" : "password-hint"
-            }
+            aria-describedby={fields.password ? "password-error" : undefined}
           />
-          <FieldDescription id="password-hint">
-            Gunakan 15–128 karakter, termasuk spasi.
-          </FieldDescription>
           {fields.password && (
             <FieldError id="password-error">{fields.password}</FieldError>
           )}

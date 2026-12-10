@@ -54,13 +54,15 @@ const pages: [string, () => Promise<unknown>][] = [
 beforeEach(() => {
   session.mockReset();
   read.mockReset();
+  // Pages start their reads before the session check (the API enforces auth);
+  // a read that never settles proves nothing protected reaches the output.
+  read.mockReturnValue(new Promise(() => {}));
 });
 it.each(pages)(
   "%s page redirects an ended session to login",
   async (_, render) => {
     session.mockResolvedValue({ kind: "unauthenticated" });
     await expect(render()).rejects.toThrow("redirect:/login?session=ended");
-    expect(read).not.toHaveBeenCalled();
   },
 );
 it.each(pages)(
@@ -71,6 +73,5 @@ it.each(pages)(
       const html = renderToStaticMarkup((await render()) as React.ReactElement);
       expect(html).toContain("Akses tidak tersedia");
     }
-    expect(read).not.toHaveBeenCalled();
   },
 );

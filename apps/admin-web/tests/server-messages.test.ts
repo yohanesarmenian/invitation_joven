@@ -45,6 +45,13 @@ it.each(["test", "production"])(
   },
 );
 
+it("keeps the page-only search out of the API read", async () => {
+  fetchMock.mockResolvedValue(json(messageList));
+  await getGuestMessages({ ...query, search: "Budi" });
+  const url = new URL(fetchMock.mock.calls[0]![0].url);
+  expect(url.searchParams.has("search")).toBe(false);
+});
+
 it("uses scoped endpoint and omits redundant invitationId query", async () => {
   fetchMock.mockResolvedValue(json(messageList));
   await getGuestMessages({

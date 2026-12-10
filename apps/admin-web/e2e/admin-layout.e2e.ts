@@ -1,3 +1,4 @@
+import { openDetailTab } from "./helpers/detail-tab";
 import { expect, test, type Page } from "@playwright/test";
 import { rowMenuTrigger } from "./helpers/row-menu";
 
@@ -9,7 +10,7 @@ async function login(page: Page, email = "create-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 
@@ -47,7 +48,7 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const dashboard = navigation.getByRole("link", {
-    name: "Ringkasan",
+    name: "Dashboard",
     exact: true,
   });
   await expect(dashboard).toBeVisible();
@@ -65,7 +66,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
-    if (width < 768) {
+    if (width < 1024) {
       expect(
         (await page.getByRole("banner").boundingBox())!.height,
       ).toBeLessThanOrEqual(64);
@@ -75,14 +76,14 @@ for (const width of [320, 375, 412, 768, 1280]) {
       const toggle = page.getByRole("button", { name: "Buka navigasi" });
       await toggle.click();
       for (const label of [
-        "Ringkasan",
+        "Dashboard",
         "Undangan",
         "RSVP",
         "Ucapan",
         "Laporan",
         "Acara",
         "Materi acara",
-        "Musik undangan",
+        "Musik",
         "Templat pesan",
         "Staf",
       ]) {
@@ -117,6 +118,18 @@ for (const width of [320, 375, 412, 768, 1280]) {
     ).toBeInViewport();
     await page.goto("/invitations");
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
+    // From 375 the sort shares the side-filter row (the loading skeleton reserves two
+    // toolbar rows); at 320 the three controls cannot fit and wrap.
+    const top = async (name: string) =>
+      (await page.getByRole("combobox", { name }).boundingBox())?.y;
+    // A missing box gives NaN, never 0.
+    if (width >= 375)
+      await expect
+        .poll(
+          async () =>
+            ((await top("Urutkan")) ?? NaN) - ((await top("Pihak")) ?? NaN),
+        )
+        .toBe(0);
     const row = page.getByRole("row").filter({
       has: page.getByRole("link", { name: "Household 01", exact: true }),
     });
@@ -124,20 +137,25 @@ for (const width of [320, 375, 412, 768, 1280]) {
     // Streamed rows sit in a hidden S:* div first and get swapped; poll until the revealed copy measures.
     await expect
       .poll(async () => (await identity.boundingBox())?.width ?? 0)
-      .toBeGreaterThan(width <= 1100 ? 150 : 120);
-    if (width <= 1100) {
-      // Narrow screens scroll inside the focusable table region, never the page.
-      await expect(
-        page.getByRole("region", { name: "Tabel undangan" }),
-      ).toHaveAttribute("tabindex", "0");
-      await expect(rowMenuTrigger(row)).toBeVisible();
-    }
+      // At 320 the RSVP badge sets its column's minimum; the name wraps, never scrolls.
+      .toBeGreaterThan(width < 375 ? 80 : width < 768 ? 100 : 150);
+    // Narrow screens drop secondary columns instead of scrolling; the row menu stays.
+    const table = page.getByRole("region", { name: "Tabel undangan" });
+    await expect(table).toHaveAttribute("tabindex", "0");
+    expect(
+      await table.evaluate(
+        (region) => region.scrollWidth <= region.clientWidth,
+      ),
+    ).toBe(true);
+    await expect(rowMenuTrigger(row)).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(row.getByRole("cell")).toHaveCount(6);
+    await expect(row.getByRole("cell").filter({ visible: true })).toHaveCount(
+      width >= 1280 ? 6 : width >= 768 ? 4 : 2,
+    );
     const detailLink = row.getByRole("link", {
       name: "Household 01",
       exact: true,
@@ -149,7 +167,11 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(detailLink).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Detail undangan", exact: true }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Household 01",
+        exact: true,
+      }),
     ).toBeVisible();
   });
 }
@@ -158,6 +180,7 @@ test("destructive action labels remain legible on hover", async ({ page }) => {
   await login(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await openDetailTab(page, "Pengaturan");
   const button = page.getByRole("button", {
     name: "Ganti tautan undangan",
     exact: true,
@@ -309,6 +332,15 @@ test("invitation table keeps its action column in view beside the sidebar at 128
     scroll: node.scrollWidth,
   }));
   expect(scroll).toBeLessThanOrEqual(client);
+  // Linux renders the same text ~20px wider than Windows, so the table needs room to spare.
+  const minContent = await table.evaluate((node) => {
+    const table = node.querySelector("table")!;
+    table.style.width = "min-content";
+    const width = table.offsetWidth;
+    table.style.width = "";
+    return width;
+  });
+  expect(minContent).toBeLessThanOrEqual(client - 24);
 });
 
 test("RSVP override legends sit inside their bordered boxes", async ({
@@ -384,3 +416,22 @@ for (const width of [320, 375, 412, 768, 1280]) {
     }
   });
 }
+
+test("detail tabs fit 320px with room for wider Linux fonts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page);
+  await page.goto("/invitations");
+  await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  const tabs = page.getByRole("tablist", { name: "Bagian detail undangan" });
+  await expect(tabs).toBeVisible();
+  // Measured straight after a resize: the phone sizes must apply at once, not animate in.
+  await page.setViewportSize({ width: 320, height: 900 });
+  // Linux renders the labels a few px wider than Windows, so keep spare room inside the column.
+  const { width, column } = await tabs.evaluate((node) => ({
+    width: node.scrollWidth,
+    column: node.parentElement!.clientWidth,
+  }));
+  expect(width).toBeLessThanOrEqual(column - 16);
+});

@@ -15,6 +15,9 @@ import { InvitationMessagesDownload } from "../../../components/invitation-messa
 import { Button } from "../../../components/ui/button";
 import { Alert } from "../../../components/ui/alert";
 import { SuccessToast } from "../../../components/success-toast";
+import { InvitationListSkeleton } from "../../../components/skeletons";
+import { getInvitations } from "../../../src/invitations/server-invitations";
+import { started } from "../../../src/started";
 export const metadata = { title: "Undangan" };
 
 export default async function InvitationsPage({
@@ -22,12 +25,13 @@ export default async function InvitationsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const params = await searchParams;
+  const query = parseInvitationQuery(params);
+  const read = query && started(getInvitations(query));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const params = await searchParams;
-  const query = parseInvitationQuery(params);
   if (
     query &&
     typeof params.search === "string" &&
@@ -56,7 +60,7 @@ export default async function InvitationsPage({
       />
       {!query ? (
         <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-base font-semibold">
             Pencarian atau filter tidak valid
           </h2>
           <p>Alamat ini memuat parameter yang tidak didukung.</p>
@@ -72,11 +76,14 @@ export default async function InvitationsPage({
           {params.deleted === "1" && (
             <SuccessToast message="Undangan dihapus." />
           )}
-          <Suspense
-            key={"results-" + queryString(query)}
-            fallback={<p role="status">Memuat undangan…</p>}
-          >
-            <InvitationResults query={query} />
+          {/* Unkeyed: a filter change keeps the toolbar mounted (focus, typed search) and the old list,
+              dimmed, until the new one lands. */}
+          <Suspense fallback={<InvitationListSkeleton />}>
+            <InvitationResults
+              query={query}
+              csrfToken={session.auth.csrfToken}
+              read={read!}
+            />
           </Suspense>
         </>
       )}

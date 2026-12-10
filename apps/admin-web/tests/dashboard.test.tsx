@@ -1,9 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
-const { dashboard, session } = vi.hoisted(() => ({
+const { dashboard, invitations, session } = vi.hoisted(() => ({
   dashboard: vi.fn(),
+  invitations: vi.fn(),
   session: vi.fn(),
+}));
+vi.mock("../src/invitations/server-invitations", async (original) => ({
+  ...(await original<object>()),
+  getInvitations: invitations,
 }));
 vi.mock("../src/dashboard/server-dashboard", () => ({
   getDashboard: dashboard,
@@ -26,7 +31,7 @@ import { InvitationReadError } from "../components/invitation-list";
 import { RsvpReadError } from "../components/rsvp-list";
 import { DashboardContent } from "../components/dashboard-content";
 import { AdminShell } from "../components/admin-shell";
-import { isCurrentSection } from "../components/admin-navigation";
+import { isCurrentSection } from "../lib/navigation";
 import DashboardPage from "../app/(protected)/page";
 
 const data: AdminDashboardResponse = {
@@ -45,27 +50,36 @@ const data: AdminDashboardResponse = {
 };
 beforeEach(() => {
   dashboard.mockReset();
+  invitations.mockReset();
+  invitations.mockResolvedValue({ kind: "unavailable" });
   session.mockReset();
   session.mockResolvedValue({ kind: "authenticated" });
 });
 it("opens with a KPI row of real invitation counts and preserves event order", () => {
-  const html = renderToStaticMarkup(<Dashboard data={data} />);
+  const html = renderToStaticMarkup(
+    <Dashboard data={data} eligible={{ a: 4, b: 7 }} />,
+  );
   const kpis = [
     ...html.matchAll(
-      /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g,
+      /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a><\/dt><dd[^>]*>(.*?)<\/dd>/g,
     ),
-  ].map((match) => [match[1], match[2]]);
+  ].map((match) => [match[2], match[3], match[1]!.replaceAll("&amp;", "&")]);
   expect(kpis).toEqual([
-    ["Undangan aktif", "7"],
-    ["Sudah dibuka", "5"],
-    ["Belum dibuka", "2"],
-    ["Diarsipkan", "2"],
+    ["Undangan aktif", "7", "/invitations?status=ACTIVE"],
+    ["Sudah dibuka", "5", "/invitations?status=ACTIVE&opening=opened"],
+    ["Belum dibuka", "2", "/invitations?status=ACTIVE&opening=unopened"],
+    ["Diarsipkan", "2", "/invitations?status=ARCHIVED"],
   ]);
   expect(html.indexOf('data-testid="metric"')).toBeLessThan(
     html.indexOf("Progres RSVP"),
   );
-  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11<\/td>/);
-  expect(html).toMatch(/scope="row"[^>]*>A reception<\/th><td[^>]*>6<\/td>/);
+  expect(html).toMatch(/scope="col"[^>]*>Undangan<\/th>/);
+  expect(html).toMatch(
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>7<\/td><td[^>]*>11<\/td>/,
+  );
+  expect(html).toMatch(
+    /scope="row"[^>]*>A reception<\/th><td[^>]*>4<\/td><td[^>]*>6<\/td>/,
+  );
   expect(html.indexOf("Z ceremony")).toBeLessThan(html.indexOf("A reception"));
   expect(html).not.toContain("Total Opens");
   expect(html).toContain('scope="col"');
@@ -134,16 +148,19 @@ it("presents one wedding without inferring readiness from attendance", () => {
       data={{ ...data, expectedByEvent: [data.expectedByEvent[0]!] }}
     />,
   );
-  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11<\/td>/);
+  expect(html).toMatch(
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11<\/td>/,
+  );
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
 });
-it("titles the page Ringkasan and promotes the create invitation route", async () => {
+it("titles the page Dashboard and promotes the create invitation route", async () => {
+  dashboard.mockReturnValue(new Promise(() => {}));
   const page = await DashboardPage();
   // Inspect the header without rendering the asynchronous Suspense payload.
   const html = renderToStaticMarkup(page!.props.children[0]);
-  expect(html).toMatch(/<h1 [^>]*>Ringkasan<\/h1>/);
-  expect(html).not.toMatch(/Dashboard|tanggapan|Ringkasan pernikahan/);
+  expect(html).toMatch(/<h1 [^>]*>Dashboard<\/h1>/);
+  expect(html).not.toMatch(/Dasbor|tanggapan|Ringkasan pernikahan/);
   expect(html).toContain('href="/invitations/new">Buat undangan</a>');
 });
 it("renders zero KPIs and an empty attendance aggregate", () => {
@@ -177,7 +194,7 @@ it("escapes event text", () => {
     ),
   ).toContain("&lt;script&gt;");
 });
-it("renders metrics as cards and loading as skeletons", () => {
+it("renders metrics as StatCards in one labelled list and loading as skeletons", () => {
   const html = renderToStaticMarkup(
     <Dashboard
       data={{
@@ -189,7 +206,11 @@ it("renders metrics as cards and loading as skeletons", () => {
   );
   const metrics = html.match(/<div [^>]*data-testid="metric"[^>]*>/g) ?? [];
   expect(metrics).toHaveLength(4);
-  for (const metric of metrics) expect(metric).toContain('data-slot="card"');
+  // One description list holds the KPI row; each tile pairs a dt label with a dd value.
+  // axe dlitem: a dl with a role orphans its dt/dd, so the name sits on a wrapper.
+  expect(html).toMatch(
+    /<div role="group" aria-label="Undangan"><dl data-testid="stat-grid"/,
+  );
   expect(html).toContain('data-slot="empty"');
   expect(html).not.toMatch(/class="[^"]*\b(metric|panel|report-table)\b/);
   const loading = renderToStaticMarkup(<DashboardLoading />);
@@ -212,7 +233,7 @@ it.each(["unavailable", "forbidden"])(
         ? "Akses tidak tersedia"
         : "Belum dapat memuat ringkasan",
     );
-    expect(html).not.toContain("Dashboard");
+    expect(html).not.toContain("Dasbor");
     expect(html).toContain('href="/"');
     expect(html).not.toContain("<dd>");
   },
@@ -229,6 +250,20 @@ it("renders the generated dashboard response", async () => {
     "Z ceremony",
   );
 });
+it("fills the Undangan column from the invitation overview, or a dash without it", async () => {
+  dashboard.mockResolvedValue({ kind: "ready", data });
+  invitations.mockResolvedValue({
+    kind: "ready",
+    data: { overview: { events: [{ id: "b", eligibleHouseholds: 3 }] } },
+  });
+  const html = renderToStaticMarkup(await DashboardContent());
+  expect(html).toMatch(/Z ceremony<\/th><td[^>]*>3<\/td><td[^>]*>11<\/td>/);
+  expect(html).toMatch(/A reception<\/th><td[^>]*>—<\/td><td[^>]*>6<\/td>/);
+  invitations.mockResolvedValue({ kind: "unavailable" });
+  expect(renderToStaticMarkup(await DashboardContent())).toMatch(
+    /Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11<\/td>/,
+  );
+});
 it("shell has four exact destinations, current semantics and the account menu", () => {
   const html = renderToStaticMarkup(
     <AdminShell email="owner@example.test" csrfToken="test-csrf">
@@ -236,7 +271,7 @@ it("shell has four exact destinations, current semantics and the account menu", 
     </AdminShell>,
   );
   for (const [label, path] of [
-    ["Ringkasan", "/"],
+    ["Dashboard", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
     ["Ucapan", "/messages"],

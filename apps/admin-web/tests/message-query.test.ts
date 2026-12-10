@@ -51,9 +51,22 @@ it.each([
   { sortBy: "message" },
   { pageSize: "101" },
   { page: "0" },
-  { search: "guest" },
+  { search: "x".repeat(101) },
   { q: "guest" },
   { unknown: "1" },
 ])("rejects unsupported message query %#", (params) => {
   expect(parseMessageQuery(params)).toBeNull();
+});
+
+it("keeps a trimmed search in list links and drops an empty one", () => {
+  const query = parseMessageQuery({ search: "  Budi  " });
+  expect(query).toMatchObject({ search: "Budi" });
+  expect(messageListHref(query!, 1)).toContain("search=Budi");
+  expect(parseMessageQuery({ search: "  " })).not.toHaveProperty("search");
+});
+
+it("counts search length in characters, not UTF-16 units", () => {
+  expect(parseMessageQuery({ search: "😀".repeat(100) })).toMatchObject({
+    search: "😀".repeat(100),
+  });
 });

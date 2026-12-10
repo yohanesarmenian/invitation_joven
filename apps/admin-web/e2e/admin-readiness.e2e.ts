@@ -33,7 +33,7 @@ async function noOverflow(page: Page) {
 }
 
 for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
-  test(`create stays usable and the retired route returns to Ringkasan at ${width}px`, async ({
+  test(`create stays usable and the retired route returns to Dashboard at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -152,7 +152,7 @@ for (const zoom of [1.25, 2]) {
           .scrollIntoViewIfNeeded();
       } else
         await expect(
-          page.getByRole("heading", { name: "Ringkasan", exact: true }),
+          page.getByRole("heading", { name: "Dashboard", exact: true }),
         ).toBeVisible();
       await noOverflow(page);
     }

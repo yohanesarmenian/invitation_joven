@@ -1,0 +1,105 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+
+// Server-side report reads. Only "reports-server*" sessions get data; other
+// specs keep stubbing the browser calls with page.route.
+const now = "2026-12-09T03:00:00.000Z";
+const events = [
+  { id: "event-1", name: "Sakramen Pernikahan", isActive: true },
+  { id: "event-2", name: "Resepsi Pernikahan", isActive: true },
+];
+const reports: Record<string, unknown> = {
+  "/api/admin/reports/catering/live": {
+    generatedAt: now,
+    eventId: null,
+    includeArchived: false,
+    totals: {
+      households: 124,
+      namedInvitees: 286,
+      accepted: 64,
+      declined: 18,
+      pending: 42,
+      events: events.map(({ id, name }) => ({
+        id,
+        name,
+        expected: 160,
+        rsvpExpected: 148,
+        capacityAdjustment: 12,
+        actual: 0,
+        partialHouseholds: 3,
+        walkinActual: 0,
+      })),
+    },
+  },
+  "/api/admin/reports/catering/snapshots": [],
+  "/api/admin/rsvp-policy": {
+    version: 1,
+    allowLateEdits: false,
+    initialDeadlineAt: "2026-12-25T16:59:00.000Z",
+    finalEditDeadlineAt: null,
+    activeExceptionCount: 0,
+    activeExceptions: [],
+  },
+  "/api/admin/reports/summary": {
+    generatedAt: now,
+    archived: "exclude",
+    events: events.map((event) => ({
+      ...event,
+      expectedAttendeeCount: 148,
+      actualAttendeeCount: 0,
+      expectedHouseholds: 64,
+      checkedInHouseholds: 0,
+      notArrivedHouseholds: 64,
+    })),
+    sides: [
+      {
+        side: "GROOM",
+        invitations: 60,
+        pending: 12,
+        accepted: 40,
+        declined: 8,
+        attendingHeadcount: 96,
+      },
+    ],
+  },
+  "/api/admin/reports/households": {
+    generatedAt: now,
+    page: { number: 1, pageSize: 25, totalItems: 1, totalPages: 1 },
+    items: [
+      {
+        invitationId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+        displayName: "Keluarga Bapak Hendra Wijaya",
+        invitationStatus: "ACTIVE",
+        rsvpStatus: "ACCEPTED",
+        rsvpHouseholdSize: 2,
+        dietaryNotes: "Vegetarian",
+        eventId: null,
+        eventName: null,
+        expectedAttendeeCount: null,
+        actualAttendeeCount: null,
+        checkedInAt: null,
+        method: null,
+        operatorEmail: null,
+      },
+    ],
+  },
+};
+
+export async function mockReports(
+  request: IncomingMessage,
+  response: ServerResponse,
+  session?: { email: string },
+) {
+  const path = request.url?.split("?")[0] ?? "";
+  if (request.method !== "GET" || !(path in reports)) return false;
+  if (!session?.email.startsWith("reports-server")) {
+    response.statusCode = 503;
+    response.end(
+      JSON.stringify({
+        error: { code: "UNAVAILABLE", message: "Mock", details: null },
+      }),
+    );
+    return true;
+  }
+  response.end(JSON.stringify(reports[path]));
+  return true;
+}

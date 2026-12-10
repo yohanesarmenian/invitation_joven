@@ -1,12 +1,12 @@
 import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
-import { signOutFromMenu } from "./helpers/user-menu";
 import { chooseOption } from "./helpers/choose-option";
 import {
   chooseRowAction,
   openRowMenu,
   rowMenuTrigger,
 } from "./helpers/row-menu";
+import { openDetailTab } from "./helpers/detail-tab";
 import { events } from "../tests/invitation-fixtures";
 async function login(page: Page, email = "list-owner@example.com") {
   await page.goto("/login");
@@ -16,7 +16,7 @@ async function login(page: Page, email = "list-owner@example.com") {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 async function form(page: Page, email = "create-owner@example.com") {
@@ -60,7 +60,7 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
   await expect(
     page.getByRole("rowheader", {
-      name: "Household 01 Greeting 1 Pihak Pria",
+      name: "Household 01 Greeting 1 · Pihak Pria",
       exact: true,
     }),
   ).toBeVisible();
@@ -69,16 +69,28 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
     page.getByRole("table").getByText("Hadir", { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Tidak hadir");
-  await page.getByLabel("Cari undangan", { exact: true }).fill("  Household  ");
-  await page.getByText("Filter lainnya", { exact: true }).click();
-  await chooseOption(page, "Status undangan", "Aktif");
-  await chooseOption(page, "Status RSVP", "Belum menjawab");
-  await chooseOption(page, "Urutkan", "Nama A–Z");
-  await page.getByRole("button", { name: "Terapkan filter" }).click();
+  const search = page.getByLabel("Cari undangan", { exact: true });
+  await search.fill("  Household  ");
+  await search.press("Enter");
   await expect(page).toHaveURL(/search=Household/);
-  await page.getByLabel("Per halaman").fill("2");
-  await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
-  await expect(page).toHaveURL(/pageSize=2/);
+  await page.getByRole("button", { name: /^Filter lainnya/ }).click();
+  await chooseOption(page, "Status undangan", "Aktif");
+  await expect(page).toHaveURL(/status=ACTIVE/);
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("navigation", { name: "Status RSVP" })
+    .getByRole("link", { name: /^Belum menjawab/ })
+    .click();
+  await expect(page).toHaveURL(/rsvpStatus=PENDING/);
+  await chooseOption(page, "Urutkan", "Nama A–Z");
+  await expect(page).toHaveURL(/sortBy=displayName/);
+  await chooseOption(page, "Per halaman", "10 / halaman");
+  await expect(page).toHaveURL(/page=1&pageSize=10/);
+  // Two filtered rows per page give this flow a page 2; a URL size stays selectable.
+  await page.goto(page.url().replace("pageSize=10", "pageSize=2"));
+  await expect(
+    page.getByRole("combobox", { name: "Per halaman", exact: true }),
+  ).toHaveText("2 / halaman");
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
   await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
@@ -90,12 +102,14 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   );
   await page.goBack();
   await expect(page).toHaveURL(/page=1/);
-  await page.getByRole("link", { name: "Atur ulang semua" }).click();
+  await page.getByRole("link", { name: "Hapus filter" }).click();
   await expect(page).toHaveURL(/\/invitations$/);
-  // The collapsed "Filter lainnya" hides the trigger; Radix keeps a native select in the form.
-  await expect(page.locator('select[name="status"]')).toHaveValue("");
+  await expect(search).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Filter lainnya", exact: true }),
+  ).toBeVisible();
 });
-test("sharing keeps delayed responses on their row and uses an honest clipboard fallback", async ({
+test("sharing keeps delayed responses on their invitation and uses an honest clipboard fallback", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -141,12 +155,13 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
       },
     });
   });
+  const toasts = page.locator("[data-sonner-toast]");
+  const dialog = page.getByRole("dialog");
   try {
-    await expect(
-      first.getByRole("button", { name: "Salin tautan" }),
-    ).toBeEnabled();
+    await expect(rowMenuTrigger(first)).toBeEnabled();
     expect(calls).toEqual([]);
-    await first.getByRole("button", { name: "Salin tautan" }).press("Enter");
+    await chooseRowAction(first, "Salin tautan");
+    await expect(toasts).toContainText("Memuat tautan undangan…");
     await expect(
       (await openRowMenu(first)).getByRole("menuitem", {
         name: "Siapkan WhatsApp",
@@ -154,23 +169,19 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
     ).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect.poll(() => calls).toEqual([firstId]);
-    await second.getByRole("button", { name: "Salin tautan" }).click();
-    await expect(second).toContainText("Tautan lain sedang disalin");
-    expect(calls).toEqual([firstId]);
-    await chooseRowAction(second, "Siapkan WhatsApp");
-    const handoff = second.getByRole("button", { name: "Buka WhatsApp" });
-    await expect(handoff).toBeVisible();
-    await expect(second).toContainText("Periksa penerima");
+    await chooseRowAction(second, "Salin tautan");
     await expect(
-      first.getByRole("button", { name: "Buka WhatsApp" }),
-    ).toHaveCount(0);
+      toasts.filter({ hasText: "Tautan lain sedang disalin" }),
+    ).toBeVisible();
+    expect(calls).toEqual([firstId]);
     releaseFirst();
-    await expect(first.getByLabel("Tautan undangan")).toHaveValue(firstLink);
-    await expect(rowMenuTrigger(second)).toBeFocused();
-    await expect(first).toContainText("Papan klip tidak tersedia");
-    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
-    await expect(second.getByLabel("Tautan undangan")).toHaveCount(0);
-    expect(calls).toEqual([firstId, secondId]);
+    // The delayed result opens on its own invitation: the first link, never the second.
+    await expect(dialog).toContainText("Papan klip tidak tersedia");
+    await expect(dialog.getByLabel("Tautan undangan")).toHaveValue(firstLink);
+    await expect(
+      toasts.filter({ hasText: "Tautan undangan disalin." }),
+    ).toHaveCount(0);
+    await expect(toasts.filter({ hasText: "Memuat tautan" })).toHaveCount(0);
     expect(page.url().includes("/i/")).toBe(false);
     expect(
       await page.evaluate(
@@ -181,18 +192,18 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
           ].some((value) => value.includes("localhost:3000/i/")),
       ),
     ).toBe(true);
-    await first.getByRole("button", { name: "Tutup tautan" }).click();
-    await expect(first.getByLabel("Tautan undangan")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Tutup tautan" }).click();
+    await expect(dialog).toHaveCount(0);
     const third = results.getByRole("row").filter({ hasText: "Household 05" });
     await chooseRowAction(third, "Siapkan WhatsApp");
-    await expect(third.getByRole("alert")).toContainText(
-      "belum dapat diverifikasi",
-    );
     await expect(
-      third.getByRole("button", { name: "Buka WhatsApp" }),
-    ).toHaveCount(0);
+      toasts.filter({ hasText: "belum dapat diverifikasi" }),
+    ).toBeVisible();
+    await expect(dialog).toHaveCount(0);
     expect((await page.content()).includes(wrongOriginLink)).toBe(false);
 
+    await chooseRowAction(second, "Siapkan WhatsApp");
+    await expect(dialog).toContainText("Periksa penerima");
     await page.context().route("https://wa.me/**", async (route) => {
       expect(
         new URL(route.request().url()).searchParams
@@ -206,13 +217,13 @@ test("sharing keeps delayed responses on their row and uses an honest clipboard 
         body: "Synthetic handoff",
       });
     });
-    await handoff.click();
+    await dialog.getByRole("button", { name: "Buka WhatsApp" }).click();
     await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
     await expect(page.getByText("Synthetic handoff")).toBeVisible();
     expect(calls).toEqual([
       firstId,
-      secondId,
       "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
+      secondId,
       secondId,
     ]);
   } finally {
@@ -228,7 +239,9 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
   await page.goto("/invitations");
   const row = page.getByRole("row").filter({ hasText: "Household 01" });
   const prepare = () => chooseRowAction(row, "Siapkan WhatsApp");
-  const handoff = row.getByRole("button", { name: "Buka WhatsApp" });
+  const handoff = page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Buka WhatsApp" });
   const valid = `http://localhost:3000/i/${"a".repeat(43)}`;
   const endpoint = "**/api/admin/invitations/*/public-url";
   let external = 0;
@@ -273,20 +286,23 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
       { times: 1 },
     );
     await handoff.click();
-    await expect(row.getByRole("alert")).toContainText(failure.message);
+    await expect(
+      page.locator("[data-sonner-toast]").filter({ hasText: failure.message }),
+    ).not.toHaveCount(0);
     await expect(handoff).toHaveCount(0);
     expect(external).toBe(0);
   }
 });
 
-test("pending WhatsApp validation serializes row handoffs and cancels on navigation or sign-out", async ({
+test("pending WhatsApp validation runs once and cancels on navigation or dismissal", async ({
   page,
   context,
 }) => {
   await login(page, "sharing-navigation-owner@example.com");
   await page.goto("/invitations");
   const first = page.getByRole("row").filter({ hasText: "Household 01" });
-  const second = page.getByRole("row").filter({ hasText: "Household 03" });
+  const dialog = page.getByRole("dialog");
+  const open = dialog.getByRole("button", { name: "Buka WhatsApp" });
   const firstLink = `http://localhost:3000/i/${"a".repeat(43)}`;
   const endpoint = "**/api/admin/invitations/*/public-url";
   let delayed: (() => Promise<void>) | undefined;
@@ -305,15 +321,9 @@ test("pending WhatsApp validation serializes row handoffs and cancels on navigat
       })
       .catch(() => undefined);
   });
-  for (const exit of ["navigate", "sign out"]) {
-    const prepare = (row: typeof first) =>
-      chooseRowAction(row, "Siapkan WhatsApp");
-    const open = (row: typeof first) =>
-      row.getByRole("button", { name: "Buka WhatsApp" });
-    await prepare(first);
-    await expect(open(first)).toBeEnabled();
-    await prepare(second);
-    await expect(open(second)).toBeEnabled();
+  for (const exit of ["navigate", "dismiss"]) {
+    await chooseRowAction(first, "Siapkan WhatsApp");
+    await expect(open).toBeEnabled();
     const received = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
     delayed = () => {
@@ -322,36 +332,32 @@ test("pending WhatsApp validation serializes row handoffs and cancels on navigat
     };
     const before = currentCalls;
     try {
-      await open(first).evaluate((button: HTMLButtonElement) => {
+      await open.evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
       });
       await received.promise;
-      await expect(open(first)).toBeDisabled();
-      await open(second).click();
-      await expect(second).toContainText(
-        "Tautan WhatsApp lain sedang diperiksa",
-      );
+      await expect(open).toHaveAttribute("aria-disabled", "true");
       expect(currentCalls - before).toBe(1);
       if (exit === "navigate") {
-        await first.getByRole("link", { name: "Household 01" }).click();
+        await page.goBack();
         await expect(
-          page.getByRole("heading", { name: "Detail undangan" }),
+          page.getByRole("heading", { name: "Dashboard", exact: true }),
         ).toBeVisible();
       } else {
-        await signOutFromMenu(page);
-        await expect(
-          page.getByLabel("Kata sandi", { exact: true }),
-        ).toBeVisible();
+        // Escape closes the dialog and must cancel the pending check, not hand off later.
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
       }
     } finally {
       release.resolve();
       delayed = undefined;
     }
+    await page.waitForTimeout(500);
     expect(external).toBe(0);
     if (exit === "navigate") {
-      await page.goBack();
-      await expect(open(first)).toHaveCount(0);
+      await page.goForward();
+      await expect(dialog).toHaveCount(0);
       await expect(rowMenuTrigger(first)).toBeEnabled();
     }
   }
@@ -362,28 +368,28 @@ test("eligibility form rejects duplicate event selections and restores URL state
 }) => {
   await login(page, "filter-owner@example.com");
   await page.goto("/invitations");
-  const apply = page.getByRole("button", { name: "Terapkan filter" });
-  await expect(apply).toBeEnabled();
-  await page.getByText("Filter lainnya", { exact: true }).click();
+  await page.getByRole("button", { name: /^Filter lainnya/ }).click();
   await chooseOption(page, "Kriteria acara", "Hanya acara terpilih");
+  // The criterion waits for its event; the URL cannot hold it alone.
+  await expect(page).not.toHaveURL(/eligibility=/);
   await chooseOption(page, "Acara", events[0]!.name);
+  await expect(page).toHaveURL(/eligibility=exact/);
   const second = page.getByRole("combobox", { name: "Acara kedua (opsional)" });
   await chooseOption(page, "Acara kedua (opsional)", events[0]!.name);
-  await apply.click();
   const error = page
-    .getByRole("form", { name: "Cari dan filter undangan" })
-    .getByRole("alert");
-  await expect(error).toContainText("Pilih acara yang berbeda");
-  await expect(error).toBeFocused();
+    .getByRole("alert")
+    .filter({ hasText: "Pilih acara yang berbeda" });
+  await expect(error).toBeVisible();
+  await expect(second).toHaveAttribute("aria-invalid", "true");
+  await expect(page).not.toHaveURL(/secondEventId=/);
   await chooseOption(page, "Acara kedua (opsional)", events[1]!.name);
-  await apply.click();
-  await expect(page).toHaveURL(/eligibility=exact/);
-  await expect(page.locator("#invitation-results-heading")).toBeFocused();
+  await expect(page).toHaveURL(/secondEventId=/);
+  await expect(error).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Hasil pencarian undangan" }),
-  ).toContainText("6 undangan sesuai pencarian");
+  ).toContainText("1–6 dari 6 undangan");
   await page.goBack();
-  await expect(page.locator('select[name="eligibility"]')).toHaveValue("");
+  await expect(second).toHaveText("Satu acara saja");
   await page.goForward();
   await expect(second).toHaveText(events[1]!.name);
 });
@@ -396,14 +402,16 @@ test("empty, no matches, beyond last and invalid URL are distinct", async ({
   await expect(
     page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
+  // An empty list has no footer: nothing to count or page through.
   await expect(
     page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
-  ).toContainText("dari 0");
+  ).toHaveCount(0);
   await page.goto("/invitations?search=absent");
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan yang cocok" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Hapus filter" }).click();
+  // The toolbar and the empty result both offer it; use the result's.
+  await page.getByRole("link", { name: "Hapus filter" }).last().click();
   await expect(
     page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
@@ -420,10 +428,7 @@ test("valid beyond-final page preserves truthful totals and recovery", async ({
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan di halaman ini" }),
   ).toBeVisible();
-  await expect(page.getByText("27 undangan seluruhnya")).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Navigasi halaman undangan" }),
-  ).toContainText("Halaman 99 dari 2");
+  await expect(page.getByText("hanya berisi 27 undangan")).toBeVisible();
   await page
     .getByRole("link", { name: "Halaman pertama", exact: true })
     .click();
@@ -640,8 +645,11 @@ test("loading announces list and event reads without fake rows or an incomplete 
 }) => {
   await login(page, "list-slow@example.com");
   await page.goto("/invitations", { waitUntil: "commit" });
+  // The streamed page shell carries its own skeleton in a hidden swap div for a moment.
   await expect(
-    page.getByText("Memuat undangan…", { exact: true }),
+    page
+      .getByText("Memuat undangan…", { exact: true })
+      .filter({ visible: true }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
@@ -762,14 +770,17 @@ test("detail maps safe projections and loads public link only on demand", async 
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Detail undangan", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Household 01", exact: true }),
   ).toBeVisible();
+  await openDetailTab(page, "Tamu");
   await expect(page.getByText("Sample guest", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Reception/ })).toBeVisible();
+  await openDetailTab(page, "Aktivitas");
   await expect(page.getByText("2 seluruhnya, 1 disembunyikan")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("publicTokenHash");
   await expect(page.locator("body")).not.toContainText("qrPayload");
   await expect(page.locator("#publicUrl")).toHaveCount(0);
+  await openDetailTab(page, "Pengaturan");
   await page.getByRole("button", { name: "Lihat tautan undangan" }).click();
   await expect(page.locator("#publicUrl")).toContainText(
     "http://localhost:3000/i/mock-",
@@ -789,8 +800,9 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Detail undangan", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Household 01", exact: true }),
   ).toBeVisible();
+  await openDetailTab(page, "Tamu");
   await expect(
     page.getByRole("checkbox", { name: /Old event/ }),
   ).toBeDisabled();
@@ -833,10 +845,10 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   );
   await expect(page.getByText("Sample guest")).toHaveCount(2);
 
-  const editInvitee = page
-    .getByRole("row", { name: /Sample guest Dewasa Tidak ada/ })
-    .getByRole("button", { name: "Ubah" });
-  await expect(editInvitee).toBeEnabled();
+  const sampleRow = page.getByRole("row", {
+    name: /Sample guest Dewasa Tidak ada/,
+  });
+  await expect(rowMenuTrigger(sampleRow)).toBeEnabled();
 
   let patchPayload: unknown;
   await page.route("**/api/admin/invitees/*", async (route) => {
@@ -855,7 +867,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       },
     });
   });
-  await editInvitee.click();
+  await chooseRowAction(sampleRow, "Ubah");
   await page.getByLabel("Nama lengkap (wajib)").fill("Edited guest");
   await chooseOption(page, "Kategori", "Anak");
   await page.getByLabel("Label").fill("Child");
@@ -884,11 +896,15 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   );
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
-  const deleteGuest = page
-    .getByRole("row", { name: /Edited guest Anak Child/ })
-    .getByRole("button", { name: "Hapus" });
-  await checkConfirmationKeyboard(page, deleteGuest, "Hapus tamu");
-  await deleteGuest.click();
+  const editedRow = page.getByRole("row", { name: /Edited guest Anak Child/ });
+  const deleteGuest = () => chooseRowAction(editedRow, "Hapus");
+  await checkConfirmationKeyboard(
+    page,
+    rowMenuTrigger(editedRow),
+    "Hapus tamu",
+    deleteGuest,
+  );
+  await deleteGuest();
   await expect(
     page
       .getByRole("alertdialog", { name: "Hapus tamu" })
@@ -916,7 +932,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       json: { error: { code: "FORBIDDEN", message: "x" } },
     });
   });
-  await deleteGuest.click();
+  await deleteGuest();
   const deleteDialog = page.getByRole("alertdialog", { name: "Hapus tamu" });
   await deleteDialog.getByRole("button", { name: "Hapus tamu" }).click();
   // Escape must not dismiss the modal while the request is in flight.
@@ -934,10 +950,10 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   ).toBeVisible();
   await page.unroute("**/api/admin/invitees/*");
 
-  await page
-    .getByRole("row", { name: /Sample child Anak Child/ })
-    .getByRole("button", { name: "Hapus" })
-    .click();
+  await chooseRowAction(
+    page.getByRole("row", { name: /Sample child Anak Child/ }),
+    "Hapus",
+  );
   await page
     .getByRole("alertdialog", { name: "Hapus tamu" })
     .getByRole("button", { name: "Hapus tamu" })
@@ -986,9 +1002,7 @@ test("detail anchors preserve pending eligibility recovery and the unsaved selec
   await login(page, "section-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  const sectionNav = page.getByRole("navigation", {
-    name: "Bagian detail undangan",
-  });
+  await openDetailTab(page, "Tamu");
   const ceremony = page.getByRole("checkbox", { name: /Ceremony/ });
   await expect(ceremony).toBeEnabled();
   await ceremony.uncheck();
@@ -1011,10 +1025,11 @@ test("detail anchors preserve pending eligibility recovery and the unsaved selec
     await expect(
       page.getByRole("button", { name: "Menyimpan…" }),
     ).toBeDisabled();
-    await sectionNav.getByRole("link", { name: "Aktivitas dan RSVP" }).click();
-    await expect(page.locator("#invitation-activity")).toBeFocused();
+    // Switching tabs mid-save keeps the pending recovery and the unsaved choice.
+    await openDetailTab(page, "Aktivitas");
+    await expect(page.locator("#invitation-activity")).toBeVisible();
     release();
-    await sectionNav.getByRole("link", { name: "Tamu dan acara" }).click();
+    await openDetailTab(page, "Tamu");
     await expect(ceremony).not.toBeChecked();
     await expect(
       page.getByRole("button", { name: "Simpan pilihan acara" }),
@@ -1083,6 +1098,7 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
   await login(page, "lifecycle-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await openDetailTab(page, "Pengaturan");
   await page.getByRole("button", { name: "Ganti tautan undangan" }).click();
   await expect(
     page.getByRole("alertdialog", { name: "Ganti tautan undangan" }),
@@ -1131,6 +1147,42 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
   await expect(page.getByRole("link", { name: "Ubah undangan" })).toHaveCount(
     0,
   );
+});
+test("row menu archives an active invitation after the same confirmation", async ({
+  page,
+}) => {
+  await login(page, "row-archive-owner@example.com");
+  await page.goto("/invitations");
+  const row = (name: string) =>
+    page.getByRole("row").filter({
+      has: page.getByRole("link", { name, exact: true }),
+    });
+  // An archived row offers no second archive.
+  const archivedMenu = await openRowMenu(row("Household 02"));
+  await expect(
+    archivedMenu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await chooseRowAction(row("Household 03"), "Arsipkan");
+  const dialog = page.getByRole("alertdialog", { name: "Arsipkan undangan" });
+  await expect(dialog).toContainText(
+    "Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan ucapan.",
+  );
+  await dialog.getByRole("button", { name: "Batal" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rowMenuTrigger(row("Household 03"))).toBeFocused();
+  await chooseRowAction(row("Household 03"), "Arsipkan");
+  await dialog
+    .getByRole("button", { name: "Arsipkan undangan", exact: true })
+    .click();
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "Undangan diarsipkan.",
+  );
+  await expect(row("Household 03")).toContainText("Diarsipkan");
+  const menu = await openRowMenu(row("Household 03"));
+  await expect(
+    menu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toHaveCount(0);
 });
 test("client validation focuses errors without POST, dynamic remove retains rows", async ({
   page,
@@ -1311,15 +1363,11 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     await login(page);
     await page.goto("/invitations");
-    const apply = page.getByRole("button", {
-      name: "Terapkan filter",
-      exact: true,
-    });
-    await expect(apply).toBeEnabled();
     const additional = page.getByRole("button", {
       name: "Filter lainnya",
       exact: true,
     });
+    await expect(additional).toBeEnabled();
     await expect(
       page.getByRole("combobox", { name: "Status undangan", exact: true }),
     ).toBeHidden();
@@ -1332,7 +1380,6 @@ for (const width of [360, 1440]) {
     });
     await expect(status).toBeVisible();
     await chooseOption(page, "Status undangan", "Diarsipkan");
-    await apply.click();
     await expect(page).toHaveURL(/status=ARCHIVED/);
     await expect(status).toBeVisible();
     await expect(status).toHaveText("Diarsipkan");
@@ -1340,10 +1387,10 @@ for (const width of [360, 1440]) {
       await page.goto(path);
       // The page-size form also renders a ListToolbar; pick the filter one.
       const toolbar = page.getByTestId("list-toolbar").filter({
-        has: page.getByRole("button", { name: "Terapkan filter" }),
+        has: page.getByRole("searchbox"),
       });
       await expect(toolbar).toBeVisible();
-      await expect(toolbar.getByRole("textbox")).toBeEnabled();
+      await expect(toolbar.getByRole("searchbox")).toBeEnabled();
       if (process.env.ADMIN_FILTER_SCREENSHOTS === "1") {
         await toolbar.screenshot({
           caret: "initial",
@@ -1353,14 +1400,81 @@ for (const width of [360, 1440]) {
       expect(
         await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
+      // Overflowing tabs scroll from their start; the first tab is never clipped.
+      const tabs = page.getByRole("navigation", {
+        name: /^(Status|Daftar) RSVP$/,
+      });
+      expect(
+        await tabs.evaluate(
+          (el) =>
+            el.firstElementChild!.getBoundingClientRect().left >=
+            el.getBoundingClientRect().left,
+        ),
+      ).toBe(true);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await toolbar.getByRole("textbox").fill("Household");
-      await toolbar.getByRole("button", { name: "Terapkan filter" }).click();
+      await toolbar.getByRole("searchbox").fill("Household");
+      await toolbar.getByRole("searchbox").press("Enter");
       await expect(page).toHaveURL(/search=Household/);
+    }
+  });
+}
+
+for (const width of [375, 768, 1280]) {
+  test(`invitation table keeps one row pattern at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page);
+    await page.goto("/invitations");
+    const table = page.getByRole("region", { name: "Tabel undangan" });
+    await expect(table.locator("tbody tr")).toHaveCount(25);
+    // Long household names wrap or truncate inside the table; it never scrolls sideways.
+    await expect(
+      table.getByText("Keluarga Besar Bapak Raden Mas Soedarsono Hadiwidjojo"),
+    ).toBeAttached();
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    // One row menu per row: no visible button beside it, no inline expanders.
+    for (const count of await table
+      .locator("tbody tr")
+      .evaluateAll((rows) =>
+        rows.map(
+          (row) => row.lastElementChild!.querySelectorAll("button").length,
+        ),
+      ))
+      expect(count).toBe(1);
+    await expect(
+      page.locator("table [data-slot=collapsible-trigger]"),
+    ).toHaveCount(0);
+    const columns = await page
+      .getByTestId("stat-grid")
+      .evaluate(
+        (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      );
+    expect(columns).toBe(width >= 1024 ? 4 : 2);
+    if (width === 1280) {
+      for (const height of await table
+        .locator("tbody tr")
+        .evaluateAll((rows) =>
+          rows.map((row) => row.getBoundingClientRect().height),
+        )) {
+        expect(height).toBeGreaterThanOrEqual(48);
+        expect(height).toBeLessThanOrEqual(56);
+      }
+      for (const height of await table
+        .locator("thead th")
+        .evaluateAll((cells) =>
+          cells.map((cell) => cell.getBoundingClientRect().height),
+        ))
+        expect(height).toBeLessThanOrEqual(40);
+      expect(
+        await page.evaluate(() => document.querySelectorAll("*").length),
+      ).toBeLessThan(900);
     }
   });
 }

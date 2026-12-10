@@ -29,7 +29,13 @@ import {
   FieldLegend,
   FieldSet,
 } from "./ui/field";
-import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "./ui/sheet";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
@@ -413,270 +419,289 @@ function OverrideEditor({
   }
 
   return (
-    <Card className="flex flex-col gap-4 border-t-4 border-t-destructive">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <CardHeader>
-          <CardTitle asChild className="text-lg">
-            <h2>Ubah RSVP sebagai pemilik</h2>
-          </CardTitle>
-          <CardDescription>
-            Ganti RSVP yang tersimpan. Pemilik dapat melewati batas waktu RSVP;
-            aturan RSVP lainnya tetap berlaku.
-          </CardDescription>
-        </CardHeader>
-        <Button
-          className="max-sm:w-full"
-          variant={expanded ? "secondary" : "default"}
-          disabled={locked || pending}
-          onClick={() => setExpanded(!expanded)}
-          type="button"
-        >
-          {expanded ? "Tutup perubahan" : "Ubah RSVP"}
-        </Button>
-      </div>
-      {invitation.status !== "ACTIVE" && (
-        <FieldDescription>
-          RSVP untuk undangan yang diarsipkan tidak dapat diubah.
-        </FieldDescription>
-      )}
-      <div ref={notice} tabIndex={-1}>
-        {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
-        {reload && (
-          <Button asChild variant="secondary">
-            <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
-          </Button>
-        )}
-      </div>
-      {expanded && (
-        <form
-          aria-label="Ubah RSVP sebagai pemilik"
-          className="grid grid-cols-1 gap-4"
-          noValidate
-          onSubmit={requestConfirmation}
-          ref={firstInvalid}
-        >
-          <FieldDescription>
-            Catatan tamu (hanya baca):{" "}
-            {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
-          </FieldDescription>
-          <FieldSet
-            className="min-w-0 rounded-lg border p-4"
-            disabled={locked || pending}
-          >
-            <FieldLegend className={legendClass}>Status baru</FieldLegend>
-            <RadioGroup
-              disabled={locked || pending}
-              name="rsvp-status"
-              onValueChange={(value) => setStatus(value as OverrideStatus)}
-              value={status}
+    <>
+      <Button
+        disabled={invitation.status !== "ACTIVE" || pending}
+        onClick={() => setExpanded(true)}
+        type="button"
+      >
+        Ubah RSVP
+      </Button>
+      <Sheet open={expanded} onOpenChange={setExpanded}>
+        <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
+          <SheetHeader className="border-b">
+            <SheetTitle className="text-lg font-semibold">
+              Ubah RSVP sebagai pemilik
+            </SheetTitle>
+            <SheetDescription>
+              Ganti RSVP yang tersimpan. Pemilik dapat melewati batas waktu
+              RSVP; aturan RSVP lainnya tetap berlaku.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-4 p-4">
+            <div ref={notice} tabIndex={-1}>
+              {message && (
+                <ActionFeedback tone="error">{message}</ActionFeedback>
+              )}
+              {reload && (
+                <Button asChild variant="secondary">
+                  <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
+                </Button>
+              )}
+            </div>
+            <form
+              aria-label="Ubah RSVP sebagai pemilik"
+              className="grid grid-cols-1 gap-4"
+              noValidate
+              onSubmit={requestConfirmation}
+              ref={firstInvalid}
             >
-              <Field orientation="horizontal">
-                <RadioGroupItem id={`${idBase}-accepted`} value="ACCEPTED" />
-                <FieldLabel htmlFor={`${idBase}-accepted`}>Hadir</FieldLabel>
-              </Field>
-              <Field orientation="horizontal">
-                <RadioGroupItem id={`${idBase}-declined`} value="DECLINED" />
-                <FieldLabel htmlFor={`${idBase}-declined`}>
-                  Tidak hadir
-                </FieldLabel>
-              </Field>
-            </RadioGroup>
-          </FieldSet>
-          {status === "ACCEPTED" && (
-            <>
+              <FieldDescription>
+                Catatan tamu (hanya baca):{" "}
+                {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
+              </FieldDescription>
               <FieldSet
-                className="min-w-0 rounded-lg border p-4"
-                aria-describedby={
-                  errors.attendee ? "attendee-error" : undefined
-                }
+                className="min-w-0 border-t pt-4"
                 disabled={locked || pending}
               >
-                <FieldLegend className={legendClass}>Rincian tamu</FieldLegend>
-                {namedOptions.map((invitee) => (
-                  <Field orientation="horizontal" key={invitee.id}>
-                    <Checkbox
-                      checked={selectedNamedIds.includes(invitee.id)}
-                      id={`${idBase}-named-${invitee.id}`}
-                      onCheckedChange={(checked) =>
-                        toggleNamed(invitee.id, checked === true)
-                      }
+                <FieldLegend className={legendClass}>Status baru</FieldLegend>
+                <RadioGroup
+                  disabled={locked || pending}
+                  name="rsvp-status"
+                  onValueChange={(value) => setStatus(value as OverrideStatus)}
+                  value={status}
+                >
+                  <Field orientation="horizontal">
+                    <RadioGroupItem
+                      id={`${idBase}-accepted`}
+                      value="ACCEPTED"
                     />
-                    <FieldLabel htmlFor={`${idBase}-named-${invitee.id}`}>
-                      <span>
-                        {invitee.label}
-                        <span className="block text-sm font-normal text-muted-foreground">
-                          {invitee.inactive
-                            ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
-                            : "Tamu terdaftar"}
-                        </span>
-                      </span>
+                    <FieldLabel htmlFor={`${idBase}-accepted`}>
+                      Hadir
                     </FieldLabel>
                   </Field>
-                ))}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Label className={numberLabelClass}>
-                    Jumlah pendamping
-                    <Input
-                      className="w-full"
-                      inputMode="numeric"
-                      min="0"
-                      step="1"
-                      type="number"
-                      value={plusOneQuantity}
-                      onChange={(event) =>
-                        setPlusOneQuantity(event.target.value)
-                      }
+                  <Field orientation="horizontal">
+                    <RadioGroupItem
+                      id={`${idBase}-declined`}
+                      value="DECLINED"
                     />
-                  </Label>
-                  <Label className={numberLabelClass}>
-                    Anak tambahan
-                    <Input
-                      className="w-full"
-                      inputMode="numeric"
-                      min="0"
-                      step="1"
-                      type="number"
-                      value={childQuantity}
-                      onChange={(event) => setChildQuantity(event.target.value)}
-                    />
-                  </Label>
-                </div>
-                <FieldDescription>
-                  Jumlah tamu terpilih: {attendeeCount}
-                </FieldDescription>
-                {errors.attendee && (
-                  <FieldError id="attendee-error">{errors.attendee}</FieldError>
-                )}
+                    <FieldLabel htmlFor={`${idBase}-declined`}>
+                      Tidak hadir
+                    </FieldLabel>
+                  </Field>
+                </RadioGroup>
               </FieldSet>
-              <FieldSet
-                className="min-w-0 rounded-lg border p-4"
-                aria-describedby={
-                  errors.eventSelections ? "eventSelections-error" : undefined
-                }
-                disabled={locked || pending}
-              >
-                <FieldLegend className={legendClass}>
-                  Pilihan acara yang dapat dihadiri
-                </FieldLegend>
-                {invitation.eligibility.map(({ event }) => (
-                  <div
-                    className="grid grid-cols-1 items-end gap-4 border-t py-3 first-of-type:border-t-0 sm:grid-cols-2"
-                    key={event.id}
+              {status === "ACCEPTED" && (
+                <>
+                  <FieldSet
+                    className="min-w-0 border-t pt-4"
+                    aria-describedby={
+                      errors.attendee ? "attendee-error" : undefined
+                    }
+                    disabled={locked || pending}
                   >
-                    <Field orientation="horizontal">
-                      <Checkbox
-                        checked={eventFields[event.id]?.attending ?? false}
-                        disabled={!event.isActive}
-                        id={`${idBase}-event-${event.id}`}
-                        onCheckedChange={(checked) =>
-                          updateEvent(event.id, {
-                            attending: checked === true,
-                          })
-                        }
-                      />
-                      <FieldLabel htmlFor={`${idBase}-event-${event.id}`}>
-                        <span>
-                          {event.name}
-                          <span className="block text-sm font-normal text-muted-foreground">
-                            {event.isActive
-                              ? "Acara yang diizinkan"
-                              : "Acara nonaktif"}
+                    <FieldLegend className={legendClass}>
+                      Rincian tamu
+                    </FieldLegend>
+                    {namedOptions.map((invitee) => (
+                      <Field orientation="horizontal" key={invitee.id}>
+                        <Checkbox
+                          checked={selectedNamedIds.includes(invitee.id)}
+                          id={`${idBase}-named-${invitee.id}`}
+                          onCheckedChange={(checked) =>
+                            toggleNamed(invitee.id, checked === true)
+                          }
+                        />
+                        <FieldLabel htmlFor={`${idBase}-named-${invitee.id}`}>
+                          <span>
+                            {invitee.label}
+                            <span className="block text-sm font-normal text-muted-foreground">
+                              {invitee.inactive
+                                ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
+                                : "Tamu terdaftar"}
+                            </span>
                           </span>
-                        </span>
-                      </FieldLabel>
-                    </Field>
-                    <Label className={numberLabelClass}>
-                      Perkiraan jumlah tamu
-                      <Input
-                        className="w-full"
-                        disabled={
-                          !(eventFields[event.id]?.attending ?? false) ||
-                          !event.isActive
-                        }
-                        inputMode="numeric"
-                        min="1"
-                        step="1"
-                        type="number"
-                        value={
-                          eventFields[event.id]?.expectedAttendeeCount ?? ""
-                        }
-                        onChange={(change) =>
-                          updateEvent(event.id, {
-                            expectedAttendeeCount: change.target.value,
-                          })
-                        }
-                      />
-                    </Label>
-                  </div>
-                ))}
-                {errors.eventSelections && (
-                  <FieldError id="eventSelections-error">
-                    {errors.eventSelections}
-                  </FieldError>
-                )}
-              </FieldSet>
-              <Field data-invalid={Boolean(errors.dietaryNotes) || undefined}>
-                <FieldLabel htmlFor={`${idBase}-dietary`}>
-                  Catatan makanan
+                        </FieldLabel>
+                      </Field>
+                    ))}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <Label className={numberLabelClass}>
+                        Jumlah pendamping
+                        <Input
+                          className="w-full"
+                          inputMode="numeric"
+                          min="0"
+                          step="1"
+                          type="number"
+                          value={plusOneQuantity}
+                          onChange={(event) =>
+                            setPlusOneQuantity(event.target.value)
+                          }
+                        />
+                      </Label>
+                      <Label className={numberLabelClass}>
+                        Anak tambahan
+                        <Input
+                          className="w-full"
+                          inputMode="numeric"
+                          min="0"
+                          step="1"
+                          type="number"
+                          value={childQuantity}
+                          onChange={(event) =>
+                            setChildQuantity(event.target.value)
+                          }
+                        />
+                      </Label>
+                    </div>
+                    <FieldDescription>
+                      Jumlah tamu terpilih: {attendeeCount}
+                    </FieldDescription>
+                    {errors.attendee && (
+                      <FieldError id="attendee-error">
+                        {errors.attendee}
+                      </FieldError>
+                    )}
+                  </FieldSet>
+                  <FieldSet
+                    className="min-w-0 border-t pt-4"
+                    aria-describedby={
+                      errors.eventSelections
+                        ? "eventSelections-error"
+                        : undefined
+                    }
+                    disabled={locked || pending}
+                  >
+                    <FieldLegend className={legendClass}>
+                      Pilihan acara yang dapat dihadiri
+                    </FieldLegend>
+                    {invitation.eligibility.map(({ event }) => (
+                      <div
+                        className="grid grid-cols-1 items-end gap-4 border-t py-3 first-of-type:border-t-0 sm:grid-cols-2"
+                        key={event.id}
+                      >
+                        <Field orientation="horizontal">
+                          <Checkbox
+                            checked={eventFields[event.id]?.attending ?? false}
+                            disabled={!event.isActive}
+                            id={`${idBase}-event-${event.id}`}
+                            onCheckedChange={(checked) =>
+                              updateEvent(event.id, {
+                                attending: checked === true,
+                              })
+                            }
+                          />
+                          <FieldLabel htmlFor={`${idBase}-event-${event.id}`}>
+                            <span>
+                              {event.name}
+                              <span className="block text-sm font-normal text-muted-foreground">
+                                {event.isActive
+                                  ? "Acara yang diizinkan"
+                                  : "Acara nonaktif"}
+                              </span>
+                            </span>
+                          </FieldLabel>
+                        </Field>
+                        <Label className={numberLabelClass}>
+                          Perkiraan jumlah tamu
+                          <Input
+                            className="w-full"
+                            disabled={
+                              !(eventFields[event.id]?.attending ?? false) ||
+                              !event.isActive
+                            }
+                            inputMode="numeric"
+                            min="1"
+                            step="1"
+                            type="number"
+                            value={
+                              eventFields[event.id]?.expectedAttendeeCount ?? ""
+                            }
+                            onChange={(change) =>
+                              updateEvent(event.id, {
+                                expectedAttendeeCount: change.target.value,
+                              })
+                            }
+                          />
+                        </Label>
+                      </div>
+                    ))}
+                    {errors.eventSelections && (
+                      <FieldError id="eventSelections-error">
+                        {errors.eventSelections}
+                      </FieldError>
+                    )}
+                  </FieldSet>
+                  <Field
+                    data-invalid={Boolean(errors.dietaryNotes) || undefined}
+                  >
+                    <FieldLabel htmlFor={`${idBase}-dietary`}>
+                      Catatan makanan
+                    </FieldLabel>
+                    <Textarea
+                      aria-describedby={
+                        errors.dietaryNotes
+                          ? "dietaryNotes-error"
+                          : "dietary-count"
+                      }
+                      aria-invalid={Boolean(errors.dietaryNotes)}
+                      id={`${idBase}-dietary`}
+                      value={dietaryNotes}
+                      className="min-h-24"
+                      onChange={(event) => setDietaryNotes(event.target.value)}
+                      rows={3}
+                    />
+                    <FieldDescription id="dietary-count">
+                      {dietaryCount}/{REASON_LIMIT} karakter.
+                    </FieldDescription>
+                    {errors.dietaryNotes && (
+                      <FieldError id="dietaryNotes-error">
+                        {errors.dietaryNotes}
+                      </FieldError>
+                    )}
+                  </Field>
+                </>
+              )}
+              <Field data-invalid={Boolean(errors.reason) || undefined}>
+                <FieldLabel htmlFor={`${idBase}-reason`}>
+                  Alasan perubahan (wajib)
                 </FieldLabel>
                 <Textarea
                   aria-describedby={
-                    errors.dietaryNotes ? "dietaryNotes-error" : "dietary-count"
+                    errors.reason ? "reason-error" : "reason-count"
                   }
-                  aria-invalid={Boolean(errors.dietaryNotes)}
-                  id={`${idBase}-dietary`}
-                  value={dietaryNotes}
+                  aria-invalid={Boolean(errors.reason)}
                   className="min-h-24"
-                  onChange={(event) => setDietaryNotes(event.target.value)}
-                  rows={3}
+                  id={`${idBase}-reason`}
+                  required
+                  rows={4}
+                  value={overrideReason}
+                  onChange={(event) => setOverrideReason(event.target.value)}
                 />
-                <FieldDescription id="dietary-count">
-                  {dietaryCount}/{REASON_LIMIT} karakter.
+                <FieldDescription id="reason-count">
+                  {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
+                  perubahan terbaru oleh pemilik.
                 </FieldDescription>
-                {errors.dietaryNotes && (
-                  <FieldError id="dietaryNotes-error">
-                    {errors.dietaryNotes}
-                  </FieldError>
+                {errors.reason && (
+                  <FieldError id="reason-error">{errors.reason}</FieldError>
                 )}
               </Field>
-            </>
-          )}
-          <Field data-invalid={Boolean(errors.reason) || undefined}>
-            <FieldLabel htmlFor={`${idBase}-reason`}>
-              Alasan perubahan (wajib)
-            </FieldLabel>
-            <Textarea
-              aria-describedby={errors.reason ? "reason-error" : "reason-count"}
-              aria-invalid={Boolean(errors.reason)}
-              className="min-h-24"
-              id={`${idBase}-reason`}
-              required
-              rows={4}
-              value={overrideReason}
-              onChange={(event) => setOverrideReason(event.target.value)}
-            />
-            <FieldDescription id="reason-count">
-              {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
-              perubahan terbaru oleh pemilik.
-            </FieldDescription>
-            {errors.reason && (
-              <FieldError id="reason-error">{errors.reason}</FieldError>
-            )}
-          </Field>
-          <p role="status" aria-live="polite">
-            {pending ? "Mengirim perubahan RSVP…" : ""}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={locked || pending} type="submit">
-              Periksa perubahan
-            </Button>
-            {/* The notice above already offers the reload once a conflict needs it. */}
-            {!reload && (
-              <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
-            )}
+              <p role="status" aria-live="polite">
+                {pending ? "Mengirim perubahan RSVP…" : ""}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={locked || pending} type="submit">
+                  Periksa perubahan
+                </Button>
+                {/* The notice above already offers the reload once a conflict needs it. */}
+                {!reload && (
+                  <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
+                )}
+              </div>
+            </form>
           </div>
-        </form>
-      )}
+        </SheetContent>
+      </Sheet>
       {confirming && (
         <ConfirmationDialog
           heading="Ubah RSVP"
@@ -694,6 +719,6 @@ function OverrideEditor({
           <p>Status saat ini: {statusLabel(rsvp.status)}.</p>
         </ConfirmationDialog>
       )}
-    </Card>
+    </>
   );
 }

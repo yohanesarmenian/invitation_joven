@@ -7,6 +7,7 @@ import {
   wibMinuteError,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
+import { XIcon } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./ui/field";
@@ -42,41 +43,47 @@ export function WibDateTimeField({
   return (
     <Field data-invalid={Boolean(message) || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        ref={input}
-        aria-invalid={Boolean(message)}
-        aria-describedby={
-          [help && `${id}-help`, message && `${id}-error`]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
-        disabled={disabled}
-        step="60"
-        type="datetime-local"
-        // The browser owns the draft, including edits made before hydration.
-        // Editors remount this field when explicitly loading saved data.
-        defaultValue={toWibMinute(original)}
-        onInput={(event) => onEdit(readWibMinuteEdit(event.currentTarget))}
-      />
+      <div className="flex items-center gap-1">
+        <Input
+          id={id}
+          className="min-w-0 flex-1"
+          ref={input}
+          aria-invalid={Boolean(message)}
+          aria-describedby={
+            [help && `${id}-help`, message && `${id}-error`]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          disabled={disabled}
+          step="60"
+          type="datetime-local"
+          // The browser owns the draft, including edits made before hydration.
+          // Editors remount this field when explicitly loading saved data.
+          defaultValue={toWibMinute(original)}
+          onInput={(event) => onEdit(readWibMinuteEdit(event.currentTarget))}
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label={clearLabel}
+          title={clearLabel}
+          disabled={disabled || clearDisabled}
+          onClick={() => {
+            // Reset incomplete segments even when the exposed value is already empty.
+            if (input.current) input.current.value = "";
+            onEdit({ kind: "clear", input: "" });
+          }}
+        >
+          <XIcon aria-hidden="true" />
+        </Button>
+      </div>
       {help && <FieldDescription id={`${id}-help`}>{help}</FieldDescription>}
       {message && (
         <FieldError id={`${id}-error`} role={undefined}>
           {message}
         </FieldError>
       )}
-      <Button
-        variant="ghost"
-        type="button"
-        disabled={disabled || clearDisabled}
-        onClick={() => {
-          // Reset incomplete segments even when the exposed value is already empty.
-          if (input.current) input.current.value = "";
-          onEdit({ kind: "clear", input: "" });
-        }}
-      >
-        {clearLabel}
-      </Button>
     </Field>
   );
 }

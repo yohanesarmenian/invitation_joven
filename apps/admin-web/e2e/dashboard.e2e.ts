@@ -18,7 +18,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
 }) => {
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   for (const [label, value] of [
     ["Undangan aktif", "7"],
@@ -43,12 +43,13 @@ test("real DTO fields, exact navigation and backend event order", async ({
     "3 (19%)",
   ]);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveText([
-    "Wedding ceremony11",
-    "Reception6",
+    // Undangan (from the invitation overview), then Akan hadir.
+    "Wedding ceremony1011",
+    "Reception96",
   ]);
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
-    ["Ringkasan", "/"],
+    ["Dashboard", "/"],
     ["Undangan", "/invitations"],
     ["RSVP", "/rsvps"],
     ["Ucapan", "/messages"],
@@ -57,11 +58,43 @@ test("real DTO fields, exact navigation and backend event order", async ({
       nav.getByRole("link", { name: label!, exact: true }),
     ).toHaveAttribute("href", path!);
   await expect(
-    nav.getByRole("link", { name: "Ringkasan", exact: true }),
+    nav.getByRole("link", { name: "Dashboard", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("link", { name: "Tinjau yang belum menjawab" }),
   ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
+});
+test("KPI cards link to their filtered lists with a visible focus ring", async ({
+  page,
+}) => {
+  await login(page);
+  const card = page
+    .getByTestId("metric")
+    .filter({ has: page.getByText("Belum dibuka", { exact: true }) });
+  const link = card.getByRole("link", { name: "Belum dibuka" });
+  await expect(link).toHaveAttribute(
+    "href",
+    "/invitations?status=ACTIVE&opening=unopened",
+  );
+  await link.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(card).toHaveCSS("outline-style", "solid");
+  // It looks clickable: a corner arrow, and the border darkens on hover.
+  await expect(card.locator("svg.lucide-arrow-up-right")).toBeVisible();
+  const border = await card.evaluate((el) => getComputedStyle(el).borderColor);
+  await link.hover();
+  await expect(card).not.toHaveCSS("border-color", border);
+  // The whole tile is the target, not just its label.
+  const box = (await card.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
+  await expect(page).toHaveURL(
+    /\/invitations\?status=ACTIVE&opening=unopened$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Undangan", exact: true }),
+  ).toBeVisible();
 });
 test("zero and empty attendance remain valid data", async ({ page }) => {
   await login(page, "dashboard-empty@example.com");
@@ -115,13 +148,13 @@ for (const width of [320, 375, 412, 768, 1280])
       await expect(navigation).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(
-        page.getByRole("link", { name: "Ringkasan", exact: true }),
+        page.getByRole("link", { name: "Dashboard", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await toggle.click();
-      await page.getByRole("link", { name: "Ringkasan", exact: true }).click();
+      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
     expect(

@@ -31,7 +31,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("bg-muted/40 [&_tr]:border-b", className)}
       {...props}
     />
   );
@@ -65,7 +65,8 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground",
+        // Column headers are compact and muted; row headers (scope="row") read like body cells.
+        "px-2 py-2.5 text-left sm:px-3 align-middle font-medium whitespace-nowrap text-foreground in-data-[slot=table-header]:h-9 in-data-[slot=table-header]:py-0 in-data-[slot=table-header]:text-xs in-data-[slot=table-header]:text-muted-foreground",
         className,
       )}
       {...props}
@@ -77,7 +78,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("p-2 align-top", className)}
+      className={cn("px-2 py-2.5 align-middle text-sm sm:px-3", className)}
       {...props}
     />
   );

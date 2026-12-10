@@ -8,6 +8,8 @@ export type MessageQuery = {
   sortOrder: "asc" | "desc";
   hidden: (typeof messageHiddenFilters)[number];
   invitationId?: string;
+  /** Filters the loaded page only: the API has no message search. */
+  search?: string;
 };
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -24,6 +26,7 @@ export function parseMessageQuery(params: SearchParams): MessageQuery | null {
     "sortOrder",
     "hidden",
     "invitationId",
+    "search",
     "deleted", // post-delete notice flag; never copied into list links
   ];
   if (
@@ -68,6 +71,9 @@ export function parseMessageQuery(params: SearchParams): MessageQuery | null {
       : undefined;
   if (invitationId !== undefined && !isUuid(invitationId)) return null;
 
+  const search = typeof params.search === "string" ? params.search.trim() : "";
+  if ([...search].length > 100) return null;
+
   return {
     page,
     pageSize,
@@ -75,6 +81,7 @@ export function parseMessageQuery(params: SearchParams): MessageQuery | null {
     sortOrder,
     hidden: hidden as MessageQuery["hidden"],
     invitationId,
+    ...(search ? { search } : {}),
   };
 }
 
@@ -84,10 +91,7 @@ export function messageQueryString(
 ): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query))
-    if (
-      value !== undefined &&
-      !(options?.scopedPath && key === "invitationId")
-    )
+    if (value !== undefined && !(options?.scopedPath && key === "invitationId"))
       params.set(key, String(value));
   return params.toString();
 }

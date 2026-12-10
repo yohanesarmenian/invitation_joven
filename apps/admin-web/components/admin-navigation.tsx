@@ -1,23 +1,14 @@
 "use client";
 
-import {
-  CalendarDays,
-  ChartColumn,
-  CircleCheck,
-  FolderOpen,
-  LayoutDashboard,
-  Mail,
-  MessageSquare,
-  MessageSquareText,
-  Music,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-import Link from "next/link";
+import { Loader2, type LucideIcon } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { isCurrentSection, navigationGroups } from "../lib/navigation";
 import { AppHeader } from "./app-header";
 import { useLogout } from "./logout-button";
 import { NavUser } from "./nav-user";
+import { useUnsavedChanges } from "./unsaved-changes";
 import { Button } from "./ui/button";
 import {
   Sidebar,
@@ -33,48 +24,29 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-export const navigationGroups: {
-  label: string;
-  items: { label: string; href: string; icon: LucideIcon }[];
-}[] = [
-  {
-    label: "Tamu",
-    items: [
-      { label: "Ringkasan", href: "/", icon: LayoutDashboard },
-      { label: "Undangan", href: "/invitations", icon: Mail },
-      { label: "RSVP", href: "/rsvps", icon: CircleCheck },
-      { label: "Ucapan", href: "/messages", icon: MessageSquare },
-    ],
-  },
-  {
-    label: "Perencanaan",
-    items: [{ label: "Laporan", href: "/reports", icon: ChartColumn }],
-  },
-  {
-    label: "Pengaturan",
-    items: [
-      { label: "Acara", href: "/events", icon: CalendarDays },
-      { label: "Materi acara", href: "/event-content", icon: FolderOpen },
-      { label: "Musik undangan", href: "/settings/music", icon: Music },
-      {
-        label: "Templat pesan",
-        href: "/settings/message-template",
-        icon: MessageSquareText,
-      },
-      { label: "Staf", href: "/settings/staff", icon: Users },
-    ],
-  },
-];
-
-export function isCurrentSection(pathname: string, href: string) {
-  return href === "/"
-    ? pathname === "/"
-    : pathname === href || pathname.startsWith(`${href}/`);
+// Swaps the item icon for a spinner when a navigation is still pending after 150 ms.
+function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const { pending } = useLinkStatus();
+  const [slow, setSlow] = useState(false);
+  const icon = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setSlow(true), 150);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [pending]);
+  useEffect(() => {
+    // The link status is only readable inside the link, so mark the link itself busy from here.
+    icon.current?.closest("a")?.setAttribute("aria-busy", String(slow));
+  }, [slow]);
+  return slow ? (
+    <Loader2 ref={icon} aria-hidden="true" className="animate-spin" />
+  ) : (
+    <Icon ref={icon} aria-hidden="true" />
+  );
 }
-
-// Event editors guard unsaved drafts with beforeunload, so links to and from them are full page loads.
-const eventEditor = (href: string) =>
-  href === "/events" || href === "/event-content";
 
 export function AdminNavigation({
   email,
@@ -89,6 +61,7 @@ export function AdminNavigation({
   const { isMobile, state, setOpenMobile } = useSidebar();
   // One sign-out state for the sidebar footer and the mobile header, which outlives the closed sheet.
   const logout = useLogout(csrfToken);
+  const { guard } = useUnsavedChanges();
   return (
     <>
       <Sidebar
@@ -115,24 +88,13 @@ export function AdminNavigation({
         <SidebarContent>
           <nav id="primary-navigation" aria-label="Navigasi utama">
             {navigationGroups.map((group) => (
-              <SidebarGroup key={group.label}>
-                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroup key={group.items[0]!.href}>
+                {group.label && (
+                  <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                )}
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const current = isCurrentSection(pathname, item.href);
-                    const fullLoad =
-                      eventEditor(pathname) || eventEditor(item.href);
-                    const content = (
-                      <>
-                        <item.icon aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </>
-                    );
-                    const linkProps = {
-                      href: item.href,
-                      "aria-current": current ? ("page" as const) : undefined,
-                      onClick: () => setOpenMobile(false),
-                    };
                     return (
                       <SidebarMenuItem key={item.href}>
                         <SidebarMenuButton
@@ -143,13 +105,14 @@ export function AdminNavigation({
                             state === "collapsed" ? item.label : undefined
                           }
                         >
-                          {fullLoad ? (
-                            <a {...linkProps}>{content}</a>
-                          ) : (
-                            <Link prefetch={false} {...linkProps}>
-                              {content}
-                            </Link>
-                          )}
+                          <Link
+                            href={item.href}
+                            aria-current={current ? "page" : undefined}
+                            onClick={() => setOpenMobile(false)}
+                          >
+                            <NavIcon icon={item.icon} />
+                            <span>{item.label}</span>
+                          </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );
@@ -161,10 +124,16 @@ export function AdminNavigation({
         </SidebarContent>
         <SidebarFooter>
           {/* Sign-out sits inside the menu on mobile so a header mis-tap cannot end the session. */}
-          <NavUser email={email} logout={logout} />
+          <NavUser
+            email={email}
+            logout={{
+              ...logout,
+              logout: async () => guard(() => void logout.logout()),
+            }}
+          />
         </SidebarFooter>
         {isMobile && (
-          // Last in tab order, shown first: the first Tab after opening reaches Ringkasan.
+          // Last in tab order, shown first: the first Tab after opening reaches Dashboard.
           <Button
             variant="ghost"
             type="button"
@@ -185,7 +154,7 @@ export function AdminNavigation({
         <main
           id="main-content"
           tabIndex={-1}
-          className="w-full max-w-[1440px] min-w-0 flex-1 px-5 pt-6 pb-8 md:px-10 md:pt-10 md:pb-11"
+          className="mx-auto w-full max-w-[1400px] min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-8"
         >
           {children}
         </main>

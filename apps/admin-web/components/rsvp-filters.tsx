@@ -4,145 +4,160 @@ import { ListSort } from "./list-sort";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
 import {
   parseRsvpQuery,
   rsvpListHref,
+  rsvpQueryString,
   type RsvpQuery,
 } from "../src/rsvps/query";
 import { Button } from "./ui/button";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
 import { FormSelect, type SelectOption } from "./form-select";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
-import { SearchIcon } from "lucide-react";
-import { Field, FieldError, FieldLabel } from "./ui/field";
 import { ListToolbar } from "./list-toolbar";
+import { StatusTabs } from "./status-tabs";
+import { ToolbarSearch } from "./toolbar-search";
 
 const sideOptions: SelectOption[] = [
   ...Object.entries(sideLabels),
   ["UNASSIGNED", unassignedSideLabel],
 ];
+const defaultQuery = parseRsvpQuery({})!;
 
+/** Every change applies at once (search after a pause); the list below dims while it loads. */
 export function RsvpFilters({
   events,
   query,
+  counts = {},
 }: {
   events: AdminEventsResponse["events"];
   query: RsvpQuery;
+  /** Totals per status tab; a missing status shows no count. */
+  counts?: Partial<Record<NonNullable<RsvpQuery["status"]>, ReactNode>>;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const hydrated = useHydrated();
-  const [sort, setSort] = useState(query.sortBy + ":" + query.sortOrder);
-  const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [shown, setShown] = useOptimistic(query);
+  const [error, setError] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!hydrated || pending) return;
-    const form = new FormData(event.currentTarget);
-    const [sortBy, sortOrder] = sort.split(":");
+  function apply(patch: Partial<Record<keyof RsvpQuery, string>>) {
     const next = parseRsvpQuery({
-      search: String(form.get("search") ?? ""),
-      eventId: String(form.get("eventId") ?? ""),
-      side: String(form.get("side") ?? ""),
-      status: query.status,
-      sortBy,
-      sortOrder,
-      pageSize: String(query.pageSize),
+      ...Object.fromEntries(
+        Object.entries({ ...shown, ...patch, page: undefined })
+          .filter(([, value]) => value !== undefined && value !== "")
+          .map(([key, value]) => [key, String(value)]),
+      ),
     });
     if (!next) {
       setError("Gunakan maksimal 100 karakter untuk pencarian.");
       return;
     }
     setError("");
-    startTransition(() => router.push(rsvpListHref(next, 1)));
+    startTransition(() => {
+      setShown(next);
+      router.push(rsvpListHref(next, 1), { scroll: false });
+    });
   }
+  const filtered = Boolean(
+    shown.search || shown.eventId || shown.side || shown.status,
+  );
 
   return (
     <form
-      className="mb-6 flex flex-col gap-2"
-      ref={formRef}
-      onSubmit={submit}
+      className="mb-4 flex flex-col gap-3"
       aria-label="Cari dan filter RSVP"
+      data-list-pending={pending || undefined}
+      onSubmit={(event) => event.preventDefault()}
     >
+      <StatusTabs
+        label="Daftar RSVP"
+        value={shown.status}
+        options={[
+          [undefined, "Semua RSVP"],
+          ["PENDING", "Belum menjawab", counts.PENDING],
+          ["ACCEPTED", "Hadir", counts.ACCEPTED],
+          ["DECLINED", "Tidak hadir", counts.DECLINED],
+        ]}
+        href={(status) => rsvpListHref({ ...query, status }, 1)}
+        onChange={(status) => apply({ status: status ?? "" })}
+      />
       <ListToolbar>
-        <Field className="basis-full" data-invalid={Boolean(error)}>
-          <FieldLabel htmlFor="search">Cari RSVP</FieldLabel>
-          <InputGroup>
-            <InputGroupAddon>
-              <SearchIcon aria-hidden="true" />
-            </InputGroupAddon>
-            <InputGroupInput
-              id="search"
-              name="search"
-              defaultValue={query.search ?? ""}
-              disabled={!hydrated || pending}
-              placeholder="Nama undangan, sapaan, atau tamu"
-              aria-describedby={error ? "search-error" : undefined}
-              aria-invalid={Boolean(error)}
-            />
-          </InputGroup>
-        </Field>
-        <Field className="min-w-48 flex-1">
-          <FieldLabel htmlFor="eventId">Acara</FieldLabel>
-          <FormSelect
-            disabled={!hydrated || pending}
-            id="eventId"
-            name="eventId"
-            defaultValue={query.eventId ?? ""}
-            emptyLabel="Semua acara"
-            options={[
-              ...(query.eventId &&
-              !events.some((event) => event.id === query.eventId)
-                ? [[query.eventId, "Acara tidak tersedia"] as const]
-                : []),
-              ...events.map(
-                ({ id, name, isActive }) =>
-                  [id, isActive ? name : `${name} · Nonaktif`] as const,
-              ),
-            ]}
-          />
-        </Field>
-        <Field className="min-w-48 flex-1">
-          <FieldLabel htmlFor="side">Pihak</FieldLabel>
-          <FormSelect
-            disabled={!hydrated || pending}
-            id="side"
-            name="side"
-            defaultValue={query.side ?? ""}
-            emptyLabel="Semua pihak"
-            options={sideOptions}
-          />
-        </Field>
-        <ListSort
-          value={sort}
-          onChange={setSort}
-          disabled={!hydrated || pending}
+        <ToolbarSearch
+          label="Cari RSVP"
+          value={shown.search ?? ""}
+          at={rsvpQueryString(shown)}
+          disabled={!hydrated}
+          errorId={error ? "search-error" : undefined}
+          onSearch={(search) => apply({ search })}
         />
-        <Button disabled={!hydrated || pending}>
-          {pending ? "Memuat…" : "Terapkan filter"}
-        </Button>
-        <Button asChild variant="ghost">
-          <Link
-            href="/rsvps"
-            prefetch={false}
-            onNavigate={(event) => {
-              if (pending) {
+        <FormSelect
+          id="eventId"
+          aria-label="Acara"
+          className="w-auto min-w-36"
+          disabled={!hydrated}
+          value={shown.eventId ?? ""}
+          onValueChange={(eventId) => apply({ eventId })}
+          emptyLabel="Semua acara"
+          options={[
+            ...(shown.eventId &&
+            !events.some((event) => event.id === shown.eventId)
+              ? [[shown.eventId, "Acara tidak tersedia"] as const]
+              : []),
+            ...events.map(
+              ({ id, name, isActive }) =>
+                [id, isActive ? name : `${name} · Nonaktif`] as const,
+            ),
+          ]}
+        />
+        <FormSelect
+          id="side"
+          aria-label="Pihak"
+          className="w-auto min-w-36"
+          disabled={!hydrated}
+          value={shown.side ?? ""}
+          onValueChange={(side) => apply({ side })}
+          emptyLabel="Semua pihak"
+          options={sideOptions}
+        />
+        {filtered && (
+          <Button asChild variant="ghost">
+            <Link
+              href="/rsvps"
+              prefetch={false}
+              onNavigate={(event) => {
                 event.preventDefault();
-                return;
-              }
-              setSort("updatedAt:desc");
-              setError("");
-              formRef.current?.reset();
-            }}
-          >
-            Atur ulang semua
-          </Link>
-        </Button>
+                setError("");
+                startTransition(() => {
+                  setShown(defaultQuery);
+                  router.push("/rsvps", { scroll: false });
+                });
+              }}
+            >
+              Hapus filter
+            </Link>
+          </Button>
+        )}
+        <ListSort
+          value={shown.sortBy + ":" + shown.sortOrder}
+          disabled={!hydrated}
+          onChange={(value) => {
+            const [sortBy, sortOrder] = value.split(":") as [string, string];
+            apply({ sortBy, sortOrder });
+          }}
+        />
       </ListToolbar>
-      <FieldError id="search-error">{error}</FieldError>
+      <p
+        id="search-error"
+        className="text-sm text-destructive empty:hidden"
+        role={error ? "alert" : undefined}
+      >
+        {error}
+      </p>
+      <p className="sr-only" role="status">
+        {pending ? "Memuat RSVP…" : ""}
+      </p>
     </form>
   );
 }

@@ -12,7 +12,7 @@ import {
   EmptyTitle,
 } from "../../components/ui/empty";
 
-export const metadata = { title: "Check-in" };
+export const metadata = { title: "Buku tamu" };
 
 export default async function CheckinPage() {
   const session = await getServerSession();
@@ -28,10 +28,10 @@ export default async function CheckinPage() {
       <Empty className="max-w-md flex-none border bg-background">
         <EmptyHeader>
           <EmptyTitle>
-            <h1 className="text-lg font-semibold">Check-in digital ditutup</h1>
+            <h1 className="text-lg font-semibold">Gunakan buku tamu fisik</h1>
           </EmptyTitle>
           <EmptyDescription>
-            Tamu menunjukkan undangan dan menandatangani buku tamu fisik.
+            Tamu menunjukkan undangan, lalu menandatangani buku tamu di lokasi.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

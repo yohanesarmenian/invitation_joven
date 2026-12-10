@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import {
@@ -7,51 +8,131 @@ import {
 } from "../src/invitations/server-invitations";
 import { InvitationReadError } from "./invitation-list";
 import { InvitationDetail } from "./invitation-detail";
+import { InvitationRowSharing } from "./invitation-row-sharing";
+import { PageHeader } from "./page-header";
+import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { Alert } from "./ui/alert";
+import { Button } from "./ui/button";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
 
-export async function DetailContent({
-  csrfToken,
-  id,
-}: {
+type DetailProps = {
   csrfToken: string;
   id: string;
-}) {
-  const [result, eventResult] = await Promise.all([
-    getInvitationDetail(id),
-    getEvents(),
-  ]);
+  read?: Promise<
+    [
+      Awaited<ReturnType<typeof getInvitationDetail>>,
+      Awaited<ReturnType<typeof getEvents>>,
+    ]
+  >;
+};
+
+export async function DetailContent(props: DetailProps) {
+  const { title, description, actions, body } = await detailBody(props);
+  // The header actions line up with the detail column, not the full page width.
+  return (
+    <div className="max-w-[980px]">
+      <PageHeader title={title} description={description} actions={actions} />
+      {body}
+    </div>
+  );
+}
+
+/** The H1 is the invitation name once loaded; read states keep the generic title. */
+async function detailBody({
+  csrfToken,
+  id,
+  read = Promise.all([getInvitationDetail(id), getEvents()]),
+}: DetailProps): Promise<{
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  body: ReactNode;
+}> {
+  const title = "Detail undangan";
+  const [result, eventResult] = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (eventResult.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
-    return (
-      <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-lg font-semibold">Undangan tidak ditemukan</h2>
-        <p>Undangan ini tidak ditemukan.</p>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </Alert>
-    );
+    return {
+      title,
+      body: (
+        <Alert variant="error" className="flex flex-col items-start gap-2">
+          <h2 className="text-base font-semibold">Undangan tidak ditemukan</h2>
+          <p>Undangan ini tidak ditemukan.</p>
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        </Alert>
+      ),
+    };
   if (result.kind !== "ready")
-    return (
-      <InvitationReadError
-        forbidden={result.kind === "forbidden"}
-        href={`/invitations/${id}`}
-      />
-    );
+    return {
+      title,
+      body: (
+        <InvitationReadError
+          forbidden={result.kind === "forbidden"}
+          href={`/invitations/${id}`}
+        />
+      ),
+    };
   if (eventResult.kind !== "ready")
-    return (
-      <InvitationReadError
-        forbidden={eventResult.kind === "forbidden"}
-        href={`/invitations/${id}`}
+    return {
+      title,
+      body: (
+        <InvitationReadError
+          forbidden={eventResult.kind === "forbidden"}
+          href={`/invitations/${id}`}
+        />
+      ),
+    };
+  const { invitation, publicInvitationOrigin } = result.data;
+  const active = invitation.status === "ACTIVE";
+  return {
+    title: invitation.displayName,
+    description: (
+      <span className="flex flex-wrap items-center gap-2">
+        <InvitationStatusBadge status={invitation.status} />
+        <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+      </span>
+    ),
+    actions: (
+      <>
+        {active && (
+          <Button variant="secondary" asChild>
+            <Link
+              href={`/invitations/${invitation.id}/edit`}
+              prefetch={false}
+              aria-label="Ubah undangan"
+            >
+              Ubah
+            </Link>
+          </Button>
+        )}
+        <InvitationRowSharing
+          invitationId={invitation.id}
+          publicInvitationOrigin={
+            active ? (publicInvitationOrigin ?? undefined) : undefined
+          }
+          menuLabel={`Aksi untuk ${invitation.displayName}`}
+        >
+          <DropdownMenuItem asChild>
+            <Link
+              href={`/invitations/${invitation.id}#invitation-advanced`}
+              prefetch={false}
+            >
+              Arsipkan atau hapus
+            </Link>
+          </DropdownMenuItem>
+        </InvitationRowSharing>
+      </>
+    ),
+    body: (
+      <InvitationDetail
+        csrfToken={csrfToken}
+        events={eventResult.data.events}
+        invitation={result.data.invitation}
+        publicInvitationOrigin={result.data.publicInvitationOrigin ?? null}
       />
-    );
-  return (
-    <InvitationDetail
-      csrfToken={csrfToken}
-      events={eventResult.data.events}
-      invitation={result.data.invitation}
-      publicInvitationOrigin={result.data.publicInvitationOrigin ?? null}
-    />
-  );
+    ),
+  };
 }

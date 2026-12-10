@@ -29,7 +29,7 @@ async function login(page: Page) {
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 async function open(page: Page) {
@@ -38,6 +38,8 @@ async function open(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Impor undangan", exact: true }),
   ).toBeVisible();
+  // Dev streaming can leave a hidden copy of the form (div#S:n) until React reveals it.
+  await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
 }
 async function validate(page: Page) {
   await page.locator('input[type="file"]').setInputFiles(fixture);
@@ -81,6 +83,10 @@ test("complete workflow, actual download and multipart wire request, exact selec
   await login(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Impor undangan" }).click();
+  // The list's RSVP tabs also mark a current link; wait until the import page replaces them.
+  await expect(
+    page.getByRole("heading", { name: "Impor undangan", exact: true }),
+  ).toBeVisible();
   // Next's development tooling may own an IndexedDB database already.
   const databasesBefore = await page.evaluate(async () =>
     (await indexedDB.databases()).map((db) => db.name),
@@ -89,7 +95,9 @@ test("complete workflow, actual download and multipart wire request, exact selec
     "Undangan",
   );
   const download = page.waitForEvent("download");
-  await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Format CSV dan XLSX lama", exact: true })
+    .click();
   await page.getByRole("button", { name: "Unduh templat CSV" }).click();
   const result = await download;
   expect(result.suggestedFilename()).toBe("invitation-import-template.csv");
@@ -461,7 +469,9 @@ for (const width of [320, 375, 412, 768, 1280])
       fullPage: true,
       caret: "initial",
     });
-    await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
+    await page
+      .getByRole("button", { name: "Format CSV dan XLSX lama", exact: true })
+      .click();
     await noOverflow(page);
     await validate(page);
     await page

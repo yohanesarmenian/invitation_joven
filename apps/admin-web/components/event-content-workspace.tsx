@@ -361,10 +361,6 @@ export function EventContentWorkspace({
       className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Penyunting materi acara"
     >
-      <p>
-        Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu.
-        Semua waktu menggunakan WIB.
-      </p>
       <div className="flex max-w-160 flex-col gap-1.5">
         <Label htmlFor="materials-event">Acara</Label>
         <FormSelect
@@ -835,7 +831,7 @@ export function EventContentWorkspace({
               aria-label="Pratinjau materi"
               className="flex flex-col gap-2"
             >
-              <h2 className="text-xl font-bold">
+              <h2 className="text-base font-semibold">
                 {preview === "draft"
                   ? "Pratinjau draf (belum diterbitkan)"
                   : "Pratinjau versi terbit saat ini"}

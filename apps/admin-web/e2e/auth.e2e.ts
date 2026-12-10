@@ -35,7 +35,7 @@ async function login(page: Page, email = "owner@example.com") {
   await fill(page, email);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
 async function noOverflow(page: Page) {
@@ -92,7 +92,7 @@ test("sign-in uses the values present in the form when the browser fills them wi
     }, password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 });
 
@@ -138,7 +138,7 @@ test("same-origin login, HttpOnly session, refresh, login redirect, logout and d
   ).toEqual([0, 0]);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await page.goto("/login");
   await expect(page).toHaveURL("http://localhost:3001/");
@@ -179,12 +179,12 @@ test("direct unauthenticated response contains no protected shell or content", a
   expect([307, 308]).toContain(response.status());
   // Dev RSC debug metadata can name DashboardPage; no rendered/payload content.
   expect(html.includes("Invitation management and reporting")).toBe(false);
-  expect(html.includes("<h1>Ringkasan</h1>")).toBe(false);
+  expect(html.includes("<h1>Dashboard</h1>")).toBe(false);
   expect(html.includes("Keluar")).toBe(false);
   await page.goto("/");
   await expect(page.getByText(ended)).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -231,7 +231,7 @@ test("local validation makes no API request, focuses errors, handles code points
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   expect((await posted).postDataJSON().password === " ".repeat(15)).toBe(true);
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 });
 
@@ -248,7 +248,7 @@ for (const value of [
     await fill(page, "owner@example.com", value);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Ringkasan", exact: true }),
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
     ).toBeVisible();
   });
 }
@@ -308,7 +308,7 @@ test("pending login synchronously blocks duplicate form submits", async ({
   expect(count).toBe(1);
   release();
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 });
 
@@ -383,7 +383,7 @@ test("forbidden logout stays in shell with authorization error", async ({
       .getByRole("status"),
   ).toHaveText("Anda tidak memiliki akses untuk melakukan tindakan ini.");
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 });
 test("malformed me never renders protected shell", async ({ page }) => {
@@ -398,7 +398,7 @@ test("malformed me never renders protected shell", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Menu akun/ })).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toHaveCount(0);
 });
 test("lost cookie on protected refresh ends session", async ({
@@ -464,7 +464,7 @@ test("network logout failure keeps shell and requires an explicit retry", async 
       .getByRole("status"),
   ).toHaveText("Keluar belum dapat dipastikan. Pilih Keluar sekali lagi.");
   await expect(
-    page.getByRole("heading", { name: "Ringkasan", exact: true }),
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   expect(count).toBe(1);
 });
@@ -515,7 +515,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await fill(page);
     await page.getByLabel("Kata sandi", { exact: true }).press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Ringkasan", exact: true }),
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
     ).toBeVisible();
     await noOverflow(page);
     await page.keyboard.press("Tab");

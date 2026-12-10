@@ -14,7 +14,9 @@ export function SessionUnavailable({ forbidden }: { forbidden: boolean }) {
       <Empty className="max-w-md flex-none border bg-background">
         <EmptyHeader>
           <EmptyTitle>
-            <h1 className="text-lg font-semibold">Akses tidak tersedia</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Akses tidak tersedia
+            </h1>
           </EmptyTitle>
           <EmptyDescription role="alert">
             {forbidden ? FORBIDDEN : AUTH_UNAVAILABLE}
