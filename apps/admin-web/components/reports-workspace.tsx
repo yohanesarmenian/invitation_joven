@@ -6,7 +6,8 @@ import * as api from "../src/reports/client";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
-import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardHeader, CardTitle } from "./ui/card";
+import { InfoTip } from "./info-tip";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel } from "./ui/field";
 import {
@@ -153,19 +154,20 @@ export function ReportsWorkspace({
   }
   return (
     <div className="flex flex-col gap-6">
-      <Card variant="paper" className="flex flex-col gap-4">
-        <CardHeader>
-          <CardTitle asChild>
-            <h2 className="text-base">Filter laporan RSVP</h2>
-          </CardTitle>
-          <CardDescription>
-            Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering
-            memakai filternya sendiri.
-          </CardDescription>
-        </CardHeader>
+      <Card
+        variant="paper"
+        className="flex flex-col gap-4"
+        aria-label="Filter laporan RSVP"
+      >
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <Field className="sm:w-64">
-            <FieldLabel htmlFor="report-event">Acara</FieldLabel>
+            <div className="flex items-center gap-1">
+              <FieldLabel htmlFor="report-event">Acara</FieldLabel>
+              <InfoTip
+                label="Tentang filter laporan RSVP"
+                text="Hanya mengubah laporan RSVP dan unduhan di bawah. Laporan katering memakai filternya sendiri."
+              />
+            </div>
             <FormSelect
               id="report-event"
               value={eventId}
@@ -216,7 +218,7 @@ export function ReportsWorkspace({
       </p>
       {!loading && summary && rows && (
         <>
-          <p>
+          <p className="text-sm text-muted-foreground">
             Ringkasan diperbarui pada{" "}
             {new Intl.DateTimeFormat("id-ID", {
               timeZone: "Asia/Jakarta",
@@ -226,14 +228,14 @@ export function ReportsWorkspace({
             WIB. Berkas yang diunduh kemudian dapat memuat RSVP terbaru.
           </p>
           <Card variant="paper" className="flex flex-col gap-4">
-            <CardHeader>
+            <CardHeader className="flex items-center gap-1">
               <CardTitle asChild>
                 <h2 className="text-base">Perkiraan tamu per acara</h2>
               </CardTitle>
-              <CardDescription>
-                Dari RSVP. Tamu yang hadir di beberapa acara dihitung di setiap
-                acara.
-              </CardDescription>
+              <InfoTip
+                label="Tentang perkiraan tamu per acara"
+                text="Dari RSVP. Tamu yang hadir di beberapa acara dihitung di setiap acara."
+              />
             </CardHeader>
             <Table className={reportTable}>
               <TableCaption>Kehadiran per acara</TableCaption>
