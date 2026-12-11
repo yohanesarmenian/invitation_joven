@@ -825,6 +825,58 @@ test("streamed invitation detail reaches the current fragment without remounting
   }
 });
 
+test("Ucapan search reaches messages beyond the loaded page", async ({
+  page,
+}) => {
+  const fixture = await createWorkflowFixture();
+  try {
+    const tag = randomUUID().slice(0, 8);
+    const household = await fixture.household(`Keluarga Cari ${tag}`);
+    const at = (minute: number) => new Date(Date.UTC(2020, 0, 1, 0, minute));
+    // Dated 2020 so they are the oldest rows: last pages under the default order.
+    await fixture.prisma.guestMessage.createMany({
+      data: [
+        { message: `Doa ${tag} dari jauh`, createdAt: at(0) },
+        { message: "Selamat", authorName: `Bibi ${tag}`, createdAt: at(1) },
+        ...Array.from({ length: 11 }, (_, index) => ({
+          message: `Ucapan pengisi ${index}`,
+          isHidden: index === 0,
+          createdAt: at(index + 2),
+        })),
+      ].map((row) => ({ ...row, invitationId: household.id })),
+    });
+    await signIn(page, fixture);
+    await page.goto("/messages?pageSize=10");
+    const rows = page.getByRole("table").locator("tbody tr");
+    await expect(rows).toHaveCount(10);
+    await expect(page.locator("body")).not.toContainText(`Doa ${tag}`);
+    const search = page.getByLabel("Cari ucapan", { exact: true });
+    // Message text, case-insensitive.
+    await search.fill(`DOA ${tag}`);
+    await expect(page.getByText("1–1 dari 1 ucapan")).toBeVisible();
+    await expect(rows).toContainText(`Doa ${tag} dari jauh`);
+    // Signature.
+    await search.fill(`bibi ${tag}`);
+    await expect(rows).toContainText(`Bibi ${tag}`);
+    await expect(rows).toHaveCount(1);
+    // Invitation name: all 13 match, so paging follows the filtered set.
+    await search.fill(household.name);
+    await expect(page.getByText("1–10 dari 13 ucapan")).toBeVisible();
+    await page.getByRole("link", { name: "Berikutnya" }).click();
+    await expect(page.getByText("11–13 dari 13 ucapan")).toBeVisible();
+    await expect(rows).toHaveCount(3);
+    await chooseOption(page, "Status moderasi", "Tersembunyi");
+    await expect(page.getByText("1–1 dari 1 ucapan")).toBeVisible();
+    await expect(rows).toContainText("Ucapan pengisi 0");
+    await search.fill(`tidak-ada-${tag}`);
+    await expect(
+      page.getByRole("heading", { name: "Tidak ada ucapan yang cocok" }),
+    ).toBeVisible();
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test("OWNER can permanently delete linked records with a confirmation", async ({
   page,
 }) => {
