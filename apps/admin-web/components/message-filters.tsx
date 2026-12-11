@@ -63,7 +63,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
       <ListToolbar>
         <ToolbarSearch
           label="Cari ucapan"
-          placeholder="Cari ucapan di halaman ini"
+          placeholder="Ucapan, pengirim, atau undangan"
           value={shown.search ?? ""}
           at={messageQueryString(shown)}
           disabled={!hydrated}

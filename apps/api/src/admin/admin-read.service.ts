@@ -116,6 +116,7 @@ const MESSAGE_LIST_QUERY_FIELDS = new Set([
   "invitationId",
   "page",
   "pageSize",
+  "search",
   "sortBy",
   "sortOrder",
 ]);
@@ -581,6 +582,7 @@ export class AdminReadService {
     const where = this.buildGuestMessageListWhere({
       hidden: input.hidden,
       invitationId: input.invitationId,
+      search: parseAdminSearch(input.query),
     });
     const orderBy: Prisma.GuestMessageOrderByWithRelationInput[] = [
       { [GUEST_MESSAGE_SORT_MAP[sort.sortBy]]: sort.sortOrder },
@@ -1180,6 +1182,7 @@ export class AdminReadService {
   private buildGuestMessageListWhere(input: {
     hidden: AdminGuestMessageHiddenFilter;
     invitationId: string | null;
+    search: string | null;
   }): Prisma.GuestMessageWhereInput {
     const and: Prisma.GuestMessageWhereInput[] = [];
 
@@ -1191,6 +1194,20 @@ export class AdminReadService {
       and.push({ isHidden: false });
     } else if (input.hidden === "hidden") {
       and.push({ isHidden: true });
+    }
+
+    if (input.search !== null) {
+      and.push({
+        OR: [
+          { message: { contains: input.search, mode: "insensitive" } },
+          { authorName: { contains: input.search, mode: "insensitive" } },
+          {
+            invitation: {
+              displayName: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        ],
+      });
     }
 
     return and.length === 0 ? {} : { AND: and };

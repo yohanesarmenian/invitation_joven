@@ -8,7 +8,6 @@ export type MessageQuery = {
   sortOrder: "asc" | "desc";
   hidden: (typeof messageHiddenFilters)[number];
   invitationId?: string;
-  /** Filters the loaded page only: the API has no message search. */
   search?: string;
 };
 
