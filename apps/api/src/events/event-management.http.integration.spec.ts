@@ -145,6 +145,9 @@ describe("OWNER event management with real PostgreSQL", () => {
       await prisma.adminSession.deleteMany({
         where: { adminUserId: { in: users } },
       });
+      await prisma.adminActivityEvent.deleteMany({
+        where: { actorAdminUserId: { in: users } },
+      });
       await prisma.adminUser.deleteMany({ where: { id: { in: users } } });
     }
     await app?.close();

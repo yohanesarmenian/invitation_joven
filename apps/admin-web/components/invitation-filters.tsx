@@ -55,7 +55,8 @@ export function InvitationFilters({
 }: {
   query: InvitationQuery;
   events: EventOption[];
-  rsvp: { pending: number; accepted: number; declined: number };
+  /** Absent for admin undangan, who sees no RSVP or open tracking. */
+  rsvp?: { pending: number; accepted: number; declined: number };
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -130,18 +131,20 @@ export function InvitationFilters({
       data-list-pending={pending || undefined}
       onSubmit={(event) => event.preventDefault()}
     >
-      <StatusTabs
-        label="Status RSVP"
-        value={shown.rsvpStatus}
-        options={[
-          [undefined, "Semua RSVP"],
-          ["PENDING", "Belum menjawab", rsvp.pending],
-          ["ACCEPTED", "Hadir", rsvp.accepted],
-          ["DECLINED", "Tidak hadir", rsvp.declined],
-        ]}
-        href={(rsvpStatus) => listHref({ ...query, rsvpStatus }, 1)}
-        onChange={(rsvpStatus) => apply({ rsvpStatus: rsvpStatus ?? "" })}
-      />
+      {rsvp && (
+        <StatusTabs
+          label="Status RSVP"
+          value={shown.rsvpStatus}
+          options={[
+            [undefined, "Semua RSVP"],
+            ["PENDING", "Belum menjawab", rsvp.pending],
+            ["ACCEPTED", "Hadir", rsvp.accepted],
+            ["DECLINED", "Tidak hadir", rsvp.declined],
+          ]}
+          href={(rsvpStatus) => listHref({ ...query, rsvpStatus }, 1)}
+          onChange={(rsvpStatus) => apply({ rsvpStatus: rsvpStatus ?? "" })}
+        />
+      )}
       <ListToolbar>
         <ToolbarSearch
           label="Cari undangan"
@@ -193,17 +196,19 @@ export function InvitationFilters({
                 ]}
               />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="opening">Riwayat pembukaan</FieldLabel>
-              <FormSelect
-                {...select("opening")}
-                emptyLabel="Semua riwayat pembukaan"
-                options={[
-                  ["opened", "Sudah dibuka"],
-                  ["unopened", "Belum dibuka"],
-                ]}
-              />
-            </Field>
+            {rsvp && (
+              <Field>
+                <FieldLabel htmlFor="opening">Riwayat pembukaan</FieldLabel>
+                <FormSelect
+                  {...select("opening")}
+                  emptyLabel="Semua riwayat pembukaan"
+                  options={[
+                    ["opened", "Sudah dibuka"],
+                    ["unopened", "Belum dibuka"],
+                  ]}
+                />
+              </Field>
+            )}
             <FieldSet className="gap-3">
               <FieldLegend variant="label">
                 Acara yang dapat dihadiri
@@ -279,6 +284,7 @@ export function InvitationFilters({
         )}
         <ListSort
           invitations
+          withOpens={Boolean(rsvp)}
           value={current.sortBy + ":" + current.sortOrder}
           disabled={!hydrated}
           onChange={(value) => {

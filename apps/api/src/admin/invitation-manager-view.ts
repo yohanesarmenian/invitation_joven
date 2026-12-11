@@ -1,0 +1,78 @@
+import { validationError } from "../auth/auth-errors.js";
+import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
+import { AdminRole } from "../generated/prisma/client.js";
+import type {
+  AdminInvitationDetailDto,
+  AdminInvitationListResponseDto,
+} from "./dto/admin-read.dto.js";
+
+// INVITATION_MANAGER sees only what creating, editing, and sharing an invitation needs:
+// no RSVP, guest-message, check-in, or open-tracking data. Built by whitelist so new fields stay hidden.
+
+export function isInvitationManager(request: RequestWithAdminContext): boolean {
+  return request.admin?.user.role === AdminRole.INVITATION_MANAGER;
+}
+
+/** Filters and sorts that would reveal hidden data are rejected for managers. */
+export function assertManagerInvitationQuery(
+  query: Record<string, unknown>,
+): void {
+  if (
+    query.rsvpStatus !== undefined ||
+    query.opening !== undefined ||
+    query.sortBy === "lastOpenedAt"
+  ) {
+    validationError();
+  }
+}
+
+export function managerInvitationList(
+  response: AdminInvitationListResponseDto,
+): AdminInvitationListResponseDto {
+  const { overview } = response;
+
+  return {
+    items: response.items.map((item) => ({
+      archivedAt: item.archivedAt,
+      createdAt: item.createdAt,
+      displayName: item.displayName,
+      eligibleEvents: item.eligibleEvents,
+      greetingName: item.greetingName,
+      id: item.id,
+      inviteeCount: item.inviteeCount,
+      rsvpDeadlineAt: item.rsvpDeadlineAt,
+      side: item.side,
+      status: item.status,
+      updatedAt: item.updatedAt,
+    })),
+    overview: {
+      events: overview.events,
+      households: overview.households,
+      namedGuests: overview.namedGuests,
+    },
+    page: response.page,
+    publicInvitationOrigin: response.publicInvitationOrigin,
+  };
+}
+
+export function managerInvitationDetail(
+  invitation: AdminInvitationDetailDto,
+): AdminInvitationDetailDto {
+  return {
+    allowPlusOne: invitation.allowPlusOne,
+    archivedAt: invitation.archivedAt,
+    createdAt: invitation.createdAt,
+    displayName: invitation.displayName,
+    eligibility: invitation.eligibility,
+    greetingName: invitation.greetingName,
+    id: invitation.id,
+    invitees: invitation.invitees,
+    maxAdditionalChildren: invitation.maxAdditionalChildren,
+    notes: invitation.notes,
+    publicTokenVersion: invitation.publicTokenVersion,
+    rsvpDeadlineAt: invitation.rsvpDeadlineAt,
+    side: invitation.side,
+    status: invitation.status,
+    updatedAt: invitation.updatedAt,
+  };
+}

@@ -37,6 +37,7 @@ async function cleanDatabase() {
   await prisma.invitationMessageTemplate.deleteMany();
   await prisma.invitation.deleteMany();
   await prisma.adminSession.deleteMany();
+  await prisma.adminActivityEvent.deleteMany();
   await prisma.adminUser.deleteMany();
 }
 

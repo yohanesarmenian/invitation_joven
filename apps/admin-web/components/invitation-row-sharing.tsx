@@ -36,6 +36,7 @@ export function InvitationRowSharing({
   invitationId,
   publicInvitationOrigin,
   copyOnly = false,
+  messages = true,
   menuLabel = "",
   children,
 }: {
@@ -43,6 +44,8 @@ export function InvitationRowSharing({
   /** Unset when the invitation cannot be shared: list rows keep the menu with sharing disabled. */
   publicInvitationOrigin?: string;
   copyOnly?: boolean;
+  /** False for admin undangan: the message template is OWNER-only. */
+  messages?: boolean;
   /** List rows: "Aksi untuk {nama}"; `children` are the menu items placed before the sharing ones. */
   menuLabel?: string;
   children?: ReactNode;
@@ -324,20 +327,24 @@ export function InvitationRowSharing({
         >
           Salin tautan
         </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={sharingDisabled}
-          aria-disabled={sharingDisabled || pending || undefined}
-          onSelect={() => void share("message")}
-        >
-          Salin pesan
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={sharingDisabled}
-          aria-disabled={sharingDisabled || pending || undefined}
-          onSelect={() => void share("whatsapp")}
-        >
-          Kirim WhatsApp
-        </DropdownMenuItem>
+        {messages && (
+          <>
+            <DropdownMenuItem
+              disabled={sharingDisabled}
+              aria-disabled={sharingDisabled || pending || undefined}
+              onSelect={() => void share("message")}
+            >
+              Salin pesan
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={sharingDisabled}
+              aria-disabled={sharingDisabled || pending || undefined}
+              onSelect={() => void share("whatsapp")}
+            >
+              Kirim WhatsApp
+            </DropdownMenuItem>
+          </>
+        )}
       </RowActions>
       {/* Closing returns focus to the row menu trigger, which held it when the dialog opened. */}
       <Dialog

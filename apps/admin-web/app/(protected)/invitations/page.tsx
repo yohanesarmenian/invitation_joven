@@ -32,6 +32,7 @@ export default async function InvitationsPage({
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
+  const owner = session.auth.user.role === "OWNER";
   if (
     query &&
     typeof params.search === "string" &&
@@ -44,7 +45,7 @@ export default async function InvitationsPage({
         title="Undangan"
         actions={
           <>
-            <InvitationMessagesDownload />
+            {owner && <InvitationMessagesDownload />}
             <Button asChild variant="secondary">
               <Link href="/invitations/import" prefetch={false}>
                 Impor undangan
@@ -81,6 +82,7 @@ export default async function InvitationsPage({
           <Suspense fallback={<InvitationListSkeleton />}>
             <InvitationResults
               query={query}
+              owner={owner}
               csrfToken={session.auth.csrfToken}
               read={read!}
             />

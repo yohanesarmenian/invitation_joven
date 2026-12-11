@@ -9,6 +9,7 @@ import {
   AdminMessageMutationController,
   AdminMutationController,
 } from "./admin-mutation.controller.js";
+import { AdminActivityController } from "./admin-activity.controller.js";
 import { AdminMessageTemplateController } from "./admin-message-template.controller.js";
 import { AdminMutationService } from "./admin-mutation.service.js";
 import { AdminReadController } from "./admin-read.controller.js";
@@ -17,6 +18,7 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
 
 @Module({
   controllers: [
+    AdminActivityController,
     EventManagementController,
     AdminInviteeMutationController,
     AdminMessageMutationController,

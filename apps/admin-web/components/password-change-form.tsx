@@ -2,6 +2,7 @@
 import { useSyncExternalStore, useRef, useState, type FormEvent } from "react";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 import { changeOwnPassword } from "../src/auth/browser-client";
+import { accountHome } from "../src/auth/navigation";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Checkbox } from "./ui/checkbox";
@@ -61,13 +62,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      window.location.replace(
-        auth.user.role === "GUEST_MANAGER"
-          ? "/reception"
-          : auth.user.role === "OWNER"
-            ? "/"
-            : "/checkin",
-      );
+      window.location.replace(accountHome(auth.user.role));
       return;
     }
 

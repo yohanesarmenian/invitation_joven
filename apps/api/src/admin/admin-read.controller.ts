@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Query } from "@nestjs/common";
+import { Controller, Get, Inject, Param, Query, Req } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -9,7 +9,16 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
+import { AdminRoles } from "../auth/admin-roles.decorator.js";
+import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
+import { AdminRole } from "../generated/prisma/client.js";
+import {
+  assertManagerInvitationQuery,
+  isInvitationManager,
+  managerInvitationDetail,
+  managerInvitationList,
+} from "./invitation-manager-view.js";
 import { AdminReadService } from "./admin-read.service.js";
 import {
   adminEligibilityFilters,
@@ -44,6 +53,7 @@ export class AdminReadController {
   }
 
   @Get("events")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @ApiOperation({ summary: "List admin event catalog" })
   @ApiOkResponse({ type: AdminEventsResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
@@ -88,6 +98,7 @@ export class AdminReadController {
   }
 
   @Get("invitations")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @ApiOperation({
     summary: "List admin invitations and the active invitation overview",
   })
@@ -103,21 +114,34 @@ export class AdminReadController {
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   async listInvitations(
     @Query() query: AdminInvitationListQueryDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationListResponseDto> {
-    return this.adminReadService.listInvitations(
-      query as Record<string, unknown>,
+    const bag = query as Record<string, unknown>;
+
+    if (!isInvitationManager(request)) {
+      return this.adminReadService.listInvitations(bag);
+    }
+    assertManagerInvitationQuery(bag);
+    return managerInvitationList(
+      await this.adminReadService.listInvitations(bag),
     );
   }
 
   @Get("invitations/:invitationId")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @ApiOperation({ summary: "Get admin invitation detail" })
   @ApiOkResponse({ type: AdminInvitationDetailResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
   async getInvitationDetail(
     @Param("invitationId") invitationId: string,
+    @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationDetailResponseDto> {
-    return this.adminReadService.getInvitationDetail(invitationId);
+    const detail = await this.adminReadService.getInvitationDetail(invitationId);
+
+    return isInvitationManager(request)
+      ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }
+      : detail;
   }
 
   @Get("invitations/:invitationId/messages")
@@ -137,6 +161,7 @@ export class AdminReadController {
   }
 
   @Get("invitations/:invitationId/public-url")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @ApiOperation({ summary: "Get current public invitation URL" })
   @ApiOkResponse({ type: AdminInvitationPublicUrlResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })

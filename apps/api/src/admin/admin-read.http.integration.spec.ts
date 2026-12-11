@@ -131,6 +131,7 @@ function discoverAdminRoutes(app: NestFastifyApplication): AdminRoute[] {
 async function cleanDatabase() {
   await prisma.checkinRecord.deleteMany();
   await prisma.guestImportPreview.deleteMany();
+  await prisma.adminActivityEvent.deleteMany();
   await prisma.guestImportBatch.deleteMany();
   await prisma.checkinPass.deleteMany();
   await prisma.rSVPEventSelection.deleteMany();
@@ -354,7 +355,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(77);
+    expect(routes).toHaveLength(78);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -399,6 +400,7 @@ describe("admin read HTTP integration", () => {
       "DELETE /api/admin/invitations/:invitationId",
       "DELETE /api/admin/invitees/:inviteeId",
       "DELETE /api/admin/messages/:messageId",
+      "GET /api/admin/activity",
       "GET /api/admin/auth/me",
       "GET /api/admin/checkin/events",
       "GET /api/admin/checkin/search",

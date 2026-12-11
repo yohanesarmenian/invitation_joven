@@ -66,7 +66,10 @@ Admin authentication rules (locked in Phase 8 Slice 8B0):
 
 Check-in staff and RBAC rules (locked in Phase 10B):
 
-- `CHECKIN_STAFF` is the only MVP non-OWNER admin role. Do not add `ADMIN`, `EDITOR`, `VIEWER`, or a role hierarchy by assumption.
+- The non-OWNER admin roles are `CHECKIN_STAFF`, `GUEST_MANAGER`, and `INVITATION_MANAGER`. There is exactly one OWNER. Do not add `ADMIN`, `EDITOR`, `VIEWER`, or a role hierarchy by assumption.
+- `INVITATION_MANAGER` may only list, view, create, and edit invitations, preview and commit imports, and copy the plain link (see `API-CONTRACT.md`). Its reads are built by whitelist and never include RSVP, guest-message, check-in, or open-tracking data. A new admin route stays OWNER-only unless it is added to that allowlist on purpose.
+- Every successful invitation or import mutation writes one `admin_activity_events` row in the same transaction. Store actor, action, safe target IDs, counts, and changed field names only; never filenames, guest data, links, or credentials.
+- Import commit, invitation create, rename, and delete take the household-name lock first (`lockHouseholdNames`). Keep that lock order and keep its wait below the transaction timeout.
 - Staff accounts are individual authenticated identities. Do not reuse OWNER credentials, add anonymous scanner access, or add public staff registration.
 - Backend authorization is deny-by-default and route-specific. Existing OWNER-only admin endpoints must remain OWNER-only unless the Phase 10 contract explicitly allows staff access.
 - Never trust a client-provided role, admin user id, or check-in operator id. Derive operator identity from the authenticated session.

@@ -2,7 +2,7 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { extraCapacity } from "../reception/reception-accounting.js";
 import { lockEvents } from "../events/event-lock.js";
 import { Inject, Injectable } from "@nestjs/common";
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma, type AdminRole } from "../generated/prisma/client.js";
 import {
   CheckinMethod,
   CheckinPassStatus,
@@ -58,7 +58,7 @@ export type CheckinSearchCommand = {
 export type CheckinOperator = {
   id: string;
   email: string;
-  role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER";
+  role: AdminRole;
 };
 
 type CheckinTransaction = Prisma.TransactionClient;

@@ -38,7 +38,7 @@ export class AdminAuthUserDto {
   email: string;
 
   @ApiProperty({
-    enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER"],
+    enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
     type: String,
   })
   role: AdminRole;

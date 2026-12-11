@@ -258,7 +258,7 @@ export async function mockInvitations(
     const overview = {
       households: active.length,
       namedGuests: active.reduce((total, row) => total + row.inviteeCount, 0),
-      opened: active.filter((row) => row.openCount > 0).length,
+      opened: active.filter((row) => (row.openCount ?? 0) > 0).length,
       unopened: active.filter((row) => row.openCount === 0).length,
       rsvp: {
         pending: active.filter((row) => row.rsvpStatus === "PENDING").length,
@@ -287,7 +287,7 @@ export async function mockInvitations(
       if (eligibility === "exact" && selectedEvents.length !== ids.length)
         return false;
       if (selectedEvents.some((id) => !ids.includes(id!))) return false;
-      return !opening || (opening === "opened") === row.openCount > 0;
+      return !opening || (opening === "opened") === (row.openCount ?? 0) > 0;
     });
     for (const field of ["status", "rsvpStatus"] as const) {
       const value = url.searchParams.get(field);

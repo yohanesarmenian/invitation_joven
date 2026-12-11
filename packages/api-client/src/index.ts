@@ -30,6 +30,8 @@ export type CheckinEventsResponse =
   components["schemas"]["AdminCheckinEventsResponseDto"];
 export type AdminChangePasswordRequest =
   components["schemas"]["AdminChangePasswordRequestDto"];
+export type AdminActivityListResponse =
+  components["schemas"]["AdminActivityListResponseDto"];
 export type AdminStaff = components["schemas"]["AdminStaffDto"];
 export type AdminStaffListResponse =
   components["schemas"]["AdminStaffListResponseDto"];
