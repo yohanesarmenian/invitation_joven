@@ -42,10 +42,15 @@ type Action = {
   email: string;
   kind: "reset" | "disable" | "activate";
 };
-const roleOptions = [
-  ["GUEST_MANAGER", "Pengelola tamu"],
-  ["CHECKIN_STAFF", "Penerima tamu"],
-] as const;
+const roleLabels = {
+  GUEST_MANAGER: "Pengelola tamu",
+  CHECKIN_STAFF: "Penerima tamu",
+  INVITATION_MANAGER: "Admin undangan",
+} as const;
+const roleOptions = Object.entries(roleLabels) as [
+  keyof typeof roleLabels,
+  string,
+][];
 const statusOptions = [
   ["ACTIVE", "Aktif"],
   ["DISABLED", "Nonaktif"],
@@ -75,9 +80,8 @@ export function StaffManagement({
 }) {
   const router = useRouter(),
     lock = useRef(false);
-  const [staffRole, setStaffRole] = useState<"GUEST_MANAGER" | "CHECKIN_STAFF">(
-    "GUEST_MANAGER",
-  );
+  const [staffRole, setStaffRole] =
+    useState<keyof typeof roleLabels>("GUEST_MANAGER");
   const [tone, setTone] = useState<FeedbackTone>("info");
   const [csrf, setCsrf] = useState(csrfToken),
     [data, setData] = useState<AdminStaffListResponse | null>(initial ?? null),
@@ -396,9 +400,7 @@ export function StaffManagement({
                         {staff.email}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {staff.role === "GUEST_MANAGER"
-                          ? "Pengelola tamu"
-                          : "Penerima tamu"}
+                        {roleLabels[staff.role]}
                       </span>
                     </TableHead>
                     <TableCell role="cell">

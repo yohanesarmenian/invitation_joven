@@ -109,16 +109,21 @@ function InvitationOverview({
           hint="Aktif, di semua halaman"
         />
         <StatCard label="Tamu diundang" value={overview.namedGuests} />
-        <StatCard
-          label="Sudah dibuka"
-          value={overview.opened}
-          hint={`${overview.unopened} belum dibuka`}
-        />
-        <StatCard
-          label="Belum menjawab"
-          value={rsvp.pending}
-          hint={`${rsvp.accepted} hadir · ${rsvp.declined} tidak hadir`}
-        />
+        {/* Open and RSVP totals are absent for admin undangan. */}
+        {overview.opened !== undefined && (
+          <StatCard
+            label="Sudah dibuka"
+            value={overview.opened}
+            hint={`${overview.unopened} belum dibuka`}
+          />
+        )}
+        {rsvp && (
+          <StatCard
+            label="Belum menjawab"
+            value={rsvp.pending}
+            hint={`${rsvp.accepted} hadir · ${rsvp.declined} tidak hadir`}
+          />
+        )}
       </StatGrid>
     </div>
   );
@@ -127,10 +132,13 @@ function InvitationOverview({
 export function InvitationList({
   data,
   query,
+  owner,
   csrfToken,
 }: {
   data: AdminInvitationListResponse;
   query: InvitationQuery;
+  /** Admin undangan sees no RSVP, open tracking, or archive action. */
+  owner: boolean;
   csrfToken: string;
 }) {
   const { items, page } = data;
@@ -200,7 +208,9 @@ export function InvitationList({
           role="table"
         >
           <TableCaption className="sr-only">
-            Status undangan, acara, RSVP, dan riwayat pembukaan
+            {owner
+              ? "Status undangan, acara, RSVP, dan riwayat pembukaan"
+              : "Status undangan dan acara"}
           </TableCaption>
           <TableHeader role="rowgroup">
             <TableRow role="row" className="hover:bg-transparent">
@@ -225,13 +235,15 @@ export function InvitationList({
               >
                 Acara
               </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="w-px md:w-36"
-              >
-                RSVP
-              </TableHead>
+              {owner && (
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="w-px md:w-36"
+                >
+                  RSVP
+                </TableHead>
+              )}
               <TableHead
                 scope="col"
                 role="columnheader"
@@ -239,19 +251,21 @@ export function InvitationList({
               >
                 Tamu
               </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden w-32 md:table-cell"
-              >
-                <span className="inline-flex items-center gap-1">
-                  Dibuka
-                  <InfoTip
-                    label="Tentang kolom Dibuka"
-                    text="Pembukaan dihitung saat tautan dikunjungi. Waktu dalam WIB."
-                  />
-                </span>
-              </TableHead>
+              {owner && (
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden w-32 md:table-cell"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    Dibuka
+                    <InfoTip
+                      label="Tentang kolom Dibuka"
+                      text="Pembukaan dihitung saat tautan dikunjungi. Waktu dalam WIB."
+                    />
+                  </span>
+                </TableHead>
+              )}
               <TableHead scope="col" role="columnheader" className="w-10">
                 <span className="sr-only">Aksi</span>
               </TableHead>
@@ -328,29 +342,34 @@ export function InvitationList({
                       <Badge variant="warning">Tidak ada acara</Badge>
                     )}
                   </TableCell>
-                  <TableCell role="cell">
-                    <RsvpStatusBadge status={item.rsvpStatus} />
-                  </TableCell>
+                  {owner && (
+                    <TableCell role="cell">
+                      <RsvpStatusBadge status={item.rsvpStatus ?? "PENDING"} />
+                    </TableCell>
+                  )}
                   <TableCell
                     role="cell"
                     className="hidden text-right tabular-nums md:table-cell"
                   >
                     {item.inviteeCount}
                   </TableCell>
-                  <TableCell
-                    role="cell"
-                    className="hidden py-2 whitespace-nowrap md:table-cell"
-                  >
-                    <OpenedValue
-                      count={item.openCount}
-                      at={item.lastOpenedAt}
-                    />
-                  </TableCell>
+                  {owner && (
+                    <TableCell
+                      role="cell"
+                      className="hidden py-2 whitespace-nowrap md:table-cell"
+                    >
+                      <OpenedValue
+                        count={item.openCount ?? 0}
+                        at={item.lastOpenedAt ?? null}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell role="cell" className="py-2 pr-2 text-right">
                     <InvitationRowMenu
                       invitationId={item.id}
                       displayName={item.displayName}
                       active={item.status === "ACTIVE"}
+                      owner={owner}
                       csrfToken={csrfToken}
                       publicInvitationOrigin={
                         item.status === "ACTIVE"
@@ -424,10 +443,12 @@ function RowLinks({
 }
 export async function InvitationResults({
   query,
+  owner,
   csrfToken,
   read = getInvitations(query),
 }: {
   query: InvitationQuery;
+  owner: boolean;
   csrfToken: string;
   read?: ReturnType<typeof getInvitations>;
 }) {
@@ -452,7 +473,12 @@ export async function InvitationResults({
         }))}
         rsvp={result.data.overview.rsvp}
       />
-      <InvitationList data={result.data} query={query} csrfToken={csrfToken} />
+      <InvitationList
+        data={result.data}
+        query={query}
+        owner={owner}
+        csrfToken={csrfToken}
+      />
     </>
   );
 }

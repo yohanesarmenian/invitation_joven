@@ -24,17 +24,23 @@ const targets = new Map<string, [tab: string, id: string]>([
 
 export function InvitationDetailTabs({
   invitationId,
+  owner,
   children,
 }: {
   invitationId: string;
+  /** Admin undangan has no Aktivitas tab (RSVP, messages, opens). */
+  owner: boolean;
   children: ReactNode;
 }) {
+  const tabs = owner
+    ? detailTabs
+    : detailTabs.filter(([value]) => value !== "aktivitas");
   const pathname = usePathname();
   const hydrated = useHydrated();
   // ?tab= reopens a tab after a full reload (guest editor reloads, archive).
   const queried = useSearchParams().get("tab");
   const [tab, setTab] = useState<string>(
-    detailTabs.find(([value]) => value === queried)?.[0] ?? "ringkasan",
+    tabs.find(([value]) => value === queried)?.[0] ?? "ringkasan",
   );
   const [focus, setFocus] = useState<{ id: string }>();
 
@@ -42,7 +48,7 @@ export function InvitationDetailTabs({
     if (pathname !== `/invitations/${invitationId}`) return;
     function open(hash: string) {
       const target = targets.get(hash);
-      if (!target) return;
+      if (!target || (!owner && target[0] === "aktivitas")) return;
       setTab(target[0]);
       setFocus({ id: target[1] });
     }
@@ -61,7 +67,7 @@ export function InvitationDetailTabs({
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("click", onClick);
     };
-  }, [invitationId, pathname]);
+  }, [invitationId, pathname, owner]);
 
   useEffect(() => {
     if (!focus) return;
@@ -91,7 +97,7 @@ export function InvitationDetailTabs({
         aria-label="Bagian detail undangan"
         className="max-sm:gap-0"
       >
-        {detailTabs.map(([value, label]) => (
+        {tabs.map(([value, label]) => (
           // A click before hydration would be lost, so other tabs wait like the row buttons;
           // full opacity so the brief lock does not flash dimmed, low-contrast tabs.
           <TabsTrigger

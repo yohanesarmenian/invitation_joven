@@ -50,7 +50,7 @@ it("invalid URL does not request backend data or echo its contents", async () =>
 });
 it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () => {
   const html = renderToStaticMarkup(
-    <InvitationList csrfToken="test-csrf" query={query} data={list} />,
+    <InvitationList csrfToken="test-csrf" owner query={query} data={list} />,
   );
   for (const value of [
     "Sample household",
@@ -69,7 +69,7 @@ it("maps distinct fields with Jakarta dates and no raw IDs or credentials", () =
 });
 it("keeps one semantic table and one detail link per invitation for responsive rows", () => {
   const html = renderToStaticMarkup(
-    <InvitationList csrfToken="test-csrf" query={query} data={list} />,
+    <InvitationList csrfToken="test-csrf" owner query={query} data={list} />,
   );
   expect(html.match(/<table\b/g)).toHaveLength(1);
   expect(html.match(/<tbody\b/g)).toHaveLength(1);
@@ -124,6 +124,7 @@ it.each([
     const html = renderToStaticMarkup(
       <InvitationList
         csrfToken="test-csrf"
+        owner
         query={query}
         data={{
           ...list,
@@ -165,6 +166,7 @@ it("names an archived invitation in its row while the Status column is hidden", 
   const html = renderToStaticMarkup(
     <InvitationList
       csrfToken="test-csrf"
+      owner
       query={query}
       data={{ ...list, items: [archived, list.items[0]!] }}
     />,
@@ -185,6 +187,7 @@ it("retains filtered totals and query parameters in both pagination links", () =
   const html = renderToStaticMarkup(
     <InvitationList
       csrfToken="test-csrf"
+      owner
       query={filteredQuery}
       data={{
         ...list,
@@ -212,7 +215,7 @@ it("retains filtered totals and query parameters in both pagination links", () =
 it("opens with a four-card KPI row above the list", async () => {
   read.mockResolvedValue({ kind: "ready", data: list });
   const html = renderToStaticMarkup(
-    await InvitationResults({ query, csrfToken: "test-csrf" }),
+    await InvitationResults({ query, owner: true, csrfToken: "test-csrf" }),
   );
   const grid = html.match(
     /aria-label="Ringkasan undangan aktif"><dl[\s\S]*?<\/dl>/,
@@ -248,6 +251,7 @@ it.each([
     const html = renderToStaticMarkup(
       <InvitationList
         csrfToken="test-csrf"
+        owner
         query={
           filtered
             ? parseInvitationQuery({ search: "Sample", page: "2" })!
@@ -265,18 +269,19 @@ it.each([
 it("late backend 401 redirects; 403 remains bounded", async () => {
   read.mockResolvedValue({ kind: "unauthenticated" });
   await expect(
-    InvitationResults({ query, csrfToken: "test-csrf" }),
+    InvitationResults({ query, owner: true, csrfToken: "test-csrf" }),
   ).rejects.toThrow("redirect:/login?session=ended");
   read.mockResolvedValue({ kind: "forbidden" });
   expect(
     renderToStaticMarkup(
-      await InvitationResults({ query, csrfToken: "test-csrf" }),
+      await InvitationResults({ query, owner: true, csrfToken: "test-csrf" }),
     ),
   ).toContain("Akses undangan tidak tersedia");
 });
 it("maps detail fields and excludes sensitive values", () => {
   const html = renderToStaticMarkup(
     <InvitationDetail
+      owner
       csrfToken="csrf"
       events={events}
       invitation={detail.invitation}
@@ -310,6 +315,7 @@ it("maps detail fields and excludes sensitive values", () => {
 it("leads with the edit action and reserves danger styling for destructive actions", () => {
   const html = renderToStaticMarkup(
     <InvitationDetail
+      owner
       csrfToken="csrf"
       events={events}
       invitation={detail.invitation}
@@ -333,6 +339,7 @@ it.each([
   read.mockResolvedValue({ kind });
   const html = renderToStaticMarkup(
     await DetailContent({
+      owner: true,
       csrfToken: auth.csrfToken,
       id: detail.invitation.id,
     }),
@@ -350,6 +357,7 @@ it("titles a loaded detail page with the invitation name", async () => {
     .mockResolvedValueOnce({ kind: "ready", data: { events } });
   const html = renderToStaticMarkup(
     await DetailContent({
+      owner: true,
       csrfToken: auth.csrfToken,
       id: detail.invitation.id,
     }),
@@ -363,6 +371,7 @@ it("renders the shadcn table, pagination and empty state", () => {
   const html = renderToStaticMarkup(
     <InvitationList
       csrfToken="test-csrf"
+      owner
       query={query}
       data={{ ...list, page: { ...list.page, number: 2, totalPages: 3 } }}
     />,
@@ -387,6 +396,7 @@ it("renders the shadcn table, pagination and empty state", () => {
   const empty = renderToStaticMarkup(
     <InvitationList
       csrfToken="test-csrf"
+      owner
       query={query}
       data={{ ...list, items: [], page: { ...list.page, totalItems: 0 } }}
     />,
@@ -397,6 +407,7 @@ it("renders the shadcn table, pagination and empty state", () => {
 it("renders every detail section as a shadcn card titled by its original heading", () => {
   const html = renderToStaticMarkup(
     <InvitationDetail
+      owner
       csrfToken="csrf"
       events={events}
       invitation={detail.invitation}

@@ -23,9 +23,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
+import { adminActor } from "../admin/admin-activity.js";
+import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import { validationError } from "../auth/auth-errors.js";
 import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
+import { AdminRole } from "../generated/prisma/client.js";
 import {
   GuestImportCommitRequestDto,
   GuestImportCommitResponseDto,
@@ -59,6 +62,7 @@ export class GuestImportController {
   ) {}
 
   @Get("template")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Download the Excel guest import template" })
   @ApiQuery({ name: "layout", enum: ["simple"], required: false })
@@ -83,6 +87,7 @@ export class GuestImportController {
   }
 
   @Post("validate")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @ApiOperation({ summary: "Validate guest import preview" })
   @ApiConsumes("multipart/form-data")
   @ApiBody({
@@ -160,6 +165,7 @@ export class GuestImportController {
   }
 
   @Post("commit")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @HttpCode(200)
   @ApiOperation({ summary: "Commit guest import preview" })
   @ApiBody({ type: GuestImportCommitRequestDto })
@@ -172,15 +178,9 @@ export class GuestImportController {
     @Req() request: RequestWithAdminContext,
     @Body() body: unknown,
   ): Promise<GuestImportCommitResponseDto> {
-    const adminUserId = request.admin?.user.id;
-
-    if (adminUserId === undefined) {
-      throw new Error("Admin context missing after security guard.");
-    }
-
     return this.guestImportService.commitPreview({
+      actor: adminActor(request),
       body,
-      committedByAdminUserId: adminUserId,
     });
   }
 }

@@ -20,6 +20,7 @@ import type {
   CreateAdminStaffCommand,
   UpdateAdminStaffCommand,
 } from "./dto/admin-staff.dto.js";
+import { isStaffRole, STAFF_ROLES } from "./dto/admin-staff.dto.js";
 
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -56,7 +57,7 @@ export class AdminStaffService {
     const page = parseAdminPagination(query);
     const status = this.parseStatusFilter(query.status);
     const where = {
-      role: { in: [AdminRole.CHECKIN_STAFF, AdminRole.GUEST_MANAGER] },
+      role: { in: [...STAFF_ROLES] },
       status: status ?? undefined,
     } satisfies Prisma.AdminUserWhereInput;
     const [totalItems, staff] = await this.prisma.$transaction([
@@ -172,11 +173,8 @@ export class AdminStaffService {
       notFound();
     }
 
-    if (
-      staff.role !== AdminRole.CHECKIN_STAFF &&
-      staff.role !== AdminRole.GUEST_MANAGER
-    ) {
-      conflict("Target is not a check-in staff account");
+    if (!isStaffRole(staff.role)) {
+      conflict("Target is not a staff account");
     }
 
     return staff;

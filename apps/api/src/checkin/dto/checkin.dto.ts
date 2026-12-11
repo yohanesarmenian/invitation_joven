@@ -1,3 +1,4 @@
+import type { AdminRole } from "../../generated/prisma/client.js";
 import { BadRequestException } from "@nestjs/common";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import type {
@@ -118,10 +119,10 @@ export class AdminCheckinOperatorDto {
   email: string;
 
   @ApiProperty({
-    enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER"],
+    enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
     type: String,
   })
-  role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER";
+  role: AdminRole;
 }
 
 export class AdminPreviousCheckinDto {

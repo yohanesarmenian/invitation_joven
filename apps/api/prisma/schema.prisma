@@ -12,8 +12,24 @@ enum AdminRole {
   OWNER
   CHECKIN_STAFF
   GUEST_MANAGER
+  INVITATION_MANAGER
 
   @@map("admin_role")
+}
+
+enum AdminActivityAction {
+  INVITATION_CREATED
+  INVITATION_UPDATED
+  INVITATION_DELETED
+  INVITATION_ARCHIVED
+  INVITATION_LINK_ROTATED
+  INVITATION_EVENTS_REPLACED
+  INVITEE_CREATED
+  INVITEE_UPDATED
+  INVITEE_DELETED
+  IMPORT_COMMITTED
+
+  @@map("admin_activity_action")
 }
 
 enum AdminUserStatus {
@@ -124,6 +140,7 @@ model AdminUser {
   checkinRecords CheckinRecord[]      @relation("CheckinConfirmedBy")
   importBatches  GuestImportBatch[]   @relation("ImportCommittedBy")
   importPreviews GuestImportPreview[] @relation("ImportPreviewCreatedBy")
+  activityEvents AdminActivityEvent[]
 
   @@map("admin_users")
 }
@@ -470,6 +487,7 @@ model GuestImportBatch {
   committedAt            DateTime                @default(now()) @map("committed_at") @db.Timestamptz(6)
   committedByAdminUser   AdminUser               @relation("ImportCommittedBy", fields: [committedByAdminUserId], references: [id], onDelete: Restrict)
   importPreview          GuestImportPreview?     @relation("ImportPreviewBatch")
+  activityEvents         AdminActivityEvent[]
 
   @@index([committedAt])
   @@map("guest_import_batches")
@@ -557,4 +575,21 @@ model WalkinRegistration {
   invitation Invitation @relation(fields:[invitationId],references:[id],onDelete:Restrict)
   action ReceptionAction @relation(fields:[operationId],references:[operationId],onDelete:Restrict)
   @@map("walkin_registrations")
+}
+
+model AdminActivityEvent {
+  id               String              @id @default(uuid()) @db.Uuid
+  occurredAt       DateTime            @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  actorAdminUserId String              @map("actor_admin_user_id") @db.Uuid
+  actorRole        AdminRole           @map("actor_role")
+  action           AdminActivityAction
+  invitationId     String?             @map("invitation_id") @db.Uuid
+  importBatchId    String?             @map("import_batch_id") @db.Uuid
+  changedFields    String[]            @default([]) @map("changed_fields")
+  actor            AdminUser           @relation(fields: [actorAdminUserId], references: [id], onDelete: Restrict)
+  importBatch      GuestImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
+
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([actorAdminUserId, occurredAt])
+  @@map("admin_activity_events")
 }

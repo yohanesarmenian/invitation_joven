@@ -1,0 +1,158 @@
+import { Controller, Get, Inject, Query } from "@nestjs/common";
+import {
+  ApiBadRequestResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiQuery,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
+import { AdminRoles } from "../auth/admin-roles.decorator.js";
+import { validationError } from "../auth/auth-errors.js";
+import {
+  buildAdminPageMetadata,
+  parseAdminPagination,
+} from "../common/admin-query.js";
+import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
+import { PrismaService } from "../database/prisma.service.js";
+import {
+  AdminActivityAction,
+  AdminRole,
+} from "../generated/prisma/client.js";
+import { AdminPageMetadataDto } from "./dto/admin-read.dto.js";
+
+const QUERY_FIELDS = new Set(["page", "pageSize"]);
+
+class AdminActivityActorDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  email!: string;
+
+  @ApiProperty({ enum: AdminRole, type: String })
+  role!: AdminRole;
+}
+
+class AdminActivityImportBatchDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id!: string;
+
+  @ApiProperty({ minimum: 0, type: Number })
+  rowCount!: number;
+
+  @ApiProperty({ minimum: 0, type: Number })
+  createdInvitationCount!: number;
+
+  @ApiProperty({ minimum: 0, type: Number })
+  createdInviteeCount!: number;
+
+  @ApiProperty({ minimum: 0, type: Number })
+  warningCount!: number;
+}
+
+export class AdminActivityItemDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id!: string;
+
+  @ApiProperty({ format: "date-time", type: String })
+  occurredAt!: string;
+
+  @ApiProperty({ enum: AdminActivityAction, type: String })
+  action!: AdminActivityAction;
+
+  @ApiProperty({ type: () => AdminActivityActorDto })
+  actor!: AdminActivityActorDto;
+
+  @ApiProperty({
+    description:
+      "Role the actor held when the change was made; the current role is on actor.",
+    enum: AdminRole,
+    type: String,
+  })
+  actorRole!: AdminRole;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String })
+  invitationId!: string | null;
+
+  @ApiProperty({ nullable: true, type: () => AdminActivityImportBatchDto })
+  importBatch!: AdminActivityImportBatchDto | null;
+
+  @ApiProperty({
+    description: "Names of the invitation fields an update changed.",
+    isArray: true,
+    type: String,
+  })
+  changedFields!: string[];
+}
+
+export class AdminActivityListResponseDto {
+  @ApiProperty({ isArray: true, type: () => AdminActivityItemDto })
+  items!: AdminActivityItemDto[];
+
+  @ApiProperty({ type: () => AdminPageMetadataDto })
+  page!: AdminPageMetadataDto;
+}
+
+@ApiTags("Admin")
+@AdminRoles(AdminRole.OWNER)
+@Controller("api/admin/activity")
+export class AdminActivityController {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  @Get()
+  @ApiOperation({
+    summary:
+      "List successful invitation and import changes, newest first. Opaque IDs and counts only.",
+  })
+  @ApiQuery({ name: "page", required: false, type: Number })
+  @ApiQuery({ name: "pageSize", required: false, type: Number })
+  @ApiOkResponse({ type: AdminActivityListResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  async listActivity(
+    @Query() query: Record<string, unknown>,
+  ): Promise<AdminActivityListResponseDto> {
+    if (Object.keys(query).some((key) => !QUERY_FIELDS.has(key))) {
+      validationError();
+    }
+    const page = parseAdminPagination(query);
+    const [totalItems, events] = await this.prisma.$transaction([
+      this.prisma.adminActivityEvent.count(),
+      this.prisma.adminActivityEvent.findMany({
+        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+        skip: page.skip,
+        take: page.pageSize,
+        select: {
+          action: true,
+          actor: { select: { email: true, id: true, role: true } },
+          actorRole: true,
+          changedFields: true,
+          id: true,
+          importBatch: {
+            select: {
+              createdInvitationCount: true,
+              createdInviteeCount: true,
+              id: true,
+              rowCount: true,
+              warningCount: true,
+            },
+          },
+          invitationId: true,
+          occurredAt: true,
+        },
+      }),
+    ]);
+
+    return {
+      items: events.map((event) => ({
+        ...event,
+        occurredAt: event.occurredAt.toISOString(),
+      })),
+      page: buildAdminPageMetadata(page, totalItems),
+    };
+  }
+}

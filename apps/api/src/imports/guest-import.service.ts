@@ -26,6 +26,8 @@ import {
   normalizeAdminCreateInvitationInput,
   type NormalizedCreateInput,
 } from "../admin/admin-mutation.service.js";
+import { type AdminActor, recordAdminActivity } from "../admin/admin-activity.js";
+import { lockHouseholdNames } from "../admin/household-lock.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { lockEvents } from "../events/event-lock.js";
 import { CredentialService } from "../security/credential.service.js";
@@ -110,6 +112,7 @@ type ParsedDeadline = {
 type InternalRow = GuestImportPreviewRowDto & {
   normalized?: ParsedImportRow;
   eventSnapshots?: string[];
+  duplicateMatchIds?: string[];
 };
 
 type UploadSource = {
@@ -125,7 +128,7 @@ type ValidatePreviewInput = {
 
 type CommitPreviewInput = {
   body: unknown;
-  committedByAdminUserId: string;
+  actor: AdminActor;
 };
 
 type HeaderPlan = {
@@ -134,6 +137,9 @@ type HeaderPlan = {
 };
 
 type StoredPreviewRow = {
+  // Sorted IDs of existing invitations sharing the row's normalized display name at preview time.
+  // Absent on previews stored before this field existed; such rows go stale if selected.
+  duplicateMatchIds?: string[];
   errors: GuestImportIssueDto[];
   eventSlugs: string[];
   input: StoredCreateInput | null;
@@ -328,6 +334,24 @@ function importConflict(code: string, message: string): never {
 
 function stalePreview(): never {
   importConflict("IMPORT_PREVIEW_STALE", "Import preview is stale.");
+}
+
+/** Every invitation, archived included, grouped by normalized display name; IDs sorted. */
+async function householdMatchIds(
+  db: Pick<Prisma.TransactionClient, "invitation">,
+): Promise<Map<string, string[]>> {
+  const invitations = await db.invitation.findMany({
+    select: { displayName: true, id: true },
+  });
+  const byKey = new Map<string, string[]>();
+
+  for (const invitation of invitations) {
+    const key = duplicateKey(invitation.displayName);
+    byKey.set(key, [...(byKey.get(key) ?? []), invitation.id]);
+  }
+  for (const ids of byKey.values()) ids.sort();
+
+  return byKey;
 }
 
 function detectFormat(filename: string, buffer: Buffer): SourceFormat {
@@ -1007,6 +1031,7 @@ export class GuestImportService {
     const previewSummary = summary(rows);
     const expiresAt = new Date(Date.now() + PREVIEW_TTL_MS);
     const storedRows = rows.map((row) => ({
+      duplicateMatchIds: row.duplicateMatchIds ?? [],
       errors: row.errors,
       eventSlugs: row.normalized?.eventSlugs ?? [],
       ...(row.eventSnapshots ? { eventSnapshots: row.eventSnapshots } : {}),
@@ -1057,14 +1082,16 @@ export class GuestImportService {
   async commitPreview(
     input: CommitPreviewInput,
   ): Promise<GuestImportCommitResponseDto> {
-    assertUuid(input.committedByAdminUserId);
+    const committedByAdminUserId = input.actor.id;
+    assertUuid(committedByAdminUserId);
     const request = normalizeCommitRequest(input.body);
 
     const importBatch = await this.prisma.$transaction(
       async (tx) => {
+        await lockHouseholdNames(tx);
         const preview = await this.lockPreview(tx, request.previewId);
 
-        if (preview.createdByAdminUserId !== input.committedByAdminUserId) {
+        if (preview.createdByAdminUserId !== committedByAdminUserId) {
           notFound();
         }
 
@@ -1119,7 +1146,7 @@ export class GuestImportService {
 
         const batch = await tx.guestImportBatch.create({
           data: {
-            committedByAdminUserId: input.committedByAdminUserId,
+            committedByAdminUserId,
             createdInvitationCount: preparedRows.length,
             createdInviteeCount,
             errorCount: 0,
@@ -1147,6 +1174,10 @@ export class GuestImportService {
             status: true,
             warningCount: true,
           },
+        });
+        await recordAdminActivity(tx, input.actor, {
+          action: "IMPORT_COMMITTED",
+          importBatchId: batch.id,
         });
 
         await tx.guestImportPreview.update({
@@ -1240,6 +1271,7 @@ export class GuestImportService {
     const warnings = value.warnings;
     const eventSlugs = value.eventSlugs;
     const eventSnapshots = value.eventSnapshots;
+    const duplicateMatchIds = value.duplicateMatchIds;
     const input = value.input;
 
     if (
@@ -1256,12 +1288,16 @@ export class GuestImportService {
       (eventSnapshots !== undefined &&
         (!Array.isArray(eventSnapshots) ||
           eventSnapshots.length !== eventSlugs.length ||
-          !eventSnapshots.every((snapshot) => typeof snapshot === "string")))
+          !eventSnapshots.every((snapshot) => typeof snapshot === "string"))) ||
+      (duplicateMatchIds !== undefined &&
+        (!Array.isArray(duplicateMatchIds) ||
+          !duplicateMatchIds.every((id) => typeof id === "string")))
     ) {
       stalePreview();
     }
 
     return {
+      duplicateMatchIds,
       errors: errors as unknown as GuestImportIssueDto[],
       eventSlugs,
       ...(eventSnapshots ? { eventSnapshots } : {}),
@@ -1362,12 +1398,7 @@ export class GuestImportService {
       rowKeyCounts.set(key, (rowKeyCounts.get(key) ?? 0) + 1);
     }
 
-    const existingInvitations = await tx.invitation.findMany({
-      select: { displayName: true },
-    });
-    const existingKeys = new Set(
-      existingInvitations.map((row) => duplicateKey(row.displayName)),
-    );
+    const matchesByKey = await householdMatchIds(tx);
 
     return selectedRows.map((row) => {
       if (row.input === null) {
@@ -1389,11 +1420,16 @@ export class GuestImportService {
       }
 
       const key = duplicateKey(row.input.displayName);
+      const currentMatchIds = matchesByKey.get(key) ?? [];
+      // Acknowledging a warning approves these exact invitations, not just the name.
+      if (currentMatchIds.join(",") !== row.duplicateMatchIds?.join(",")) {
+        stalePreview();
+      }
       const hasDuplicateWarning = row.warnings.some(
         (warning) => warning.code === "POSSIBLE_DUPLICATE",
       );
       const hasCurrentDuplicate =
-        existingKeys.has(key) || (rowKeyCounts.get(key) ?? 0) > 1;
+        currentMatchIds.length > 0 || (rowKeyCounts.get(key) ?? 0) > 1;
 
       if (
         hasCurrentDuplicate &&
@@ -1586,12 +1622,7 @@ export class GuestImportService {
       .map((row) => row.normalized?.input.displayName)
       .filter((name): name is string => name !== undefined)
       .map(duplicateKey);
-    const existing = await this.prisma.invitation.findMany({
-      select: { displayName: true },
-    });
-    const existingKeys = new Set(
-      existing.map((row) => duplicateKey(row.displayName)),
-    );
+    const matchesByKey = await householdMatchIds(this.prisma);
     const rowKeyCounts = new Map<string, number>();
 
     for (const key of keys) {
@@ -1606,8 +1637,12 @@ export class GuestImportService {
       }
 
       const key = duplicateKey(displayName);
+      row.duplicateMatchIds = matchesByKey.get(key) ?? [];
 
-      if (existingKeys.has(key) || (rowKeyCounts.get(key) ?? 0) > 1) {
+      if (
+        row.duplicateMatchIds.length > 0 ||
+        (rowKeyCounts.get(key) ?? 0) > 1
+      ) {
         row.warnings.push(
           issue(
             row.rowNumber,

@@ -17,6 +17,7 @@ import { DropdownMenuItem } from "./ui/dropdown-menu";
 
 type DetailProps = {
   csrfToken: string;
+  owner: boolean;
   id: string;
   read?: Promise<
     [
@@ -40,6 +41,7 @@ export async function DetailContent(props: DetailProps) {
 /** The H1 is the invitation name once loaded; read states keep the generic title. */
 async function detailBody({
   csrfToken,
+  owner,
   id,
   read = Promise.all([getInvitationDetail(id), getEvents()]),
 }: DetailProps): Promise<{
@@ -92,7 +94,9 @@ async function detailBody({
     description: (
       <span className="flex flex-wrap items-center gap-2">
         <InvitationStatusBadge status={invitation.status} />
-        <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+        {owner && (
+          <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+        )}
       </span>
     ),
     actions: (
@@ -108,22 +112,25 @@ async function detailBody({
             </Link>
           </Button>
         )}
-        <InvitationRowSharing
-          invitationId={invitation.id}
-          publicInvitationOrigin={
-            active ? (publicInvitationOrigin ?? undefined) : undefined
-          }
-          menuLabel={`Aksi untuk ${invitation.displayName}`}
-        >
-          <DropdownMenuItem asChild>
-            <Link
-              href={`/invitations/${invitation.id}#invitation-advanced`}
-              prefetch={false}
-            >
-              Arsipkan atau hapus
-            </Link>
-          </DropdownMenuItem>
-        </InvitationRowSharing>
+        {/* Admin undangan copies the link from the Ringkasan sharing card. */}
+        {owner && (
+          <InvitationRowSharing
+            invitationId={invitation.id}
+            publicInvitationOrigin={
+              active ? (publicInvitationOrigin ?? undefined) : undefined
+            }
+            menuLabel={`Aksi untuk ${invitation.displayName}`}
+          >
+            <DropdownMenuItem asChild>
+              <Link
+                href={`/invitations/${invitation.id}#invitation-advanced`}
+                prefetch={false}
+              >
+                Arsipkan atau hapus
+              </Link>
+            </DropdownMenuItem>
+          </InvitationRowSharing>
+        )}
       </>
     ),
     body: (
@@ -131,6 +138,7 @@ async function detailBody({
         csrfToken={csrfToken}
         events={eventResult.data.events}
         invitation={result.data.invitation}
+        owner={owner}
         publicInvitationOrigin={result.data.publicInvitationOrigin ?? null}
       />
     ),

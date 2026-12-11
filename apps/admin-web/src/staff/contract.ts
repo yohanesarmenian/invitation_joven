@@ -13,7 +13,9 @@ export const isStaff = (v: unknown): v is AdminStaff =>
   object(v) &&
   isUuid(v.id) &&
   typeof v.email === "string" &&
-  (v.role === "CHECKIN_STAFF" || v.role === "GUEST_MANAGER") &&
+  (v.role === "CHECKIN_STAFF" ||
+    v.role === "GUEST_MANAGER" ||
+    v.role === "INVITATION_MANAGER") &&
   (v.status === "ACTIVE" || v.status === "DISABLED") &&
   typeof v.mustChangePassword === "boolean";
 export const isStaffList = (v: unknown): v is AdminStaffListResponse =>

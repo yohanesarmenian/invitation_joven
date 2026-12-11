@@ -25,7 +25,8 @@ export function readAuth(value: unknown): AdminAuthResponse | null {
     typeof value.user.email !== "string" ||
     (value.user.role !== "OWNER" &&
       value.user.role !== "CHECKIN_STAFF" &&
-      value.user.role !== "GUEST_MANAGER") ||
+      value.user.role !== "GUEST_MANAGER" &&
+      value.user.role !== "INVITATION_MANAGER") ||
     typeof value.user.mustChangePassword !== "boolean" ||
     typeof value.session.expiresAt !== "string" ||
     typeof value.csrfToken !== "string"

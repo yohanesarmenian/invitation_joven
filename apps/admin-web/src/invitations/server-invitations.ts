@@ -23,18 +23,25 @@ const count = (v: unknown): v is number =>
 const date = (v: unknown) =>
   typeof v === "string" && Number.isFinite(Date.parse(v));
 const nullableDate = (v: unknown) => v === null || date(v);
+// INVITATION_MANAGER responses omit open-tracking and RSVP data; present values must still be valid.
+const optional = (v: unknown, valid: (v: unknown) => boolean) =>
+  v === undefined || valid(v);
 function isOverview(v: unknown) {
-  if (!object(v) || !object(v.rsvp) || !Array.isArray(v.events)) return false;
+  if (!object(v) || !Array.isArray(v.events)) return false;
+  const { rsvp } = v;
   return (
     count(v.households) &&
     count(v.namedGuests) &&
-    count(v.opened) &&
-    count(v.unopened) &&
-    v.opened + v.unopened === v.households &&
-    count(v.rsvp.pending) &&
-    count(v.rsvp.accepted) &&
-    count(v.rsvp.declined) &&
-    v.rsvp.pending + v.rsvp.accepted + v.rsvp.declined === v.households &&
+    ((v.opened === undefined && v.unopened === undefined) ||
+      (count(v.opened) &&
+        count(v.unopened) &&
+        v.opened + v.unopened === v.households)) &&
+    (rsvp === undefined ||
+      (object(rsvp) &&
+        count(rsvp.pending) &&
+        count(rsvp.accepted) &&
+        count(rsvp.declined) &&
+        rsvp.pending + rsvp.accepted + rsvp.declined === v.households)) &&
     v.events.every(
       (event) =>
         object(event) &&
@@ -76,16 +83,17 @@ export function isInvitationList(v: unknown): v is AdminInvitationListResponse {
         (row.greetingName === null || typeof row.greetingName === "string") &&
         (row.status === "ACTIVE" || row.status === "ARCHIVED") &&
         isNullableSide(row.side) &&
-        (row.rsvpStatus === "PENDING" ||
-          row.rsvpStatus === "ACCEPTED" ||
-          row.rsvpStatus === "DECLINED") &&
+        optional(
+          row.rsvpStatus,
+          (s) => s === "PENDING" || s === "ACCEPTED" || s === "DECLINED",
+        ) &&
         count(row.inviteeCount) &&
-        count(row.openCount) &&
+        optional(row.openCount, count) &&
         date(row.createdAt) &&
         date(row.updatedAt) &&
         nullableDate(row.archivedAt) &&
         nullableDate(row.rsvpDeadlineAt) &&
-        nullableDate(row.lastOpenedAt),
+        optional(row.lastOpenedAt, nullableDate),
     )
   );
 }

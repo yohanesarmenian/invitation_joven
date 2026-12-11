@@ -79,10 +79,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List check-in staff accounts */
+        /** List staff accounts */
         get: operations["AdminStaffController_listStaff"];
         put?: never;
-        /** Provision a check-in staff account */
+        /** Provision a staff account */
         post: operations["AdminStaffController_createStaff"];
         delete?: never;
         options?: never;
@@ -103,7 +103,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a check-in staff account status */
+        /** Update a staff account status */
         patch: operations["AdminStaffController_updateStaffStatus"];
         trace?: never;
     };
@@ -116,8 +116,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reset a check-in staff account password */
+        /** Reset a staff account password */
         post: operations["AdminStaffController_resetStaffPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List successful invitation and import changes, newest first. Opaque IDs and counts only. */
+        get: operations["AdminActivityController_listActivity"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1232,7 +1249,7 @@ export interface components {
             id: string;
             email: string;
             /** @enum {string} */
-            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER";
+            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
             mustChangePassword: boolean;
         };
         AdminAuthSessionDto: {
@@ -1266,7 +1283,7 @@ export interface components {
             id: string;
             email: string;
             /** @enum {string} */
-            role: "CHECKIN_STAFF" | "GUEST_MANAGER";
+            role: "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
             mustChangePassword: boolean;
@@ -1287,7 +1304,7 @@ export interface components {
         };
         CreateAdminStaffRequestDto: {
             /** @enum {string} */
-            role?: "CHECKIN_STAFF" | "GUEST_MANAGER";
+            role?: "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
             email: string;
         };
         AdminStaffDto: {
@@ -1295,7 +1312,7 @@ export interface components {
             id: string;
             email: string;
             /** @enum {string} */
-            role: "CHECKIN_STAFF" | "GUEST_MANAGER";
+            role: "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
             mustChangePassword: boolean;
@@ -1307,6 +1324,44 @@ export interface components {
         UpdateAdminStaffRequestDto: {
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
+        };
+        AdminActivityActorDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            /** @enum {string} */
+            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+        };
+        AdminActivityImportBatchDto: {
+            /** Format: uuid */
+            id: string;
+            rowCount: number;
+            createdInvitationCount: number;
+            createdInviteeCount: number;
+            warningCount: number;
+        };
+        AdminActivityItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** @enum {string} */
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED";
+            actor: components["schemas"]["AdminActivityActorDto"];
+            /**
+             * @description Role the actor held when the change was made; the current role is on actor.
+             * @enum {string}
+             */
+            actorRole: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+            /** Format: uuid */
+            invitationId: string | null;
+            importBatch: components["schemas"]["AdminActivityImportBatchDto"] | null;
+            /** @description Names of the invitation fields an update changed. */
+            changedFields: string[];
+        };
+        AdminActivityListResponseDto: {
+            items: components["schemas"]["AdminActivityItemDto"][];
+            page: components["schemas"]["AdminPageMetadataDto"];
         };
         EventUsageDto: {
             invitations: number;
@@ -1524,11 +1579,18 @@ export interface components {
             rsvpDeadlineAt: string | null;
             notes: string | null;
             publicTokenVersion: number;
-            openCount: number;
-            /** Format: date-time */
-            firstOpenedAt: string | null;
-            /** Format: date-time */
-            lastOpenedAt: string | null;
+            /** @description Omitted for INVITATION_MANAGER. */
+            openCount?: number;
+            /**
+             * Format: date-time
+             * @description Omitted for INVITATION_MANAGER.
+             */
+            firstOpenedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Omitted for INVITATION_MANAGER.
+             */
+            lastOpenedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1537,9 +1599,12 @@ export interface components {
             archivedAt: string | null;
             invitees: components["schemas"]["AdminInviteeDetailDto"][];
             eligibility: components["schemas"]["AdminInvitationEligibilityDto"][];
-            rsvp: components["schemas"]["AdminInvitationRsvpSummaryDto"] | null;
-            messages: components["schemas"]["AdminGuestMessageSummaryDto"];
-            checkinPasses: components["schemas"]["AdminCheckinPassMetadataDto"][];
+            /** @description Omitted for INVITATION_MANAGER. */
+            rsvp?: components["schemas"]["AdminInvitationRsvpSummaryDto"] | null;
+            /** @description Omitted for INVITATION_MANAGER. */
+            messages?: components["schemas"]["AdminGuestMessageSummaryDto"];
+            /** @description Omitted for INVITATION_MANAGER. */
+            checkinPasses?: components["schemas"]["AdminCheckinPassMetadataDto"][];
         };
         CreateAdminInvitationResponseDto: {
             invitation: components["schemas"]["AdminInvitationDetailDto"];
@@ -1766,9 +1831,12 @@ export interface components {
         AdminInvitationOverviewDto: {
             households: number;
             namedGuests: number;
-            opened: number;
-            unopened: number;
-            rsvp: components["schemas"]["AdminDashboardRsvpMetricsDto"];
+            /** @description Omitted for INVITATION_MANAGER. */
+            opened?: number;
+            /** @description Omitted for INVITATION_MANAGER. */
+            unopened?: number;
+            /** @description Omitted for INVITATION_MANAGER. */
+            rsvp?: components["schemas"]["AdminDashboardRsvpMetricsDto"];
             events: components["schemas"]["AdminInvitationEventCountDto"][];
         };
         AdminInvitationListItemDto: {
@@ -1781,12 +1849,19 @@ export interface components {
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
             side: "GROOM" | "BRIDE" | "SHARED" | null;
-            /** @enum {string} */
-            rsvpStatus: "PENDING" | "ACCEPTED" | "DECLINED";
+            /**
+             * @description Omitted for INVITATION_MANAGER.
+             * @enum {string}
+             */
+            rsvpStatus?: "PENDING" | "ACCEPTED" | "DECLINED";
             inviteeCount: number;
-            openCount: number;
-            /** Format: date-time */
-            lastOpenedAt: string | null;
+            /** @description Omitted for INVITATION_MANAGER. */
+            openCount?: number;
+            /**
+             * Format: date-time
+             * @description Omitted for INVITATION_MANAGER.
+             */
+            lastOpenedAt?: string | null;
             /** Format: date-time */
             rsvpDeadlineAt: string | null;
             /** Format: date-time */
@@ -1933,7 +2008,7 @@ export interface components {
             /** Format: email */
             email: string;
             /** @enum {string} */
-            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER";
+            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
         };
         AdminPreviousCheckinDto: {
             attendeeCount: number;
@@ -2907,6 +2982,52 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminActivityController_listActivity: {
+        parameters: {
+            query?: {
+                pageSize?: number;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActivityListResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -9,11 +9,23 @@ import { normalizeAdminEmail } from "../admin-credentials.js";
 import { validationError } from "../auth-errors.js";
 
 const CREATE_STAFF_FIELDS = new Set(["email", "role"]);
+
+// The only roles the OWNER may provision; OWNER itself is never a staff account.
+export const STAFF_ROLES = [
+  "CHECKIN_STAFF",
+  "GUEST_MANAGER",
+  "INVITATION_MANAGER",
+] as const satisfies readonly AdminRole[];
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+export function isStaffRole(role: unknown): role is StaffRole {
+  return STAFF_ROLES.includes(role as StaffRole);
+}
 const UPDATE_STAFF_FIELDS = new Set(["status"]);
 
 export type CreateAdminStaffCommand = {
   email: string;
-  role?: "CHECKIN_STAFF" | "GUEST_MANAGER";
+  role?: StaffRole;
 };
 
 export type UpdateAdminStaffCommand = {
@@ -21,11 +33,8 @@ export type UpdateAdminStaffCommand = {
 };
 
 export class CreateAdminStaffRequestDto {
-  @ApiPropertyOptional({
-    enum: ["CHECKIN_STAFF", "GUEST_MANAGER"],
-    type: String,
-  })
-  role?: "CHECKIN_STAFF" | "GUEST_MANAGER";
+  @ApiPropertyOptional({ enum: STAFF_ROLES, type: String })
+  role?: StaffRole;
   @ApiProperty({ maxLength: 254, type: String })
   email: string;
 }
@@ -42,7 +51,7 @@ export class AdminStaffDto {
   @ApiProperty({ type: String })
   email: string;
 
-  @ApiProperty({ enum: ["CHECKIN_STAFF", "GUEST_MANAGER"], type: String })
+  @ApiProperty({ enum: STAFF_ROLES, type: String })
   role: AdminRole;
 
   @ApiProperty({ enum: ["ACTIVE", "DISABLED"], type: String })
@@ -102,16 +111,9 @@ export function mapCreateAdminStaffRequest(
     validationError();
   }
 
-  if (
-    body.role !== undefined &&
-    body.role !== "CHECKIN_STAFF" &&
-    body.role !== "GUEST_MANAGER"
-  )
-    validationError();
+  if (body.role !== undefined && !isStaffRole(body.role)) validationError();
   return {
-    ...(body.role
-      ? { role: body.role as "CHECKIN_STAFF" | "GUEST_MANAGER" }
-      : {}),
+    ...(body.role ? { role: body.role } : {}),
     email: normalizeAdminEmail(body.email),
   };
 }

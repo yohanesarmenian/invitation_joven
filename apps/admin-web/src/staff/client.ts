@@ -1,6 +1,7 @@
 "use client";
 import {
   createInvitationApiClient,
+  type AdminStaff,
   type AdminStaffProvisionResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { currentSession } from "../auth/browser-client";
@@ -81,7 +82,7 @@ export const listStaff = (
 export const createStaff = (
   email: string,
   csrf: string,
-  role?: "GUEST_MANAGER" | "CHECKIN_STAFF",
+  role?: AdminStaff["role"],
 ) =>
   run(
     () =>
