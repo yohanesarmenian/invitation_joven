@@ -122,6 +122,16 @@ async function cleanup(client, runId) {
     const adminIds = admins.rows.map((row) => row.id);
 
     if (adminIds.length > 0) {
+      // Activity rows RESTRICT-reference the fixture admin and its batches.
+      await client.query(
+        `DELETE FROM "admin_activity_events"
+         WHERE "actor_admin_user_id" = ANY($1::uuid[])
+            OR "import_batch_id" IN (
+              SELECT "id" FROM "guest_import_batches"
+              WHERE "committed_by_admin_user_id" = ANY($1::uuid[])
+            )`,
+        [adminIds],
+      );
       await client.query(
         `DELETE FROM "guest_import_previews"
          WHERE "created_by_admin_user_id" = ANY($1::uuid[])`,
