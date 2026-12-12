@@ -907,7 +907,7 @@ describe("OpenAPI contract", () => {
       properties: expect.objectContaining({
         mustChangePassword: expect.objectContaining({ type: "boolean" }),
         role: expect.objectContaining({
-          enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER"],
+          enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
         }),
       }),
       required: expect.arrayContaining(["mustChangePassword", "role"]),
@@ -932,7 +932,7 @@ describe("OpenAPI contract", () => {
         email: expect.objectContaining({ type: "string" }),
         mustChangePassword: expect.objectContaining({ type: "boolean" }),
         role: expect.objectContaining({
-          enum: ["CHECKIN_STAFF", "GUEST_MANAGER"],
+          enum: ["CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
         }),
         status: expect.objectContaining({ enum: ["ACTIVE", "DISABLED"] }),
       }),

@@ -40,6 +40,8 @@ import type {
   ReplaceAdminInvitationEventsResponseDto,
 } from "./dto/admin-mutation.dto.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
+import { type AdminActor, recordAdminActivity } from "./admin-activity.js";
+import { lockHouseholdNames } from "./household-lock.js";
 
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -790,6 +792,17 @@ export async function createAdminInvitationGraph(
   };
 }
 
+function changedFieldNames(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): string[] {
+  const same = (a: unknown, b: unknown) =>
+    a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+  return Object.keys(after)
+    .filter((field) => !same(before[field], after[field]))
+    .sort();
+}
+
 @Injectable()
 export class AdminMutationService {
   constructor(
@@ -806,13 +819,24 @@ export class AdminMutationService {
 
   async createInvitation(
     body: unknown,
+    actor: AdminActor,
   ): Promise<CreateAdminInvitationResponseDto> {
     const input = normalizeAdminCreateInvitationInput(body);
     // A configuration error must fail before a household can be committed.
     this.publicBaseUrlService.getBaseOrigin();
-    const created = await this.prisma.$transaction((tx) =>
-      createAdminInvitationGraph(tx, this.credentialService, input),
-    );
+    const created = await this.prisma.$transaction(async (tx) => {
+      await lockHouseholdNames(tx);
+      const graph = await createAdminInvitationGraph(
+        tx,
+        this.credentialService,
+        input,
+      );
+      await recordAdminActivity(tx, actor, {
+        action: "INVITATION_CREATED",
+        invitationId: graph.id,
+      });
+      return graph;
+    });
 
     const detail = await this.adminReadService.getInvitationDetail(created.id);
 
@@ -830,11 +854,16 @@ export class AdminMutationService {
   async updateInvitation(
     invitationId: string,
     body: unknown,
+    actor: AdminActor,
   ): Promise<AdminInvitationDetailResponseDto> {
     assertUuid(invitationId);
     const input = normalizeUpdateInput(body);
 
     await this.prisma.$transaction(async (tx) => {
+      // A rename can change which invitations an import preview matched.
+      if (input.values.displayName !== undefined) {
+        await lockHouseholdNames(tx);
+      }
       const invitation = await this.lockInvitation(tx, invitationId);
       this.assertInvitationActive(invitation);
 
@@ -845,6 +874,12 @@ export class AdminMutationService {
         conflict("Invitation has changed.");
       }
 
+      const fields = Object.keys(input.values);
+      const before: Record<string, unknown> =
+        await tx.invitation.findUniqueOrThrow({
+          select: Object.fromEntries(fields.map((field) => [field, true])),
+          where: { id: invitation.id },
+        });
       await tx.invitation.update({
         data: {
           ...input.values,
@@ -852,18 +887,33 @@ export class AdminMutationService {
         },
         where: { id: invitation.id },
       });
+      await recordAdminActivity(tx, actor, {
+        action: "INVITATION_UPDATED",
+        changedFields: changedFieldNames(before, input.values),
+        invitationId: invitation.id,
+      });
     });
 
     return this.adminReadService.getInvitationDetail(invitationId);
   }
 
-  async deleteInvitation(invitationId: string): Promise<void> {
+  async deleteInvitation(
+    invitationId: string,
+    actor: AdminActor,
+  ): Promise<void> {
     assertUuid(invitationId);
     try {
-      const [result] = await this.prisma.$queryRaw<
-        { deleted: boolean }[]
-      >`SELECT public.delete_admin_invitation(${invitationId}::uuid) AS deleted`;
-      if (!result?.deleted) notFound();
+      await this.prisma.$transaction(async (tx) => {
+        await lockHouseholdNames(tx);
+        const [result] = await tx.$queryRaw<
+          { deleted: boolean }[]
+        >`SELECT public.delete_admin_invitation(${invitationId}::uuid) AS deleted`;
+        if (!result?.deleted) notFound();
+        await recordAdminActivity(tx, actor, {
+          action: "INVITATION_DELETED",
+          invitationId,
+        });
+      });
     } catch (error) {
       if (isAdminDeletionConflict(error))
         conflict("Invitation is being updated.");
@@ -874,6 +924,7 @@ export class AdminMutationService {
   async archiveInvitation(
     invitationId: string,
     body: unknown,
+    actor: AdminActor,
   ): Promise<ArchiveAdminInvitationResponseDto> {
     assertUuid(invitationId);
     normalizeArchiveInput(body);
@@ -909,6 +960,10 @@ export class AdminMutationService {
       if (updated.archivedAt === null) {
         throw new Error("Failed to archive invitation.");
       }
+      await recordAdminActivity(tx, actor, {
+        action: "INVITATION_ARCHIVED",
+        invitationId: updated.id,
+      });
 
       return {
         archivedAt: updated.archivedAt,
@@ -928,6 +983,7 @@ export class AdminMutationService {
   async regenerateInvitationToken(
     invitationId: string,
     body: unknown,
+    actor: AdminActor,
   ): Promise<AdminInvitationPublicUrlResponseDto> {
     assertUuid(invitationId);
     const expectedTokenVersion = normalizeExpectedTokenVersion(body);
@@ -956,6 +1012,10 @@ export class AdminMutationService {
         },
         where: { id: invitation.id },
       });
+      await recordAdminActivity(tx, actor, {
+        action: "INVITATION_LINK_ROTATED",
+        invitationId: invitation.id,
+      });
 
       return {
         credential,
@@ -977,6 +1037,7 @@ export class AdminMutationService {
   async createInvitee(
     invitationId: string,
     body: unknown,
+    actor: AdminActor,
   ): Promise<AdminInviteeMutationDto> {
     assertUuid(invitationId);
     const input = normalizeInviteeInput(body);
@@ -990,7 +1051,7 @@ export class AdminMutationService {
         where: { invitationId: invitation.id },
       });
 
-      return tx.invitee.create({
+      const created = await tx.invitee.create({
         data: {
           category: input.category,
           displayOrder: (maxOrder._max.displayOrder ?? -1) + 1,
@@ -1000,6 +1061,11 @@ export class AdminMutationService {
         },
         select: this.inviteeMutationSelect(),
       });
+      await recordAdminActivity(tx, actor, {
+        action: "INVITEE_CREATED",
+        invitationId: invitation.id,
+      });
+      return created;
     });
 
     return mapInviteeMutation(invitee);
@@ -1008,6 +1074,7 @@ export class AdminMutationService {
   async updateInvitee(
     inviteeId: string,
     body: unknown,
+    actor: AdminActor,
   ): Promise<AdminInviteeMutationDto> {
     assertUuid(inviteeId);
     const input = normalizeInviteeUpdateInput(body);
@@ -1041,7 +1108,7 @@ export class AdminMutationService {
         conflict("Invitee has changed.");
       }
 
-      return tx.invitee.update({
+      const updated = await tx.invitee.update({
         data: {
           ...input.values,
           updatedAt: nextMonotonicTimestamp(current.updatedAt),
@@ -1049,12 +1116,18 @@ export class AdminMutationService {
         select: this.inviteeMutationSelect(),
         where: { id: current.id },
       });
+      await recordAdminActivity(tx, actor, {
+        action: "INVITEE_UPDATED",
+        changedFields: changedFieldNames(current, input.values),
+        invitationId: invitation.id,
+      });
+      return updated;
     });
 
     return mapInviteeMutation(invitee);
   }
 
-  async deleteInvitee(inviteeId: string): Promise<void> {
+  async deleteInvitee(inviteeId: string, actor: AdminActor): Promise<void> {
     assertUuid(inviteeId);
 
     await this.prisma.$transaction(async (tx) => {
@@ -1096,12 +1169,17 @@ export class AdminMutationService {
 
         throw error;
       }
+      await recordAdminActivity(tx, actor, {
+        action: "INVITEE_DELETED",
+        invitationId: invitation.id,
+      });
     });
   }
 
   async replaceInvitationEvents(
     invitationId: string,
     body: unknown,
+    actor: AdminActor,
   ): Promise<ReplaceAdminInvitationEventsResponseDto> {
     assertUuid(invitationId);
     const desiredEventIds = normalizeReplaceEventsInput(body);
@@ -1186,6 +1264,13 @@ export class AdminMutationService {
             eventId,
             invitationId: invitation.id,
           })),
+        });
+      }
+
+      if (addedEventIds.length > 0 || removedEventIds.length > 0) {
+        await recordAdminActivity(tx, actor, {
+          action: "INVITATION_EVENTS_REPLACED",
+          invitationId: invitation.id,
         });
       }
 

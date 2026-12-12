@@ -1,5 +1,22 @@
 # API Contract
 
+## INVITATION_MANAGER and activity history (11 December 2026)
+
+`INVITATION_MANAGER` ("Admin undangan") is a named staff account that the single OWNER provisions, disables, and resets through the existing staff endpoints (`role: "INVITATION_MANAGER"`). The server allowlist grants it only:
+
+- `GET /api/admin/auth/me`, `POST /api/admin/auth/logout`, `POST /api/admin/auth/change-password`;
+- `GET /api/admin/invitations`, `GET /api/admin/invitations/:id`, `GET /api/admin/invitations/:id/public-url`, `GET /api/admin/events`;
+- `POST /api/admin/invitations` (including initial sessions) and `PATCH /api/admin/invitations/:id`;
+- guest import template, validate (preview), and commit, including initial sessions.
+
+Everything else, including session changes on existing invitations, standalone invitee routes, message templates, archive, delete, link rotation, RSVP override, staff administration, and activity history, stays OWNER-only and returns `403 FORBIDDEN`. Retired digital check-in and reception routes still return `410` to their former roles.
+
+Manager reads are built by whitelist. A list item has only `id`, `displayName`, `greetingName`, `side`, `status`, `eligibleEvents`, `inviteeCount`, `rsvpDeadlineAt`, `createdAt`, `updatedAt`, `archivedAt`. The list `overview` has only `households`, `namedGuests`, `events`. Detail omits `rsvp`, `messages`, `checkinPasses`, and open tracking. The `rsvpStatus` and `opening` filters and `sortBy=lastOpenedAt` return `400 VALIDATION_ERROR` for managers.
+
+Household-name lock: import commit, invitation create, a `displayName` change, and invitation delete take one transaction-scoped advisory lock first, then the preview row, then invitation rows, then events. The lock wait is 2 s, below the 5 s transaction timeout; a busy lock returns `409 HOUSEHOLD_LOCK_BUSY` with no writes.
+
+`GET /api/admin/activity?page=&pageSize=` (OWNER only) lists successful invitation and import mutations, newest first. Each item has `id`, `occurredAt`, `action`, `actor { id, email, role }`, `actorRole`, `invitationId`, `importBatch { id, rowCount, createdInvitationCount, createdInviteeCount, warningCount }`, and `changedFields` (field names only). Each row is written in the same transaction as its mutation, so an audit failure rolls the mutation back. Filenames, guest names, links, and credentials are never stored or returned. Rejected attempts and earlier history are not recorded. RSVP overrides keep their own `rsvp_change_events` history.
+
 ## Phase 4D — direct walk-ins and attendance corrections
 
 See [WALKIN-ATTENDANCE.md](WALKIN-ATTENDANCE.md) for the four new OWNER/GUEST_MANAGER operations, UUID recovery, duplicate review, explicit unnamed companions, signed corrections, bounded exceptional capacity and reporting units. Public and OWNER read projections understand `UNNAMED_COMPANION`; ordinary RSVP request parsers retain their existing inputs. Protected session/CSRF/Origin and OWNER administration boundaries remain in force.
@@ -682,12 +699,15 @@ Broad CORS is not enabled to satisfy this, and `SameSite=Strict` is treated as d
 
 ### Role authorization matrix
 
+`INVITATION_MANAGER` follows the allowlist in [INVITATION_MANAGER and activity history](#invitation_manager-and-activity-history-11-december-2026): auth/session routes, invitation list/detail/create/update/public-url, event list, and import template/validate/commit. It is denied every other row below.
+
 | Area / path pattern                                                                           | OWNER | CHECKIN_STAFF | Unauthenticated |
 | --------------------------------------------------------------------------------------------- | ----- | ------------- | --------------- |
 | `POST /api/admin/auth/login`                                                                  | allow | allow         | allow           |
 | `GET /api/admin/auth/me`                                                                      | allow | allow         | deny            |
 | `POST /api/admin/auth/logout`                                                                 | allow | allow         | deny            |
 | `POST /api/admin/auth/change-password`                                                        | allow | allow         | deny            |
+| Activity history `GET /api/admin/activity`                                                    | allow | deny          | deny            |
 | Dashboard `/api/admin/dashboard`                                                              | allow | deny          | deny            |
 | Invitations `/api/admin/invitations/**` except check-in routes                                | allow | deny          | deny            |
 | Invitees `/api/admin/invitees/**`                                                             | allow | deny          | deny            |
@@ -1550,7 +1570,7 @@ Errors vs warnings:
 
 `POST /api/admin/imports/guest/commit`
 
-Authentication: OWNER plus CSRF. Origin validation applies. Content type is `application/json`.
+Authentication: OWNER or INVITATION_MANAGER plus CSRF. Origin validation applies. Content type is `application/json`. Only the admin who created the preview may commit it.
 
 Request:
 
@@ -1588,6 +1608,7 @@ Revalidation and transaction:
 
 - Commit revalidates inside the transaction: preview not expired, preview owned by the current OWNER, selected rows still valid, current Event still exists and is active when selected, canonical Invitation and Invitee business validation, and the warning/duplicate state needed for a safe commit.
 - The commit revalidates the one-or-two session limit for every selected row, including previously issued pending previews. An unsupported selected row returns `409 IMPORT_PREVIEW_STALE` and creates no records. An exact replay of a previously committed selection still returns its original receipt.
+- The preview stores the sorted IDs of existing invitations whose normalized names match its rows. Commit recomputes that set under the household-name lock, even when the duplicate warning was acknowledged. Any difference returns `409 IMPORT_PREVIEW_STALE` and writes nothing. A pending preview created before this release has no stored set, so committing it returns `409 IMPORT_PREVIEW_STALE`; upload the file again.
 - If current state differs materially from preview — a new blocking error, a new unacknowledged warning, or changed event eligibility — commit performs **zero** business writes and returns a stale-preview conflict. Each selected event slug must still identify the same active Event UUID as in the preview. Renaming an Event, reusing its slug for another Event, or exchanging slugs between the same Events requires a fresh preview for the affected selected rows.
 - All selected rows commit in one transaction. Invitation creation, invitee creation, event eligibility, and credential version/hash initialization occur in that same transaction. If any selected row fails, all selected rows roll back; there is no partially imported selected set.
 - Exactly one successful `GuestImportBatch` is written per successful commit. Failed attempts create no batch row.
@@ -1598,6 +1619,7 @@ Commit errors use the standard admin envelope:
 - `409 IMPORT_PREVIEW_STALE` — current state materially differs from the preview; a new preview is required.
 - `409 IMPORT_PREVIEW_EXPIRED` — the uncommitted preview passed its 30-minute lifetime. The preview is never silently regenerated; the file must be uploaded and validated again.
 - `409 IMPORT_PREVIEW_ALREADY_COMMITTED` — the preview was already committed with a different selection.
+- `409 HOUSEHOLD_LOCK_BUSY` — another import or invitation create/rename/delete held the household-name lock for more than 2 s; nothing was written. Retry.
 
 Idempotency:
 

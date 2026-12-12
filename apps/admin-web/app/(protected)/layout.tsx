@@ -15,12 +15,14 @@ export default async function ProtectedLayout({
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  if (session.auth.user.role !== "OWNER")
-    redirect(accountHome(session.auth.user.role));
+  const { role } = session.auth.user;
+  if (role !== "OWNER" && role !== "INVITATION_MANAGER")
+    redirect(accountHome(role));
   return (
     <>
       <AdminShell
         email={session.auth.user.email}
+        role={role}
         csrfToken={session.auth.csrfToken}
       >
         {children}

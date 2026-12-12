@@ -44,7 +44,7 @@ export class AdminStaffController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: "List check-in staff accounts" })
+  @ApiOperation({ summary: "List staff accounts" })
   @ApiQuery({ name: "page", required: false, type: Number })
   @ApiQuery({ name: "pageSize", required: false, type: Number })
   @ApiQuery({
@@ -62,7 +62,7 @@ export class AdminStaffController {
   }
 
   @Post()
-  @ApiOperation({ summary: "Provision a check-in staff account" })
+  @ApiOperation({ summary: "Provision a staff account" })
   @ApiBody({ type: CreateAdminStaffRequestDto })
   @ApiCreatedResponse({ type: AdminStaffProvisionResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
@@ -77,7 +77,7 @@ export class AdminStaffController {
 
   @Patch(":staffId")
   @ApiParam({ name: "staffId", format: "uuid", type: String })
-  @ApiOperation({ summary: "Update a check-in staff account status" })
+  @ApiOperation({ summary: "Update a staff account status" })
   @ApiBody({ type: UpdateAdminStaffRequestDto })
   @ApiOkResponse({ type: AdminStaffDto })
   @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
@@ -98,7 +98,7 @@ export class AdminStaffController {
   @Post(":staffId/reset-password")
   @ApiParam({ name: "staffId", format: "uuid", type: String })
   @HttpCode(200)
-  @ApiOperation({ summary: "Reset a check-in staff account password" })
+  @ApiOperation({ summary: "Reset a staff account password" })
   @ApiOkResponse({ type: AdminStaffProvisionResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })

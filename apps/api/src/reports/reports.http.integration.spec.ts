@@ -176,6 +176,9 @@ describe("OWNER reporting with PostgreSQL", () => {
       await prisma.adminSession.deleteMany({
         where: { adminUserId: { in: [ownerId, staffId] } },
       });
+      await prisma.adminActivityEvent.deleteMany({
+        where: { actorAdminUserId: { in: [ownerId, staffId] } },
+      });
       await prisma.adminUser.deleteMany({
         where: { id: { in: [ownerId, staffId] } },
       });

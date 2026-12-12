@@ -260,7 +260,7 @@
             }
           }
         },
-        "summary": "List check-in staff accounts",
+        "summary": "List staff accounts",
         "tags": [
           "Admin Staff"
         ]
@@ -330,7 +330,7 @@
             }
           }
         },
-        "summary": "Provision a check-in staff account",
+        "summary": "Provision a staff account",
         "tags": [
           "Admin Staff"
         ]
@@ -422,7 +422,7 @@
             }
           }
         },
-        "summary": "Update a check-in staff account status",
+        "summary": "Update a staff account status",
         "tags": [
           "Admin Staff"
         ]
@@ -494,9 +494,78 @@
             }
           }
         },
-        "summary": "Reset a check-in staff account password",
+        "summary": "Reset a staff account password",
         "tags": [
           "Admin Staff"
+        ]
+      }
+    },
+    "/api/admin/activity": {
+      "get": {
+        "operationId": "AdminActivityController_listActivity",
+        "parameters": [
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActivityListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List successful invitation and import changes, newest first. Opaque IDs and counts only.",
+        "tags": [
+          "Admin"
         ]
       }
     },
@@ -5695,7 +5764,8 @@
             "enum": [
               "OWNER",
               "CHECKIN_STAFF",
-              "GUEST_MANAGER"
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
             ]
           },
           "mustChangePassword": {
@@ -5814,7 +5884,8 @@
             "type": "string",
             "enum": [
               "CHECKIN_STAFF",
-              "GUEST_MANAGER"
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
             ]
           },
           "status": {
@@ -5899,7 +5970,8 @@
             "type": "string",
             "enum": [
               "CHECKIN_STAFF",
-              "GUEST_MANAGER"
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
             ]
           },
           "email": {
@@ -5925,7 +5997,8 @@
             "type": "string",
             "enum": [
               "CHECKIN_STAFF",
-              "GUEST_MANAGER"
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
             ]
           },
           "status": {
@@ -5975,6 +6048,154 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "AdminActivityActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "CHECKIN_STAFF",
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role"
+        ]
+      },
+      "AdminActivityImportBatchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rowCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "createdInvitationCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "createdInviteeCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "warningCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "rowCount",
+          "createdInvitationCount",
+          "createdInviteeCount",
+          "warningCount"
+        ]
+      },
+      "AdminActivityItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "INVITATION_CREATED",
+              "INVITATION_UPDATED",
+              "INVITATION_DELETED",
+              "INVITATION_ARCHIVED",
+              "INVITATION_LINK_ROTATED",
+              "INVITATION_EVENTS_REPLACED",
+              "INVITEE_CREATED",
+              "INVITEE_UPDATED",
+              "INVITEE_DELETED",
+              "IMPORT_COMMITTED"
+            ]
+          },
+          "actor": {
+            "$ref": "#/components/schemas/AdminActivityActorDto"
+          },
+          "actorRole": {
+            "type": "string",
+            "description": "Role the actor held when the change was made; the current role is on actor.",
+            "enum": [
+              "OWNER",
+              "CHECKIN_STAFF",
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
+            ]
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "importBatch": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminActivityImportBatchDto"
+              }
+            ]
+          },
+          "changedFields": {
+            "description": "Names of the invitation fields an update changed.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "actor",
+          "actorRole",
+          "invitationId",
+          "importBatch",
+          "changedFields"
+        ]
+      },
+      "AdminActivityListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminActivityItemDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/AdminPageMetadataDto"
+          }
+        },
+        "required": [
+          "items",
+          "page"
         ]
       },
       "EventUsageDto": {
@@ -6825,15 +7046,18 @@
           },
           "openCount": {
             "type": "number",
+            "description": "Omitted for INVITATION_MANAGER.",
             "minimum": 0
           },
           "firstOpenedAt": {
             "type": "string",
+            "description": "Omitted for INVITATION_MANAGER.",
             "format": "date-time",
             "nullable": true
           },
           "lastOpenedAt": {
             "type": "string",
+            "description": "Omitted for INVITATION_MANAGER.",
             "format": "date-time",
             "nullable": true
           },
@@ -6863,6 +7087,7 @@
             }
           },
           "rsvp": {
+            "description": "Omitted for INVITATION_MANAGER.",
             "nullable": true,
             "type": "object",
             "allOf": [
@@ -6872,9 +7097,15 @@
             ]
           },
           "messages": {
-            "$ref": "#/components/schemas/AdminGuestMessageSummaryDto"
+            "description": "Omitted for INVITATION_MANAGER.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminGuestMessageSummaryDto"
+              }
+            ]
           },
           "checkinPasses": {
+            "description": "Omitted for INVITATION_MANAGER.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminCheckinPassMetadataDto"
@@ -6892,17 +7123,11 @@
           "rsvpDeadlineAt",
           "notes",
           "publicTokenVersion",
-          "openCount",
-          "firstOpenedAt",
-          "lastOpenedAt",
           "createdAt",
           "updatedAt",
           "archivedAt",
           "invitees",
-          "eligibility",
-          "rsvp",
-          "messages",
-          "checkinPasses"
+          "eligibility"
         ]
       },
       "CreateAdminInvitationResponseDto": {
@@ -7772,14 +7997,21 @@
           },
           "opened": {
             "type": "number",
+            "description": "Omitted for INVITATION_MANAGER.",
             "minimum": 0
           },
           "unopened": {
             "type": "number",
+            "description": "Omitted for INVITATION_MANAGER.",
             "minimum": 0
           },
           "rsvp": {
-            "$ref": "#/components/schemas/AdminDashboardRsvpMetricsDto"
+            "description": "Omitted for INVITATION_MANAGER.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminDashboardRsvpMetricsDto"
+              }
+            ]
           },
           "events": {
             "type": "array",
@@ -7791,9 +8023,6 @@
         "required": [
           "households",
           "namedGuests",
-          "opened",
-          "unopened",
-          "rsvp",
           "events"
         ]
       },
@@ -7835,6 +8064,7 @@
           },
           "rsvpStatus": {
             "type": "string",
+            "description": "Omitted for INVITATION_MANAGER.",
             "enum": [
               "PENDING",
               "ACCEPTED",
@@ -7847,10 +8077,12 @@
           },
           "openCount": {
             "type": "number",
+            "description": "Omitted for INVITATION_MANAGER.",
             "minimum": 0
           },
           "lastOpenedAt": {
             "type": "string",
+            "description": "Omitted for INVITATION_MANAGER.",
             "format": "date-time",
             "nullable": true
           },
@@ -7880,10 +8112,7 @@
           "greetingName",
           "status",
           "side",
-          "rsvpStatus",
           "inviteeCount",
-          "openCount",
-          "lastOpenedAt",
           "rsvpDeadlineAt",
           "createdAt",
           "updatedAt",
@@ -8449,7 +8678,8 @@
             "enum": [
               "OWNER",
               "CHECKIN_STAFF",
-              "GUEST_MANAGER"
+              "GUEST_MANAGER",
+              "INVITATION_MANAGER"
             ]
           }
         },

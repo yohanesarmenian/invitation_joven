@@ -26,6 +26,9 @@ async function cleanupFixtures() {
     await tx.invitee.deleteMany({ where: invitations });
     await tx.invitation.deleteMany({ where: { id: { in: invitationIds } } });
     await tx.event.deleteMany({ where: { id: { in: eventIds } } });
+    await tx.adminActivityEvent.deleteMany({
+      where: { actorAdminUserId: { in: adminUserIds } },
+    });
     await tx.adminUser.deleteMany({ where: { id: { in: adminUserIds } } });
   });
   invitationIds.length = 0;

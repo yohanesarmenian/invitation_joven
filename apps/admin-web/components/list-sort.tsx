@@ -20,11 +20,14 @@ const rsvpOptions = [
 
 export function ListSort({
   invitations,
+  withOpens = true,
   value,
   disabled,
   onChange,
 }: {
   invitations?: boolean;
+  /** False when open tracking is hidden (admin undangan). */
+  withOpens?: boolean;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -40,7 +43,11 @@ export function ListSort({
       onValueChange={onChange}
       options={[
         ...dateOptions,
-        ...(invitations ? invitationOptions : rsvpOptions),
+        ...(invitations
+          ? invitationOptions.filter(
+              ([option]) => withOpens || !option.startsWith("lastOpenedAt"),
+            )
+          : rsvpOptions),
       ]}
     />
   );

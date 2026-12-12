@@ -48,7 +48,12 @@ export default async function InvitationDetailPage({
         <SuccessToast message="Pilihan acara disimpan." />
       )}
       <Suspense fallback={<Loading />}>
-        <DetailContent csrfToken={session.auth.csrfToken} id={id} read={read} />
+        <DetailContent
+          csrfToken={session.auth.csrfToken}
+          owner={session.auth.user.role === "OWNER"}
+          id={id}
+          read={read}
+        />
       </Suspense>
     </>
   );

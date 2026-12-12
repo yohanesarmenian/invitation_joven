@@ -5,6 +5,7 @@ import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../src/auth/server-session";
+import { accountHome } from "../../../src/auth/navigation";
 import {
   parseMessageQuery,
   type SearchParams,
@@ -31,6 +32,8 @@ export default async function MessagesPage({
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
+  if (session.auth.user.role !== "OWNER")
+    redirect(accountHome(session.auth.user.role));
   return (
     <>
       <PageHeader

@@ -27,7 +27,14 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from "@nestjs/swagger";
+import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
+import { AdminRole } from "../generated/prisma/client.js";
+import { adminActor } from "./admin-activity.js";
+import {
+  isInvitationManager,
+  managerInvitationDetail,
+} from "./invitation-manager-view.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
 import { isPublicRsvpDomainError } from "../invitations/public-rsvp.errors.js";
 import { AdminMutationService } from "./admin-mutation.service.js";
@@ -61,6 +68,7 @@ export class AdminMutationController {
   ) {}
 
   @Post()
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @ApiOperation({ summary: "Create admin invitation" })
   @ApiBody({ type: CreateAdminInvitationRequestDto })
   @ApiCreatedResponse({ type: CreateAdminInvitationResponseDto })
@@ -70,11 +78,20 @@ export class AdminMutationController {
   @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
   async createInvitation(
     @Body() body: CreateAdminInvitationRequestDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<CreateAdminInvitationResponseDto> {
-    return this.adminMutationService.createInvitation(body);
+    const created = await this.adminMutationService.createInvitation(
+      body,
+      adminActor(request),
+    );
+
+    return isInvitationManager(request)
+      ? { ...created, invitation: managerInvitationDetail(created.invitation) }
+      : created;
   }
 
   @Patch(":invitationId")
+  @AdminRoles(AdminRole.OWNER, AdminRole.INVITATION_MANAGER)
   @HttpCode(200)
   @ApiOperation({ summary: "Update admin invitation" })
   @ApiBody({ type: UpdateAdminInvitationRequestDto })
@@ -87,8 +104,17 @@ export class AdminMutationController {
   async updateInvitation(
     @Param("invitationId") invitationId: string,
     @Body() body: UpdateAdminInvitationRequestDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationDetailResponseDto> {
-    return this.adminMutationService.updateInvitation(invitationId, body);
+    const detail = await this.adminMutationService.updateInvitation(
+      invitationId,
+      body,
+      adminActor(request),
+    );
+
+    return isInvitationManager(request)
+      ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }
+      : detail;
   }
 
   @Delete(":invitationId")
@@ -105,8 +131,12 @@ export class AdminMutationController {
   @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
   async deleteInvitation(
     @Param("invitationId") invitationId: string,
+    @Req() request: RequestWithAdminContext,
   ): Promise<void> {
-    await this.adminMutationService.deleteInvitation(invitationId);
+    await this.adminMutationService.deleteInvitation(
+      invitationId,
+      adminActor(request),
+    );
   }
 
   @Post(":invitationId/archive")
@@ -121,8 +151,13 @@ export class AdminMutationController {
   async archiveInvitation(
     @Param("invitationId") invitationId: string,
     @Body() body: Record<string, never>,
+    @Req() request: RequestWithAdminContext,
   ): Promise<ArchiveAdminInvitationResponseDto> {
-    return this.adminMutationService.archiveInvitation(invitationId, body);
+    return this.adminMutationService.archiveInvitation(
+      invitationId,
+      body,
+      adminActor(request),
+    );
   }
 
   @Post(":invitationId/regenerate-token")
@@ -138,10 +173,12 @@ export class AdminMutationController {
   async regenerateInvitationToken(
     @Param("invitationId") invitationId: string,
     @Body() body: RegenerateInvitationTokenRequestDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationPublicUrlResponseDto> {
     return this.adminMutationService.regenerateInvitationToken(
       invitationId,
       body,
+      adminActor(request),
     );
   }
 
@@ -157,8 +194,13 @@ export class AdminMutationController {
   async createInvitee(
     @Param("invitationId") invitationId: string,
     @Body() body: CreateAdminInviteeRequestDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<AdminInviteeMutationDto> {
-    return this.adminMutationService.createInvitee(invitationId, body);
+    return this.adminMutationService.createInvitee(
+      invitationId,
+      body,
+      adminActor(request),
+    );
   }
 
   @Put(":invitationId/events")
@@ -174,10 +216,12 @@ export class AdminMutationController {
   async replaceInvitationEvents(
     @Param("invitationId") invitationId: string,
     @Body() body: ReplaceAdminInvitationEventsRequestDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<ReplaceAdminInvitationEventsResponseDto> {
     return this.adminMutationService.replaceInvitationEvents(
       invitationId,
       body,
+      adminActor(request),
     );
   }
 
@@ -250,8 +294,13 @@ export class AdminInviteeMutationController {
   async updateInvitee(
     @Param("inviteeId") inviteeId: string,
     @Body() body: UpdateAdminInviteeRequestDto,
+    @Req() request: RequestWithAdminContext,
   ): Promise<AdminInviteeMutationDto> {
-    return this.adminMutationService.updateInvitee(inviteeId, body);
+    return this.adminMutationService.updateInvitee(
+      inviteeId,
+      body,
+      adminActor(request),
+    );
   }
 
   @Delete(":inviteeId")
@@ -262,8 +311,14 @@ export class AdminInviteeMutationController {
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
   @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
-  async deleteInvitee(@Param("inviteeId") inviteeId: string): Promise<void> {
-    await this.adminMutationService.deleteInvitee(inviteeId);
+  async deleteInvitee(
+    @Param("inviteeId") inviteeId: string,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<void> {
+    await this.adminMutationService.deleteInvitee(
+      inviteeId,
+      adminActor(request),
+    );
   }
 }
 

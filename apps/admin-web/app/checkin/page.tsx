@@ -3,6 +3,7 @@ import { LogoutButton } from "../../components/logout-button";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { getServerSession } from "../../src/auth/server-session";
+import { accountHome } from "../../src/auth/navigation";
 import Link from "next/link";
 import {
   Empty,
@@ -21,7 +22,9 @@ export default async function CheckinPage() {
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  if (session.auth.user.role === "OWNER") redirect("/");
+  const { role } = session.auth.user;
+  if (role === "OWNER" || role === "INVITATION_MANAGER")
+    redirect(accountHome(role));
 
   return (
     <main className="flex min-h-svh items-center justify-center bg-muted p-4">
