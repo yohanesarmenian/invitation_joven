@@ -498,19 +498,37 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
   it("serializes overlapping imports: the second commit of the same new name goes stale and writes nothing", async () => {
     const owner = await createSession(AdminRole.OWNER);
     const manager = await createSession(AdminRole.INVITATION_MANAGER);
-    const a = await upload(owner, ["Shared Family"]);
-    const b = await upload(manager, ["shared  FAMILY", "Solo Family"]);
+    const attempts = [
+      { session: owner, names: ["Shared Family"] },
+      { session: manager, names: ["shared  FAMILY", "Solo Family"] },
+    ];
+    const previews = [
+      await upload(owner, attempts[0]!.names),
+      await upload(manager, attempts[1]!.names),
+    ];
 
-    const results = await Promise.all([
-      commit(owner, a.previewId, [2]),
-      commit(manager, b.previewId, [2, 3]),
+    // Either commit may win the race; the loser must go stale and write nothing.
+    const results = await Promise.all(
+      attempts.map((x, i) =>
+        commit(x.session, previews[i]!.previewId, x.names.map((_, row) => row + 2)),
+      ),
+    );
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    const winner = results.findIndex((r) => r.statusCode === 200);
+    const loser = 1 - winner;
+    expect(results[loser]!.json().error.code).toBe("IMPORT_PREVIEW_STALE");
+    const rows = attempts[winner]!.names.length; // one invitee per CSV row
+    expect(await counts()).toEqual({ activity: 1, batches: 1, invitations: rows, invitees: rows });
+    const activity = await prisma.adminActivityEvent.findFirstOrThrow();
+    expect([activity.action, activity.actorAdminUserId, activity.importBatchId]).toEqual([
+      "IMPORT_COMMITTED",
+      attempts[winner]!.session.user.id,
+      results[winner]!.json().importBatch.id,
     ]);
-    const statuses = results.map((r) => r.statusCode).sort();
-    expect(statuses).toEqual([200, 409]);
-    expect(results.find((r) => r.statusCode === 409)!.json().error.code).toBe("IMPORT_PREVIEW_STALE");
-    expect(await counts()).toEqual({ activity: 1, batches: 1, invitations: 1, invitees: 1 });
-    const pending = await prisma.guestImportPreview.count({ where: { status: GuestImportPreviewStatus.PENDING } });
-    expect(pending).toBe(1);
+    const rejected = await prisma.guestImportPreview.findUniqueOrThrow({
+      where: { id: previews[loser]!.previewId },
+    });
+    expect(rejected.status).toBe(GuestImportPreviewStatus.PENDING);
   });
 
   it("rejects an acknowledged duplicate preview once the matching invitations change, and accepts it after an unrelated edit", async () => {
