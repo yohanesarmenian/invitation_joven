@@ -4,7 +4,7 @@ import { Loader2, type LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { isCurrentSection, navigationGroups } from "../lib/navigation";
+import { isCurrentSection, navigationFor } from "../lib/navigation";
 import { AppHeader } from "./app-header";
 import { useLogout } from "./logout-button";
 import { NavUser } from "./nav-user";
@@ -50,10 +50,12 @@ function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 export function AdminNavigation({
   email,
+  role,
   csrfToken,
   children,
 }: {
   email: string;
+  role: "OWNER" | "INVITATION_MANAGER";
   csrfToken: string;
   children: React.ReactNode;
 }) {
@@ -87,7 +89,7 @@ export function AdminNavigation({
         </SidebarHeader>
         <SidebarContent>
           <nav id="primary-navigation" aria-label="Navigasi utama">
-            {navigationGroups.map((group) => (
+            {navigationFor(role).map((group) => (
               <SidebarGroup key={group.items[0]!.href}>
                 {group.label && (
                   <SidebarGroupLabel>{group.label}</SidebarGroupLabel>

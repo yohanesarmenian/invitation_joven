@@ -69,11 +69,14 @@ export function InvitationDetail({
   csrfToken,
   events,
   invitation,
+  owner,
   publicInvitationOrigin,
 }: {
   csrfToken: string;
   events: EventOption[];
   invitation: Invitation;
+  /** Admin undangan: link copy only, read-only guests, no activity or lifecycle actions. */
+  owner: boolean;
   publicInvitationOrigin?: string | null;
 }) {
   const rsvpStatus = (
@@ -81,7 +84,7 @@ export function InvitationDetail({
   );
   return (
     <div data-invitation-detail className="[&_[tabindex='-1']]:scroll-mt-22">
-      <InvitationDetailTabs invitationId={invitation.id}>
+      <InvitationDetailTabs invitationId={invitation.id} owner={owner}>
         {/* forceMount keeps unsaved guest and event edits when switching tabs. */}
         <TabsContent value="ringkasan" forceMount className={tabPanel}>
           <Card
@@ -135,6 +138,14 @@ export function InvitationDetail({
             <CardContent>
               {invitation.status === "ARCHIVED" ? (
                 <p>Undangan yang diarsipkan tidak dapat dibagikan.</p>
+              ) : publicInvitationOrigin && !owner ? (
+                <div className="grid justify-items-start gap-3">
+                  <InvitationRowSharing
+                    invitationId={invitation.id}
+                    publicInvitationOrigin={publicInvitationOrigin}
+                    copyOnly
+                  />
+                </div>
               ) : publicInvitationOrigin ? (
                 <PersonalInviteMessage
                   key={invitation.updatedAt}
@@ -166,103 +177,127 @@ export function InvitationDetail({
             >
               Tamu dan acara yang dapat dihadiri
             </h2>
-            <InviteeEventManagement
-              key={`${invitation.id}:${invitation.eligibility
-                .map(({ event }) => event.id)
-                .sort()
-                .join(",")}`}
-              csrfToken={csrfToken}
-              events={events}
-              invitation={invitation}
-            />
+            {owner ? (
+              <InviteeEventManagement
+                key={`${invitation.id}:${invitation.eligibility
+                  .map(({ event }) => event.id)
+                  .sort()
+                  .join(",")}`}
+                csrfToken={csrfToken}
+                events={events}
+                invitation={invitation}
+              />
+            ) : (
+              <Card>
+                <CardContent>
+                  <ul className="flex flex-col gap-1">
+                    {[...invitation.invitees]
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map((invitee) => (
+                        <li key={invitee.id}>
+                          {invitee.fullName}
+                          {invitee.category === "CHILD" && (
+                            <span className="text-muted-foreground">
+                              {" "}
+                              · Anak
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
           </section>
         </TabsContent>
-        <TabsContent value="aktivitas" forceMount className={tabPanel}>
-          <Card
-            className="flex flex-col gap-4"
-            aria-labelledby="invitation-activity"
-          >
-            <CardHeader>
-              <CardTitle asChild className="text-base">
-                <h2 id="invitation-activity" tabIndex={-1}>
-                  RSVP, pesan, dan aktivitas
-                </h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DefinitionList
-                rows={[
-                  {
-                    label: "RSVP",
-                    value: invitation.rsvp ? rsvpStatus : "Belum ada RSVP",
-                  },
-                  {
-                    label: "Kehadiran sesuai RSVP tersimpan",
-                    value: (
-                      <InvitationSessionLabels
-                        sessions={invitation.rsvp?.attendingEvents ?? []}
-                        empty="Belum ada acara yang dijawab"
-                      />
-                    ),
-                  },
-                  {
-                    label: "RSVP dikirim",
-                    value: (
-                      <DateValue
-                        value={invitation.rsvp?.submittedAt ?? null}
-                        empty="Belum dikirim"
-                      />
-                    ),
-                  },
-                  {
-                    label: "RSVP diperbarui",
-                    value: (
-                      <DateValue
-                        value={invitation.rsvp?.lastUpdatedAt ?? null}
-                        empty="Belum diperbarui"
-                      />
-                    ),
-                  },
-                  {
-                    label: "Ucapan tamu",
-                    value: (
-                      <>
-                        {invitation.messages.total} seluruhnya,{" "}
-                        {invitation.messages.hidden} disembunyikan
-                        <Link
-                          className="mt-1 block w-fit underline underline-offset-4"
-                          href={`/messages?invitationId=${invitation.id}`}
-                          prefetch={false}
-                        >
-                          Lihat pesan
-                        </Link>
-                      </>
-                    ),
-                  },
-                  { label: "Jumlah pembukaan", value: invitation.openCount },
-                  {
-                    label: "Pertama dibuka",
-                    value: (
-                      <DateValue
-                        value={invitation.firstOpenedAt}
-                        empty="Belum dibuka"
-                      />
-                    ),
-                  },
-                  {
-                    label: "Terakhir dibuka",
-                    value: (
-                      <DateValue
-                        value={invitation.lastOpenedAt}
-                        empty="Belum dibuka"
-                      />
-                    ),
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {owner && (
+          <TabsContent value="aktivitas" forceMount className={tabPanel}>
+            <Card
+              className="flex flex-col gap-4"
+              aria-labelledby="invitation-activity"
+            >
+              <CardHeader>
+                <CardTitle asChild className="text-base">
+                  <h2 id="invitation-activity" tabIndex={-1}>
+                    RSVP, pesan, dan aktivitas
+                  </h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DefinitionList
+                  rows={[
+                    {
+                      label: "RSVP",
+                      value: invitation.rsvp ? rsvpStatus : "Belum ada RSVP",
+                    },
+                    {
+                      label: "Kehadiran sesuai RSVP tersimpan",
+                      value: (
+                        <InvitationSessionLabels
+                          sessions={invitation.rsvp?.attendingEvents ?? []}
+                          empty="Belum ada acara yang dijawab"
+                        />
+                      ),
+                    },
+                    {
+                      label: "RSVP dikirim",
+                      value: (
+                        <DateValue
+                          value={invitation.rsvp?.submittedAt ?? null}
+                          empty="Belum dikirim"
+                        />
+                      ),
+                    },
+                    {
+                      label: "RSVP diperbarui",
+                      value: (
+                        <DateValue
+                          value={invitation.rsvp?.lastUpdatedAt ?? null}
+                          empty="Belum diperbarui"
+                        />
+                      ),
+                    },
+                    {
+                      label: "Ucapan tamu",
+                      value: (
+                        <>
+                          {invitation.messages?.total ?? 0} seluruhnya,{" "}
+                          {invitation.messages?.hidden ?? 0} disembunyikan
+                          <Link
+                            className="mt-1 block w-fit underline underline-offset-4"
+                            href={`/messages?invitationId=${invitation.id}`}
+                            prefetch={false}
+                          >
+                            Lihat pesan
+                          </Link>
+                        </>
+                      ),
+                    },
+                    { label: "Jumlah pembukaan", value: invitation.openCount },
+                    {
+                      label: "Pertama dibuka",
+                      value: (
+                        <DateValue
+                          value={invitation.firstOpenedAt ?? null}
+                          empty="Belum dibuka"
+                        />
+                      ),
+                    },
+                    {
+                      label: "Terakhir dibuka",
+                      value: (
+                        <DateValue
+                          value={invitation.lastOpenedAt ?? null}
+                          empty="Belum dibuka"
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
         <TabsContent
           value="pengaturan"
           forceMount
@@ -334,14 +369,16 @@ export function InvitationDetail({
               />
             </CardContent>
           </Card>
-          <InvitationActions
-            archivedAt={invitation.archivedAt}
-            csrfToken={csrfToken}
-            invitationId={invitation.id}
-            invitationName={invitation.displayName}
-            publicTokenVersion={invitation.publicTokenVersion}
-            status={invitation.status}
-          />
+          {owner && (
+            <InvitationActions
+              archivedAt={invitation.archivedAt}
+              csrfToken={csrfToken}
+              invitationId={invitation.id}
+              invitationName={invitation.displayName}
+              publicTokenVersion={invitation.publicTokenVersion}
+              status={invitation.status}
+            />
+          )}
         </TabsContent>
       </InvitationDetailTabs>
     </div>

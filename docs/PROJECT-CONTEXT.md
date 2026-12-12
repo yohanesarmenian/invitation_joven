@@ -14,6 +14,8 @@ Wedding Invitation Platform is a personal wedding platform for a 2027 wedding. I
 2. Admin Frontend
    - OWNER administration.
    - CHECKIN_STAFF restricted venue check-in surface.
+   - INVITATION_MANAGER ("Admin undangan") accounts that create, edit, import, and copy links for invitations only.
+   - OWNER-only activity history of successful invitation and import changes.
    - Invitation and invitee management.
    - Event eligibility, RSVP oversight, guest import, check-in, reporting, and CSV export.
 3. Backend API

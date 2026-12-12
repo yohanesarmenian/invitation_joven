@@ -16,6 +16,7 @@ export function InvitationRowMenu({
   invitationId,
   displayName,
   active,
+  owner,
   csrfToken,
   publicInvitationOrigin,
   children,
@@ -23,6 +24,8 @@ export function InvitationRowMenu({
   invitationId: string;
   displayName: string;
   active: boolean;
+  /** Archive and message sharing are OWNER-only. */
+  owner: boolean;
   csrfToken: string;
   publicInvitationOrigin?: string;
   children: ReactNode;
@@ -60,9 +63,10 @@ export function InvitationRowMenu({
         invitationId={invitationId}
         publicInvitationOrigin={publicInvitationOrigin}
         menuLabel={`Aksi untuk ${displayName}`}
+        messages={owner}
       >
         {children}
-        {active && (
+        {owner && active && (
           <DropdownMenuItem
             disabled={!hydrated || pending || signingOut}
             onSelect={() => setOpen(true)}

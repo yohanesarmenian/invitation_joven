@@ -14,7 +14,7 @@ import { useLogout } from "../components/logout-button";
 import { SidebarProvider } from "../components/ui/sidebar";
 
 const html = renderToStaticMarkup(
-  <AdminShell email="owner@example.test" csrfToken="test-csrf">
+  <AdminShell email="owner@example.test" role="OWNER" csrfToken="test-csrf">
     <p>Content</p>
   </AdminShell>,
 );
@@ -69,8 +69,35 @@ it("groups the navigation exactly as the copy glossary names it", () => {
   ).toEqual([
     [undefined, ["Dashboard"]],
     ["Tamu", ["Undangan", "RSVP", "Ucapan", "Laporan"]],
-    ["Pengaturan", ["Acara", "Materi acara", "Musik", "Templat pesan", "Staf"]],
+    [
+      "Pengaturan",
+      ["Acara", "Materi acara", "Musik", "Templat pesan", "Staf", "Aktivitas"],
+    ],
   ]);
+});
+
+it("shows admin undangan only the invitation workspace", () => {
+  const managerHtml = renderToStaticMarkup(
+    <AdminShell
+      email="manager@example.test"
+      role="INVITATION_MANAGER"
+      csrfToken="test-csrf"
+    >
+      <p>Konten</p>
+    </AdminShell>,
+  );
+  const links = [...managerHtml.matchAll(/<a [^>]*href="([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  expect(links).toContain("/invitations");
+  for (const href of [
+    "/",
+    "/rsvps",
+    "/messages",
+    "/settings/staff",
+    "/settings/activity",
+  ])
+    expect(links).not.toContain(href);
 });
 
 it("NavUser shows initials, the email and a menu with the password link and sign-out", () => {

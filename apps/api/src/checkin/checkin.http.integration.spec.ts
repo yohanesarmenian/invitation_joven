@@ -35,6 +35,7 @@ type AdminSessionFixture = Awaited<ReturnType<typeof createUserAndSession>>;
 async function cleanDatabase() {
   await prisma.checkinRecord.deleteMany();
   await prisma.guestImportPreview.deleteMany();
+  await prisma.adminActivityEvent.deleteMany();
   await prisma.guestImportBatch.deleteMany();
   await prisma.checkinPass.deleteMany();
   await prisma.rSVPEventSelection.deleteMany();

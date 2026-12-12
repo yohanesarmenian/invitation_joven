@@ -99,6 +99,9 @@ describe("invitation music with PostgreSQL and real admin authentication", () =>
       await prisma.adminSession.deleteMany({
         where: { adminUserId: { in: users } },
       });
+      await prisma.adminActivityEvent.deleteMany({
+        where: { actorAdminUserId: { in: users } },
+      });
       await prisma.adminUser.deleteMany({ where: { id: { in: users } } });
     }
     await app?.close();

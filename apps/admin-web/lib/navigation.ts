@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  History,
   ChartColumn,
   CircleCheck,
   FolderOpen,
@@ -12,10 +13,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export const navigationGroups: {
+type NavigationGroup = {
   label?: string;
   items: { label: string; href: string; icon: LucideIcon }[];
-}[] = [
+};
+
+export const navigationGroups: NavigationGroup[] = [
   { items: [{ label: "Dashboard", href: "/", icon: LayoutDashboard }] },
   {
     label: "Tamu",
@@ -38,9 +41,17 @@ export const navigationGroups: {
         icon: MessageSquareText,
       },
       { label: "Staf", href: "/settings/staff", icon: Users },
+      { label: "Aktivitas", href: "/settings/activity", icon: History },
     ],
   },
 ];
+
+/** Admin undangan sees only the invitation workspace; the API enforces the same split. */
+export function navigationFor(role: "OWNER" | "INVITATION_MANAGER") {
+  return role === "OWNER"
+    ? navigationGroups
+    : [{ label: "Tamu", items: [navigationGroups[1]!.items[0]!] }];
+}
 
 export function isCurrentSection(pathname: string, href: string) {
   return href === "/"

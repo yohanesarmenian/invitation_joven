@@ -193,6 +193,9 @@ export async function createWorkflowFixture() {
     await prisma.adminSession.deleteMany({
       where: { adminUserId: { in: [owner.id, staff.id] } },
     });
+    await prisma.adminActivityEvent.deleteMany({
+      where: { actorAdminUserId: { in: [owner.id, staff.id] } },
+    });
     await prisma.adminUser.deleteMany({
       where: { id: { in: [owner.id, staff.id] } },
     });

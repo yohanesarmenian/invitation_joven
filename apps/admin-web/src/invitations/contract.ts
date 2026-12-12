@@ -17,6 +17,9 @@ const positiveCount = (v: unknown) => count(v) && v >= 1;
 const date = (v: unknown) =>
   typeof v === "string" && Number.isFinite(Date.parse(v));
 const nullableDate = (v: unknown) => v === null || date(v);
+// INVITATION_MANAGER responses omit RSVP, message, check-in, and open-tracking data.
+const optional = (v: unknown, valid: (v: unknown) => boolean) =>
+  v === undefined || valid(v);
 export const isUuid = (v: unknown) =>
   typeof v === "string" && /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(v);
 
@@ -139,9 +142,9 @@ export function isInvitationDetail(
     nullableDate(i.rsvpDeadlineAt) &&
     (i.notes === null || typeof i.notes === "string") &&
     positiveCount(i.publicTokenVersion) &&
-    count(i.openCount) &&
-    nullableDate(i.firstOpenedAt) &&
-    nullableDate(i.lastOpenedAt) &&
+    optional(i.openCount, count) &&
+    optional(i.firstOpenedAt, nullableDate) &&
+    optional(i.lastOpenedAt, nullableDate) &&
     date(i.createdAt) &&
     date(i.updatedAt) &&
     nullableDate(i.archivedAt) &&
@@ -149,10 +152,12 @@ export function isInvitationDetail(
     i.invitees.every(isInvitee) &&
     Array.isArray(i.eligibility) &&
     i.eligibility.every(isEligibility) &&
-    isRsvp(i.rsvp) &&
-    isMessages(i.messages) &&
-    Array.isArray(i.checkinPasses) &&
-    i.checkinPasses.every(isPass)
+    optional(i.rsvp, isRsvp) &&
+    optional(i.messages, isMessages) &&
+    optional(
+      i.checkinPasses,
+      (passes) => Array.isArray(passes) && passes.every(isPass),
+    )
   );
 }
 

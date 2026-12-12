@@ -3,6 +3,7 @@ import { ActionFeedback } from "./action-feedback";
 import { useRef, useState, type FormEvent } from "react";
 import { SESSION_ENDED, validateLogin } from "../src/auth/auth-state";
 import { signIn } from "../src/auth/browser-client";
+import { accountHome } from "../src/auth/navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -46,11 +47,7 @@ export function LoginForm({
       window.location.replace(
         result.auth.user.mustChangePassword
           ? "/account/password"
-          : result.auth.user.role === "GUEST_MANAGER"
-            ? "/reception"
-            : result.auth.user.role !== "OWNER"
-              ? "/checkin"
-              : "/",
+          : accountHome(result.auth.user.role),
       );
       return;
     }

@@ -4,10 +4,12 @@ import { UnsavedChangesProvider } from "./unsaved-changes";
 
 export function AdminShell({
   email,
+  role,
   csrfToken,
   children,
 }: {
   email: string;
+  role: "OWNER" | "INVITATION_MANAGER";
   csrfToken: string;
   children: React.ReactNode;
 }) {
@@ -22,7 +24,7 @@ export function AdminShell({
       </a>
       <UnsavedChangesProvider>
         <SidebarProvider>
-          <AdminNavigation email={email} csrfToken={csrfToken}>
+          <AdminNavigation email={email} role={role} csrfToken={csrfToken}>
             {children}
           </AdminNavigation>
         </SidebarProvider>
