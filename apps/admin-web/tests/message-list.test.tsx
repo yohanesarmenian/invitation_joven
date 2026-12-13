@@ -3,7 +3,9 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  redirect: vi.fn(),
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
 }));
 vi.mock(
   "../components/ui/dropdown-menu",
@@ -15,11 +17,24 @@ vi.mock(
 );
 
 import { MessageFilters } from "../components/message-filters";
-import { MessageList } from "../components/message-list";
+import { MessageList, MessageResults } from "../components/message-list";
+import { SessionEndedRedirect } from "../components/session-ended-redirect";
 import { parseMessageQuery } from "../src/messages/query";
 import { messageList } from "./message-fixtures";
 
 const query = parseMessageQuery({})!;
+
+it("renders the session-ended redirect after a late message 401", async () => {
+  const expired = await MessageResults({
+    csrfToken: "csrf",
+    query,
+    read: Promise.resolve({ kind: "unauthenticated" }),
+  });
+  expect(expired.type).toBe(SessionEndedRedirect);
+  expect(() => renderToStaticMarkup(expired)).toThrow(
+    /^redirect:\/login\?session=ended$/,
+  );
+});
 
 it("puts moderation and delete in one row menu, no row buttons", () => {
   const html = renderToStaticMarkup(

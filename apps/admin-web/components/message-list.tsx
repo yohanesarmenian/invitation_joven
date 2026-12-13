@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { AdminGuestMessageListResponse } from "@wedding-invitation/api-client/src/index";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { SessionEndedRedirect } from "./session-ended-redirect";
 import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
 import { ListFooter } from "./list-footer";
@@ -310,7 +309,7 @@ export async function MessageResults({
   read?: ReturnType<typeof getGuestMessages>;
 }) {
   const result = await read;
-  if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (result.kind === "unauthenticated") return <SessionEndedRedirect />;
   if (result.kind !== "ready")
     return (
       <MessageReadError
