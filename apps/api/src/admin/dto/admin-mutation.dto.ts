@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { MAX_PAGE_SIZE } from "../../common/admin-query.js";
 import { MAX_INVITATION_SESSIONS } from "../../invitations/eligibility-policy.js";
 import {
   publicRsvpMutationStatuses,
@@ -123,6 +124,24 @@ export class ArchiveAdminInvitationSummaryDto {
 export class ArchiveAdminInvitationResponseDto {
   @ApiProperty({ type: () => ArchiveAdminInvitationSummaryDto })
   invitation: ArchiveAdminInvitationSummaryDto;
+}
+
+export class AdminBulkDeleteRequestDto {
+  @ApiProperty({
+    description:
+      "Rows to delete in one all-or-nothing batch, at most one list page.",
+    items: { format: "uuid", type: "string" },
+    minItems: 1,
+    maxItems: MAX_PAGE_SIZE,
+    type: "array",
+    uniqueItems: true,
+  })
+  ids: string[];
+}
+
+export class AdminBulkDeleteResponseDto {
+  @ApiProperty({ minimum: 1, type: Number })
+  deletedCount: number;
 }
 
 export class RegenerateInvitationTokenRequestDto {

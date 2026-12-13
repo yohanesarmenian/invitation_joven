@@ -637,6 +637,7 @@ export function InviteeEventManagement({
           confirmLabel="Hapus tamu"
           destructive
           pending={pending !== null}
+          pendingLabel="Menghapus…"
           confirmDisabled={locked}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={confirmDelete}

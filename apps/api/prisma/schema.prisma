@@ -28,6 +28,7 @@ enum AdminActivityAction {
   INVITEE_UPDATED
   INVITEE_DELETED
   IMPORT_COMMITTED
+  GUEST_MESSAGES_DELETED
 
   @@map("admin_activity_action")
 }
@@ -586,6 +587,7 @@ model AdminActivityEvent {
   invitationId     String?             @map("invitation_id") @db.Uuid
   importBatchId    String?             @map("import_batch_id") @db.Uuid
   changedFields    String[]            @default([]) @map("changed_fields")
+  deletedCount     Int?                @map("deleted_count")
   actor            AdminUser           @relation(fields: [actorAdminUserId], references: [id], onDelete: Restrict)
   importBatch      GuestImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
 

@@ -937,7 +937,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await deleteDialog.getByRole("button", { name: "Hapus tamu" }).click();
   // Escape must not dismiss the modal while the request is in flight.
   await expect(
-    deleteDialog.getByRole("button", { name: "Memproses…" }),
+    deleteDialog.getByRole("button", { name: "Menghapus…" }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(deleteDialog).toBeVisible();
@@ -1472,9 +1472,70 @@ for (const width of [375, 768, 1280]) {
           cells.map((cell) => cell.getBoundingClientRect().height),
         ))
         expect(height).toBeLessThanOrEqual(40);
+      // The owner's selection column adds about 50 nodes on a page with archived rows.
       expect(
         await page.evaluate(() => document.querySelectorAll("*").length),
-      ).toBeLessThan(900);
+      ).toBeLessThan(950);
     }
   });
 }
+
+test("owner selects only archived invitations and a new page or search clears the selection", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/invitations");
+  const table = page.getByRole("region", { name: "Tabel undangan" });
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(25);
+  // Page 1 alternates active and archived rows; only the 12 archived ones are selectable.
+  await expect(rows.filter({ has: page.getByRole("checkbox") })).toHaveCount(
+    12,
+  );
+  for (const name of ["Household 01", "Household 03"])
+    await expect(
+      page.getByRole("checkbox", { name: `Pilih ${name}` }),
+    ).toHaveCount(0);
+  const selectAll = page.getByRole("checkbox", {
+    name: "Pilih semua di halaman ini",
+  });
+  const bar = page.getByRole("region", { name: "Pilihan undangan" });
+  const second = page.getByRole("checkbox", { name: "Pilih Household 02" });
+  await second.check();
+  await expect(selectAll).toHaveAttribute("data-state", "indeterminate");
+  await expect(bar).toContainText("1 dipilih");
+  await selectAll.click();
+  await expect(selectAll).toBeChecked();
+  await expect(bar).toContainText("12 dipilih");
+  await selectAll.click();
+  await expect(selectAll).toHaveAttribute("data-state", "unchecked");
+  await expect(second).not.toBeChecked();
+  await expect(bar).toHaveCount(0);
+
+  await second.check();
+  await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(rows).toHaveCount(2);
+  await expect(bar).toHaveCount(0);
+  // Coming back to page 1 shows the same rows, now unselected.
+  await page.getByRole("link", { name: "Sebelumnya", exact: true }).click();
+  await expect(page).not.toHaveURL(/page=2/);
+  await expect(rows).toHaveCount(25);
+  await expect(second).not.toBeChecked();
+  await expect(bar).toHaveCount(0);
+
+  // Household 26 is still on page 1 of the search results, unselected.
+  await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Pilih Household 26" }).check();
+  await expect(bar).toContainText("1 dipilih");
+  const search = page.getByRole("searchbox");
+  await search.fill("Household");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/search=Household/);
+  await expect(rows).toHaveCount(25);
+  await expect(bar).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "Pilih Household 26" }),
+  ).not.toBeChecked();
+  await expect(selectAll).toHaveAttribute("data-state", "unchecked");
+});

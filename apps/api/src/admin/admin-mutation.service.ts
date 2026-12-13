@@ -15,6 +15,7 @@ import {
 } from "../generated/prisma/client.js";
 import { conflict, notFound, validationError } from "../auth/auth-errors.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { MAX_PAGE_SIZE } from "../common/admin-query.js";
 import { isAdminDeletionConflict } from "../database/admin-deletion-conflict.js";
 import {
   PublicRsvpService,
@@ -34,6 +35,7 @@ import {
   type AdminInvitationPublicUrlResponseDto,
 } from "./dto/admin-read.dto.js";
 import type {
+  AdminBulkDeleteResponseDto,
   AdminInviteeMutationDto,
   ArchiveAdminInvitationResponseDto,
   CreateAdminInvitationResponseDto,
@@ -285,7 +287,7 @@ function normalizeRequiredDate(value: unknown): Date {
   return parsed;
 }
 
-function normalizeEventIds(
+function normalizeUuidList(
   value: unknown,
   minimum: number,
   maximum = MAX_INVITATION_SESSIONS,
@@ -522,7 +524,7 @@ export function normalizeAdminCreateInvitationInput(
     displayName: normalizeRequiredText(body.displayName),
     // Older previews can be decoded for selected-row revalidation. They never
     // reach graph creation without the current session limit being enforced.
-    eventIds: normalizeEventIds(
+    eventIds: normalizeUuidList(
       body.eventIds,
       1,
       source === "stored-import-preview" ? Number.POSITIVE_INFINITY : undefined,
@@ -604,6 +606,17 @@ function normalizeArchiveInput(body: unknown): void {
   }
 }
 
+/** `{ ids }`: 1..MAX_PAGE_SIZE distinct UUIDs, sorted so concurrent batches lock rows in one order. */
+function normalizeBulkDeleteInput(body: unknown): string[] {
+  if (!isPlainObject(body)) {
+    validationError();
+  }
+
+  assertKnownKeys(body, new Set(["ids"]));
+
+  return normalizeUuidList(body.ids, 1, MAX_PAGE_SIZE).sort();
+}
+
 function normalizeExpectedTokenVersion(body: unknown): number {
   if (!isPlainObject(body)) {
     validationError();
@@ -677,7 +690,7 @@ function normalizeReplaceEventsInput(body: unknown): string[] {
     validationError();
   }
 
-  return normalizeEventIds(body.eventIds, 0);
+  return normalizeUuidList(body.eventIds, 0);
 }
 
 function nextMonotonicTimestamp(current: Date): Date {
@@ -902,17 +915,44 @@ export class AdminMutationService {
     actor: AdminActor,
   ): Promise<void> {
     assertUuid(invitationId);
+    await this.deleteInvitations([invitationId], actor, false);
+  }
+
+  /** All or nothing: OWNERs bulk-delete archived invitations only. */
+  async bulkDeleteInvitations(
+    body: unknown,
+    actor: AdminActor,
+  ): Promise<AdminBulkDeleteResponseDto> {
+    const ids = normalizeBulkDeleteInput(body);
+    await this.deleteInvitations(ids, actor, true);
+    return { deletedCount: ids.length };
+  }
+
+  /** `ids` are distinct and sorted. One transaction: any missing, ineligible, or busy row deletes nothing. */
+  private async deleteInvitations(
+    ids: string[],
+    actor: AdminActor,
+    archivedOnly: boolean,
+  ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
         await lockHouseholdNames(tx);
-        const [result] = await tx.$queryRaw<
-          { deleted: boolean }[]
-        >`SELECT public.delete_admin_invitation(${invitationId}::uuid) AS deleted`;
-        if (!result?.deleted) notFound();
-        await recordAdminActivity(tx, actor, {
-          action: "INVITATION_DELETED",
-          invitationId,
-        });
+        const rows = await tx.$queryRaw<
+          { id: string; status: InvitationStatus }[]
+        >`SELECT id, status FROM invitations WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE NOWAIT`;
+        if (rows.length !== ids.length) notFound();
+        if (
+          archivedOnly &&
+          rows.some((row) => row.status !== InvitationStatus.ARCHIVED)
+        )
+          conflict("Only archived invitations can be deleted in bulk.");
+        for (const { id } of rows) {
+          await tx.$queryRaw`SELECT public.delete_admin_invitation(${id}::uuid)`;
+          await recordAdminActivity(tx, actor, {
+            action: "INVITATION_DELETED",
+            invitationId: id,
+          });
+        }
       });
     } catch (error) {
       if (isAdminDeletionConflict(error))
@@ -1351,6 +1391,26 @@ export class AdminMutationService {
     if (result.count === 0) {
       notFound();
     }
+  }
+
+  /** All or nothing, visible or hidden. The activity row keeps the count only. */
+  async bulkDeleteGuestMessages(
+    body: unknown,
+    actor: AdminActor,
+  ): Promise<AdminBulkDeleteResponseDto> {
+    const ids = normalizeBulkDeleteInput(body);
+    return this.prisma.$transaction(async (tx) => {
+      // Wish submission replay rows cascade with the message.
+      const { count } = await tx.guestMessage.deleteMany({
+        where: { id: { in: ids } },
+      });
+      if (count !== ids.length) notFound();
+      await recordAdminActivity(tx, actor, {
+        action: "GUEST_MESSAGES_DELETED",
+        deletedCount: count,
+      });
+      return { deletedCount: count };
+    });
   }
 
   private inviteeMutationSelect() {

@@ -45,6 +45,8 @@ import {
   AdminRsvpDetailResponseDto,
 } from "./dto/admin-read.dto.js";
 import {
+  AdminBulkDeleteRequestDto,
+  AdminBulkDeleteResponseDto,
   AdminInviteeMutationDto,
   ArchiveAdminInvitationResponseDto,
   CreateAdminInviteeRequestDto,
@@ -115,6 +117,29 @@ export class AdminMutationController {
     return isInvitationManager(request)
       ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }
       : detail;
+  }
+
+  @Post("bulk-delete")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Permanently delete archived invitations and their related history, all or nothing",
+  })
+  @ApiBody({ type: AdminBulkDeleteRequestDto })
+  @ApiOkResponse({ type: AdminBulkDeleteResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  async bulkDeleteInvitations(
+    @Body() body: AdminBulkDeleteRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AdminBulkDeleteResponseDto> {
+    return this.adminMutationService.bulkDeleteInvitations(
+      body,
+      adminActor(request),
+    );
   }
 
   @Delete(":invitationId")
@@ -346,6 +371,27 @@ export class AdminMessageMutationController {
     return this.adminMutationService.updateGuestMessageVisibility(
       messageId,
       body,
+    );
+  }
+
+  @Post("bulk-delete")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Permanently delete guest messages, visible or hidden, all or nothing",
+  })
+  @ApiBody({ type: AdminBulkDeleteRequestDto })
+  @ApiOkResponse({ type: AdminBulkDeleteResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  async bulkDeleteGuestMessages(
+    @Body() body: AdminBulkDeleteRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AdminBulkDeleteResponseDto> {
+    return this.adminMutationService.bulkDeleteGuestMessages(
+      body,
+      adminActor(request),
     );
   }
 
