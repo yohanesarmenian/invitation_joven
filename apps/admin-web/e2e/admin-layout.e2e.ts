@@ -60,6 +60,12 @@ test("mobile navigation waits for hydration and returns keyboard focus on Escape
   await expect(toggle).toBeFocused();
 });
 
+// Visible invitation columns besides selection, and the name cell's minimum, per width.
+const contentColumns = (width: number) =>
+  width >= 1280 ? 6 : width >= 768 ? 4 : 2;
+const identityMin = (width: number) =>
+  width < 375 ? 80 : width < 768 ? 100 : 150;
+
 for (const width of [320, 375, 412, 768, 1280]) {
   test(`admin workspace keeps primary tasks and guest identity usable at ${width}px`, async ({
     page,
@@ -138,7 +144,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect
       .poll(async () => (await identity.boundingBox())?.width ?? 0)
       // At 320 the RSVP badge sets its column's minimum; the name wraps, never scrolls.
-      .toBeGreaterThan(width < 375 ? 80 : width < 768 ? 100 : 150);
+      .toBeGreaterThan(identityMin(width));
     // Narrow screens drop secondary columns instead of scrolling; the row menu stays.
     const table = page.getByRole("region", { name: "Tabel undangan" });
     await expect(table).toHaveAttribute("tabindex", "0");
@@ -153,9 +159,42 @@ for (const width of [320, 375, 412, 768, 1280]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    // Page 1 mixes active and archived rows, so the owner gets a selection column before
+    // the content columns; an active row like this one leaves its cell empty.
+    await expect(row.getByRole("checkbox")).toHaveCount(0);
     await expect(row.getByRole("cell").filter({ visible: true })).toHaveCount(
-      width >= 1280 ? 6 : width >= 768 ? 4 : 2,
+      1 + contentColumns(width),
     );
+    // Selecting a row keeps the same layout: the name stays readable and nothing scrolls.
+    const archived = page.getByRole("row").filter({
+      has: page.getByRole("link", { name: "Household 02", exact: true }),
+    });
+    const selectAll = page.getByRole("checkbox", {
+      name: "Pilih semua di halaman ini",
+    });
+    await archived
+      .getByRole("checkbox", { name: "Pilih Household 02" })
+      .check();
+    await expect(selectAll).toHaveAttribute("data-state", "indeterminate");
+    await expect(
+      page.getByRole("region", { name: "Pilihan undangan" }),
+    ).toContainText("1 dipilih");
+    expect(
+      (await archived.getByRole("rowheader").boundingBox())!.width,
+    ).toBeGreaterThan(identityMin(width));
+    expect(
+      await table.evaluate(
+        (region) => region.scrollWidth <= region.clientWidth,
+      ),
+    ).toBe(true);
+    await expect(rowMenuTrigger(archived)).toBeVisible();
+    await archived
+      .getByRole("checkbox", { name: "Pilih Household 02" })
+      .uncheck();
+    await expect(selectAll).toHaveAttribute("data-state", "unchecked");
+    await expect(
+      page.getByRole("region", { name: "Pilihan undangan" }),
+    ).toHaveCount(0);
     const detailLink = row.getByRole("link", {
       name: "Household 01",
       exact: true,
@@ -318,6 +357,37 @@ test("invitation form legends sit inside their bordered boxes", async ({
   ).toBeVisible();
   await expectLegendsInside(page);
 });
+
+for (const width of [320, 375, 412, 768, 1280]) {
+  test(`invitation table without archived rows has no selection column at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, "list-owner@example.com");
+    await page.goto("/invitations?status=ACTIVE");
+    const table = page.getByRole("region", { name: "Tabel undangan" });
+    await expect(table.locator("tbody tr")).toHaveCount(14);
+    await expect(table.getByRole("checkbox")).toHaveCount(0);
+    const row = table.getByRole("row").filter({
+      has: page.getByRole("link", { name: "Household 01", exact: true }),
+    });
+    await expect(row.getByRole("cell").filter({ visible: true })).toHaveCount(
+      contentColumns(width),
+    );
+    await expect
+      .poll(
+        async () =>
+          (await row.getByRole("rowheader").boundingBox())?.width ?? 0,
+      )
+      .toBeGreaterThan(identityMin(width));
+    expect(
+      await table.evaluate(
+        (region) => region.scrollWidth <= region.clientWidth,
+      ),
+    ).toBe(true);
+    await expect(rowMenuTrigger(row)).toBeVisible();
+  });
+}
 
 test("invitation table keeps its action column in view beside the sidebar at 1280px", async ({
   page,

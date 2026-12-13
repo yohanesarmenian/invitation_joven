@@ -19,8 +19,12 @@ export function adminActor(request: RequestWithAdminContext): AdminActor {
 
 type ActivityTarget =
   | { action: "IMPORT_COMMITTED"; importBatchId: string }
+  | { action: "GUEST_MESSAGES_DELETED"; deletedCount: number }
   | {
-      action: Exclude<AdminActivityAction, "IMPORT_COMMITTED">;
+      action: Exclude<
+        AdminActivityAction,
+        "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED"
+      >;
       invitationId: string;
       changedFields?: string[];
     };
@@ -32,16 +36,6 @@ export async function recordAdminActivity(
   target: ActivityTarget,
 ): Promise<void> {
   await tx.adminActivityEvent.create({
-    data: {
-      action: target.action,
-      actorAdminUserId: actor.id,
-      actorRole: actor.role,
-      ...("importBatchId" in target
-        ? { importBatchId: target.importBatchId }
-        : {
-            changedFields: target.changedFields ?? [],
-            invitationId: target.invitationId,
-          }),
-    },
+    data: { ...target, actorAdminUserId: actor.id, actorRole: actor.role },
   });
 }

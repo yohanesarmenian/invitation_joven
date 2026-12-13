@@ -31,6 +31,8 @@ export function DeleteAdminRecord({
   deletedHref = "/invitations?deleted=1",
   menuLabel,
   menuItems,
+  open,
+  onClose,
 }: {
   kind: "invitation" | "event" | "message";
   id: string;
@@ -43,10 +45,17 @@ export function DeleteAdminRecord({
   menuLabel?: string;
   /** Row menu items placed before Hapus. */
   menuItems?: ReactNode;
+  /** Opened by an outside trigger, such as a row menu item: only the dialog renders. */
+  open?: boolean;
+  onClose?: () => void;
 }) {
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
-  const [confirming, setConfirming] = useState(false);
+  const [confirmingHere, setConfirming] = useState(false);
+  const confirming = onClose ? open : confirmingHere;
+  const close = onClose ?? (() => setConfirming(false));
+  // Outside the page body (row menus) outcomes are toasts, so list rows never grow.
+  const toastFeedback = Boolean(menuLabel || onClose);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(false);
@@ -60,10 +69,9 @@ export function DeleteAdminRecord({
   const headingId = "delete-title-" + id;
   const descriptionId = "delete-description-" + id;
 
-  // List rows never grow: a row menu reports through toasts instead of inline text.
   function warn(text: string, reloadNeeded: boolean) {
     setReload(reloadNeeded);
-    if (!menuLabel) return setMessage(text);
+    if (!toastFeedback) return setMessage(text);
     toast.warning(
       text,
       reloadNeeded
@@ -142,13 +150,48 @@ export function DeleteAdminRecord({
     } finally {
       request.current = false;
       setPending(false);
-      setConfirming(false);
+      close();
     }
     warn(
       "Hasil penghapusan belum terkonfirmasi. Muat ulang halaman sebelum mencoba lagi.",
       true,
     );
   }
+
+  const dialog = confirming && (
+    <ConfirmationDialog
+      confirmLabel={label + " permanen"}
+      destructive
+      permanentDelete
+      describedBy={descriptionId}
+      heading={label + " permanen?"}
+      id={headingId}
+      pending={pending}
+      pendingLabel="Menghapus…"
+      confirmDisabled={signingOut || disabled}
+      onCancel={close}
+      onConfirm={() => void remove()}
+    >
+      <p>
+        <strong>{name}</strong> akan dihapus permanen. Tindakan ini tidak dapat
+        dibatalkan.
+      </p>
+      <p>
+        {kind === "invitation"
+          ? "Tautan undangan berhenti berfungsi. Daftar tamu, RSVP, ucapan, dan riwayat undangan ini ikut terhapus."
+          : kind === "event"
+            ? "Pilihan undangan, riwayat, dan materi acara ini ikut terhapus. Undangan dan acara lain tetap ada."
+            : "Tamu tetap dapat menulis ucapan baru. Untuk menutupnya dari galeri saja, pilih Sembunyikan."}
+      </p>
+      {kind === "event" && (
+        <p>
+          Jika tamu hanya menjawab RSVP untuk acara ini, RSVP-nya kembali ke
+          Belum menjawab.
+        </p>
+      )}
+    </ConfirmationDialog>
+  );
+  if (onClose) return dialog;
 
   return (
     <div
@@ -199,37 +242,7 @@ export function DeleteAdminRecord({
           Muat ulang halaman
         </Button>
       )}
-      {confirming && (
-        <ConfirmationDialog
-          confirmLabel={label + " permanen"}
-          destructive
-          describedBy={descriptionId}
-          heading={label}
-          id={headingId}
-          pending={pending}
-          confirmDisabled={signingOut || disabled}
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => void remove()}
-        >
-          <p>
-            <strong>{name}</strong> akan dihapus permanen.
-          </p>
-          <p>
-            {kind === "invitation"
-              ? "Tautan undangan berhenti berfungsi. Daftar tamu, RSVP, ucapan, dan riwayat undangan ini ikut terhapus."
-              : kind === "event"
-                ? "Pilihan undangan, riwayat, dan materi acara ini ikut terhapus. Undangan dan acara lain tetap ada."
-                : "Tindakan ini tidak dapat dibatalkan, dan tamu tetap dapat menulis ucapan baru. Untuk menutupnya dari galeri, cukup sembunyikan ucapan."}
-          </p>
-          {kind === "event" && (
-            <p>
-              Jika tamu hanya menjawab RSVP untuk acara ini, RSVP-nya kembali ke
-              Belum menjawab.
-            </p>
-          )}
-          {pending && <p>Sedang menghapus…</p>}
-        </ConfirmationDialog>
-      )}
+      {dialog}
     </div>
   );
 }

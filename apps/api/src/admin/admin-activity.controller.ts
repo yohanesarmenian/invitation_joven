@@ -86,6 +86,14 @@ export class AdminActivityItemDto {
     type: String,
   })
   changedFields!: string[];
+
+  @ApiProperty({
+    description: "How many rows a bulk delete removed; null for other actions.",
+    minimum: 1,
+    nullable: true,
+    type: Number,
+  })
+  deletedCount!: number | null;
 }
 
 export class AdminActivityListResponseDto {
@@ -105,7 +113,7 @@ export class AdminActivityController {
   @Get()
   @ApiOperation({
     summary:
-      "List successful invitation and import changes, newest first. Opaque IDs and counts only.",
+      "List successful invitation, import, and bulk Ucapan delete changes, newest first. Opaque IDs and counts only.",
   })
   @ApiQuery({ name: "page", required: false, type: Number })
   @ApiQuery({ name: "pageSize", required: false, type: Number })
@@ -131,6 +139,7 @@ export class AdminActivityController {
           actor: { select: { email: true, id: true, role: true } },
           actorRole: true,
           changedFields: true,
+          deletedCount: true,
           id: true,
           importBatch: {
             select: {

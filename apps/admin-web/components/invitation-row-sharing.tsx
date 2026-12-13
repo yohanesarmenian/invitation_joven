@@ -39,6 +39,7 @@ export function InvitationRowSharing({
   messages = true,
   menuLabel = "",
   children,
+  after,
 }: {
   invitationId: string;
   /** Unset when the invitation cannot be shared: list rows keep the menu with sharing disabled. */
@@ -49,6 +50,8 @@ export function InvitationRowSharing({
   /** List rows: "Aksi untuk {nama}"; `children` are the menu items placed before the sharing ones. */
   menuLabel?: string;
   children?: ReactNode;
+  /** List rows: menu items placed after the sharing ones. */
+  after?: ReactNode;
 }) {
   const request = useRef<AbortController | null>(null);
   const hydrated = useHydrated();
@@ -345,6 +348,7 @@ export function InvitationRowSharing({
             </DropdownMenuItem>
           </>
         )}
+        {after}
       </RowActions>
       {/* Closing returns focus to the row menu trigger, which held it when the dialog opened. */}
       <Dialog
