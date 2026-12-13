@@ -44,6 +44,7 @@ const actionLabels: Record<Item["action"], string> = {
   INVITEE_UPDATED: "Mengubah tamu",
   INVITEE_DELETED: "Menghapus tamu",
   IMPORT_COMMITTED: "Mengimpor undangan",
+  GUEST_MESSAGES_DELETED: "Menghapus ucapan",
 };
 
 const roleLabels: Record<Item["actorRole"], string> = {
@@ -227,7 +228,9 @@ export default async function ActivityPage({
                     </Badge>
                   </TableCell>
                   <TableCell role="cell">
-                    {actionLabels[item.action]}
+                    {item.action === "GUEST_MESSAGES_DELETED"
+                      ? `Menghapus ${item.deletedCount} ucapan`
+                      : actionLabels[item.action]}
                     {item.changedFields.length > 0 && (
                       <span className="block text-xs text-muted-foreground">
                         {item.changedFields

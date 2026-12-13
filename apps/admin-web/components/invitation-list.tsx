@@ -6,6 +6,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getInvitations } from "../src/invitations/server-invitations";
 import { listHref, type InvitationQuery } from "../src/invitations/query";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
+import { BulkDelete, SelectAllRows, SelectRow } from "./bulk-delete";
 import { InvitationRowMenu } from "./invitation-row-menu";
 import { InvitationFilters } from "./invitation-filters";
 import { Button } from "./ui/button";
@@ -142,6 +143,11 @@ export function InvitationList({
   csrfToken: string;
 }) {
   const { items, page } = data;
+  // Only archived invitations can be deleted in bulk, by the owner.
+  const archivedIds = owner
+    ? items.filter((item) => item.status === "ARCHIVED").map((item) => item.id)
+    : [];
+  const selectable = archivedIds.length > 0;
   const filtered = Boolean(
     query.search ||
     query.status ||
@@ -197,198 +203,227 @@ export function InvitationList({
           </EmptyContent>
         </Empty>
       ) : (
-        // The region scrolls a too-narrow table so the page itself never scrolls sideways.
-        <Table
-          containerClassName="rounded-lg border"
-          containerProps={{
-            role: "region",
-            "aria-label": "Tabel undangan",
-            tabIndex: 0,
-          }}
-          role="table"
+        <BulkDelete
+          key={listHref(query, query.page)}
+          kind="invitation"
+          eligibleIds={archivedIds}
+          rowCount={items.length}
+          page={page.number}
+          previousHref={listHref(query, page.number - 1)}
+          csrfToken={csrfToken}
         >
-          <TableCaption className="sr-only">
-            {owner
-              ? "Status undangan, acara, RSVP, dan riwayat pembukaan"
-              : "Status undangan dan acara"}
-          </TableCaption>
-          <TableHeader role="rowgroup">
-            <TableRow role="row" className="hover:bg-transparent">
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="md:min-w-48 xl:min-w-44"
-              >
-                Undangan
-              </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden w-28 xl:table-cell"
-              >
-                Status
-              </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden xl:table-cell"
-              >
-                Acara
-              </TableHead>
-              {owner && (
+          {/* The region scrolls a too-narrow table so the page itself never scrolls sideways. */}
+          <Table
+            containerClassName="rounded-lg border"
+            containerProps={{
+              role: "region",
+              "aria-label": "Tabel undangan",
+              tabIndex: 0,
+            }}
+            role="table"
+          >
+            <TableCaption className="sr-only">
+              {owner
+                ? "Status undangan, acara, RSVP, dan riwayat pembukaan"
+                : "Status undangan dan acara"}
+            </TableCaption>
+            <TableHeader role="rowgroup">
+              <TableRow role="row" className="hover:bg-transparent">
+                {selectable && (
+                  <TableHead scope="col" role="columnheader" className="w-10">
+                    <SelectAllRows />
+                  </TableHead>
+                )}
                 <TableHead
                   scope="col"
                   role="columnheader"
-                  className="w-px md:w-36"
+                  className="md:min-w-48 xl:min-w-44"
                 >
-                  RSVP
+                  Undangan
                 </TableHead>
-              )}
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden w-16 text-right md:table-cell"
-              >
-                Tamu
-              </TableHead>
-              {owner && (
                 <TableHead
                   scope="col"
                   role="columnheader"
-                  className="hidden w-32 md:table-cell"
+                  className="hidden w-28 xl:table-cell"
                 >
-                  <span className="inline-flex items-center gap-1">
-                    Dibuka
-                    <InfoTip
-                      label="Tentang kolom Dibuka"
-                      text="Pembukaan dihitung saat tautan dikunjungi. Waktu dalam WIB."
-                    />
-                  </span>
+                  Status
                 </TableHead>
-              )}
-              <TableHead scope="col" role="columnheader" className="w-10">
-                <span className="sr-only">Aksi</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody role="rowgroup">
-            {items.map((item) => {
-              const extraEvents =
-                item.eligibleEvents.length - MAX_ELIGIBLE_SESSIONS;
-              const needsEvents =
-                !item.eligibleEvents.length || extraEvents > 0;
-              return (
-                <TableRow key={item.id} role="row">
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden xl:table-cell"
+                >
+                  Acara
+                </TableHead>
+                {owner && (
                   <TableHead
-                    scope="row"
-                    role="rowheader"
-                    className="py-2 font-normal whitespace-normal md:min-w-48 xl:min-w-44"
+                    scope="col"
+                    role="columnheader"
+                    className="w-px md:w-36"
                   >
-                    {/* One link keeps the guest-name selector and a single tab stop. */}
-                    <Link
-                      className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80"
-                      href={`/invitations/${item.id}`}
-                      prefetch={false}
-                      title={item.displayName}
-                      data-testid="invitation-name"
-                    >
-                      {item.displayName}
-                    </Link>
-                    <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80">
-                      {item.greetingName && `${item.greetingName} · `}
-                      {sideLabel(item.side)}
-                      {/* The Status column only shows from xl. */}
-                      {item.status === "ARCHIVED" && (
-                        <span className="xl:hidden"> · Diarsipkan</span>
-                      )}
+                    RSVP
+                  </TableHead>
+                )}
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden w-16 text-right md:table-cell"
+                >
+                  Tamu
+                </TableHead>
+                {owner && (
+                  <TableHead
+                    scope="col"
+                    role="columnheader"
+                    className="hidden w-32 md:table-cell"
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      Dibuka
+                      <InfoTip
+                        label="Tentang kolom Dibuka"
+                        text="Pembukaan dihitung saat tautan dikunjungi. Waktu dalam WIB."
+                      />
                     </span>
                   </TableHead>
-                  <TableCell role="cell" className="hidden xl:table-cell">
-                    <InvitationStatusBadge status={item.status} />
-                  </TableCell>
-                  <TableCell
-                    role="cell"
-                    className="hidden space-x-1 whitespace-nowrap xl:table-cell"
-                    data-testid="invitation-eligibility"
-                  >
-                    {item.eligibleEvents.length ? (
-                      <>
-                        {item.eligibleEvents
-                          .slice(0, MAX_ELIGIBLE_SESSIONS)
-                          .map((event) => (
-                            // inline-block so the label itself truncates without an inner span.
-                            <Badge
-                              key={event.id}
-                              variant="outline"
-                              className="inline-block max-w-36 truncate align-middle"
-                              title={event.name}
-                            >
-                              {event.name}
-                              {!event.isActive && " · Nonaktif"}
-                            </Badge>
-                          ))}
-                        {extraEvents > 0 && (
-                          <Badge variant="warning">
-                            +{extraEvents}
-                            <span className="sr-only">
-                              {" "}
-                              acara lagi. Undangan lama ini mencakup lebih dari
-                              dua acara.
-                            </span>
-                          </Badge>
+                )}
+                <TableHead scope="col" role="columnheader" className="w-10">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody role="rowgroup">
+              {items.map((item) => {
+                const extraEvents =
+                  item.eligibleEvents.length - MAX_ELIGIBLE_SESSIONS;
+                const needsEvents =
+                  !item.eligibleEvents.length || extraEvents > 0;
+                return (
+                  <TableRow key={item.id} role="row">
+                    {selectable && (
+                      <TableCell role="cell" className="w-10">
+                        {item.status === "ARCHIVED" && (
+                          <SelectRow id={item.id} name={item.displayName} />
                         )}
-                      </>
-                    ) : (
-                      <Badge variant="warning">Tidak ada acara</Badge>
+                      </TableCell>
                     )}
-                  </TableCell>
-                  {owner && (
-                    <TableCell role="cell">
-                      <RsvpStatusBadge status={item.rsvpStatus ?? "PENDING"} />
+                    <TableHead
+                      scope="row"
+                      role="rowheader"
+                      className="py-2 font-normal whitespace-normal md:min-w-48 xl:min-w-44"
+                    >
+                      {/* One link keeps the guest-name selector and a single tab stop. */}
+                      <Link
+                        className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80"
+                        href={`/invitations/${item.id}`}
+                        prefetch={false}
+                        title={item.displayName}
+                        data-testid="invitation-name"
+                      >
+                        {item.displayName}
+                      </Link>
+                      <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80">
+                        {item.greetingName && `${item.greetingName} · `}
+                        {sideLabel(item.side)}
+                        {/* The Status column only shows from xl. */}
+                        {item.status === "ARCHIVED" && (
+                          <span className="xl:hidden"> · Diarsipkan</span>
+                        )}
+                      </span>
+                    </TableHead>
+                    <TableCell role="cell" className="hidden xl:table-cell">
+                      <InvitationStatusBadge status={item.status} />
                     </TableCell>
-                  )}
-                  <TableCell
-                    role="cell"
-                    className="hidden text-right tabular-nums md:table-cell"
-                  >
-                    {item.inviteeCount}
-                  </TableCell>
-                  {owner && (
                     <TableCell
                       role="cell"
-                      className="hidden py-2 whitespace-nowrap md:table-cell"
+                      className="hidden space-x-1 whitespace-nowrap xl:table-cell"
+                      data-testid="invitation-eligibility"
                     >
-                      <OpenedValue
-                        count={item.openCount ?? 0}
-                        at={item.lastOpenedAt ?? null}
-                      />
+                      {item.eligibleEvents.length ? (
+                        <>
+                          {item.eligibleEvents
+                            .slice(0, MAX_ELIGIBLE_SESSIONS)
+                            .map((event) => (
+                              // inline-block so the label itself truncates without an inner span.
+                              <Badge
+                                key={event.id}
+                                variant="outline"
+                                className="inline-block max-w-36 truncate align-middle"
+                                title={event.name}
+                              >
+                                {event.name}
+                                {!event.isActive && " · Nonaktif"}
+                              </Badge>
+                            ))}
+                          {extraEvents > 0 && (
+                            <Badge variant="warning">
+                              +{extraEvents}
+                              <span className="sr-only">
+                                {" "}
+                                acara lagi. Undangan lama ini mencakup lebih
+                                dari dua acara.
+                              </span>
+                            </Badge>
+                          )}
+                        </>
+                      ) : (
+                        <Badge variant="warning">Tidak ada acara</Badge>
+                      )}
                     </TableCell>
-                  )}
-                  <TableCell role="cell" className="py-2 pr-2 text-right">
-                    <InvitationRowMenu
-                      invitationId={item.id}
-                      displayName={item.displayName}
-                      active={item.status === "ACTIVE"}
-                      owner={owner}
-                      csrfToken={csrfToken}
-                      publicInvitationOrigin={
-                        item.status === "ACTIVE"
-                          ? (data.publicInvitationOrigin ?? undefined)
-                          : undefined
-                      }
+                    {owner && (
+                      <TableCell role="cell">
+                        <RsvpStatusBadge
+                          status={item.rsvpStatus ?? "PENDING"}
+                        />
+                      </TableCell>
+                    )}
+                    <TableCell
+                      role="cell"
+                      className="hidden text-right tabular-nums md:table-cell"
                     >
-                      <RowLinks
-                        id={item.id}
+                      {item.inviteeCount}
+                    </TableCell>
+                    {owner && (
+                      <TableCell
+                        role="cell"
+                        className="hidden py-2 whitespace-nowrap md:table-cell"
+                      >
+                        <OpenedValue
+                          count={item.openCount ?? 0}
+                          at={item.lastOpenedAt ?? null}
+                        />
+                      </TableCell>
+                    )}
+                    <TableCell role="cell" className="py-2 pr-2 text-right">
+                      <InvitationRowMenu
+                        invitationId={item.id}
+                        displayName={item.displayName}
                         active={item.status === "ACTIVE"}
-                        checkEvents={needsEvents}
-                      />
-                    </InvitationRowMenu>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                        owner={owner}
+                        csrfToken={csrfToken}
+                        emptiedHref={
+                          items.length === 1 && page.number > 1
+                            ? listHref(query, page.number - 1)
+                            : undefined
+                        }
+                        publicInvitationOrigin={
+                          item.status === "ACTIVE"
+                            ? (data.publicInvitationOrigin ?? undefined)
+                            : undefined
+                        }
+                      >
+                        <RowLinks
+                          id={item.id}
+                          active={item.status === "ACTIVE"}
+                          checkEvents={needsEvents}
+                        />
+                      </InvitationRowMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </BulkDelete>
       )}
       {items.length > 0 && (
         <ListFooter

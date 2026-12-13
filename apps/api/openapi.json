@@ -563,7 +563,7 @@
             }
           }
         },
-        "summary": "List successful invitation and import changes, newest first. Opaque IDs and counts only.",
+        "summary": "List successful invitation, import, and bulk Ucapan delete changes, newest first. Opaque IDs and counts only.",
         "tags": [
           "Admin"
         ]
@@ -1152,6 +1152,78 @@
         ]
       }
     },
+    "/api/admin/messages/bulk-delete": {
+      "post": {
+        "operationId": "AdminMessageMutationController_bulkDeleteGuestMessages",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBulkDeleteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBulkDeleteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Permanently delete guest messages, visible or hidden, all or nothing",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/message-template": {
       "get": {
         "operationId": "AdminMessageTemplateController_read",
@@ -1709,6 +1781,88 @@
           }
         },
         "summary": "Get admin invitation detail",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/invitations/bulk-delete": {
+      "post": {
+        "operationId": "AdminMutationController_bulkDeleteInvitations",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBulkDeleteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBulkDeleteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Permanently delete archived invitations and their related history, all or nothing",
         "tags": [
           "Admin"
         ]
@@ -6131,7 +6285,8 @@
               "INVITEE_CREATED",
               "INVITEE_UPDATED",
               "INVITEE_DELETED",
-              "IMPORT_COMMITTED"
+              "IMPORT_COMMITTED",
+              "GUEST_MESSAGES_DELETED"
             ]
           },
           "actor": {
@@ -6167,6 +6322,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "deletedCount": {
+            "type": "number",
+            "description": "How many rows a bulk delete removed; null for other actions.",
+            "minimum": 1,
+            "nullable": true
           }
         },
         "required": [
@@ -6177,7 +6338,8 @@
           "actorRole",
           "invitationId",
           "importBatch",
-          "changedFields"
+          "changedFields",
+          "deletedCount"
         ]
       },
       "AdminActivityListResponseDto": {
@@ -6716,6 +6878,37 @@
           "message",
           "createdAt",
           "isHidden"
+        ]
+      },
+      "AdminBulkDeleteRequestDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "Rows to delete in one all-or-nothing batch, at most one list page.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "AdminBulkDeleteResponseDto": {
+        "type": "object",
+        "properties": {
+          "deletedCount": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "deletedCount"
         ]
       },
       "MessageTemplateDto": {
