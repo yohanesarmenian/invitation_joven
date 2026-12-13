@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 const { session, read } = vi.hoisted(() => ({
@@ -34,6 +35,12 @@ import EditInvitationPage from "../app/(protected)/invitations/[id]/edit/page";
 import RsvpsPage from "../app/(protected)/rsvps/page";
 import RsvpDetailPage from "../app/(protected)/rsvps/[id]/page";
 import MessagesPage from "../app/(protected)/messages/page";
+
+it("keeps late list redirects behind a client boundary", () => {
+  // Static rendering alone cannot distinguish a Server Component from a client entry.
+  const source = readFileSync("components/session-ended-redirect.tsx", "utf8");
+  expect(source).toMatch(/^\s*(["'])use client\1\s*;/);
+});
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const searchParams = Promise.resolve({});
