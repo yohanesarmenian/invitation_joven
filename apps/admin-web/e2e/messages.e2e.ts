@@ -366,6 +366,48 @@ test("bulk delete removes the selected Ucapan once and keeps the filters", async
   expect(JSON.parse(posts[0]!).ids).toHaveLength(2);
 });
 
+test("hidden and visible Ucapan are both selectable and a new page or filter clears the selection", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/messages?pageSize=10");
+  const rows = page.getByRole("table").locator("tbody tr");
+  await expect(rows).toHaveCount(10);
+  await expect(rows.filter({ has: page.getByRole("checkbox") })).toHaveCount(
+    10,
+  );
+  const bar = page.getByRole("region", { name: "Pilihan ucapan" });
+  await hiddenRow(page).getByRole("checkbox").check();
+  await rows
+    .filter({ hasNotText: "Tersembunyi" })
+    .first()
+    .getByRole("checkbox")
+    .check();
+  await expect(bar).toContainText("2 dipilih");
+  await expect(
+    page.getByRole("checkbox", { name: "Pilih semua di halaman ini" }),
+  ).toHaveAttribute("data-state", "indeterminate");
+
+  // Coming back to page 1 shows the same rows, now unselected.
+  await page.getByRole("link", { name: "Berikutnya" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(rows).toHaveCount(2);
+  await expect(bar).toHaveCount(0);
+  await page.getByRole("link", { name: "Sebelumnya" }).click();
+  await expect(page).toHaveURL(/page=1/);
+  await expect(rows).toHaveCount(10);
+  await expect(bar).toHaveCount(0);
+  await expect(hiddenRow(page).getByRole("checkbox")).not.toBeChecked();
+
+  // The selected hidden Ucapan stays listed under the Tersembunyi filter, unselected.
+  await hiddenRow(page).getByRole("checkbox").check();
+  await expect(bar).toContainText("1 dipilih");
+  await chooseOption(page, "Status moderasi", "Tersembunyi");
+  await expect(page).toHaveURL(/hidden=hidden/);
+  await expect(bar).toHaveCount(0);
+  await expect(hiddenRow(page).getByRole("checkbox")).not.toBeChecked();
+});
+
 const hiddenRow = (page: Page) =>
   page.locator("tbody tr").filter({ hasText: "Tersembunyi" }).first();
 

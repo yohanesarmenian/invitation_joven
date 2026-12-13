@@ -177,6 +177,46 @@ it("names an archived invitation in its row while the Status column is hidden", 
   expect(activeRow).not.toContain("Diarsipkan");
 });
 
+it.each([
+  { owner: true, statuses: ["ARCHIVED", "ACTIVE"], selectable: [true, false] },
+  { owner: true, statuses: ["ACTIVE", "ACTIVE"], selectable: [false, false] },
+  {
+    owner: false,
+    statuses: ["ARCHIVED", "ARCHIVED"],
+    selectable: [false, false],
+  },
+] as const)(
+  "offers selection only on the owner's archived rows (owner $owner, $statuses)",
+  ({ owner, statuses, selectable }) => {
+    const items = statuses.map((status, index) => ({
+      ...list.items[0]!,
+      id: `${index}${list.items[0]!.id.slice(1)}`,
+      displayName: `Row ${index}`,
+      status,
+    }));
+    const html = renderToStaticMarkup(
+      <InvitationList
+        csrfToken="test-csrf"
+        owner={owner}
+        query={query}
+        data={{ ...list, items }}
+      />,
+    );
+    items.forEach(({ displayName }, index) =>
+      expect(html.includes(`aria-label="Pilih ${displayName}"`)).toBe(
+        selectable[index],
+      ),
+    );
+    // No eligible row means no selection column at all: the table starts with the name.
+    const firstHeader = html.match(
+      /<th [^>]*scope="col"[^>]*>([\s\S]*?)<\/th>/,
+    )![1];
+    if (selectable.some(Boolean))
+      expect(firstHeader).toContain('aria-label="Pilih semua di halaman ini"');
+    else expect(firstHeader).toBe("Undangan");
+  },
+);
+
 it("retains filtered totals and query parameters in both pagination links", () => {
   const filteredQuery = parseInvitationQuery({
     search: "Sample & family",
