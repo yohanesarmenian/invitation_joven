@@ -1,9 +1,8 @@
 import { ListFooter } from "./list-footer";
 import { InfoTip } from "./info-tip";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { AdminRsvpListResponse } from "@wedding-invitation/api-client/src/index";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { SessionEndedRedirect } from "./session-ended-redirect";
 import { getRsvps } from "../src/rsvps/server-rsvps";
 import { rsvpListHref, type RsvpQuery } from "../src/rsvps/query";
 import { Button } from "./ui/button";
@@ -265,7 +264,7 @@ export async function RsvpResults({
   read?: ReturnType<typeof getRsvps>;
 }) {
   const result = await read;
-  if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (result.kind === "unauthenticated") return <SessionEndedRedirect />;
   if (result.kind !== "ready")
     return (
       <RsvpReadError
