@@ -96,7 +96,7 @@ jobs:
       - name: Build
         run: pnpm build
 
-  admin-browser:
+  admin-browser-a:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -117,7 +117,41 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Admin browser regression (synthetic API)
-        run: pnpm --filter admin-web exec playwright test
+        run: node ops/deploy/ci-admin-suites.mjs --suite a
+
+  admin-browser-b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Admin browser regression (synthetic API)
+        run: node ops/deploy/ci-admin-suites.mjs --suite b
+
+  admin-browser:
+    if: always()
+    needs: [admin-browser-a, admin-browser-b]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both admin-browser jobs to succeed
+        env:
+          A_RESULT: ${{ needs.admin-browser-a.result }}
+          B_RESULT: ${{ needs.admin-browser-b.result }}
+        run: test "$A_RESULT" = success && test "$B_RESULT" = success
 
   real-journey:
     runs-on: ubuntu-latest
@@ -248,7 +282,29 @@ jobs:
           REAL_IMPORT_RESULT: ${{ needs.real-import.result }}
         run: test "$CHECKS_RESULT" = success && test "$ADMIN_BROWSER_RESULT" = success && test "$REAL_JOURNEY_RESULT" = success && test "$REAL_IMPORT_RESULT" = success
 
-  public-browser:
+  public-browser-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Public browser regression (synthetic API)
+        run: pnpm --filter invitation-web exec playwright test
+
+  public-browser-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -271,10 +327,19 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Optimized public build smoke and rendering budget
         run: pnpm --filter invitation-web exec playwright test --config=playwright.production.config.ts
-      - name: Public browser regression (synthetic API)
-        run: pnpm --filter invitation-web exec playwright test
       - name: Published venue content and eligibility (synthetic fixtures)
         run: pnpm --filter invitation-web exec playwright test --config=playwright.venue.config.ts
+
+  public-browser:
+    if: always()
+    needs: [public-browser-regression, public-browser-smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both public-browser jobs to succeed
+        env:
+          REGRESSION_RESULT: ${{ needs.public-browser-regression.result }}
+          SMOKE_RESULT: ${{ needs.public-browser-smoke.result }}
+        run: test "$REGRESSION_RESULT" = success && test "$SMOKE_RESULT" = success
 
   containers:
     runs-on: ubuntu-latest
