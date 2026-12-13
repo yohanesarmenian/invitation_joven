@@ -15,26 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: invitation_ci
+          POSTGRES_DB: invitation_qa_checks
           POSTGRES_USER: invitation_ci
           POSTGRES_PASSWORD: invitation_ci_password
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U invitation_ci -d invitation_ci"
+          --health-cmd "pg_isready -U invitation_ci -d invitation_qa_checks"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://invitation_ci:invitation_ci_password@localhost:5432/invitation_ci?schema=public
+      DATABASE_URL: postgresql://invitation_ci:invitation_ci_password@localhost:5432/invitation_qa_checks?schema=public
       # Public deterministic fixture for CI/test only; not a production secret.
       CREDENTIAL_SECRET: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
       INVITATION_WORKFLOW_TEST: "1"
@@ -57,6 +57,9 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Verify isolated CI database identity
+        run: node ops/deploy/ci-database-guard.mjs --job checks
 
       - name: Generate Prisma Client
         run: pnpm db:generate
@@ -93,17 +96,157 @@ jobs:
       - name: Build
         run: pnpm build
 
+  admin-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
-
       - name: Admin browser regression (synthetic API)
         run: pnpm --filter admin-web exec playwright test
 
+  real-journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: invitation_qa_journey
+          POSTGRES_USER: invitation_ci
+          POSTGRES_PASSWORD: invitation_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U invitation_ci -d invitation_qa_journey"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://invitation_ci:invitation_ci_password@localhost:5432/invitation_qa_journey?schema=public
+      # Public deterministic fixture for CI/test only; not a production secret.
+      CREDENTIAL_SECRET: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+      INVITATION_WORKFLOW_TEST: "1"
+      INVITATION_DATABASE_TESTS: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify isolated CI database identity
+        run: node ops/deploy/ci-database-guard.mjs --job real-journey
+
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+      - name: Deploy database migrations
+        run: pnpm db:migrate:deploy
+      - name: Check migration status
+        run: pnpm db:status
+      - name: Build API for journey server and fixtures
+        run: pnpm --filter api build
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Real guest RSVP, personal identity, camera, check-in, recovery and reporting
         run: pnpm --filter admin-web exec playwright test --config=playwright.journey.config.ts
 
+  real-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: invitation_qa_import
+          POSTGRES_USER: invitation_ci
+          POSTGRES_PASSWORD: invitation_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U invitation_ci -d invitation_qa_import"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://invitation_ci:invitation_ci_password@localhost:5432/invitation_qa_import?schema=public
+      # Public deterministic fixture for CI/test only; not a production secret.
+      CREDENTIAL_SECRET: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+      INVITATION_WORKFLOW_TEST: "1"
+      INVITATION_DATABASE_TESTS: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify isolated CI database identity
+        run: node ops/deploy/ci-database-guard.mjs --job real-import
+
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+      - name: Deploy database migrations
+        run: pnpm db:migrate:deploy
+      - name: Check migration status
+        run: pnpm db:status
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Real import regression
         run: pnpm --filter admin-web exec playwright test --config=playwright.real-import.config.ts
+
+  validate:
+    if: always()
+    needs: [checks, admin-browser, real-journey, real-import]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all validation jobs to succeed
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          ADMIN_BROWSER_RESULT: ${{ needs.admin-browser.result }}
+          REAL_JOURNEY_RESULT: ${{ needs.real-journey.result }}
+          REAL_IMPORT_RESULT: ${{ needs.real-import.result }}
+        run: test "$CHECKS_RESULT" = success && test "$ADMIN_BROWSER_RESULT" = success && test "$REAL_JOURNEY_RESULT" = success && test "$REAL_IMPORT_RESULT" = success
 
   public-browser:
     runs-on: ubuntu-latest

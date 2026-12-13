@@ -7,10 +7,15 @@ overrides:
   "fast-uri@^3": "3.1.9"
   "fast-uri@^4": "4.2.3"
   "source-map-js@^1": "1.2.2"
-  "cross-spawn@^7": "7.1.0"
+  "cross-spawn@^7": "7.1.2"
   "@prisma/config@7.10.1>effect": "3.22.6"
+  # Pin the archive extraction fix until ExcelJS accepts a patched version.
+  "exceljs@4.4.0>unzipper": "0.12.5"
   # ExcelJS uses the CommonJS v4 export, which uuid 11 still provides.
   "exceljs@4.4.0>uuid": "11.1.1"
+  # Patch glob's absolute ignore handling on both ExcelJS archive paths.
+  "archiver-utils@2.1.0>glob": "14.0.9"
+  "archiver-utils@3.0.4>glob": "14.0.9"
 allowBuilds:
   "@prisma/engines": true
   "@scarf/scarf": false

@@ -27,6 +27,7 @@ import { RsvpDetailContent } from "../components/rsvp-detail-content";
 import { RsvpFilters } from "../components/rsvp-filters";
 import { RsvpDetail } from "../components/rsvp-detail";
 import { RsvpList, RsvpResults } from "../components/rsvp-list";
+import { SessionEndedRedirect } from "../components/session-ended-redirect";
 import { parseRsvpQuery, rsvpListHref } from "../src/rsvps/query";
 import { auth } from "./fixtures";
 import { rsvpDetail, rsvpEvents, rsvpList } from "./rsvp-fixtures";
@@ -103,8 +104,10 @@ it("renders the RSVP list on the shadcn table and pagination", () => {
 
 it("late RSVP backend 401 redirects; 403 remains bounded", async () => {
   read.mockResolvedValue({ kind: "unauthenticated" });
-  await expect(RsvpResults({ query })).rejects.toThrow(
-    "redirect:/login?session=ended",
+  const expired = await RsvpResults({ query });
+  expect(expired.type).toBe(SessionEndedRedirect);
+  expect(() => renderToStaticMarkup(expired)).toThrow(
+    /^redirect:\/login\?session=ended$/,
   );
   read.mockResolvedValue({ kind: "forbidden" });
   expect(renderToStaticMarkup(await RsvpResults({ query }))).toContain(
