@@ -185,10 +185,14 @@ export function BulkDelete({
           </Button>
         </div>
       )}
-      {/* Stays mounted so screen readers hear each count change. */}
-      <p className="sr-only" aria-live="polite">
-        {count > 0 ? `${count} dipilih` : ""}
-      </p>
+      {/* Stays mounted so screen readers hear each count change. Not server-rendered: Radix
+          keeps [aria-live] nodes visible, so a filter opened before the list hydrates would
+          stamp aria-hidden inside it and break hydration. Selection needs hydration anyway. */}
+      {hydrated && (
+        <p className="sr-only" aria-live="polite">
+          {count > 0 ? `${count} dipilih` : ""}
+        </p>
+      )}
       {confirming && count > 0 && (
         <ConfirmationDialog
           id={`bulk-delete-${kind}-title`}

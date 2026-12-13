@@ -181,7 +181,11 @@ export function MessageList({
             </TableCaption>
             <TableHeader role="rowgroup">
               <TableRow role="row" className="hover:bg-transparent">
-                <TableHead scope="col" role="columnheader" className="w-10">
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="w-px pr-0 sm:pr-0"
+                >
                   <SelectAllRows />
                 </TableHead>
                 <TableHead scope="col" role="columnheader" className="md:w-56">
@@ -224,7 +228,10 @@ export function MessageList({
             <TableBody role="rowgroup">
               {items.map((item) => (
                 <TableRow key={item.id} role="row">
-                  <TableCell role="cell" className="w-10 py-2 align-top">
+                  <TableCell
+                    role="cell"
+                    className="py-2 pr-0 align-top sm:pr-0"
+                  >
                     <SelectRow
                       id={item.id}
                       name={`ucapan dari ${item.invitation.displayName}`}

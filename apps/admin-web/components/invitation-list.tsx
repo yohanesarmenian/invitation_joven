@@ -230,14 +230,18 @@ export function InvitationList({
             <TableHeader role="rowgroup">
               <TableRow role="row" className="hover:bg-transparent">
                 {selectable && (
-                  <TableHead scope="col" role="columnheader" className="w-10">
+                  <TableHead
+                    scope="col"
+                    role="columnheader"
+                    className="w-px pr-0 sm:pr-0"
+                  >
                     <SelectAllRows />
                   </TableHead>
                 )}
                 <TableHead
                   scope="col"
                   role="columnheader"
-                  className="md:min-w-48 xl:min-w-44"
+                  className="md:min-w-48 xl:min-w-40"
                 >
                   Undangan
                 </TableHead>
@@ -300,7 +304,7 @@ export function InvitationList({
                 return (
                   <TableRow key={item.id} role="row">
                     {selectable && (
-                      <TableCell role="cell" className="w-10">
+                      <TableCell role="cell" className="pr-0 sm:pr-0">
                         {item.status === "ARCHIVED" && (
                           <SelectRow id={item.id} name={item.displayName} />
                         )}
@@ -309,11 +313,11 @@ export function InvitationList({
                     <TableHead
                       scope="row"
                       role="rowheader"
-                      className="py-2 font-normal whitespace-normal md:min-w-48 xl:min-w-44"
+                      className="py-2 font-normal whitespace-normal md:min-w-48 xl:min-w-40"
                     >
                       {/* One link keeps the guest-name selector and a single tab stop. */}
                       <Link
-                        className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80"
+                        className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80"
                         href={`/invitations/${item.id}`}
                         prefetch={false}
                         title={item.displayName}
@@ -321,7 +325,7 @@ export function InvitationList({
                       >
                         {item.displayName}
                       </Link>
-                      <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-44 2xl:max-w-80">
+                      <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80">
                         {item.greetingName && `${item.greetingName} · `}
                         {sideLabel(item.side)}
                         {/* The Status column only shows from xl. */}
@@ -370,7 +374,11 @@ export function InvitationList({
                       )}
                     </TableCell>
                     {owner && (
-                      <TableCell role="cell">
+                      // Below 375px a one-line "Belum menjawab" would leave the name too little room.
+                      <TableCell
+                        role="cell"
+                        className="max-[375px]:*:whitespace-normal"
+                      >
                         <RsvpStatusBadge
                           status={item.rsvpStatus ?? "PENDING"}
                         />
@@ -393,7 +401,10 @@ export function InvitationList({
                         />
                       </TableCell>
                     )}
-                    <TableCell role="cell" className="py-2 pr-2 text-right">
+                    <TableCell
+                      role="cell"
+                      className="py-2 pr-2 pl-1 text-right sm:pl-1"
+                    >
                       <InvitationRowMenu
                         invitationId={item.id}
                         displayName={item.displayName}
