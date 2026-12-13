@@ -197,6 +197,9 @@ test("six viewport navigation uses the real invitation and hides retired attenda
       await guest
         .getByRole("button", { name: "Buka undangan", exact: true })
         .click();
+      await guest
+        .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+        .click();
       await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
         "data-stage",
         "content",

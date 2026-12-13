@@ -166,6 +166,9 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     await guest
       .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
+    await guest
+      .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+      .click();
     await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",
       "content",

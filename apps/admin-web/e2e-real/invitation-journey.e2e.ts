@@ -17,6 +17,9 @@ async function open(page: Page, credential: string) {
   await page
     .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+    .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -400,6 +403,9 @@ test("delayed hero readiness follows system reduced motion without bypassing pre
     release();
     await expect(openButton).toBeEnabled();
     await openButton.click();
+    await page
+      .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+      .click();
     await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",
       "content",
@@ -444,6 +450,9 @@ test("disabled CSS end events and failed observers still leave readable, keyboar
     });
   });
   await openButton.press("Enter");
+  await page
+    .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+    .press("Enter");
   // A legacy preference must not override the system or cancel the deadline.
   await page.evaluate(() => {
     localStorage.setItem("jo-venta-motion", "full");
@@ -505,6 +514,9 @@ test("never-loading and completely failed cover images cannot trap the guest", a
       });
       await page
         .getByRole("button", { name: "Buka undangan", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
         .click();
       await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
         "data-stage",

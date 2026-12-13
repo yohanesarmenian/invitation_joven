@@ -169,6 +169,9 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     await guest
       .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
+    await guest
+      .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+      .click();
     await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",
       "content",
@@ -230,6 +233,9 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     await guest.reload();
     await guest
       .getByRole("button", { name: "Buka undangan", exact: true })
+      .click();
+    await guest
+      .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
       .click();
     await expect(guest.locator(".invitation-opening-flow")).toHaveAttribute(
       "data-stage",

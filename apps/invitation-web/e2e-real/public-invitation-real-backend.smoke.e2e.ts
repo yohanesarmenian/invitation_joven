@@ -63,6 +63,9 @@ async function fetchCanonicalRsvp(
 async function openInvitation(page: Page, publicCredential: string) {
   await page.goto(`/i/${publicCredential}`);
   await page.getByRole("button", { name: "Buka undangan" }).click();
+  await page
+    .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+    .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -127,6 +130,9 @@ test("real backend: one retrieval per server render, client stages stay local", 
   expect(afterRender.lastOpenedAtPresent).toBe(true);
 
   await openButton.click();
+  await page
+    .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+    .click();
 
   // The single activation starts a local transition without a new server render.
   expect(runFixtureCli<SmokeFixtureRead>("read").openCount).toBe(

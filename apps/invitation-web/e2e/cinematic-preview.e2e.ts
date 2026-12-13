@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const invitationPath = "/i/" + "A".repeat(43);
+const musicPath = "/i/" + "M".repeat(43);
 
 function setInvitationHidden(page: Page, hidden: boolean) {
   return page.evaluate((value) => {
@@ -110,12 +111,13 @@ test.describe("invitation soundtrack", () => {
     page.on("request", (request) => {
       if (request.url().endsWith("/music/default")) requests.push("audio");
     });
-    await page.goto(invitationPath);
+    await page.goto(musicPath);
     const open = page.getByRole("button", { name: "Buka undangan" });
     await expect(open).toBeEnabled();
     expect(requests).toHaveLength(0);
 
     await open.click();
+    await page.getByRole("button", { name: "Putar musik" }).click();
     const pause = page.getByRole("button", { name: "Matikan musik" });
     await expect(pause).toBeVisible();
     await expect(pause).toHaveCSS("width", "44px");
@@ -168,8 +170,9 @@ test.describe("invitation soundtrack", () => {
   test("pauses when the invitation is hidden and resumes only previously playing music", async ({
     page,
   }) => {
-    await page.goto(invitationPath);
+    await page.goto(musicPath);
     await page.getByRole("button", { name: "Buka undangan" }).click();
+    await page.getByRole("button", { name: "Putar musik" }).click();
     const audio = page.locator("audio");
     const currentTime = () =>
       audio.evaluate((node) =>
@@ -207,7 +210,7 @@ test.describe("invitation soundtrack", () => {
       await route.continue();
     });
     try {
-      await page.goto(invitationPath);
+      await page.goto(musicPath);
       const audio = page.locator("audio");
       await audio.evaluate((node) => {
         if (!(node instanceof HTMLAudioElement))
@@ -227,6 +230,7 @@ test.describe("invitation soundtrack", () => {
       });
       const requested = page.waitForRequest("**/music/default");
       await page.getByRole("button", { name: "Buka undangan" }).click();
+      await page.getByRole("button", { name: "Putar musik" }).click();
       await requested;
       await expect(audio).toHaveJSProperty("paused", false);
       await expect(audio).toHaveJSProperty("currentTime", 0);
@@ -253,8 +257,9 @@ test.describe("invitation soundtrack", () => {
       HTMLMediaElement.prototype.play = () =>
         Promise.reject(new DOMException("Playback blocked", "NotAllowedError"));
     });
-    await page.goto(invitationPath);
+    await page.goto(musicPath);
     await page.getByRole("button", { name: "Buka undangan" }).click();
+    await page.getByRole("button", { name: "Putar musik" }).click();
     await expect(
       page.getByRole("button", { name: "Nyalakan musik" }),
     ).toBeVisible();
@@ -278,8 +283,9 @@ test.describe("invitation soundtrack", () => {
         );
       };
     });
-    await page.goto(invitationPath);
+    await page.goto(musicPath);
     await page.getByRole("button", { name: "Buka undangan" }).click();
+    await page.getByRole("button", { name: "Putar musik" }).click();
     const retry = page.getByRole("button", { name: "Nyalakan musik" });
     await expect(retry).toBeVisible();
     await expect(page.locator("audio")).toHaveJSProperty("paused", true);
