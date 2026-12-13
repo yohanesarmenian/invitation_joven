@@ -9,7 +9,9 @@ import {
 import type { SubmitPublicRsvpRequest } from "../../../packages/api-client/src/index";
 
 const MOCK = MOCK_API_ORIGIN;
-const PATH = `/i/${"A".repeat(43)}`;
+// Music-enabled invitation: these layouts reserve room for the music toggle.
+const CREDENTIAL = "M".repeat(43);
+const PATH = `/i/${CREDENTIAL}`;
 const accepted = {
   status: "ACCEPTED",
   version: 7,
@@ -42,6 +44,7 @@ async function submissions(
 async function open(page: Page) {
   await page.goto(PATH);
   await page.getByRole("button", { name: "Buka undangan" }).click();
+  await page.getByRole("button", { name: "Lanjut tanpa musik" }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -469,7 +472,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("button", { name: "Tulis ucapan", exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.locator("body")).not.toContainText("A".repeat(43));
+    await expect(page.locator("body")).not.toContainText(CREDENTIAL);
   });
 }
 
@@ -1361,6 +1364,7 @@ for (const width of [320, 375, 412]) {
     await page.goto(PATH);
     await expect(page.locator(".invitation-sticky-rsvp")).toHaveCount(0);
     await page.getByRole("button", { name: "Buka undangan" }).click();
+    await page.getByRole("button", { name: "Lanjut tanpa musik" }).click();
     await expect(
       page.locator(".invitation-hero").getByRole("link"),
     ).toHaveCount(0);
@@ -1522,6 +1526,7 @@ test("sticky RSVP shortcut disconnects when observing a section fails", async ({
   });
 
   await openInvitation.press("Enter");
+  await page.getByRole("button", { name: "Lanjut tanpa musik" }).press("Enter");
   await expect(page.locator(".invitation-opening-content")).toBeFocused();
   await expect
     .poll(() =>

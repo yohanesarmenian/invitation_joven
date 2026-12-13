@@ -1118,7 +1118,8 @@
 .figma-pass-back,
 .guest-message-confirmation button,
 .guest-message-form button,
-.gallery-dialog button {
+.gallery-dialog button,
+.invitation-music-choice button {
   min-height: 48px;
   max-width: 100%;
   padding: 12px 20px;
@@ -1373,6 +1374,41 @@ html:has(.gallery-dialog[open]) {
 
 .gallery-dialog::backdrop {
   background: rgb(27 26 24 / 88%);
+}
+
+.invitation-music-choice {
+  width: min(calc(100vw - 32px), 360px);
+  margin: auto;
+  padding: 24px 20px 20px;
+  border: 1px solid var(--romantic-line);
+  border-radius: 6px;
+  background: var(--romantic-paper);
+  color: var(--romantic-ink);
+  text-align: center;
+}
+
+.invitation-music-choice::backdrop {
+  background: rgb(20 39 55 / 60%);
+}
+
+.invitation-music-choice h2 {
+  margin: 0 0 20px;
+  font: var(--type-label);
+}
+
+.invitation-music-choice-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.invitation-music-choice-actions button:last-child {
+  color: var(--romantic-accent);
+  background: transparent;
+}
+
+.invitation-music-choice button:focus-visible {
+  outline: 2px solid var(--romantic-accent);
+  outline-offset: 3px;
 }
 
 .gallery-dialog-image img {

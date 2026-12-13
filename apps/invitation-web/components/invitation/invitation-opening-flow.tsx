@@ -46,6 +46,8 @@ export function InvitationOpeningFlow({
   const stageRef = useRef<InvitationStage>(INITIAL_INVITATION_STAGE);
   const contentRef = useRef<HTMLDivElement>(null);
   const soundtrackRef = useRef<HTMLAudioElement>(null);
+  const musicChoiceRef = useRef<HTMLDialogElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
   const playbackRef = useRef<ReturnType<
     typeof createSoundtrackPlayback
   > | null>(null);
@@ -114,7 +116,9 @@ export function InvitationOpeningFlow({
     setStage(stageRef.current);
   }, []);
 
-  const volume = soundtrack?.volume;
+  // A silent track is treated as no soundtrack: no prompt, no toggle.
+  const music = soundtrack?.volume ? soundtrack : undefined;
+  const volume = music?.volume;
   const playSoundtrack = useCallback(() => {
     const audio = soundtrackRef.current;
     if (
@@ -184,25 +188,33 @@ export function InvitationOpeningFlow({
     [],
   );
 
-  const advance = useCallback(() => {
-    if (!hydrated || !preparedRef.current || stageRef.current !== "closed")
-      return;
-    // A synchronous guard also rejects activations in the same React batch.
-    stageRef.current = reduced
-      ? "content"
-      : nextInvitationStage(stageRef.current);
-    setStage(stageRef.current);
-    if (!reduced) {
-      openingTimer.current = setTimeout(
-        finishOpening,
-        invitationMotion.fold +
-          invitationMotion.stagger +
-          invitationMotion.fallbackGrace,
-      );
-    }
-    // Start during the tap, independently of the photo and fold transitions.
-    playSoundtrack();
-  }, [finishOpening, hydrated, playSoundtrack, reduced]);
+  const advance = useCallback(
+    (withMusic: boolean) => {
+      if (!hydrated || !preparedRef.current || stageRef.current !== "closed")
+        return;
+      // A synchronous guard also rejects activations in the same React batch.
+      stageRef.current = reduced
+        ? "content"
+        : nextInvitationStage(stageRef.current);
+      setStage(stageRef.current);
+      if (!reduced) {
+        openingTimer.current = setTimeout(
+          finishOpening,
+          invitationMotion.fold +
+            invitationMotion.stagger +
+            invitationMotion.fallbackGrace,
+        );
+      }
+      // Start during the tap, independently of the photo and fold transitions.
+      if (withMusic) playSoundtrack();
+    },
+    [finishOpening, hydrated, playSoundtrack, reduced],
+  );
+
+  const chooseMusic = (withMusic: boolean) => {
+    musicChoiceRef.current?.close();
+    advance(withMusic);
+  };
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -288,7 +300,7 @@ export function InvitationOpeningFlow({
               content={contentRef}
             />
           )}
-          {soundtrack && !concealed && (
+          {music && !concealed && (
             <button
               type="button"
               className="invitation-music-toggle"
@@ -327,10 +339,34 @@ export function InvitationOpeningFlow({
             </RsvpHeroActionUpdate>
           </InvitationContentVisible>
         </div>
-        {soundtrack && (
+        {music && (
+          <dialog
+            ref={musicChoiceRef}
+            className="invitation-music-choice"
+            aria-labelledby="invitation-music-choice-title"
+            onClose={() => {
+              // Escape or Back dismisses without opening; return to the envelope.
+              if (stageRef.current === "closed")
+                coverRef.current?.querySelector("button")?.focus();
+            }}
+          >
+            <h2 id="invitation-music-choice-title">
+              Undangan ini dilengkapi musik
+            </h2>
+            <div className="invitation-music-choice-actions">
+              <button type="button" onClick={() => chooseMusic(true)}>
+                Putar musik
+              </button>
+              <button type="button" onClick={() => chooseMusic(false)}>
+                Lanjut tanpa musik
+              </button>
+            </div>
+          </dialog>
+        )}
+        {music && (
           <audio
             ref={soundtrackRef}
-            src={soundtrack.src}
+            src={music.src}
             preload="none"
             loop
             // Media keys / lock-screen controls can resume playback outside our button.
@@ -343,9 +379,11 @@ export function InvitationOpeningFlow({
           />
         )}
         {concealed && (
-          <div className="invitation-cover-stack">
+          <div ref={coverRef} className="invitation-cover-stack">
             <ClosedEnvelopeCover
-              onOpen={advance}
+              onOpen={() =>
+                music ? musicChoiceRef.current?.showModal() : advance(false)
+              }
               opening={stage === "opening"}
               preparing={!prepared}
               ready={hydrated && prepared}
