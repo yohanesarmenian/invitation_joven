@@ -1,0 +1,28 @@
+{
+  "a": [
+    "e2e/auth.e2e.ts",
+    "e2e/checkin.e2e.ts",
+    "e2e/deadline.e2e.ts",
+    "e2e/events-table.e2e.ts",
+    "e2e/import.e2e.ts",
+    "e2e/invitations.e2e.ts",
+    "e2e/messages.e2e.ts",
+    "e2e/staff.e2e.ts"
+  ],
+  "b": [
+    "e2e/action-feedback.e2e.ts",
+    "e2e/admin-layout.e2e.ts",
+    "e2e/admin-readiness.e2e.ts",
+    "e2e/catering-freeze.e2e.ts",
+    "e2e/dashboard.e2e.ts",
+    "e2e/detail-import-reports.e2e.ts",
+    "e2e/filter-query.e2e.ts",
+    "e2e/invitee-hydration.e2e.ts",
+    "e2e/list-pattern.e2e.ts",
+    "e2e/message-template.e2e.ts",
+    "e2e/navigation.e2e.ts",
+    "e2e/role-routing.e2e.ts",
+    "e2e/rsvp-policy.e2e.ts",
+    "e2e/rsvps.e2e.ts"
+  ]
+}
