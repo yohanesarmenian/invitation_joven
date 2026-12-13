@@ -24,6 +24,9 @@ const PUBLIC_INVITATION_PATH_PREFIX = "/api/public/invitations/";
 export const TEST_PUBLIC_CREDENTIAL = "A".repeat(43);
 export const TEST_UNAVAILABLE_CREDENTIAL = "B".repeat(43);
 export const TEST_MALFORMED_CREDENTIAL = "C".repeat(43);
+// Music is off unless the credential asks for it, as when an admin disables it.
+export const TEST_MUSIC_CREDENTIAL = "M".repeat(43);
+export const TEST_SILENT_MUSIC_CREDENTIAL = "S".repeat(43);
 
 const publicInvitationFixture: PublicInvitationResponse = {
   invitation: {
@@ -189,12 +192,24 @@ function sendJson(
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? "/", `http://${MOCK_HOST}`);
 
-  if (
-    request.method === "GET" &&
-    /^\/api\/public\/invitations\/[^/]+\/music$/.test(pathname)
-  ) {
+  const musicCredential = pathname.match(
+    /^\/api\/public\/invitations\/([^/]+)\/music$/,
+  )?.[1];
+  if (request.method === "GET" && musicCredential) {
+    const volume =
+      musicCredential === TEST_MUSIC_CREDENTIAL
+        ? 20
+        : musicCredential === TEST_SILENT_MUSIC_CREDENTIAL
+          ? 0
+          : undefined;
     response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ track: "default", volume: 20 }));
+    response.end(
+      JSON.stringify(
+        volume === undefined
+          ? { track: null, volume: 20 }
+          : { track: "default", volume },
+      ),
+    );
     return;
   }
   if (

@@ -11,6 +11,7 @@ import {
 const TEST_PUBLIC_CREDENTIAL = "A".repeat(43);
 const TEST_UNAVAILABLE_CREDENTIAL = "B".repeat(43);
 const TEST_MALFORMED_CREDENTIAL = "C".repeat(43);
+const TEST_MUSIC_CREDENTIAL = "M".repeat(43);
 
 const MOCK_API_BASE_URL = MOCK_API_ORIGIN;
 
@@ -47,6 +48,7 @@ test("Back returns directly to the source of a valid shared invitation", async (
 const SUCCESS_PATH = `/i/${TEST_PUBLIC_CREDENTIAL}`;
 const UNAVAILABLE_PATH = `/i/${TEST_UNAVAILABLE_CREDENTIAL}`;
 const MALFORMED_PATH = `/i/${TEST_MALFORMED_CREDENTIAL}`;
+const MUSIC_PATH = `/i/${TEST_MUSIC_CREDENTIAL}`;
 
 // Current owner contract: full-viewport canvas, centered readable sections.
 // See docs/UI-UX-SPEC.md, Responsive Strategy, and FIGMA-FIDELITY.md.
@@ -100,8 +102,13 @@ async function readMockRequestCount(
   return ((await response.json()) as { count: number }).count;
 }
 
-async function advanceToContent(page: Page): Promise<void> {
+async function advanceToContent(
+  page: Page,
+  musicChoice?: "Lanjut tanpa musik",
+): Promise<void> {
   await page.getByRole("button", { name: "Buka undangan" }).click();
+  if (musicChoice)
+    await page.getByRole("button", { name: musicChoice }).click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",
@@ -303,8 +310,8 @@ test.describe("touch RSVP navigation", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(SUCCESS_PATH);
-    await advanceToContent(page);
+    await page.goto(MUSIC_PATH);
+    await advanceToContent(page, "Lanjut tanpa musik");
     await page
       .locator("#couple-title")
       .evaluate((element) => element.scrollIntoView());
@@ -341,8 +348,8 @@ test.describe("touch RSVP navigation", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(SUCCESS_PATH);
-    await advanceToContent(page);
+    await page.goto(MUSIC_PATH);
+    await advanceToContent(page, "Lanjut tanpa musik");
     const music = (await page
       .locator(".invitation-music-toggle")
       .boundingBox())!;

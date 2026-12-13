@@ -100,6 +100,9 @@ async function open(page: Page, credential: string) {
   await page
     .getByRole("button", { name: "Buka undangan", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+    .click();
   await expect(page.locator(".invitation-opening-flow")).toHaveAttribute(
     "data-stage",
     "content",

@@ -83,6 +83,9 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await expect(open).toBeEnabled();
     expect(media).toHaveLength(0);
     await open.click();
+    await guestPage
+      .getByRole("button", { name: "Putar musik", exact: true })
+      .click();
     await expect(
       guestPage.getByRole("button", { name: "Matikan musik" }),
     ).toBeVisible();

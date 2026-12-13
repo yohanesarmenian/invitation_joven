@@ -147,6 +147,9 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     await publicPage
       .getByRole("button", { name: "Buka undangan", exact: true })
       .click();
+    await publicPage
+      .getByRole("button", { name: "Lanjut tanpa musik", exact: true })
+      .click();
     await expect(
       publicPage.locator(".invitation-opening-flow"),
     ).toHaveAttribute("data-stage", "content");
