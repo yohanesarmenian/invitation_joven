@@ -10,12 +10,14 @@ const workflow = parse(
     "utf8",
   ),
 );
+const adminJobs = ["admin-browser-a", "admin-browser-b"];
+const publicJobs = ["public-browser-regression", "public-browser-smoke"];
 const executionJobs = [
   "checks",
-  "admin-browser",
+  ...adminJobs,
   "real-journey",
   "real-import",
-  "public-browser",
+  ...publicJobs,
   "containers",
 ];
 const commands = (job) =>
@@ -23,10 +25,16 @@ const commands = (job) =>
     .flatMap((step) => (step.run ?? "").trim().split("\n"))
     .filter(Boolean);
 
-test("all six execution jobs are independent and cannot bypass mandatory steps", () => {
+test("all eight execution jobs are independent and cannot bypass mandatory steps", () => {
   assert.deepEqual(
     Object.keys(workflow.jobs).sort(),
-    [...executionJobs, "validate", "ready"].sort(),
+    [
+      ...executionJobs,
+      "admin-browser",
+      "public-browser",
+      "validate",
+      "ready",
+    ].sort(),
   );
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.equal(workflow.env?.DATABASE_URL, undefined);
@@ -39,7 +47,10 @@ test("all six execution jobs are independent and cannot bypass mandatory steps",
     const runs = commands(job);
     const install = runs.indexOf("pnpm install --frozen-lockfile");
     assert.ok(install >= 0);
-    const firstSuite = runs.findIndex((run) => run.includes("playwright test"));
+    const firstSuite = runs.findIndex(
+      (run) =>
+        run.includes("playwright test") || run.includes("ci-admin-suites.mjs"),
+    );
     if (firstSuite >= 0) {
       const chromium = runs.indexOf(
         "pnpm exec playwright install --with-deps chromium",
@@ -60,7 +71,7 @@ test("all six execution jobs are independent and cannot bypass mandatory steps",
   }
 });
 
-test("the original validation and browser commands remain required exactly once", () => {
+test("validation and each browser group remain required exactly once", () => {
   const assigned = {
     checks: [
       "pnpm db:validate",
@@ -73,17 +84,20 @@ test("the original validation and browser commands remain required exactly once"
       "pnpm test",
       "pnpm build",
     ],
-    "admin-browser": ["pnpm --filter admin-web exec playwright test"],
+    "admin-browser-a": ["node ops/deploy/ci-admin-suites.mjs --suite a"],
+    "admin-browser-b": ["node ops/deploy/ci-admin-suites.mjs --suite b"],
     "real-journey": [
       "pnpm --filter admin-web exec playwright test --config=playwright.journey.config.ts",
     ],
     "real-import": [
       "pnpm --filter admin-web exec playwright test --config=playwright.real-import.config.ts",
     ],
-    "public-browser": [
+    "public-browser-regression": [
+      "pnpm --filter invitation-web exec playwright test",
+    ],
+    "public-browser-smoke": [
       "pnpm --filter invitation-web build",
       "pnpm --filter invitation-web exec playwright test --config=playwright.production.config.ts",
-      "pnpm --filter invitation-web exec playwright test",
       "pnpm --filter invitation-web exec playwright test --config=playwright.venue.config.ts",
     ],
     containers: [
@@ -101,6 +115,24 @@ test("the original validation and browser commands remain required exactly once"
       assert.equal(all.filter((actual) => actual === command).length, 1);
     }
   }
+  for (const id of [...adminJobs, ...publicJobs]) {
+    const runs = commands(workflow.jobs[id]);
+    assert.deepEqual(
+      runs.filter(
+        (command) =>
+          ![
+            "pnpm install --frozen-lockfile",
+            "pnpm exec playwright install --with-deps chromium",
+          ].includes(command),
+      ),
+      assigned[id],
+    );
+  }
+  const smoke = commands(workflow.jobs["public-browser-smoke"]);
+  assert.ok(
+    smoke.indexOf("pnpm install --frozen-lockfile") <
+      smoke.indexOf("pnpm --filter invitation-web build"),
+  );
   const journey = commands(workflow.jobs["real-journey"]);
   assert.ok(journey.indexOf("pnpm --filter api build") > -1);
   assert.ok(
@@ -146,11 +178,15 @@ test("database jobs guard their exact isolated target before migration or tests"
     );
     assert.ok(runs.includes("pnpm db:generate"));
   }
-  assert.equal(workflow.jobs["admin-browser"].services, undefined);
-  assert.equal(workflow.jobs["admin-browser"].env?.DATABASE_URL, undefined);
+  for (const id of [...adminJobs, ...publicJobs]) {
+    assert.equal(workflow.jobs[id].services, undefined);
+    assert.equal(workflow.jobs[id].env?.DATABASE_URL, undefined);
+  }
 });
 
 for (const [id, needs] of [
+  ["admin-browser", adminJobs],
+  ["public-browser", publicJobs],
   ["validate", ["checks", "admin-browser", "real-journey", "real-import"]],
   ["ready", ["validate", "public-browser", "containers"]],
 ]) {

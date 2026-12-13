@@ -4,15 +4,15 @@
 
 **Goal:** Reduce CI elapsed time without reducing test coverage, fixture isolation, or release authority checks.
 
-**Architecture:** First split the existing sequential validation job into independent execution jobs while retaining `validate` and `ready` as strict aggregation gates. Then, only after the measured entry criteria pass, split the slow admin mock browser suite into three isolated, explicitly enumerated file groups. Keep database-backed suites serial within their own disposable runners and PostgreSQL services.
+Stage one separates execution jobs and retains strict `validate` and `ready` gates. The approved stage-two pilot adds two admin groups and splits the existing public commands between two runners. Database-backed jobs keep their own PostgreSQL services and existing serial lifecycle.
 
 **Tech Stack:** Existing GitHub Actions Ubuntu runners, Node 22, pnpm 12.4.2, PostgreSQL 18, repository-pinned Playwright and Node test runner. No dependency upgrades.
 
-**Spec:** Owner requests in this chat on 2026-12-13: revise the CI plan into two stages, including suite allocation, database/fixture isolation, and criteria for entering stage two; do not implement or deploy. This document supersedes the earlier single-stage proposal in the chat.
+The initial plan proposed three admin groups. After reviewing the stage-one timings on 2026-12-13, the owner authorized a local implementation of the revised two-admin, two-public design. Hosted validation and release decisions remain separate.
 
 ## Status and global constraints
 
-- **Stage one implementation and relevant local validation authorized on 2026-12-13.** Stage two still requires measurements and owner approval. No push, merge, or deployment is authorized by this implementation task.
+- Stage one shipped through [PR #161](https://github.com/yohanesarmenian/invitation_joven/pull/161). Stage two uses branch `codex/ci-stage-two` in the same checkout, based on `69b5fabbd1bc2a45660681e0b694d0d9c10f2080`. No stage-two push, merge or deployment is authorized by the implementation request.
 - At planning time the checkout was detached at `bc6482799771b3494ffc0b2ca550098e0aa5a087`. Implementation uses branch `codex/ci-stage-one` in the same workspace, based on refreshed master `0a2f32238d9613363161d8b573902ee2e1bbaa83`. The preexisting local documents were preserved byte-for-byte; two now appear as tracked differences against the newer base and are excluded from this CI change.
 - Audited release/reference source is `35baa35d8f9bb92ac7e68242552166eed4e44b01`. Refresh against the approved implementation candidate before editing. The older local fixture code is not the reference: retain the newer audit-event cleanup and invitation-manager journey coverage.
 - Keep every existing check, test identity, intentional skip policy, timeout/assertion strength, one-worker browser setting, zero retries, and API `--no-file-parallelism` behavior. No new skip, quarantine, or `continue-on-error` escape.
@@ -24,7 +24,7 @@ Reference [CI run 48910731168](https://github.com/yohanesarmenian/invitation_jov
 
 The reference admin suite has 213 tests across 22 spec files; journey has 56 tests and import has 5. These are historical observations, not permanent hard-coded acceptance counts. Compare discovered test identities and outcomes at the same candidate revision.
 
-An **8â€“12 minute CI** is a planning target across both stages, not a benchmark result or release guarantee. Stage one will likely remain limited by the admin browser job. Stage two may expose public-browser as the next bottleneck. The previous production approval/queue interval and rollout time are not shortened by this plan.
+The initial CI target was 8–12 minutes. Production approval, queueing and rollout time are outside the CI measurement.
 
 Measure workflow creation to `ready` completion, each job's queue/provisioning and execution times where exposed, setup time, test-step duration, and summed runner minutes. Do not equate summed individual test durations with job wall time. Compare the same runner class and materially equivalent application/test code; record cold/warm cache conditions and incomplete telemetry.
 
@@ -68,11 +68,11 @@ Each new execution job installs locked dependencies independently. `checks` keep
 - [x] Add failing guard tests for remote host, missing flags, wrong role/name, wrong connected identity, and unknown job; a rejected environment must not attempt a connection. Add the valid synthetic cases.
 - [x] Implement the guard and workflow split, preserving existing migration/fixture checks and master cleanup fixes. Confirm no production workflow or publisher mutation.
 - [x] Run `pnpm deploy:lint` and `pnpm deploy:test`, including existing image-release authority regressions. Compare candidate test inventories against the unsplit commands, then run each assigned suite on fresh isolated infrastructure. Prove real import works without data left by API or journey tests.
-- [ ] When separately authorized, validate through PR CI without merging or pushing master. Record the first representative result and use subsequent relevant runs for the stage-two entry decision; do not repeatedly rerun historical deployment workflows or dispatch synthetic releases for timing.
+- [x] Measure PR CI and subsequent master CI from the authorized stage-one release. The two available results are recorded below. Do not trigger historical deployments or synthetic releases for timing.
 
-## Entry criteria for stage two
+## Original entry criteria for the admin-only split
 
-All five conditions must pass. Thresholds below are proposed decision rules, not measured facts or new permanent release gates.
+The following decision rules applied to the original three-admin proposal. The measurements below explain why the owner chose a different local pilot. The eight-runner capacity check and hosted performance decision remain open.
 
 1. **Correctness and independence:** Three consecutive representative stage-one CI runs pass without added retries or unexplained intermittent failures. All original test identities remain present, intentional skips are unchanged, fixture teardown succeeds, and import/journey each start from their own empty migrated database. A material code/config change resets affected evidence only.
 2. **Admin remains the bottleneck:** Its median job duration exceeds the next-longest execution job by at least **90 seconds**. If another job already controls completion, stop and reassess rather than adding ineffective admin parallelism.
@@ -80,40 +80,56 @@ All five conditions must pass. Thresholds below are proposed decision rules, not
 4. **Benefit is plausible:** Using measured stage-one setup/test timings, forecast at least **90 seconds and 10%** improvement in total CI elapsed time, with no more than **30%** increase in summed runner minutes. If the forecast misses either speed threshold or the cost ceiling, retain stage one and revisit the proposal.
 5. **Owner authorizes stage two:** Present the timing, coverage, fixture and cost evidence with the exact candidate revision. Passing criteria is not itself permission to change workflows. No automatic promotion, merge or deployment.
 
-## Stage two: three admin mock groups
+## Stage two with two admin and two public jobs
 
-Only the admin mock suite is split initially. Each group receives its own runner, admin server and mock API. There is still no database in these groups. Keep `workers: 1`, `fullyParallel: false` and `retries: 0`; run each spec file whole and retain its serial hooks/order. Do not split individual tests merely to balance counts.
+### Hosted stage-one baseline
 
-Use an explicit manifest, not an opaque count-based division. The initial allocation below covers all 22 reference spec files, once each. Historical duration sums come from the same reference CI log and exclude runner/server setup, unreported overhead and future drift.
+Both first attempts succeeded on the same source tree and Ubuntu runner image. Times run from workflow creation to completion of `ready`. Runner time sums job durations including gates, before billing adjustments.
 
-| Job | Files under `apps/admin-web/e2e/` (all end in `.e2e.ts`) | Historical test-time sum |
-| --- | --- | --- |
-| `admin-browser-a` | `invitations`, `rsvps`, `deadline`, `invitee-hydration`, `rsvp-policy` | 199.7 s |
-| `admin-browser-b` | `admin-layout`, `messages`, `action-feedback`, `navigation`, `detail-import-reports`, `list-pattern` | 200.1 s |
-| `admin-browser-c` | `auth`, `import`, `admin-readiness`, `filter-query`, `dashboard`, `message-template`, `role-routing`, `events-table`, `staff`, `catering-freeze`, `checkin` | 198.1 s |
+| Run | Elapsed | Admin job | Public job | Journey job | Summed runner time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [PR #161](https://github.com/yohanesarmenian/invitation_joven/actions/runs/49123485499) | 10m53s | 10m35s | 8m12s | 4m44s | 32m23s |
+| [Master](https://github.com/yohanesarmenian/invitation_joven/actions/runs/49125411501) | 8m52s | 8m35s | 8m35s | 6m26s | 33m26s |
 
-Treat this as a measured starting allocation, not proof that files have no hidden cross-file dependencies. Before enabling it, inspect mock mutations and hooks, then prove each group passes with a fresh mock process. If a file relies on another file's state, move the dependent files together where possible. If proper fixture changes become necessary, identify the exact affected setup and request the added scope; do not hide dependence with retries or test removal. Rebalance only by whole files using the new measurements.
+The six execution jobs began 3–4 seconds after workflow creation. These timestamps combine scheduling and startup. Actual capacity for eight simultaneous jobs and comparable cache warmth remain unverified. Only two representative runs were available. The median admin lead was 71.5 seconds, below 90 seconds. On master the public job ended one second before admin. Even an instant admin job would have saved at most eight seconds with other durations held fixed. Stage one already met the original target.
 
-In this stage, `admin-browser` becomes a strict `if: always()` aggregator over `admin-browser-a`, `admin-browser-b`, and `admin-browser-c`. `validate` keeps its stage-one dependencies, including this stable `admin-browser` name. `ready` and the publisher retain their existing contract. Use three explicit jobs to make required groups and individual failures visible. Overall execution width changes from six to eight jobs, excluding lightweight aggregators.
+The owner approved testing the revised split locally despite the incomplete baseline. The preliminary estimate of about seven minutes and 8% more runner time assumes comparable startup times, spare capacity, and modest extra cold compilation. It is a forecast. Before enabling a hosted pilot, confirm capacity and obtain authorization. Use the acceptance criteria below to decide whether to retain the change.
 
-**Unsplit suites:** Keep real journey whole; its fixtures and sequential behavior remain unchanged. Keep real import whole and serial. Keep API tests, public-browser and containers unchanged. Further public-suite splitting, database-suite sharding, worker increases and Docker cache changes require a separate evidence-based proposal.
+### Task 2 — deterministic allocation and coverage
 
-### Task 2: deterministic allocation and coverage proof
+| Execution job | Selection | Reference timing on PR / master |
+| --- | --- | ---: |
+| `admin-browser-a` | Manifest group A, including invitations, auth, import and messages | 291 / 229 s |
+| `admin-browser-b` | Manifest group B, including admin layout, RSVPs and filters | 290 / 216 s |
+| `public-browser-regression` | Full default public dev-server regression command | 360 / 376 s |
+| `public-browser-smoke` | Build once, run the optimized production suite, then the published-venue suite with its own fixtures | 94 / 97 s |
 
-**Files:**
+Admin estimates sum reported test durations by whole file. Public estimates sum step times. Both exclude runner setup. Public regression uses `pnpm run dev`. Only the production configuration runs `pnpm start` and requires the build. The separate venue command starts its own dev server and mock. Files shared between configurations exercise different modes and must remain in each one.
 
-- Create `ops/deploy/ci-admin-suites.json`, mapping `a`, `b`, `c` to the full spec paths above.
-- Create `ops/deploy/ci-admin-suites.mjs` and `ops/deploy/ci-admin-suites.test.mjs` for manifest validation and invoking the existing Playwright command with the exact selected files.
-- Modify `.github/workflows/ci.yml` and `ops/deploy/ci-workflow.test.mjs` for the three group jobs and strict `admin-browser` aggregation.
-- Update this document with approved group allocation and pilot evidence.
+`ops/deploy/ci-admin-suites.json` owns the exact file allocation. Run `node ops/deploy/ci-admin-suites.mjs --check` to check membership, or use `--suite a` or `--suite b` to validate then execute a group. Assign any new spec to one group. The runner invokes the installed Playwright CLI from `apps/admin-web` with escaped, anchored paths. The default local command still runs the whole suite.
 
-**Interfaces:** `ci-admin-suites.mjs --check` validates the manifest against all current admin mock spec files. `ci-admin-suites.mjs --suite a|b|c` first performs that check, then invokes Playwright from `apps/admin-web` using the existing configuration and exact escaped file selectors, forwarding its exit status. Reject unknown/empty groups, duplicates, missing/stale/unassigned spec files, paths outside the suite, and helper files incorrectly listed as specs. Do not silently put new tests in a default group.
+Each execution job installs independently and starts fresh mock and web processes. The admin session map is process-local. Hooks and serial order within a file stay together. The public request counter stays serial. No mock job receives a database. The two strict `always()` gates retain the names `admin-browser` and `public-browser`. The dependencies of `validate`, `ready` and the publisher are unchanged.
 
-- [ ] Add failing tests for complete/disjoint file coverage, invalid selectors, duplicate/unassigned/new specs, empty or unknown groups, child process failure propagation, and required group dependencies.
-- [ ] Implement the manifest/runner and three isolated jobs without changing the default unsplit local Playwright command. Validate the manifest before any group test execution.
-- [ ] At the same candidate revision, compare full discovered test identities from unsplit Playwright listing against the union of the three selected listings. Require exact set equality and no duplicates; compare project, file and full title path, with source location where needed to disambiguate. File counts alone are insufficient. Ensure the actual group execution uses the identical selection.
-- [ ] Run the groups with fresh mocks and verify pass/skip outcomes against the full reference suite. Run `pnpm deploy:lint` and `pnpm deploy:test`; test missing, skipped, failed and cancelled group-result handling with synthetic gate inputs rather than production workflow failures.
-- [ ] After authorized PR CI validation, collect three comparable group-enabled results, reassess total elapsed time, queue time and summed runner minutes, and publish a retain/revert decision. Do not infer performance from the 200-second sums alone.
+- [x] Reject invalid groups, incomplete or duplicate assignments, extra CLI arguments and child failures. Compare the actual selected Playwright listings against unsplit discovery, including project, file, location, title path and expected status.
+- [x] Require eight independent jobs and the original public commands. Execute the four actual gate scripts with successful, failed, cancelled, skipped, empty and unknown results.
+- [x] Verify all four browser jobs on isolated runners and compare the outcomes with stage one.
+- [ ] After separate authorization, collect three comparable hosted pilot runs and record queue time, total elapsed time, runner time and the retain/revert decision.
+
+### Local stage-two verification on 2026-12-13
+
+The four jobs ran sequentially in separate Linux containers on one Docker Desktop host. Each used its own frozen install, Node 22.23.4, pnpm 12.4.2 and Playwright 1.63.0 with the matching preinstalled Chromium. Only dependency caches were reused. Each test command used one worker and zero retries. The first local public harness omitted the tracked audio asset read by the mock API. After that process failed with `ENOENT`, the full regression command ran on a fresh runner with the original file. No application, fixture or Playwright configuration changed.
+
+| Selection | Passed | Existing skips | Playwright time |
+| --- | ---: | ---: | ---: |
+| Admin A | 121 | 0 | 6.0 min |
+| Admin B | 92 | 0 | 4.5 min |
+| Public regression | 168 | 1 | 6.3 min |
+| Public production | 56 | 0 | 1.4 min |
+| Public venue | 2 | 0 | 9.3 s |
+
+The local production build succeeded. All 440 browser selections matched discovery and master run 49125411501 by mode, project, file, location, title path and outcome. The performance test skipped in dev passed under the optimized build. Counts describe this revision only. These local times exclude setup and cannot establish GitHub Actions speed or cost.
+
+Deployment lint, all 178 deployment-tool tests, actionlint and scoped formatting checks passed. The four admin runner tests and seven workflow tests also passed in Linux. The unchanged journey and import listings matched the 56 and 5 passing tests in that master run. The database suites, application unit tests and image builds retain their master evidence. They were not rerun. The owner's unrelated local documents were excluded. Temporary validation containers and their dependency cache were removed.
 
 ## Stage-two acceptance and fallback
 
@@ -121,7 +137,7 @@ In this stage, `admin-browser` becomes a strict `if: always()` aggregator over `
 - Median end-to-end CI elapsed time improves by at least **90 seconds and 10%** versus the stage-one baseline under comparable conditions; summed runner minutes increase by at most **30%**. Report queue and execution changes separately.
 - All gates and release-authority regression tests pass. An unsuccessful, skipped, cancelled, or absent required group cannot produce a publishable CI result.
 - If stage two fails correctness or performance acceptance, retain/restore the stage-one workflow in the proposed change. Reverting a deployed configuration or merging any fallback still requires its normal authorization. No rollback of the application or database is part of this CI plan.
-- Stop optimizing when the accepted target is met. If public-browser becomes dominant, record its measurements as a follow-up; do not expand scope automatically.
+- Keep further public splitting, database-suite changes, worker increases and Docker cache changes outside this pilot.
 
 ## Review focus
 
@@ -145,7 +161,7 @@ In this stage, `admin-browser` becomes a strict `if: always()` aggregator over `
 
 ## Stage-one implementation evidence (2026-12-13)
 
-Stage one is implemented locally. After the redirect correction the complete admin browser suite passed 213/213. The subsequent independent review identified five findings, addressed in the final section. The candidate has no hosted CI measurements. Stage two remains deferred.
+The following sections record the local evidence available before PR #161. The later hosted measurements appear in the stage-two section above.
 
 ### Initial CI split before the redirect fix and independent review
 
