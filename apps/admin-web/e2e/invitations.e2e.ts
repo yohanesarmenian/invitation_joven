@@ -937,7 +937,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   await deleteDialog.getByRole("button", { name: "Hapus tamu" }).click();
   // Escape must not dismiss the modal while the request is in flight.
   await expect(
-    deleteDialog.getByRole("button", { name: "Memproses…" }),
+    deleteDialog.getByRole("button", { name: "Menghapus…" }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(deleteDialog).toBeVisible();
@@ -1472,9 +1472,10 @@ for (const width of [375, 768, 1280]) {
           cells.map((cell) => cell.getBoundingClientRect().height),
         ))
         expect(height).toBeLessThanOrEqual(40);
+      // The owner's selection column adds about 50 nodes on a page with archived rows.
       expect(
         await page.evaluate(() => document.querySelectorAll("*").length),
-      ).toBeLessThan(900);
+      ).toBeLessThan(950);
     }
   });
 }

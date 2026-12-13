@@ -105,6 +105,30 @@ export async function mockMessages(
     return true;
   }
 
+  if (url.pathname === "/api/admin/messages/bulk-delete") {
+    if (request.method !== "POST") {
+      fail(405, "METHOD_NOT_ALLOWED");
+      return true;
+    }
+    if (request.headers["x-csrf-token"] !== session.csrf) {
+      fail(403, "CSRF_INVALID");
+      return true;
+    }
+    const { ids } = JSON.parse(await body(request)) as { ids: string[] };
+    const rows = rowsFor(session.email);
+    // All or nothing, like the API: one unknown id deletes none.
+    if (!ids.every((id) => rows.some((row) => row.id === id))) {
+      fail(404, "NOT_FOUND");
+      return true;
+    }
+    state.set(
+      session.email,
+      rows.filter((row) => !ids.includes(row.id)),
+    );
+    response.end(JSON.stringify({ deletedCount: ids.length }));
+    return true;
+  }
+
   if (mutationMatch && request.method === "PATCH") {
     if (
       session.email.startsWith("message-csrf") &&

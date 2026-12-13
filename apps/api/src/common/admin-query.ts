@@ -22,7 +22,7 @@ export type AdminSortRequest<TSortBy extends string> = {
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 25;
-const MAX_PAGE_SIZE = 100;
+export const MAX_PAGE_SIZE = 100;
 const MAX_SEARCH_CODE_POINTS = 100;
 
 function parseOptionalInteger(value: unknown): number | null {

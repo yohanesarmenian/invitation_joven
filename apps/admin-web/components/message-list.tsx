@@ -4,6 +4,7 @@ import type { AdminGuestMessageListResponse } from "@wedding-invitation/api-clie
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
+import { BulkDelete, SelectAllRows, SelectRow } from "./bulk-delete";
 import { ListFooter } from "./list-footer";
 import { InfoTip } from "./info-tip";
 import { MessageStatusBadge } from "./status-badge";
@@ -156,134 +157,153 @@ export function MessageList({
           </EmptyContent>
         </Empty>
       ) : (
-        // The region scrolls a too-narrow table so the page itself never scrolls sideways.
-        <Table
-          containerClassName="rounded-lg border"
-          containerProps={{
-            role: "region",
-            "aria-label": "Tabel ucapan tamu",
-            tabIndex: 0,
-          }}
-          role="table"
+        <BulkDelete
+          key={refreshHref}
+          kind="message"
+          eligibleIds={items.map((item) => item.id)}
+          rowCount={items.length}
+          page={page.number}
+          previousHref={messageListHref(query, page.number - 1)}
+          csrfToken={csrfToken}
         >
-          <TableCaption className="sr-only">
-            Ucapan tamu, undangan terkait, dan pilihan moderasi
-          </TableCaption>
-          <TableHeader role="rowgroup">
-            <TableRow role="row" className="hover:bg-transparent">
-              <TableHead scope="col" role="columnheader" className="md:w-56">
-                Undangan
-              </TableHead>
-              <TableHead scope="col" role="columnheader">
-                Ucapan
-              </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden w-36 md:table-cell"
-              >
-                <span className="inline-flex items-center gap-1">
-                  Status
-                  <InfoTip
-                    label="Tentang kolom Status"
-                    text="Hanya ucapan dari undangan aktif dengan pilihan nama yang dapat muncul di galeri. Ucapan tersembunyi dan ucapan lama yang privat tetap di luar galeri."
-                  />
-                </span>
-              </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden w-36 lg:table-cell"
-              >
-                <span className="inline-flex items-center gap-1">
-                  Dibuat
-                  <InfoTip
-                    label="Tentang kolom Dibuat"
-                    text="Waktu dalam WIB."
-                  />
-                </span>
-              </TableHead>
-              <TableHead scope="col" role="columnheader" className="w-10">
-                <span className="sr-only">Aksi</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody role="rowgroup">
-            {items.map((item) => (
-              <TableRow key={item.id} role="row">
-                <TableHead
-                  scope="row"
-                  role="rowheader"
-                  className="py-2 align-top font-normal whitespace-normal md:w-56"
-                >
-                  <Link
-                    className="block font-medium wrap-anywhere"
-                    href={`/invitations/${item.invitation.id}`}
-                    prefetch={false}
-                  >
-                    {item.invitation.displayName}
-                  </Link>
-                  {/* Below md the Status column is hidden: only the exception shows here. */}
-                  {item.isHidden && (
-                    <span className="mt-1 block md:hidden">
-                      <MessageStatusBadge hidden />
-                    </span>
-                  )}
+          {/* The region scrolls a too-narrow table so the page itself never scrolls sideways. */}
+          <Table
+            containerClassName="rounded-lg border"
+            containerProps={{
+              role: "region",
+              "aria-label": "Tabel ucapan tamu",
+              tabIndex: 0,
+            }}
+            role="table"
+          >
+            <TableCaption className="sr-only">
+              Ucapan tamu, undangan terkait, dan pilihan moderasi
+            </TableCaption>
+            <TableHeader role="rowgroup">
+              <TableRow role="row" className="hover:bg-transparent">
+                <TableHead scope="col" role="columnheader" className="w-10">
+                  <SelectAllRows />
                 </TableHead>
-                <TableCell
-                  role="cell"
-                  className="py-2 align-top whitespace-normal"
+                <TableHead scope="col" role="columnheader" className="md:w-56">
+                  Undangan
+                </TableHead>
+                <TableHead scope="col" role="columnheader">
+                  Ucapan
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden w-36 md:table-cell"
                 >
-                  <p
-                    data-testid="guest-message-text"
-                    className="line-clamp-2 max-w-md whitespace-pre-wrap wrap-anywhere"
-                    title={item.message}
-                  >
-                    {item.message}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {signature(item)}
-                  </p>
-                </TableCell>
-                <TableCell
-                  role="cell"
-                  className="hidden py-2 align-top md:table-cell"
+                  <span className="inline-flex items-center gap-1">
+                    Status
+                    <InfoTip
+                      label="Tentang kolom Status"
+                      text="Hanya ucapan dari undangan aktif dengan pilihan nama yang dapat muncul di galeri. Ucapan tersembunyi dan ucapan lama yang privat tetap di luar galeri."
+                    />
+                  </span>
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden w-36 lg:table-cell"
                 >
-                  <MessageStatusBadge hidden={item.isHidden} />
-                  {item.nameMode === null && (
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      Ucapan lama · privat
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell
-                  role="cell"
-                  className="hidden py-2 align-top whitespace-nowrap tabular-nums lg:table-cell"
-                >
-                  <DateValue value={item.createdAt} />
-                </TableCell>
-                <TableCell role="cell" className="py-2 align-top">
-                  <MessageModerationActions
-                    csrfToken={csrfToken}
-                    isHidden={item.isHidden}
-                    legacy={item.nameMode === null}
-                    messageId={item.id}
-                    refreshHref={refreshHref}
-                    name={`Ucapan dari ${item.invitation.displayName}`}
-                    menuLabel={`Aksi untuk ucapan dari ${item.invitation.displayName}`}
-                    deletedHref={`${messageListHref(
-                      query,
-                      // The last row of a later page would leave that page empty.
-                      data.items.length === 1 && page.number > 1
-                        ? page.number - 1
-                        : page.number,
-                    )}&deleted=1`}
-                  />
-                </TableCell>
+                  <span className="inline-flex items-center gap-1">
+                    Dibuat
+                    <InfoTip
+                      label="Tentang kolom Dibuat"
+                      text="Waktu dalam WIB."
+                    />
+                  </span>
+                </TableHead>
+                <TableHead scope="col" role="columnheader" className="w-10">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody role="rowgroup">
+              {items.map((item) => (
+                <TableRow key={item.id} role="row">
+                  <TableCell role="cell" className="w-10 py-2 align-top">
+                    <SelectRow
+                      id={item.id}
+                      name={`ucapan dari ${item.invitation.displayName}`}
+                    />
+                  </TableCell>
+                  <TableHead
+                    scope="row"
+                    role="rowheader"
+                    className="py-2 align-top font-normal whitespace-normal md:w-56"
+                  >
+                    <Link
+                      className="block font-medium wrap-anywhere"
+                      href={`/invitations/${item.invitation.id}`}
+                      prefetch={false}
+                    >
+                      {item.invitation.displayName}
+                    </Link>
+                    {/* Below md the Status column is hidden: only the exception shows here. */}
+                    {item.isHidden && (
+                      <span className="mt-1 block md:hidden">
+                        <MessageStatusBadge hidden />
+                      </span>
+                    )}
+                  </TableHead>
+                  <TableCell
+                    role="cell"
+                    className="py-2 align-top whitespace-normal"
+                  >
+                    <p
+                      data-testid="guest-message-text"
+                      className="line-clamp-2 max-w-md whitespace-pre-wrap wrap-anywhere"
+                      title={item.message}
+                    >
+                      {item.message}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {signature(item)}
+                    </p>
+                  </TableCell>
+                  <TableCell
+                    role="cell"
+                    className="hidden py-2 align-top md:table-cell"
+                  >
+                    <MessageStatusBadge hidden={item.isHidden} />
+                    {item.nameMode === null && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Ucapan lama · privat
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell
+                    role="cell"
+                    className="hidden py-2 align-top whitespace-nowrap tabular-nums lg:table-cell"
+                  >
+                    <DateValue value={item.createdAt} />
+                  </TableCell>
+                  <TableCell role="cell" className="py-2 align-top">
+                    <MessageModerationActions
+                      csrfToken={csrfToken}
+                      isHidden={item.isHidden}
+                      legacy={item.nameMode === null}
+                      messageId={item.id}
+                      refreshHref={refreshHref}
+                      name={`Ucapan dari ${item.invitation.displayName}`}
+                      menuLabel={`Aksi untuk ucapan dari ${item.invitation.displayName}`}
+                      deletedHref={`${messageListHref(
+                        query,
+                        // The last row of a later page would leave that page empty.
+                        data.items.length === 1 && page.number > 1
+                          ? page.number - 1
+                          : page.number,
+                      )}&deleted=1`}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </BulkDelete>
       )}
       {data.items.length > 0 && (
         <ListFooter

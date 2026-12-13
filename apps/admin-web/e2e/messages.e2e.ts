@@ -6,6 +6,7 @@ import {
   openRowMenu,
   rowMenuTrigger,
 } from "./helpers/row-menu";
+import { deleteDialogLook } from "./helpers/delete-dialog";
 
 async function login(page: Page, email = "message-owner@example.com") {
   await page.goto("/login");
@@ -249,9 +250,20 @@ test("permanent message delete confirms once and reloads with a notice", async (
     .first()
     .getByTestId("guest-message-text")
     .innerText();
+  // Earlier typing leaves the browser in keyboard mode; a pointer open still shows no ring on Batal.
+  await page.keyboard.press("Tab");
   await chooseRowAction(page.locator("tbody tr").first(), "Hapus");
   const dialog = page.getByRole("alertdialog", { name: "Hapus ucapan" });
   await expect(dialog).toContainText("tidak dapat dibatalkan");
+  const pointer = await deleteDialogLook(dialog, "Hapus ucapan permanen");
+  expect(pointer.ring).toEqual({ visible: true, width: 0 });
+  expect(pointer.contrast).toBeGreaterThanOrEqual(4.5);
+  // Tabbing round the dialog brings back the thin ring.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  expect(
+    (await deleteDialogLook(dialog, "Hapus ucapan permanen")).ring,
+  ).toEqual({ visible: true, width: 2 });
   await dialog
     .getByRole("button", { name: "Hapus ucapan permanen" })
     .dblclick();
@@ -277,6 +289,81 @@ test("deleting the only row on the last page returns to the previous page", asyn
     .click();
   await expect(page).toHaveURL(/page=1&.*deleted=1/);
   await expect(page.locator("tbody tr")).toHaveCount(11);
+});
+
+test("bulk delete removes the selected Ucapan once and keeps the filters", async ({
+  page,
+}) => {
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/admin/messages/bulk-delete"))
+      posts.push(request.postData() ?? "");
+  });
+  await login(page, "message-bulk@example.com");
+  await page.goto("/messages?page=2&pageSize=10");
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  const selectAll = page.getByRole("checkbox", {
+    name: "Pilih semua di halaman ini",
+  });
+  await page.locator("tbody tr").first().getByRole("checkbox").check();
+  await expect(selectAll).toHaveAttribute("data-state", "indeterminate");
+  await selectAll.click();
+  await expect(selectAll).toBeChecked();
+  const bar = page.getByRole("region", { name: "Pilihan ucapan" });
+  await expect(bar).toContainText("2 dipilih");
+  const openButton = bar.getByRole("button", { name: "Hapus permanen…" });
+  await openButton.click();
+  const dialog = page.getByRole("alertdialog", {
+    name: "Hapus 2 ucapan permanen?",
+  });
+  // A pointer open focuses Batal without a ring; the confirm is a light red surface with readable text.
+  const pointer = await deleteDialogLook(dialog, "Hapus 2 ucapan permanen");
+  expect(pointer.ring).toEqual({ visible: false, width: 0 });
+  expect(pointer.surface).toBeGreaterThan(0.7);
+  expect(pointer.contrast).toBeGreaterThanOrEqual(4.5);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(openButton).toBeFocused();
+  // A keyboard open shows a thin ring on Batal.
+  await page.keyboard.press("Enter");
+  const keyboard = await deleteDialogLook(dialog, "Hapus 2 ucapan permanen");
+  expect(keyboard.ring).toEqual({ visible: true, width: 2 });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(posts).toHaveLength(0);
+
+  // A stale page deletes nothing and says so.
+  await page.route("**/api/admin/messages/bulk-delete", (route) =>
+    route.fulfill({
+      status: 404,
+      json: { error: { code: "NOT_FOUND", message: "x", details: null } },
+    }),
+  );
+  await bar.getByRole("button", { name: "Hapus permanen…" }).click();
+  await dialog.getByRole("button", { name: "Hapus 2 ucapan permanen" }).click();
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Tidak ada ucapan yang dihapus." }),
+  ).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await page.unroute("**/api/admin/messages/bulk-delete");
+  posts.length = 0;
+
+  await bar.getByRole("button", { name: "Hapus permanen…" }).click();
+  await dialog
+    .getByRole("button", { name: "Hapus 2 ucapan permanen" })
+    .dblclick();
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "2 ucapan dihapus." }),
+  ).toBeVisible();
+  // The emptied last page falls back to the previous one with its page size.
+  await expect(page).toHaveURL(/page=1&.*pageSize=10|pageSize=10.*page=1/);
+  await expect(page.getByText("1–10 dari 10 ucapan")).toBeVisible();
+  expect(posts).toHaveLength(1);
+  expect(JSON.parse(posts[0]!).ids).toHaveLength(2);
 });
 
 const hiddenRow = (page: Page) =>

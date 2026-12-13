@@ -131,7 +131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List successful invitation and import changes, newest first. Opaque IDs and counts only. */
+        /** List successful invitation, import, and bulk Ucapan delete changes, newest first. Opaque IDs and counts only. */
         get: operations["AdminActivityController_listActivity"];
         put?: never;
         post?: never;
@@ -209,6 +209,23 @@ export interface paths {
         patch: operations["AdminMessageMutationController_updateGuestMessageVisibility"];
         trace?: never;
     };
+    "/api/admin/messages/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently delete guest messages, visible or hidden, all or nothing */
+        post: operations["AdminMessageMutationController_bulkDeleteGuestMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/message-template": {
         parameters: {
             query?: never;
@@ -276,6 +293,23 @@ export interface paths {
         head?: never;
         /** Update admin invitation */
         patch: operations["AdminMutationController_updateInvitation"];
+        trace?: never;
+    };
+    "/api/admin/invitations/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently delete archived invitations and their related history, all or nothing */
+        post: operations["AdminMutationController_bulkDeleteInvitations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/invitations/{invitationId}/archive": {
@@ -1346,7 +1380,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED";
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED";
             actor: components["schemas"]["AdminActivityActorDto"];
             /**
              * @description Role the actor held when the change was made; the current role is on actor.
@@ -1358,6 +1392,8 @@ export interface components {
             importBatch: components["schemas"]["AdminActivityImportBatchDto"] | null;
             /** @description Names of the invitation fields an update changed. */
             changedFields: string[];
+            /** @description How many rows a bulk delete removed; null for other actions. */
+            deletedCount: number | null;
         };
         AdminActivityListResponseDto: {
             items: components["schemas"]["AdminActivityItemDto"][];
@@ -1492,6 +1528,13 @@ export interface components {
             createdAt: string;
             /** @description Admin moderation flag. Clearing it never publishes a private legacy message. */
             isHidden: boolean;
+        };
+        AdminBulkDeleteRequestDto: {
+            /** @description Rows to delete in one all-or-nothing batch, at most one list page. */
+            ids: string[];
+        };
+        AdminBulkDeleteResponseDto: {
+            deletedCount: number;
         };
         MessageTemplateDto: {
             template: string;
@@ -3501,6 +3544,61 @@ export interface operations {
             };
         };
     };
+    AdminMessageMutationController_bulkDeleteGuestMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBulkDeleteRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBulkDeleteResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
     AdminMessageTemplateController_read: {
         parameters: {
             query?: never;
@@ -3834,6 +3932,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminInvitationDetailResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_bulkDeleteInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBulkDeleteRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBulkDeleteResponseDto"];
                 };
             };
             400: {
