@@ -1,6 +1,18 @@
 "use client";
 
+import { latestCsrf } from "../src/auth/csrf";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  FORBIDDEN,
+  SAVE_AFTER_SIGN_IN,
+  SAVE_AGAIN,
+} from "../src/auth/auth-state";
+import { useDraftProtection } from "../src/auth/draft-protection";
+import {
+  authFailure,
+  recoverCsrf,
+  sessionEnded,
+} from "../src/auth/session-expiry";
 import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import { createSoundtrackPlayback } from "../../../packages/shared-types/src/soundtrack-playback";
@@ -57,6 +69,14 @@ export function InvitationMusicSettings({
   const saving = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  useDraftProtection(
+    upload !== null ||
+      (!!stored &&
+        !!draft &&
+        (draft.enabled !== stored.enabled ||
+          draft.track !== stored.track ||
+          draft.volume !== stored.volume)),
+  );
   const playback = useRef<ReturnType<typeof createSoundtrackPlayback> | null>(
     null,
   );
@@ -162,7 +182,7 @@ export function InvitationMusicSettings({
       form.set("file", upload.file);
     }
     try {
-      const headers = new Headers({ "X-CSRF-Token": csrfToken });
+      const headers = new Headers({ "X-CSRF-Token": latestCsrf(csrfToken) });
       if (!form) headers.set("Content-Type", "application/json");
       const response = await fetch(form ? `${endpoint}/upload` : endpoint, {
         method: form ? "POST" : "PUT",
@@ -179,10 +199,19 @@ export function InvitationMusicSettings({
         });
         return;
       }
-      if (response.status === 401 || response.status === 403) {
+      const denied = await authFailure(response);
+      if (denied) {
+        // Nothing was saved; the draft and chosen file stay on the page.
+        if (denied === "session-ended") sessionEnded();
+        if (denied === "csrf") recoverCsrf();
         setFeedback({
           type: "error",
-          text: "Masuk lagi sebagai pemilik untuk melanjutkan.",
+          text:
+            denied === "session-ended"
+              ? SAVE_AFTER_SIGN_IN
+              : denied === "csrf"
+                ? SAVE_AGAIN
+                : FORBIDDEN,
         });
         return;
       }

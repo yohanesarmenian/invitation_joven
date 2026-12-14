@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "./csrf";
 import {
   createInvitationApiClient,
   type AdminAuthResponse,
@@ -51,7 +52,7 @@ export async function changeOwnPassword(
       "/api/admin/auth/change-password",
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 204) return { ok: true };
@@ -83,6 +84,32 @@ export async function currentSession(): Promise<SessionResult> {
     return { kind: "unavailable" };
   }
 }
+export type ActivityResult =
+  | { kind: "ok"; auth: AdminAuthResponse }
+  | { kind: "unauthenticated" | "csrf" | "forbidden" | "unavailable" };
+/** Records genuine user activity; only this request moves the idle deadline. */
+export async function recordActivity(
+  csrfToken: string,
+): Promise<ActivityResult> {
+  try {
+    const { data, error, response } = await client().POST(
+      "/api/admin/auth/activity",
+      {
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (response.status === 401) return { kind: "unauthenticated" };
+    if (response.status === 403)
+      return {
+        kind: errorCode(error) === "CSRF_INVALID" ? "csrf" : "forbidden",
+      };
+    const auth = response.status === 200 ? readAuth(data) : null;
+    return auth ? { kind: "ok", auth } : { kind: "unavailable" };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
 export type LogoutResult =
   | { kind: "signed-out" | "session-ended" }
   | { kind: "retry"; csrfToken: string }
@@ -90,7 +117,7 @@ export type LogoutResult =
 export async function signOut(csrfToken: string): Promise<LogoutResult> {
   try {
     const { error, response } = await client().POST("/api/admin/auth/logout", {
-      headers: { "X-CSRF-Token": csrfToken },
+      headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
     });
     if (response.status === 204) return { kind: "signed-out" };
     if (response.status === 401) return { kind: "session-ended" };

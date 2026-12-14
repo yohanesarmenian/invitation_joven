@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SessionGuard } from "../../../components/session-guard";
 import { LogoutButton } from "../../../components/logout-button";
 import { accountHome } from "../../../src/auth/navigation";
 import { redirect } from "next/navigation";
@@ -55,6 +56,7 @@ export default async function PasswordPage() {
           )}
         </CardFooter>
       </Card>
+      <SessionGuard auth={session.auth} />
     </main>
   );
 }

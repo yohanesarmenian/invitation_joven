@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import { createInvitationApiClient } from "@wedding-invitation/api-client/src/index";
 import { currentSession } from "../auth/browser-client";
 import { errorCode } from "../auth/auth-state";
@@ -76,12 +77,12 @@ export const save = (
         ? client().PUT("/api/admin/event-management/{eventId}", {
             params: { path: { eventId: saved.id } },
             body: { ...body, expectedVersion: saved.version },
-            headers: { "X-CSRF-Token": csrf },
+            headers: { "X-CSRF-Token": latestCsrf(csrf) },
             signal: AbortSignal.timeout(30_000),
           })
         : client().POST("/api/admin/event-management", {
             body,
-            headers: { "X-CSRF-Token": csrf },
+            headers: { "X-CSRF-Token": latestCsrf(csrf) },
             signal: AbortSignal.timeout(30_000),
           }),
     isManagedEvent,

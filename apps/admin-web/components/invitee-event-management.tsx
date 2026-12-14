@@ -16,7 +16,7 @@ import type {
   CreateAdminInviteeRequest,
   UpdateAdminInviteeRequest,
 } from "@wedding-invitation/api-client/src/index";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import {
   createInvitee,
   deleteInvitee,
@@ -189,7 +189,7 @@ export function InviteeEventManagement({
       | ReplaceInvitationEventsResult,
   ) {
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return true;
     }
     if (result.kind === "csrf") {

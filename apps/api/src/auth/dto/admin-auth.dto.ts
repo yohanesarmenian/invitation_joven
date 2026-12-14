@@ -48,8 +48,13 @@ export class AdminAuthUserDto {
 }
 
 export class AdminAuthSessionDto {
+  /** Fixed absolute end of the session; activity never moves it. */
   @ApiProperty({ format: "date-time", type: String })
   expiresAt: string;
+
+  /** End of the idle window; only POST /api/admin/auth/activity moves it. */
+  @ApiProperty({ format: "date-time", type: String })
+  idleExpiresAt: string;
 }
 
 export class AdminAuthResponseDto {

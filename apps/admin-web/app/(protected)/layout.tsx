@@ -5,6 +5,7 @@ import { AdminShell } from "../../components/admin-shell";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { accountHome } from "../../src/auth/navigation";
 import { Toaster } from "../../components/ui/sonner";
+import { SessionGuard } from "../../components/session-guard";
 export default async function ProtectedLayout({
   children,
 }: {
@@ -26,6 +27,7 @@ export default async function ProtectedLayout({
         csrfToken={session.auth.csrfToken}
       >
         {children}
+        <SessionGuard auth={session.auth} />
       </AdminShell>
       <Toaster position="top-center" richColors={false} />
     </>

@@ -23,8 +23,13 @@ export function SessionUnavailable({ forbidden }: { forbidden: boolean }) {
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
+          {/* Unavailable (network/5xx) is not a sign-out: offer a reload, not the login page. */}
           <Button asChild variant="secondary">
-            <a href="/login">Kembali untuk masuk</a>
+            {forbidden ? (
+              <a href="/login">Kembali untuk masuk</a>
+            ) : (
+              <a href="">Coba lagi</a>
+            )}
           </Button>
         </EmptyContent>
       </Empty>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import {
   safeInvitationUrl,
@@ -65,19 +65,19 @@ export function PersonalInviteMessage({
     function hide() {
       if (document.visibilityState === "hidden") clearLink();
     }
-    function sessionEnded() {
+    function signedOut() {
       clearLink();
       setDraft(undefined);
     }
     window.addEventListener("pagehide", clearLink);
     window.addEventListener("admin:signout", clearLink);
-    window.addEventListener("admin:session-ended", sessionEnded);
+    window.addEventListener("admin:session-ended", signedOut);
     document.addEventListener("visibilitychange", hide);
     return () => {
       request.current?.abort();
       window.removeEventListener("pagehide", clearLink);
       window.removeEventListener("admin:signout", clearLink);
-      window.removeEventListener("admin:session-ended", sessionEnded);
+      window.removeEventListener("admin:session-ended", signedOut);
       document.removeEventListener("visibilitychange", hide);
     };
   }, []);
@@ -85,8 +85,8 @@ export function PersonalInviteMessage({
   function readFailed(kind: string) {
     setLink(undefined);
     if (kind === "session-ended") {
-      setDraft(undefined);
-      window.location.replace(SESSION_ENDED_PATH);
+      // The draft stays for the same account; sign-out clears it via "admin:session-ended".
+      sessionEnded();
       return;
     }
     if (kind === "archived" || kind === "not-found") setDraft(undefined);
