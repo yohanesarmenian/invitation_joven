@@ -22,7 +22,8 @@ import {
   weddingEventIssue,
   withGuestDisplayName,
 } from "../src/invitations/create-workflow";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
+import { useDraftProtection } from "../src/auth/draft-protection";
 import { InvitationShareLink } from "./invitation-share-link";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import {
@@ -91,9 +92,8 @@ export function CreateInvitationForm({
   events: AdminEventsResponse["events"];
   csrfToken: string;
 }) {
-  const [fields, setFields] = useState<CreateFields>(() =>
-    initialCreateFields(events),
-  );
+  const [initialFields] = useState(() => initialCreateFields(events));
+  const [fields, setFields] = useState<CreateFields>(initialFields);
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -109,6 +109,9 @@ export function CreateInvitationForm({
   const nextKey = useRef(1);
   const busy = useRef(false);
   const token = useRef(csrfToken);
+  useDraftProtection(
+    !locked && JSON.stringify(fields) !== JSON.stringify(initialFields),
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const prerequisite = weddingEventIssue(events);
@@ -234,11 +237,11 @@ export function CreateInvitationForm({
       feedback("Undangan berhasil dibuat.");
       return;
     }
+    busy.current = false;
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return;
     }
-    busy.current = false;
     if (result.kind === "reload") {
       setLocked(true);
       setRecovery("reload");

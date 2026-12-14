@@ -348,7 +348,9 @@ test("logout CSRF recovery reads once and waits for explicit retry", async ({
   await login(page, "csrf@example.com");
   const methods: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/api/admin/auth/"))
+    // Menu clicks are genuine input, so the session guard's activity write is not part of this flow.
+    const url = request.url();
+    if (url.includes("/api/admin/auth/") && !url.includes("/auth/activity"))
       methods.push(request.method());
   });
   await signOutFromMenu(page);

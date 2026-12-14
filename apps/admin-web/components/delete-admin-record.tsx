@@ -1,9 +1,11 @@
 "use client";
 
+import { latestCsrf } from "../src/auth/csrf";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { createInvitationApiClient } from "@wedding-invitation/api-client/src/index";
-import { errorCode, SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { errorCode } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { currentSession } from "../src/auth/browser-client";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { useHydrated } from "../src/invitations/use-hydrated";
@@ -98,7 +100,7 @@ export function DeleteAdminRecord({
         redirect: "error",
       });
       const options = {
-        headers: { "X-CSRF-Token": recoveredCsrf ?? csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(recoveredCsrf ?? csrfToken) },
         signal: AbortSignal.timeout(20_000),
       };
       const { response, error } =
@@ -123,13 +125,13 @@ export function DeleteAdminRecord({
       }
       const code = errorCode(error);
       if (response.status === 401) {
-        window.location.replace(SESSION_ENDED_PATH);
+        sessionEnded();
         return;
       }
       if (code === "CSRF_INVALID") {
         const session = await currentSession();
         if (session.kind === "unauthenticated") {
-          window.location.replace(SESSION_ENDED_PATH);
+          sessionEnded();
           return;
         }
         if (session.kind === "authenticated") {

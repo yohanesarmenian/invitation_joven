@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type ApiPaths,
@@ -131,7 +132,7 @@ export const saveRsvpPolicy = (body: RsvpPolicyUpdate, csrf: string) =>
     () =>
       client().PUT("/api/admin/rsvp-policy", {
         body,
-        headers: { "X-CSRF-Token": csrf },
+        headers: { "X-CSRF-Token": latestCsrf(csrf) },
         signal: AbortSignal.timeout(20_000),
       }),
     policyResponse,
@@ -175,7 +176,7 @@ export async function freezeCatering(
       "/api/admin/reports/catering/snapshots",
       {
         body,
-        headers: { "X-CSRF-Token": csrf },
+        headers: { "X-CSRF-Token": latestCsrf(csrf) },
         signal: AbortSignal.timeout(30_000),
       },
     );

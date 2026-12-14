@@ -2,8 +2,8 @@
 import { ActionFeedback } from "./action-feedback";
 import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
+import { useDraftProtection } from "../src/auth/draft-protection";
 import {
   commitImport,
   downloadGuestWorkbook,
@@ -66,7 +66,6 @@ export function GuestImport({
       ? event.name.trim() + " (" + event.slug + ")"
       : event.name.trim();
   });
-  const router = useRouter();
   const [state, dispatch] = useReducer(importReducer, initialImportState);
   const token = useRef(csrfToken);
   const busy = useRef(false);
@@ -78,6 +77,8 @@ export function GuestImport({
   const [confirming, setConfirming] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  // The chosen file lives in memory only; it is never written to browser storage.
+  useDraftProtection(state.file !== null && state.stage !== "SUCCESS");
   useEffect(() => {
     if (!state.preview) return;
     const deadline = Date.parse(state.preview.expiresAt);
@@ -109,8 +110,9 @@ export function GuestImport({
     try {
       const result = await validateImport(state.file, token.current);
       if (result.kind === "session-ended") {
-        router.replace(SESSION_ENDED_PATH);
-        router.refresh();
+        // The file stays chosen so the check can be repeated after signing in.
+        dispatch({ type: "failure", message: "Anda perlu masuk lagi." });
+        sessionEnded();
         return;
       }
       if (result.kind === "csrf") token.current = result.csrfToken;
@@ -149,8 +151,7 @@ export function GuestImport({
       setConfirming(false);
       dispatch({ type: "result", result, recovery });
       if (result.kind === "session-ended") {
-        router.replace(SESSION_ENDED_PATH);
-        router.refresh();
+        sessionEnded();
       }
     } finally {
       busy.current = false;
@@ -175,8 +176,7 @@ export function GuestImport({
           simple ? "daftar-tamu.xlsx" : "guest-import-template.xlsx",
         );
       } else if (result.kind === "session-ended") {
-        router.replace(SESSION_ENDED_PATH);
-        router.refresh();
+        sessionEnded();
       } else {
         setDownloadError(result.message);
       }

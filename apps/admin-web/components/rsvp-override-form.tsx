@@ -9,7 +9,8 @@ import type {
   AdminRsvpDetailResponse,
   OverrideAdminRsvpRequest,
 } from "@wedding-invitation/api-client/src/index";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
+import { useDraftProtection } from "../src/auth/draft-protection";
 import {
   overrideRsvp,
   UNCERTAIN_RSVP_OVERRIDE,
@@ -313,6 +314,17 @@ function OverrideEditor({
   const [eventFields, setEventFields] = useState(() =>
     initialEvents(invitation, rsvp),
   );
+  const values = JSON.stringify([
+    status,
+    selectedNamedIds,
+    plusOneQuantity,
+    childQuantity,
+    dietaryNotes,
+    overrideReason,
+    eventFields,
+  ]);
+  const [initialValues] = useState(values);
+  useDraftProtection(expanded && values !== initialValues);
   const namedOptions = useMemo(
     () => namedInviteeOptions(invitation, rsvp),
     [invitation, rsvp],
@@ -400,7 +412,7 @@ function OverrideEditor({
     }
     setConfirming(false);
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return;
     }
     if (result.kind === "csrf") {

@@ -45,6 +45,22 @@ type FastifyReplyLike = {
   header: (name: string, value: string) => void;
 };
 
+function authResponse(context: AuthenticatedAdminContext): AdminAuthResponseDto {
+  return {
+    csrfToken: context.csrfToken,
+    session: {
+      expiresAt: context.session.expiresAt.toISOString(),
+      idleExpiresAt: context.session.idleExpiresAt.toISOString(),
+    },
+    user: {
+      email: context.user.email,
+      id: context.user.id,
+      mustChangePassword: context.user.mustChangePassword,
+      role: context.user.role,
+    },
+  };
+}
+
 @ApiTags("Admin Auth")
 @Controller("api/admin/auth")
 export class AdminAuthController {
@@ -110,20 +126,36 @@ export class AdminAuthController {
     @Req() request: RequestWithAdminContext,
     @Headers("cookie") cookie: string | string[] | undefined,
   ): Promise<AdminAuthResponseDto> {
-    const context = await this.getAdminContext(request, cookie);
+    return authResponse(await this.getAdminContext(request, cookie));
+  }
 
-    return {
-      csrfToken: context.csrfToken,
-      session: {
-        expiresAt: context.session.expiresAt.toISOString(),
-      },
-      user: {
-        email: context.user.email,
-        id: context.user.id,
-        mustChangePassword: context.user.mustChangePassword,
-        role: context.user.role,
-      },
-    };
+  @Post("activity")
+  @AdminRoles(
+    AdminRole.OWNER,
+    AdminRole.CHECKIN_STAFF,
+    AdminRole.GUEST_MANAGER,
+    AdminRole.INVITATION_MANAGER,
+  )
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Record genuine admin activity",
+    description:
+      "Moves only the idle deadline. Clients send it after real user input, throttled; reads never count as activity.",
+  })
+  @ApiOkResponse({ type: AdminAuthResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  async activity(
+    @Req() request: RequestWithAdminContext,
+    @Headers() headers: HeaderBag,
+    @Headers("cookie") cookie: string | string[] | undefined,
+    @Headers("x-csrf-token") csrfToken: string | undefined,
+  ): Promise<AdminAuthResponseDto> {
+    const context = await this.getAdminContext(request, cookie);
+    this.originService.assertValidAdminOrigin(headers);
+    this.sessionService.assertCsrf(context, csrfToken);
+    await this.sessionService.recordActivity(context);
+    return authResponse(context);
   }
 
   @Post("logout")

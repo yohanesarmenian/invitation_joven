@@ -1284,7 +1284,7 @@ for (const mode of ["network", "500", "malformed"] as const)
     await page.goto("/invitations");
     await expect(page.getByRole("table")).toBeVisible();
   });
-test("create 401 redirects; CSRF recovery never replays POST", async ({
+test("create 401 signs in again in place; CSRF recovery never replays POST", async ({
   page,
 }) => {
   await form(page);
@@ -1320,7 +1320,10 @@ test("create 401 redirects; CSRF recovery never replays POST", async ({
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/login\?session=ended$/);
+  await expect(
+    page.getByRole("alertdialog", { name: "Masuk kembali" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/invitations\/new$/);
 });
 test("list and dynamic create fit all required widths; keyboard controls work", async ({
   page,

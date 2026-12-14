@@ -37,6 +37,7 @@ describe("AdminAuthService", () => {
       new LoginThrottleService(),
       {
         getAbsoluteSessionMs: () => 60_000,
+        idleExpiresAt: (from: Date) => new Date(from.getTime() + 60_000),
         cleanupExpiredSessions: vi.fn().mockRejectedValue(new Error("db down")),
       } as never,
     );

@@ -44,8 +44,15 @@ function copy(source: string): string[] {
 
 // The import template's column names and values are parsed literally by
 // apps/api (simple-guest-list.ts), so they stay until the API renames them.
-const allowed = (file: string, term: string) =>
-  /guest-import\.tsx$/.test(file) && /^[Ss]esi$/.test(term);
+// The session-reliability brief fixes these two strings verbatim (owner copy decision).
+const mandated = [
+  "Lanjutkan sesi",
+  "Sesi Anda telah berakhir. Masuk kembali untuk melanjutkan pekerjaan.",
+];
+const allowed = (file: string, term: string, value: string) =>
+  /^[Ss]esi$/.test(term) &&
+  (/guest-import\.tsx$/.test(file) ||
+    (/session-guard\.tsx$/.test(file) && mandated.includes(value.trim())));
 
 it("reads the forbidden terms from the glossary", () => {
   expect(terms).toContain("Dasbor");
@@ -59,7 +66,7 @@ it("keeps the glossary's forbidden terms out of admin copy", () => {
     sources(join(root, dir)).flatMap((file) =>
       copy(readFileSync(file, "utf8")).flatMap((value) =>
         terms
-          .filter((term) => value.includes(term) && !allowed(file, term))
+          .filter((term) => value.includes(term) && !allowed(file, term, value))
           .map((term) => `${relative(root, file)}: ${term} ← ${value.trim()}`),
       ),
     ),

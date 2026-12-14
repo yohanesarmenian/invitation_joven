@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { archiveInvitation } from "../src/invitations/lifecycle";
 import { useHydrated } from "../src/invitations/use-hydrated";
@@ -54,8 +54,7 @@ export function InvitationRowMenu({
     if (result.kind === "archived") {
       toast.success("Undangan diarsipkan.");
       router.refresh();
-    } else if (result.kind === "session-ended")
-      window.location.replace(SESSION_ENDED_PATH);
+    } else if (result.kind === "session-ended") sessionEnded();
     else if (result.kind === "csrf") {
       setCsrf(result.csrfToken);
       toast.warning(result.message);

@@ -105,6 +105,49 @@
         ]
       }
     },
+    "/api/admin/auth/activity": {
+      "post": {
+        "description": "Moves only the idle deadline. Clients send it after real user input, throttled; reads never count as activity.",
+        "operationId": "AdminAuthController_activity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record genuine admin activity",
+        "tags": [
+          "Admin Auth"
+        ]
+      }
+    },
     "/api/admin/auth/logout": {
       "post": {
         "operationId": "AdminAuthController_logout",
@@ -6021,10 +6064,15 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "idleExpiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "expiresAt"
+          "expiresAt",
+          "idleExpiresAt"
         ]
       },
       "AdminAuthResponseDto": {

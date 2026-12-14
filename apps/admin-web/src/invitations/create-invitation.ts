@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type CreateAdminInvitationRequest,
@@ -28,7 +29,7 @@ export async function createInvitation(
     });
     const { data, error, response } = await client.POST(
       "/api/admin/invitations",
-      { body, headers: { "X-CSRF-Token": csrfToken } },
+      { body, headers: { "X-CSRF-Token": latestCsrf(csrfToken) } },
     );
     if (response.status === 201) {
       // Keep only the verified acknowledgement in this mounted OWNER form.

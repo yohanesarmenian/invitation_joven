@@ -332,6 +332,15 @@ describe("OpenAPI contract", () => {
     expect(adminMePath?.get).toBeDefined();
     expect(adminMePath?.get?.responses).toHaveProperty("200");
     expect(adminMePath?.get?.responses).toHaveProperty("401");
+    const adminActivityPath = document.paths["/api/admin/auth/activity"];
+    expect(adminActivityPath?.post?.responses).toHaveProperty("200");
+    expect(adminActivityPath?.post?.responses).toHaveProperty("401");
+    expect(adminActivityPath?.post?.responses).toHaveProperty("403");
+    const bulkArchivePath =
+      document.paths["/api/admin/invitations/bulk-archive"];
+    for (const status of ["200", "400", "401", "403", "404", "409"]) {
+      expect(bulkArchivePath?.post?.responses).toHaveProperty(status);
+    }
     expect(adminLogoutPath?.post).toBeDefined();
     expect(adminLogoutPath?.post?.responses).toHaveProperty("204");
     expect(adminLogoutPath?.post?.responses).toHaveProperty("401");

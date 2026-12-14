@@ -382,7 +382,7 @@ test("file policy, replacement reset, validate rejection and double validation",
   ).not.toBeChecked();
 });
 for (const operation of ["validate", "commit"] as const)
-  test(`${operation} session expiry uses existing session-ended login`, async ({
+  test(`${operation} session expiry opens in-place sign-in and keeps the page`, async ({
     page,
   }) => {
     await page.route(
@@ -402,8 +402,10 @@ for (const operation of ["validate", "commit"] as const)
       await validate(page);
       await confirm(page);
     }
-    await expect(page).toHaveURL(/login\?session=ended/);
-    await expect(page.getByText("Anda perlu masuk lagi.")).toBeVisible();
+    await expect(
+      page.getByRole("alertdialog", { name: "Masuk kembali" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/invitations\/import$/);
   });
 test("protected route, logout and protected revisit", async ({ page }) => {
   await page.goto("/invitations/import");
