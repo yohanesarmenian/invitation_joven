@@ -46,7 +46,7 @@ export function InvitationMessagesDownload() {
   return (
     <Button variant="secondary" disabled={busy} onClick={() => void download()}>
       <Download aria-hidden="true" />
-      {busy ? "Menyiapkan…" : "Download daftar (Excel)"}
+      {busy ? "Menyiapkan…" : "Unduh daftar (Excel)"}
     </Button>
   );
 }

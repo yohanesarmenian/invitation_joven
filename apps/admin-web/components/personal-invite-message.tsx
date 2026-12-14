@@ -19,7 +19,8 @@ import { fillMessageTemplate } from "../src/invitations/message-template";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
+import { FormActions } from "./ui/form-actions";
 
 type Draft = { context: MessageContext; version: number };
 
@@ -211,7 +212,7 @@ export function PersonalInviteMessage({
   const busy = !hydrated || pending || signingOut;
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
-      <div className="flex flex-wrap items-center gap-2 max-[600px]:flex-col max-[600px]:items-stretch">
+      <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
         <Button
           ref={prepare}
           variant={draft ? "secondary" : "default"}
@@ -224,8 +225,8 @@ export function PersonalInviteMessage({
       </div>
       {draft && (
         <div className="mt-1 grid min-w-0 grid-cols-1 gap-3 border-t pt-4">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="personal-message">Pratinjau pesan</Label>
+          <Field className="min-w-0">
+            <FieldLabel htmlFor="personal-message">Pratinjau pesan</FieldLabel>
             <Textarea
               ref={preview}
               id="personal-message"
@@ -238,7 +239,7 @@ export function PersonalInviteMessage({
               })}
               readOnly
             />
-            <p className="text-sm text-muted-foreground">
+            <FieldDescription>
               Isi pesan mengikuti{" "}
               <Link
                 href="/settings/message-template"
@@ -248,23 +249,13 @@ export function PersonalInviteMessage({
                 templat pesan
               </Link>
               .
-            </p>
-          </div>
+            </FieldDescription>
+          </Field>
           <div className="col-span-full flex flex-col gap-2">
             <p className="text-muted-foreground">
               Periksa penerima di WhatsApp sebelum mengirim.
             </p>
-            <div className="flex flex-wrap items-center gap-2 max-[600px]:flex-col max-[600px]:items-stretch">
-              <Button disabled={busy} onClick={() => void share("whatsapp")}>
-                Buka WhatsApp
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void share("copy")}
-              >
-                Salin pesan WhatsApp
-              </Button>
+            <FormActions>
               <Button
                 variant="secondary"
                 disabled={busy}
@@ -274,10 +265,26 @@ export function PersonalInviteMessage({
                   setFeedback(undefined);
                   prepare.current?.focus();
                 }}
+                type="button"
               >
                 Tutup pratinjau
               </Button>
-            </div>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void share("copy")}
+                type="button"
+              >
+                Salin pesan WhatsApp
+              </Button>
+              <Button
+                disabled={busy}
+                onClick={() => void share("whatsapp")}
+                type="button"
+              >
+                Buka WhatsApp
+              </Button>
+            </FormActions>
           </div>
         </div>
       )}

@@ -62,7 +62,7 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
     ">1<",
     "Tamu",
     "Pemilik",
-    "02 Okt 2026, 00.30",
+    "2 Okt 2026, 00.30 WIB",
   ])
     expect(html).toContain(value);
   expect(html).not.toContain("No RSVP");
@@ -88,16 +88,14 @@ it("renders the RSVP list on the shadcn table and pagination", () => {
   )?.[0];
   expect(nav).toContain('data-slot="pagination"');
   for (const [page, label] of [
-    [1, "Sebelumnya"],
-    [3, "Berikutnya"],
+    [1, "Halaman sebelumnya"],
+    [3, "Halaman berikutnya"],
   ] as const) {
     const href = rsvpListHref(query, page)
       .replaceAll("&", "&amp;")
       .replace(/[?+]/g, "\\$&");
     expect(nav).toMatch(
-      new RegExp(
-        `<a (?=[^>]*data-slot="pagination-link")(?=[^>]*href="${href}")(?=[^>]*aria-label="${label}")`,
-      ),
+      new RegExp(`<a (?=[^>]*href="${href}")(?=[^>]*aria-label="${label}")`),
     );
   }
 });
@@ -111,7 +109,7 @@ it("late RSVP backend 401 redirects; 403 remains bounded", async () => {
   );
   read.mockResolvedValue({ kind: "forbidden" });
   expect(renderToStaticMarkup(await RsvpResults({ query }))).toContain(
-    "Akses RSVP tidak tersedia",
+    "Akses tidak tersedia",
   );
 });
 
@@ -134,8 +132,9 @@ it("maps RSVP detail snapshots, selections, notes, and attribution", () => {
     ">2<",
     "Reception",
     "Ceremony",
-    "Ya",
-    "Tidak",
+    "Kehadiran",
+    "Akan hadir",
+    "Tidak hadir",
     "Vegetarian",
     "Please seat us near family",
     "owner@example.com",
@@ -192,8 +191,8 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
 
 it.each([
   ["not-found", "RSVP tidak ditemukan"],
-  ["forbidden", "Akses RSVP tidak tersedia"],
-  ["unavailable", "RSVP belum dapat dimuat"],
+  ["forbidden", "Akses tidak tersedia"],
+  ["unavailable", "Belum dapat memuat RSVP"],
 ] as const)("renders bounded RSVP detail read state %s", async (kind, copy) => {
   read.mockResolvedValue({ kind });
   const html = renderToStaticMarkup(

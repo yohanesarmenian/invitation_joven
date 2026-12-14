@@ -1,3 +1,4 @@
+import { formatWib } from "../src/forms/wib-date-time";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type {
@@ -23,19 +24,9 @@ import {
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EventOption = AdminEventsResponse["events"][number];
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 function DateValue({ empty, value }: { empty: string; value: string | null }) {
   return value ? (
-    <time dateTime={value}>{dateFormat.format(new Date(value))}</time>
+    <time dateTime={value}>{formatWib(value)}</time>
   ) : (
     <span>{empty}</span>
   );
@@ -170,13 +161,11 @@ export function InvitationDetail({
             className="grid min-w-0 gap-3"
             aria-labelledby="guest-management"
           >
-            <h2
-              id="guest-management"
-              tabIndex={-1}
-              className="text-base font-semibold"
-            >
-              Tamu dan acara yang dapat dihadiri
-            </h2>
+            <CardTitle asChild className="text-base">
+              <h2 id="guest-management" tabIndex={-1}>
+                Tamu dan acara yang dapat dihadiri
+              </h2>
+            </CardTitle>
             {owner ? (
               <InviteeEventManagement
                 key={`${invitation.id}:${invitation.eligibility

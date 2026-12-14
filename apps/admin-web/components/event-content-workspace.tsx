@@ -11,19 +11,22 @@ import { useEditorNavigation } from "../src/events/use-editor-navigation";
 import { VenueInformation } from "../../invitation-web/components/invitation/venue-information";
 import { venueFromApi } from "../../invitation-web/src/content/venue-api";
 import {
-  readWibMinuteAtSave,
+  wibMinuteError,
   wibMinuteTimestamp,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { publishedMaterialVisibility } from "./event-overview";
+import { Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
+import { Card } from "./ui/card";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import { FormActions } from "./ui/form-actions";
+import { PageError } from "./page-error";
 
 type Rundown = NonNullable<api.Body["rundown"]>;
 type EditableItem = Rundown["items"][number] & { timeEdit?: WibMinuteEdit };
@@ -33,6 +36,38 @@ type Draft = Omit<api.Body, "rundown"> & {
 };
 const empty: Draft = { parking: null, rundown: null };
 type Confirm = "publish" | "hide" | { deleteId: string } | null;
+// Floated so the legend sits inside the card border instead of straddling it.
+const legendClass = "float-left w-full text-base font-semibold";
+const confirmCopy = {
+  publish: {
+    heading: "Terbitkan materi?",
+    confirmLabel: "Terbitkan materi",
+    pendingLabel: "Menerbitkan…",
+    destructive: false,
+    body: "Draf tersimpan akan tampil untuk tamu yang diundang ke acara ini.",
+  },
+  hide: {
+    heading: "Sembunyikan materi?",
+    confirmLabel: "Sembunyikan materi",
+    pendingLabel: "Menyembunyikan…",
+    destructive: false,
+    body: "Tamu tidak lagi melihat materi ini, tetapi draf dan berkas tetap tersimpan.",
+  },
+  delete: {
+    heading: "Hapus berkas?",
+    confirmLabel: "Hapus berkas",
+    pendingLabel: "Menghapus…",
+    destructive: true,
+    body: "Berkas yang tidak digunakan ini akan dihapus permanen.",
+  },
+  reload: {
+    heading: "Muat ulang materi?",
+    confirmLabel: "Muat ulang materi",
+    pendingLabel: "Memuat…",
+    destructive: false,
+    body: "Perubahan yang belum disimpan akan hilang. Permintaan sebelumnya mungkin masih diproses.",
+  },
+};
 
 function serializeDraft({
   parking,
@@ -72,8 +107,12 @@ export function EventContentWorkspace({
   const [activationVerified, setActivationVerified] = useState(false);
   const [body, setBody] = useState<Draft>(empty);
   const [csrf, setCsrf] = useState(csrfToken);
-  const [busy, setBusy] = useState(false),
+  const [running, setRunning] = useState<
+      "load" | "save" | "upload" | "other" | null
+    >(null),
     [blocked, setBlocked] = useState(false);
+  const busy = running !== null;
+  const [timesChecked, setTimesChecked] = useState(false);
   const [message, setMessage] = useState("Memuat acara…"),
     [confirm, setConfirm] = useState<Confirm>(null);
   const [tone, setTone] = useState<FeedbackTone>("info");
@@ -231,7 +270,7 @@ export function EventContentWorkspace({
   async function load(target: string) {
     if (lock.current || stopped.current) return;
     lock.current = true;
-    setBusy(true);
+    setRunning("load");
     setTone("info");
     setMessage("Memuat materi tersimpan…");
     setActivationVerified(false);
@@ -261,58 +300,35 @@ export function EventContentWorkspace({
       }
     }
     lock.current = false;
-    setBusy(false);
-  }
-  function activityTimeInput(editorKey: number) {
-    return rundownFields.current?.querySelector<HTMLInputElement>(
-      `#rundown-start-${editorKey}`,
-    );
-  }
-  function readDraftTimes(): Draft {
-    const { rundown } = body;
-    if (!rundown) return body;
-    const items = rundown.items.map((item) => {
-      const timeEdit = readWibMinuteAtSave(
-        activityTimeInput(item.editorKey),
-        item.startsAt,
-        item.timeEdit,
-      );
-      return timeEdit === item.timeEdit ? item : { ...item, timeEdit };
-    });
-    return items.every((item, index) => item === rundown.items[index])
-      ? body
-      : { ...body, rundown: { ...rundown, items } };
+    setRunning(null);
   }
   function hasDraft() {
-    return (
-      dirty || file !== null || (snapshot !== null && readDraftTimes() !== body)
-    );
+    return dirty || file !== null;
   }
   async function mutate(
     call: (currentContent: api.Body) => Promise<api.Result<api.State>>,
     mode: "save" | "upload" | "other" = "other",
   ) {
     if (lock.current || blocked || !snapshot || stopped.current) return;
-    const currentDraft = readDraftTimes();
-    if (currentDraft !== body) setBody(currentDraft);
-    const invalid = currentDraft.rundown?.items.find(
-      (item) => item.timeEdit?.kind === "invalid",
-    );
-    if (invalid) {
+    if (invalidTime) {
       setTone("error");
+      setTimesChecked(true);
       setMessage("Periksa waktu kegiatan yang ditandai sebelum menyimpan.");
       setConfirm(null);
-      activityTimeInput(invalid.editorKey)?.focus();
+      rundownFields.current
+        ?.querySelector<HTMLElement>(`#rundown-start-${invalidTime.editorKey}`)
+        ?.focus();
       return;
     }
     lock.current = true;
-    setBusy(true);
+    setRunning(mode);
     setTone("info");
     setMessage("Memperbarui materi acara…");
-    setConfirm(null);
     setPreview(null);
     const current = generation.current;
-    const result = await call(serializeDraft(currentDraft));
+    const result = await call(content);
+    // The confirm dialog stays open with its pending label until the request settles.
+    setConfirm(null);
     if (current === generation.current && !stopped.current) {
       if (
         result.kind === "ok" &&
@@ -336,7 +352,7 @@ export function EventContentWorkspace({
       } else notice(result.kind === "ok" ? { kind: "uncertain" } : result);
     }
     lock.current = false;
-    setBusy(false);
+    setRunning(null);
   }
   function change(next: Draft) {
     if (lock.current || blocked || stopped.current) return;
@@ -350,6 +366,17 @@ export function EventContentWorkspace({
   const eventIsActive = activationVerified
     ? snapshot?.eventIsActive
     : undefined;
+  // A read that failed before any material loaded is a page-level error; later failures stay inline.
+  const readFailed =
+    tone === "error" &&
+    !snapshot &&
+    !busy &&
+    (retryTarget !== "" || (!catalogLoading && !catalog.length));
+  const confirmText = !confirm
+    ? null
+    : typeof confirm === "object"
+      ? confirmCopy[confirm.deleteId === "reload" ? "reload" : "delete"]
+      : confirmCopy[confirm];
   const selectedPreview =
     preview === "published"
       ? snapshot?.published
@@ -361,8 +388,8 @@ export function EventContentWorkspace({
       className="flex max-w-5xl min-w-0 flex-col gap-4 wrap-anywhere"
       aria-label="Penyunting materi acara"
     >
-      <div className="flex max-w-160 flex-col gap-1.5">
-        <Label htmlFor="materials-event">Acara</Label>
+      <Field className="max-w-160">
+        <FieldLabel htmlFor="materials-event">Acara</FieldLabel>
         <FormSelect
           id="materials-event"
           value={eventId}
@@ -378,8 +405,8 @@ export function EventContentWorkspace({
             if (!hasDraft() && !blocked && id && id !== eventId) void load(id);
           }}
         />
-      </div>
-      {eventId || retryTarget ? (
+      </Field>
+      {(eventId || retryTarget) && !readFailed ? (
         <Button
           variant="secondary"
           type="button"
@@ -404,7 +431,24 @@ export function EventContentWorkspace({
           </a>
         </p>
       ) : null}
-      <ActionFeedback tone={tone}>{message}</ActionFeedback>
+      {readFailed ? (
+        <PageError
+          title={
+            retryTarget
+              ? "Materi acara tidak dapat dimuat"
+              : "Daftar acara tidak dapat dimuat"
+          }
+          retry={
+            retryTarget
+              ? () => void load(retryTarget)
+              : () => window.location.reload()
+          }
+        >
+          {message}
+        </PageError>
+      ) : (
+        <ActionFeedback tone={tone}>{message}</ActionFeedback>
+      )}
       {dirty ? (
         <p>
           Ada perubahan yang belum disimpan. Simpan draf atau muat ulang materi
@@ -429,276 +473,357 @@ export function EventContentWorkspace({
           ) : snapshot.published ? (
             <p>{publishedMaterialVisibility(eventIsActive)}</p>
           ) : null}
-          <FieldSet disabled={disabled} className="rounded-md border p-4">
-            <FieldLegend>Parkir</FieldLegend>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="materials-parking"
-                checked={body.parking !== null}
-                onCheckedChange={(checked) =>
-                  change({
-                    ...body,
-                    parking:
-                      checked === true
-                        ? {
-                            title: "",
-                            instructions: [],
-                            mapAssetId: null,
-                            mapAlt: "",
-                            pdfAssetId: null,
-                            googleMapsUrl: null,
-                          }
-                        : null,
-                  })
-                }
-              />
-              <FieldLabel htmlFor="materials-parking">
-                Sertakan panduan parkir
-              </FieldLabel>
-            </Field>
-            {body.parking ? (
-              <>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Judul panduan parkir
-                  <Input
-                    value={body.parking.title}
-                    maxLength={120}
-                    onChange={(e) =>
-                      change({
-                        ...body,
-                        parking: { ...body.parking!, title: e.target.value },
-                      })
-                    }
-                  />
-                </Label>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Petunjuk parkir (satu per baris)
-                  <Textarea
-                    value={body.parking.instructions.join("\n")}
-                    onChange={(e) =>
-                      change({
-                        ...body,
-                        parking: {
-                          ...body.parking!,
-                          instructions: e.target.value.split("\n"),
-                        },
-                      })
-                    }
-                  />
-                </Label>
-                <div className="flex max-w-160 flex-col gap-1.5">
-                  <Label htmlFor="parking-map">Peta parkir</Label>
-                  <FormSelect
-                    id="parking-map"
-                    value={body.parking.mapAssetId ?? ""}
-                    emptyLabel="Tanpa peta"
-                    options={snapshot.assets
-                      .filter((a) => a.kind === "IMAGE")
-                      .map((a, i) => [
-                        a.id,
-                        `Gambar ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
-                      ])}
-                    onValueChange={(id) =>
-                      change({
-                        ...body,
-                        parking: { ...body.parking!, mapAssetId: id || null },
-                      })
-                    }
-                  />
-                </div>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Deskripsi peta
-                  <Input
-                    value={body.parking.mapAlt}
-                    maxLength={300}
-                    onChange={(e) =>
-                      change({
-                        ...body,
-                        parking: { ...body.parking!, mapAlt: e.target.value },
-                      })
-                    }
-                  />
-                </Label>
-                <div className="flex max-w-160 flex-col gap-1.5">
-                  <Label htmlFor="parking-pdf">PDF panduan parkir</Label>
-                  <FormSelect
-                    id="parking-pdf"
-                    value={body.parking.pdfAssetId ?? ""}
-                    emptyLabel="Tanpa PDF"
-                    options={snapshot.assets
-                      .filter((a) => a.kind === "PDF")
-                      .map((a, i) => [
-                        a.id,
-                        `PDF ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
-                      ])}
-                    onValueChange={(id) =>
-                      change({
-                        ...body,
-                        parking: { ...body.parking!, pdfAssetId: id || null },
-                      })
-                    }
-                  />
-                </div>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Tautan Google Maps untuk parkir
-                  <Input
-                    type="url"
-                    value={body.parking.googleMapsUrl ?? ""}
-                    maxLength={2048}
-                    onChange={(e) =>
-                      change({
-                        ...body,
-                        parking: {
-                          ...body.parking!,
-                          googleMapsUrl: e.target.value || null,
-                        },
-                      })
-                    }
-                  />
-                </Label>
-              </>
-            ) : null}
-          </FieldSet>
-          <FieldSet
-            disabled={disabled}
-            ref={rundownFields}
-            className="rounded-md border p-4"
-          >
-            <FieldLegend>Susunan acara untuk tamu</FieldLegend>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="materials-rundown"
-                checked={body.rundown !== null}
-                onCheckedChange={(checked) =>
-                  change({
-                    ...body,
-                    rundown: checked === true ? { title: "", items: [] } : null,
-                  })
-                }
-              />
-              <FieldLabel htmlFor="materials-rundown">
-                Sertakan susunan acara
-              </FieldLabel>
-            </Field>
-            {body.rundown ? (
-              <>
-                <Label className="flex max-w-160 flex-col gap-1.5">
-                  Judul susunan acara
-                  <Input
-                    value={body.rundown.title}
-                    maxLength={120}
-                    onChange={(e) =>
-                      change({
-                        ...body,
-                        rundown: { ...body.rundown!, title: e.target.value },
-                      })
-                    }
-                  />
-                </Label>
-                {body.rundown.items.map((item, index) => (
-                  <FieldSet
-                    key={item.editorKey}
-                    className="rounded-md border p-4"
-                  >
-                    <FieldLegend>Kegiatan {index + 1}</FieldLegend>
-                    <WibDateTimeField
-                      id={`rundown-start-${item.editorKey}`}
-                      label={`Mulai (WIB) ${index + 1}`}
-                      clearLabel={`Hapus waktu kegiatan ${index + 1}`}
-                      original={item.startsAt}
-                      edit={item.timeEdit}
-                      onEdit={(timeEdit) => {
-                        const items = [...body.rundown!.items];
-                        items[index] = { ...item, timeEdit };
+          {/* Actions on what guests see now stay apart from the draft's save row. */}
+          {snapshot.published ? (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={disabled}
+                onClick={() => setPreview("published")}
+              >
+                Pratinjau versi terbit
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={disabled || dirty}
+                onClick={() => setConfirm("hide")}
+              >
+                Sembunyikan materi terbit
+              </Button>
+            </div>
+          ) : null}
+          <Card asChild>
+            <FieldSet disabled={disabled}>
+              <FieldLegend className={legendClass}>Parkir</FieldLegend>
+              <Field orientation="horizontal">
+                <Checkbox
+                  id="materials-parking"
+                  checked={body.parking !== null}
+                  onCheckedChange={(checked) =>
+                    change({
+                      ...body,
+                      parking:
+                        checked === true
+                          ? {
+                              title: "",
+                              instructions: [],
+                              mapAssetId: null,
+                              mapAlt: "",
+                              pdfAssetId: null,
+                              googleMapsUrl: null,
+                            }
+                          : null,
+                    })
+                  }
+                />
+                <FieldLabel htmlFor="materials-parking">
+                  Sertakan panduan parkir
+                </FieldLabel>
+              </Field>
+              {body.parking ? (
+                <>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="parking-title">
+                      Judul panduan parkir
+                    </FieldLabel>
+                    <Input
+                      id="parking-title"
+                      value={body.parking.title}
+                      maxLength={120}
+                      onChange={(e) =>
                         change({
                           ...body,
-                          rundown: { ...body.rundown!, items },
-                        });
-                      }}
+                          parking: { ...body.parking!, title: e.target.value },
+                        })
+                      }
                     />
-                    <Label className="flex max-w-160 flex-col gap-1.5">
-                      Judul kegiatan {index + 1}
-                      <Input
-                        value={item.title}
-                        maxLength={120}
-                        onChange={(e) => {
-                          const items = [...body.rundown!.items];
-                          items[index] = { ...item, title: e.target.value };
-                          change({
-                            ...body,
-                            rundown: { ...body.rundown!, items },
-                          });
-                        }}
-                      />
-                    </Label>
-                    <Label className="flex max-w-160 flex-col gap-1.5">
-                      Deskripsi kegiatan {index + 1}
-                      <Textarea
-                        value={item.description}
-                        maxLength={500}
-                        onChange={(e) => {
-                          const items = [...body.rundown!.items];
-                          items[index] = {
-                            ...item,
-                            description: e.target.value,
-                          };
-                          change({
-                            ...body,
-                            rundown: { ...body.rundown!, items },
-                          });
-                        }}
-                      />
-                    </Label>
-                    <Button
-                      variant="destructive-outline"
-                      type="button"
-                      className="self-start"
-                      onClick={() =>
+                  </Field>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="parking-instructions">
+                      Petunjuk parkir (satu per baris)
+                    </FieldLabel>
+                    <Textarea
+                      id="parking-instructions"
+                      value={body.parking.instructions.join("\n")}
+                      onChange={(e) =>
                         change({
                           ...body,
-                          rundown: {
-                            ...body.rundown!,
-                            items: body.rundown!.items.filter(
-                              (_, i) => i !== index,
-                            ),
+                          parking: {
+                            ...body.parking!,
+                            instructions: e.target.value.split("\n"),
                           },
                         })
                       }
-                    >
-                      Hapus kegiatan {index + 1}
-                    </Button>
-                  </FieldSet>
-                ))}
-                <Button
-                  variant="secondary"
-                  type="button"
-                  className="self-start"
-                  disabled={body.rundown.items.length >= 30}
-                  onClick={() =>
+                    />
+                  </Field>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="parking-map">Peta parkir</FieldLabel>
+                    <FormSelect
+                      id="parking-map"
+                      value={body.parking.mapAssetId ?? ""}
+                      emptyLabel="Tanpa peta"
+                      options={snapshot.assets
+                        .filter((a) => a.kind === "IMAGE")
+                        .map((a, i) => [
+                          a.id,
+                          `Gambar ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
+                        ])}
+                      onValueChange={(id) =>
+                        change({
+                          ...body,
+                          parking: { ...body.parking!, mapAssetId: id || null },
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="parking-mapAlt">
+                      Deskripsi peta
+                    </FieldLabel>
+                    <Input
+                      id="parking-mapAlt"
+                      value={body.parking.mapAlt}
+                      maxLength={300}
+                      onChange={(e) =>
+                        change({
+                          ...body,
+                          parking: { ...body.parking!, mapAlt: e.target.value },
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="parking-pdf">
+                      PDF panduan parkir
+                    </FieldLabel>
+                    <FormSelect
+                      id="parking-pdf"
+                      value={body.parking.pdfAssetId ?? ""}
+                      emptyLabel="Tanpa PDF"
+                      options={snapshot.assets
+                        .filter((a) => a.kind === "PDF")
+                        .map((a, i) => [
+                          a.id,
+                          `PDF ${i + 1} (${Math.ceil(a.byteSize / 1024)} KB)`,
+                        ])}
+                      onValueChange={(id) =>
+                        change({
+                          ...body,
+                          parking: { ...body.parking!, pdfAssetId: id || null },
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="parking-googleMapsUrl">
+                      Tautan Google Maps untuk parkir
+                    </FieldLabel>
+                    <Input
+                      id="parking-googleMapsUrl"
+                      type="url"
+                      value={body.parking.googleMapsUrl ?? ""}
+                      maxLength={2048}
+                      onChange={(e) =>
+                        change({
+                          ...body,
+                          parking: {
+                            ...body.parking!,
+                            googleMapsUrl: e.target.value || null,
+                          },
+                        })
+                      }
+                    />
+                  </Field>
+                </>
+              ) : null}
+            </FieldSet>
+          </Card>
+          <Card asChild>
+            <FieldSet disabled={disabled} ref={rundownFields}>
+              <FieldLegend className={legendClass}>
+                Susunan acara untuk tamu
+              </FieldLegend>
+              <Field orientation="horizontal">
+                <Checkbox
+                  id="materials-rundown"
+                  checked={body.rundown !== null}
+                  onCheckedChange={(checked) =>
                     change({
                       ...body,
-                      rundown: {
-                        ...body.rundown!,
-                        items: [
-                          ...body.rundown!.items,
-                          {
-                            startsAt: "",
-                            title: "",
-                            description: "",
-                            editorKey: nextActivityKey.current++,
-                          },
-                        ],
-                      },
+                      rundown:
+                        checked === true ? { title: "", items: [] } : null,
                     })
                   }
-                >
-                  Tambah kegiatan
-                </Button>
-              </>
-            ) : null}
-          </FieldSet>
-          <div className="flex flex-wrap gap-2">
+                />
+                <FieldLabel htmlFor="materials-rundown">
+                  Sertakan susunan acara
+                </FieldLabel>
+              </Field>
+              {body.rundown ? (
+                <>
+                  <Field className="max-w-160">
+                    <FieldLabel htmlFor="rundown-title">
+                      Judul susunan acara
+                    </FieldLabel>
+                    <Input
+                      id="rundown-title"
+                      value={body.rundown.title}
+                      maxLength={120}
+                      onChange={(e) =>
+                        change({
+                          ...body,
+                          rundown: { ...body.rundown!, title: e.target.value },
+                        })
+                      }
+                    />
+                  </Field>
+                  {body.rundown.items.map((item, index) => (
+                    <FieldSet
+                      key={item.editorKey}
+                      className="relative border-t pt-4"
+                    >
+                      <FieldLegend className="float-left w-full pr-10">
+                        Kegiatan {index + 1}
+                      </FieldLegend>
+                      {/* Removal only edits the unsaved draft, so a quiet icon is enough. */}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        aria-label={`Hapus kegiatan ${index + 1}`}
+                        title={`Hapus kegiatan ${index + 1}`}
+                        className="absolute top-3 right-0 text-muted-foreground hover:not-disabled:text-destructive"
+                        onClick={() =>
+                          change({
+                            ...body,
+                            rundown: {
+                              ...body.rundown!,
+                              items: body.rundown!.items.filter(
+                                (_, i) => i !== index,
+                              ),
+                            },
+                          })
+                        }
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                      <WibDateTimeField
+                        id={`rundown-start-${item.editorKey}`}
+                        label={`Mulai (WIB) ${index + 1}`}
+                        clearLabel={`Kosongkan waktu kegiatan ${index + 1}`}
+                        original={item.startsAt}
+                        edit={item.timeEdit}
+                        // Text appears once a save was attempted, then stays live.
+                        error={
+                          timesChecked && item.timeEdit?.kind === "invalid"
+                            ? wibMinuteError
+                            : undefined
+                        }
+                        onEdit={(timeEdit) => {
+                          const items = [...body.rundown!.items];
+                          items[index] = { ...item, timeEdit };
+                          change({
+                            ...body,
+                            rundown: { ...body.rundown!, items },
+                          });
+                        }}
+                      />
+                      <Field className="max-w-160">
+                        <FieldLabel htmlFor={`rundown-title-${item.editorKey}`}>
+                          Judul kegiatan {index + 1}
+                        </FieldLabel>
+                        <Input
+                          id={`rundown-title-${item.editorKey}`}
+                          value={item.title}
+                          maxLength={120}
+                          onChange={(e) => {
+                            const items = [...body.rundown!.items];
+                            items[index] = { ...item, title: e.target.value };
+                            change({
+                              ...body,
+                              rundown: { ...body.rundown!, items },
+                            });
+                          }}
+                        />
+                      </Field>
+                      <Field className="max-w-160">
+                        <FieldLabel
+                          htmlFor={`rundown-description-${item.editorKey}`}
+                        >
+                          Deskripsi kegiatan {index + 1}
+                        </FieldLabel>
+                        <Textarea
+                          id={`rundown-description-${item.editorKey}`}
+                          value={item.description}
+                          maxLength={500}
+                          onChange={(e) => {
+                            const items = [...body.rundown!.items];
+                            items[index] = {
+                              ...item,
+                              description: e.target.value,
+                            };
+                            change({
+                              ...body,
+                              rundown: { ...body.rundown!, items },
+                            });
+                          }}
+                        />
+                      </Field>
+                    </FieldSet>
+                  ))}
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    className="self-start"
+                    disabled={body.rundown.items.length >= 30}
+                    onClick={() =>
+                      change({
+                        ...body,
+                        rundown: {
+                          ...body.rundown!,
+                          items: [
+                            ...body.rundown!.items,
+                            {
+                              startsAt: "",
+                              title: "",
+                              description: "",
+                              editorKey: nextActivityKey.current++,
+                            },
+                          ],
+                        },
+                      })
+                    }
+                  >
+                    Tambah kegiatan
+                  </Button>
+                </>
+              ) : null}
+            </FieldSet>
+          </Card>
+          {/* One primary at a time: save while there are edits, otherwise publish. */}
+          <FormActions>
             <Button
+              variant="secondary"
+              type="button"
+              disabled={disabled || Boolean(invalidTime)}
+              onClick={() => setPreview("draft")}
+            >
+              Pratinjau draf
+            </Button>
+            <Button
+              variant={dirty ? "secondary" : "default"}
+              type="button"
+              disabled={disabled || dirty}
+              onClick={() => setConfirm("publish")}
+            >
+              Terbitkan draf tersimpan
+            </Button>
+            <Button
+              variant={dirty ? "default" : "secondary"}
               type="button"
               disabled={disabled || !dirty}
               onClick={() =>
@@ -714,118 +839,122 @@ export function EventContentWorkspace({
                 )
               }
             >
-              Simpan draf
+              {running === "save" ? "Menyimpan…" : "Simpan draf"}
             </Button>
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={disabled || Boolean(invalidTime)}
-              onClick={() => setPreview("draft")}
-            >
-              Pratinjau draf
-            </Button>
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={disabled || !snapshot.published}
-              onClick={() => setPreview("published")}
-            >
-              Pratinjau versi terbit
-            </Button>
-            <Button
-              type="button"
-              disabled={disabled || dirty}
-              onClick={() => setConfirm("publish")}
-            >
-              Terbitkan draf tersimpan
-            </Button>
-            <Button
-              variant="destructive-outline"
-              type="button"
-              disabled={disabled || dirty || !snapshot.published}
-              onClick={() => setConfirm("hide")}
-            >
-              Sembunyikan materi terbit
-            </Button>
-          </div>
-          <FieldSet disabled={disabled} className="rounded-md border p-4">
-            <FieldLegend>Berkas pendukung</FieldLegend>
-            <p>
-              Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per berkas dan 8
-              berkas per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
-            </p>
-            <Label className="flex max-w-160 flex-col gap-1.5">
-              Pilih berkas
-              <input
-                ref={uploadInput}
-                type="file"
-                accept=".png,.jpg,.jpeg,.webp,.pdf"
-                onChange={(e) => {
-                  if (!lock.current && !blocked && !stopped.current)
-                    setFile(e.target.files?.[0] ?? null);
-                }}
-              />
-            </Label>
-            <Button
-              type="button"
-              className="self-start"
-              disabled={!file || snapshot.assets.length >= 8}
-              onClick={() => {
-                if (!file) return;
-                if (
-                  file.size > 5 * 1024 * 1024 ||
-                  !/\.(png|jpe?g|webp|pdf)$/i.test(file.name)
-                ) {
-                  setTone("error");
-                  setMessage(
-                    "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
-                  );
-                  return;
-                }
-                void mutate(
-                  () =>
-                    api.upload(snapshot.eventId, snapshot.version, file, csrf),
-                  "upload",
-                );
-              }}
-            >
-              Unggah berkas pendukung
-            </Button>
-            <ul className="flex flex-col gap-2">
-              {snapshot.assets.map((asset, index) => (
-                <li
-                  key={asset.id}
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+          </FormActions>
+          <Card asChild>
+            <FieldSet disabled={disabled}>
+              <FieldLegend className={legendClass}>
+                Berkas pendukung
+              </FieldLegend>
+              <p>
+                Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per berkas dan
+                8 berkas per acara. Gambar akan diseragamkan. PDF diunduh
+                terpisah.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {/* The native input keeps the name and keyboard; the button only mirrors it. */}
+                <input
+                  ref={uploadInput}
+                  type="file"
+                  aria-label="Pilih berkas"
+                  accept=".png,.jpg,.jpeg,.webp,.pdf"
+                  className="peer sr-only"
+                  onChange={(e) => {
+                    if (!lock.current && !blocked && !stopped.current)
+                      setFile(e.target.files?.[0] ?? null);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onClick={() => uploadInput.current?.click()}
+                  className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
                 >
-                  <a
-                    className="underline underline-offset-4"
-                    href={`/api/admin/event-content/${snapshot.eventId}/assets/${asset.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  {file ? "Ganti berkas" : "Pilih berkas"}
+                </Button>
+                <p className="min-w-0 text-sm break-all">
+                  {file ? (
+                    <>
+                      <strong>{file.name}</strong> (
+                      {Math.ceil(file.size / 1024).toLocaleString("id-ID")} KB)
+                    </>
+                  ) : (
+                    "Belum ada berkas dipilih"
+                  )}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                className="self-start"
+                disabled={!file || snapshot.assets.length >= 8}
+                onClick={() => {
+                  if (!file) return;
+                  if (
+                    file.size > 5 * 1024 * 1024 ||
+                    !/\.(png|jpe?g|webp|pdf)$/i.test(file.name)
+                  ) {
+                    setTone("error");
+                    setMessage(
+                      "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
+                    );
+                    return;
+                  }
+                  void mutate(
+                    () =>
+                      api.upload(
+                        snapshot.eventId,
+                        snapshot.version,
+                        file,
+                        csrf,
+                      ),
+                    "upload",
+                  );
+                }}
+              >
+                {running === "upload"
+                  ? "Mengunggah…"
+                  : "Unggah berkas pendukung"}
+              </Button>
+              <ul className="flex flex-col gap-2">
+                {snapshot.assets.map((asset, index) => (
+                  <li
+                    key={asset.id}
+                    className="flex flex-wrap items-center gap-x-2 gap-y-1"
                   >
-                    Buka {asset.kind === "PDF" ? "PDF" : "gambar"} {index + 1}
-                  </a>{" "}
-                  · {Math.ceil(asset.byteSize / 1024)} KB ·{" "}
-                  {asset.usedByDraft
-                    ? "Digunakan dalam draf tersimpan"
-                    : "Tidak digunakan dalam draf tersimpan"}
-                  {asset.usedByPublished
-                    ? " · Digunakan dalam versi terbit"
-                    : ""}
-                  <Button
-                    variant="destructive-outline"
-                    type="button"
-                    disabled={
-                      dirty || asset.usedByDraft || asset.usedByPublished
-                    }
-                    onClick={() => setConfirm({ deleteId: asset.id })}
-                  >
-                    Hapus berkas {index + 1}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </FieldSet>
+                    <a
+                      className="underline underline-offset-4"
+                      href={`/api/admin/event-content/${snapshot.eventId}/assets/${asset.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Buka {asset.kind === "PDF" ? "PDF" : "gambar"} {index + 1}
+                    </a>{" "}
+                    · {Math.ceil(asset.byteSize / 1024)} KB ·{" "}
+                    {asset.usedByDraft
+                      ? "Digunakan dalam draf tersimpan"
+                      : "Tidak digunakan dalam draf tersimpan"}
+                    {asset.usedByPublished
+                      ? " · Digunakan dalam versi terbit"
+                      : ""}
+                    <Button
+                      variant="destructive-outline"
+                      type="button"
+                      disabled={
+                        dirty || asset.usedByDraft || asset.usedByPublished
+                      }
+                      onClick={() => setConfirm({ deleteId: asset.id })}
+                    >
+                      Hapus berkas {index + 1}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </FieldSet>
+          </Card>
           {selectedPreview ? (
             <section
               aria-label="Pratinjau materi"
@@ -859,23 +988,14 @@ export function EventContentWorkspace({
           ) : null}
         </>
       ) : null}
-      {confirm ? (
+      {confirm && confirmText ? (
         <ConfirmationDialog
           id="material-confirm-title"
           describedBy="material-confirm-description"
-          heading={
-            typeof confirm === "object"
-              ? confirm.deleteId === "reload"
-                ? "Muat ulang materi"
-                : "Hapus berkas"
-              : confirm === "publish"
-                ? "Terbitkan draf tersimpan"
-                : "Sembunyikan materi terbit"
-          }
-          confirmLabel="Konfirmasi tindakan"
-          destructive={
-            typeof confirm === "object" && confirm.deleteId !== "reload"
-          }
+          heading={confirmText.heading}
+          confirmLabel={confirmText.confirmLabel}
+          pendingLabel={confirmText.pendingLabel}
+          destructive={confirmText.destructive}
           pending={busy}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
@@ -898,15 +1018,7 @@ export function EventContentWorkspace({
             );
           }}
         >
-          <p>
-            {typeof confirm === "object" && confirm.deleteId === "reload"
-              ? "Buang perubahan yang belum disimpan dan muat ulang materi tersimpan? Permintaan sebelumnya mungkin masih diproses."
-              : confirm === "publish"
-                ? "Terbitkan draf tersimpan untuk tamu yang diundang ke acara ini?"
-                : confirm === "hide"
-                  ? "Sembunyikan materi yang sudah diterbitkan? Draf dan berkas akan tetap tersimpan."
-                  : "Hapus berkas yang tidak digunakan ini secara permanen?"}
-          </p>
+          <p>{confirmText.body}</p>
         </ConfirmationDialog>
       ) : null}
     </section>

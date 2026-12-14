@@ -93,7 +93,12 @@ it("draws RSVP progress as one labelled stacked bar with a visible legend", () =
   expect(bar).toContain(
     'aria-label="9 hadir, 4 tidak hadir, 3 belum menjawab dari 16 undangan aktif."',
   );
-  for (const token of ["--chart-1", "--chart-2", "--chart-3"])
+  // Same tokens as RsvpStatusBadge, so a status has one colour across screens.
+  for (const token of [
+    "--success-foreground",
+    "--muted-foreground",
+    "--warning-foreground",
+  ])
     expect(html).toContain(`var(${token})`);
   for (const [label, value] of [
     ["Hadir", "9 (56%)"],
@@ -304,7 +309,7 @@ it.each([
 it("error states render inside the shared Alert with today's copy and retry link", () => {
   const html = renderToStaticMarkup(<DashboardError />);
   expect(html).toMatch(
-    /data-slot="alert"[^>]*>[\s\S]*<p role="alert">Jumlah terbaru belum dapat dimuat\. Coba lagi\.<\/p>/,
+    /data-slot="alert"[^>]*role="alert"[\s\S]*Belum dapat memuat ringkasan/,
   );
   expect(html).toMatch(/href="\/"[^>]*>Coba lagi<\/a>/);
   for (const error of [

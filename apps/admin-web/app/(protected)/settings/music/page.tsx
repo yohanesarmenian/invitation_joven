@@ -8,7 +8,7 @@ import { InvitationMusicSettings } from "../../../../components/invitation-music
 import { getMusicInitial } from "../../../../src/music/server-music";
 import { started } from "../../../../src/started";
 
-export const metadata = { title: "Musik undangan" };
+export const metadata = { title: "Musik Undangan" };
 
 export default async function InvitationMusicPage() {
   const initial = started(getMusicInitial());
@@ -23,7 +23,10 @@ export default async function InvitationMusicPage() {
     return <SessionUnavailable forbidden />;
   return (
     <>
-      <PageHeader title="Musik undangan" />
+      <PageHeader
+        title="Musik Undangan"
+        description="Atur musik untuk semua undangan. Tamu dapat mematikannya setelah membuka amplop."
+      />
       <InvitationMusicSettings
         csrfToken={session.auth.csrfToken}
         initial={await initial}

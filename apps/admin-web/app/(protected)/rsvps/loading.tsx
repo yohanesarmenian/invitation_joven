@@ -8,7 +8,7 @@ export default function Loading() {
     <ListSkeleton
       label="Memuat RSVP…"
       tabs
-      header={<PageHeaderSkeleton actions={1} />}
+      header={<PageHeaderSkeleton description actions={1} />}
     />
   );
 }

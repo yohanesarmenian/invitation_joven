@@ -101,7 +101,7 @@ async function expectCheckinHoldingRoute(
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
     page.getByRole("heading", {
-      name: "Gunakan buku tamu fisik",
+      name: "Buku Tamu",
       exact: true,
       level: 1,
     }),
@@ -117,7 +117,7 @@ async function expectCheckinHoldingRoute(
   const account = page.getByRole("navigation", { name: "Akun staf" });
   await expect(account.getByRole("link")).toHaveCount(1);
   await expect(
-    account.getByRole("link", { name: "Ubah kata sandi", exact: true }),
+    account.getByRole("link", { name: "Ubah Kata Sandi", exact: true }),
   ).toHaveAttribute("href", "/account/password");
   await expect(
     account.getByRole("button", { name: "Keluar", exact: true }),
@@ -166,7 +166,7 @@ test("forced password-change sessions cannot bypass the password route", async (
   await signIn(page, "staff-change@example.com");
   await expect(page).toHaveURL("http://localhost:3001/account/password");
   await expect(
-    page.getByRole("heading", { name: "Ubah kata sandi", exact: true }),
+    page.getByRole("heading", { name: "Ubah Kata Sandi", exact: true }),
   ).toBeVisible();
 
   await expect(
@@ -177,7 +177,7 @@ test("forced password-change sessions cannot bypass the password route", async (
     await page.goto(path);
     await expect(page).toHaveURL("http://localhost:3001/account/password");
     await expect(
-      page.getByRole("heading", { name: "Ubah kata sandi", exact: true }),
+      page.getByRole("heading", { name: "Ubah Kata Sandi", exact: true }),
     ).toBeVisible();
   }
 
@@ -303,7 +303,7 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await page.reload();
   await expect(page).toHaveURL("http://localhost:3001/account/password");
   await expect(
-    page.getByRole("heading", { name: "Ubah kata sandi", exact: true }),
+    page.getByRole("heading", { name: "Ubah Kata Sandi", exact: true }),
   ).toBeVisible();
   expect(navigations).toBeLessThanOrEqual(3);
 });
@@ -316,7 +316,7 @@ test("voluntary password changes retain a route back and private page titles fol
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/account/password");
-    await expect(page).toHaveTitle("Ubah kata sandi · HeyJo");
+    await expect(page).toHaveTitle("Ubah Kata Sandi · HeyJo");
     await expect(
       page.getByLabel("Kata sandi baru", { exact: true }),
     ).toHaveAccessibleDescription("Gunakan 15–128 karakter, termasuk spasi.");
@@ -326,6 +326,6 @@ test("voluntary password changes retain a route back and private page titles fol
     await expect(page).toHaveTitle("Dashboard · HeyJo");
     await page.goBack();
     await page.reload();
-    await expect(page).toHaveTitle("Ubah kata sandi · HeyJo");
+    await expect(page).toHaveTitle("Ubah Kata Sandi · HeyJo");
   }
 });

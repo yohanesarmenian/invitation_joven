@@ -123,9 +123,10 @@ export function MessageModerationActions({
         <ConfirmationDialog
           id={`${dialogId}-title`}
           describedBy={`${dialogId}-description`}
-          heading={`${action} ucapan`}
+          heading={`${action} ucapan?`}
           confirmLabel={`${action} ucapan`}
           pending={pending}
+          pendingLabel={targetHidden ? "Menyembunyikan…" : "Menampilkan…"}
           onCancel={() => setOpen(false)}
           onConfirm={() => void confirm()}
         >

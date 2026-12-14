@@ -1,4 +1,5 @@
 import { ListFooter } from "./list-footer";
+import { ReadError } from "./page-error";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
@@ -31,52 +32,15 @@ import {
 import { Badge } from "./ui/badge";
 import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { sideLabel } from "../src/invitations/side";
-import { Alert } from "./ui/alert";
+import { formatWib, formatWibShort } from "../src/forms/wib-date-time";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 
-export function InvitationReadError({
-  forbidden,
-  href,
-}: {
+export function InvitationReadError(props: {
   forbidden?: boolean;
   href: string;
 }) {
-  return (
-    <Alert variant="error" className="flex flex-col items-start gap-2">
-      <h2 className="text-base font-semibold">
-        {forbidden
-          ? "Akses undangan tidak tersedia"
-          : "Undangan belum dapat dimuat"}
-      </h2>
-      <p>
-        {forbidden
-          ? "Akun Anda tidak memiliki akses ke informasi ini."
-          : "Coba lagi. Belum ada perubahan yang disimpan."}
-      </p>
-      {/* A full document request rechecks the session and avoids stale router data. */}
-      <Button asChild variant="secondary">
-        <a href={href}>Coba lagi</a>
-      </Button>
-    </Alert>
-  );
+  return <ReadError subject="undangan" {...props} />;
 }
-// "2 Okt, 00.30" in WIB; the full date is the title.
-const shortDate = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "numeric",
-  month: "short",
-});
-const shortTime = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-const fullDate = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  dateStyle: "long",
-  timeStyle: "short",
-});
 function OpenedValue({ count, at }: { count: number; at: string | null }) {
   if (count === 0)
     return <span className="text-muted-foreground">Belum dibuka</span>;
@@ -86,10 +50,10 @@ function OpenedValue({ count, at }: { count: number; at: string | null }) {
       {at && (
         <time
           dateTime={at}
-          title={`${fullDate.format(new Date(at))} WIB`}
+          title={formatWib(at)}
           className="block text-xs text-muted-foreground"
         >
-          {shortDate.format(new Date(at))}, {shortTime.format(new Date(at))}
+          {formatWibShort(at)}
         </time>
       )}
     </>
@@ -332,12 +296,12 @@ export function InvitationList({
                         {item.displayName}
                       </Link>
                       <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80">
+                        {/* The Status column only shows from xl; first, so truncation never cuts it. */}
+                        {item.status === "ARCHIVED" && (
+                          <span className="xl:hidden">Diarsipkan · </span>
+                        )}
                         {item.greetingName && `${item.greetingName} · `}
                         {sideLabel(item.side)}
-                        {/* The Status column only shows from xl. */}
-                        {item.status === "ARCHIVED" && (
-                          <span className="xl:hidden"> · Diarsipkan</span>
-                        )}
                       </span>
                     </TableHead>
                     <TableCell role="cell" className="hidden xl:table-cell">

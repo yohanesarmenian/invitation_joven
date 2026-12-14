@@ -1,4 +1,4 @@
-// A datetime-local input edits Jakarta wall time independently of host timezone.
+// "YYYY-MM-DDTHH:MM" Jakarta wall time, independent of host timezone.
 export function toWibMinute(value: string | null): string {
   if (!value) return "";
   const instant = Date.parse(value);
@@ -18,42 +18,71 @@ export function fromWibMinute(value: string): string | null {
 }
 
 export const wibMinuteError =
-  "Isi tanggal, jam, dan menit dalam WIB atau pilih Hapus untuk mengosongkannya.";
+  "Pilih tanggal dan isi jam dalam WIB, misalnya 19.30.";
 
+// undefined = untouched: callers keep the original timestamp, seconds included.
 export type WibMinuteEdit =
   | { kind: "valid"; input: string; timestamp: string }
   | { kind: "invalid"; input: string }
   | { kind: "clear"; input: "" };
 
-type NativeMinuteInput = {
-  value: string;
-  validity: Pick<ValidityState, "badInput">;
-};
-
-export function readWibMinuteEdit({
-  value,
-  validity,
-}: NativeMinuteInput): WibMinuteEdit {
-  // A previous value with seconds can shift the native step base. Validate
-  // minute precision from the value itself so correcting that edit succeeds.
-  const timestamp = validity.badInput ? null : fromWibMinute(value);
-  // Even a native empty value may represent incomplete or sanitized input.
-  return timestamp
-    ? { kind: "valid", input: value, timestamp }
-    : { kind: "invalid", input: value };
+/** Typed time ("19.30", "19:30", "1930", "7.30") to "HH:MM", or null. */
+export function parseWibTime(text: string): string | null {
+  const match = /^(\d{1,2})[.:]?(\d{2})$/.exec(text.trim());
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
+  return `${match[1]!.padStart(2, "0")}:${match[2]}`;
 }
 
-export function readWibMinuteAtSave(
-  input: NativeMinuteInput | null | undefined,
-  original: string | null,
-  edit: WibMinuteEdit | undefined,
-): WibMinuteEdit | undefined {
-  const displayed = edit?.input ?? toWibMinute(original);
-  if (!input) return { kind: "invalid", input: displayed };
-  // A partially edited blank control can have badInput without firing input.
-  if (input.validity.badInput || input.value !== displayed)
-    return readWibMinuteEdit(input);
-  return edit;
+/** Edit for a WIB wall date ("YYYY-MM-DD" or "") and typed time text. */
+export function wibMinuteEdit(date: string, time: string): WibMinuteEdit {
+  if (!date && !time.trim()) return { kind: "clear", input: "" };
+  const minute = parseWibTime(time);
+  const input = `${date}T${minute ?? time.trim()}`;
+  const timestamp = date && minute ? fromWibMinute(input) : null;
+  return timestamp
+    ? { kind: "valid", input, timestamp }
+    : { kind: "invalid", input };
+}
+
+const wibParts = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+// Built from parts so the separators stay "9 Jan 2027, 19.30" on every ICU.
+function wibLabel(iso: string) {
+  const part = Object.fromEntries(
+    wibParts
+      .formatToParts(new Date(iso))
+      .map(({ type, value }) => [type, value]),
+  );
+  return {
+    day: `${part.day} ${part.month}`,
+    date: `${part.day} ${part.month} ${part.year}`,
+    time: `${part.hour}.${part.minute}`,
+  };
+}
+
+/** "9 Jan 2027, 19.30 WIB". */
+export function formatWib(iso: string): string {
+  const { date, time } = wibLabel(iso);
+  return `${date}, ${time} WIB`;
+}
+
+/** "9 Jan, 19.30" in WIB for tight list cells; pair it with a formatWib title. */
+export function formatWibShort(iso: string): string {
+  const { day, time } = wibLabel(iso);
+  return `${day}, ${time}`;
+}
+
+/** WIB wall date "2027-01-09" to "9 Jan 2027". */
+export function formatWibDate(date: string): string {
+  const instant = fromWibMinute(`${date}T00:00`);
+  return instant ? wibLabel(instant).date : date;
 }
 
 // Invalid input leaves the draft timestamp intact, and callers block its submission.

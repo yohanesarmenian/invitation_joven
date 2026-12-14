@@ -1,4 +1,5 @@
 "use client";
+import { formatWib } from "../src/forms/wib-date-time";
 import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,6 +22,9 @@ import {
 } from "./ui/table";
 import { sideLabel } from "../src/invitations/side";
 import { RsvpStatusBadge } from "./status-badge";
+import { ListFooter } from "./list-footer";
+import { ActionFeedback } from "./action-feedback";
+import { homeLink, PageError } from "./page-error";
 
 // Column headers stay on one line; row headers (names) may wrap.
 const reportTable = "wrap-normal [&_tbody_th]:whitespace-normal";
@@ -42,6 +46,7 @@ export function ReportsWorkspace({
     [reload, setReload] = useState(0),
     [loading, setLoading] = useState(!initial),
     [message, setMessage] = useState(""),
+    [readError, setReadError] = useState<"failed" | "forbidden" | null>(null),
     [exporting, setExporting] = useState(false);
   const [eventOptions, setEventOptions] = useState<api.Summary["events"]>(
     initial?.summary.events ?? [],
@@ -68,6 +73,7 @@ export function ReportsWorkspace({
         if (!eventId) setEventOptions(s.data.events);
         setRows(r.data);
         setMessage("");
+        setReadError(null);
         return;
       }
       setSummary(null);
@@ -81,12 +87,12 @@ export function ReportsWorkspace({
         sessionEnded();
         return;
       }
-      setMessage(
+      setReadError(
         [s, r].some(
           (result) => result.kind === "error" && result.code === "FORBIDDEN",
         )
-          ? "Hanya pemilik yang dapat melihat laporan."
-          : "Belum dapat memuat laporan. Coba lagi.",
+          ? "forbidden"
+          : "failed",
       );
     });
     return () => {
@@ -98,6 +104,10 @@ export function ReportsWorkspace({
     setLoading(true);
     setMessage("");
     setPage(1);
+  }
+  function refresh() {
+    changed();
+    setReload((n) => n + 1);
   }
   async function download(selected: api.ReportKind | "SUMMARY" | "RSVP_XLSX") {
     if (exportLock.current) return;
@@ -154,11 +164,7 @@ export function ReportsWorkspace({
   }
   return (
     <div className="flex flex-col gap-6">
-      <Card
-        variant="paper"
-        className="flex flex-col gap-4"
-        aria-label="Filter laporan RSVP"
-      >
+      <Card className="flex flex-col gap-4" aria-label="Filter laporan RSVP">
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <Field className="sm:w-64">
             <div className="flex items-center gap-1">
@@ -197,37 +203,38 @@ export function ReportsWorkspace({
               Sertakan undangan yang diarsipkan
             </FieldLabel>
           </Field>
-          <Button
-            variant="secondary"
-            disabled={loading || exporting}
-            onClick={() => {
-              changed();
-              setReload((n) => n + 1);
-            }}
-          >
-            Muat ulang laporan
-          </Button>
+          {!readError && (
+            <Button
+              variant="secondary"
+              disabled={loading || exporting}
+              onClick={refresh}
+            >
+              Muat ulang laporan
+            </Button>
+          )}
         </div>
       </Card>
       <p role="status">
-        {loading
-          ? "Memuat laporan…"
-          : exporting
-            ? "Menyiapkan unduhan…"
-            : message}
+        {loading ? "Memuat laporan…" : exporting ? "Menyiapkan unduhan…" : ""}
       </p>
+      {!loading &&
+        (readError === "forbidden" ? (
+          <PageError title="Akses tidak tersedia" link={homeLink}>
+            Akun Anda tidak memiliki akses ke laporan.
+          </PageError>
+        ) : readError === "failed" ? (
+          <PageError title="Belum dapat memuat laporan" retry={refresh}>
+            Periksa koneksi Anda, lalu coba lagi.
+          </PageError>
+        ) : null)}
+      <ActionFeedback tone="error">{message}</ActionFeedback>
       {!loading && summary && rows && (
         <>
           <p className="text-sm text-muted-foreground">
-            Ringkasan diperbarui pada{" "}
-            {new Intl.DateTimeFormat("id-ID", {
-              timeZone: "Asia/Jakarta",
-              dateStyle: "medium",
-              timeStyle: "medium",
-            }).format(new Date(summary.generatedAt))}{" "}
-            WIB. Berkas yang diunduh kemudian dapat memuat RSVP terbaru.
+            Ringkasan diperbarui pada {formatWib(summary.generatedAt)}. Berkas
+            yang diunduh kemudian dapat memuat RSVP terbaru.
           </p>
-          <Card variant="paper" className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-4">
             <CardHeader className="flex-row items-center gap-1">
               <CardTitle asChild>
                 <h2 className="text-base">Perkiraan tamu per acara</h2>
@@ -270,7 +277,7 @@ export function ReportsWorkspace({
               Unduh ringkasan per acara (CSV)
             </Button>
           </Card>
-          <Card variant="paper" className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-4">
             <CardTitle asChild>
               <h2 className="text-base">Ringkasan per pihak</h2>
             </CardTitle>
@@ -306,7 +313,7 @@ export function ReportsWorkspace({
               </TableBody>
             </Table>
           </Card>
-          <Card variant="paper" className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-4">
             <CardTitle asChild>
               <h2 className="text-base">Rincian per undangan</h2>
             </CardTitle>
@@ -345,32 +352,19 @@ export function ReportsWorkspace({
                 </TableBody>
               </Table>
             )}
-            <p className="text-sm text-muted-foreground">
-              Halaman {rows.page.number} dari{" "}
-              {Math.max(1, rows.page.totalPages)} · {rows.page.totalItems} baris
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                disabled={exporting || page <= 1}
-                onClick={() => {
+            {rows.items.length > 0 && (
+              <ListFooter
+                label="Navigasi halaman laporan RSVP"
+                noun="baris"
+                page={rows.page}
+                shown={rows.items.length}
+                disabled={exporting}
+                onPage={(n) => {
                   setLoading(true);
-                  setPage((n) => n - 1);
+                  setPage(n);
                 }}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={exporting || page >= rows.page.totalPages}
-                onClick={() => {
-                  setLoading(true);
-                  setPage((n) => n + 1);
-                }}
-              >
-                Berikutnya
-              </Button>
-            </div>
+              />
+            )}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"

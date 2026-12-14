@@ -47,7 +47,7 @@ it.each([
   ["/messages", [{ label: "Tamu" }, { label: "Ucapan" }]],
   ["/reports", [{ label: "Tamu" }, { label: "Laporan" }]],
   ["/events", [{ label: "Pengaturan" }, { label: "Acara" }]],
-  ["/event-content", [{ label: "Pengaturan" }, { label: "Materi acara" }]],
+  ["/event-content", [{ label: "Pengaturan" }, { label: "Materi Acara" }]],
   ["/settings/music", [{ label: "Pengaturan" }, { label: "Musik" }]],
   ["/settings/staff", [{ label: "Pengaturan" }, { label: "Staf" }]],
 ])("breadcrumbTrail(%s)", (pathname, trail) => {

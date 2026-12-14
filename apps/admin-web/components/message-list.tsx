@@ -1,3 +1,4 @@
+import { formatWib } from "../src/forms/wib-date-time";
 import Link from "next/link";
 import type { AdminGuestMessageListResponse } from "@wedding-invitation/api-client/src/index";
 import { SessionEndedRedirect } from "./session-ended-redirect";
@@ -5,6 +6,7 @@ import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
 import { BulkActions, SelectAllRows, SelectRow } from "./bulk-actions";
 import { ListFooter } from "./list-footer";
+import { PageError, ReadError } from "./page-error";
 import { InfoTip } from "./info-tip";
 import { MessageStatusBadge } from "./status-badge";
 import { MessageModerationActions } from "./message-moderation-actions";
@@ -25,52 +27,29 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "./ui/empty";
-import { Alert } from "./ui/alert";
 
 export function MessageReadError({
-  forbidden,
-  href,
   notFound,
+  ...props
 }: {
   forbidden?: boolean;
   href: string;
   notFound?: boolean;
 }) {
-  return (
-    <Alert variant="error" className="flex flex-col items-start gap-2">
-      <h2 className="text-base font-semibold">
-        {notFound
-          ? "Undangan tidak ditemukan"
-          : forbidden
-            ? "Akses ucapan tidak tersedia"
-            : "Ucapan belum dapat dimuat"}
-      </h2>
-      <p>
-        {notFound
-          ? "Undangan yang diminta tidak ditemukan."
-          : forbidden
-            ? "Akun Anda tidak memiliki akses ke informasi ini."
-            : "Coba lagi. Belum ada perubahan yang disimpan."}
-      </p>
-      <Button asChild variant="secondary">
-        <a href={href}>Coba lagi</a>
-      </Button>
-    </Alert>
+  return notFound ? (
+    <PageError
+      title="Undangan tidak ditemukan"
+      link={{ href: "/messages", label: "Lihat semua ucapan" }}
+    >
+      Undangan yang diminta tidak ditemukan.
+    </PageError>
+  ) : (
+    <ReadError subject="ucapan" {...props} />
   );
 }
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 function DateValue({ value }: { value: string }) {
-  return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
+  return <time dateTime={value}>{formatWib(value)}</time>;
 }
 
 function signature(item: AdminGuestMessageListResponse["items"][number]) {
@@ -199,10 +178,10 @@ export function MessageList({
                   className="hidden w-36 md:table-cell"
                 >
                   <span className="inline-flex items-center gap-1">
-                    Status
+                    Moderasi
                     <InfoTip
-                      label="Tentang kolom Status"
-                      text="Hanya ucapan dari undangan aktif dengan pilihan nama yang dapat muncul di galeri. Ucapan tersembunyi dan ucapan lama yang privat tetap di luar galeri."
+                      label="Tentang kolom Moderasi"
+                      text="Tampil hanya berarti tidak disembunyikan. Galeri memuat ucapan dari undangan aktif dengan pilihan nama. Ucapan tersembunyi dan ucapan lama yang privat tetap di luar galeri."
                     />
                   </span>
                 </TableHead>
@@ -248,10 +227,15 @@ export function MessageList({
                     >
                       {item.invitation.displayName}
                     </Link>
-                    {/* Below md the Status column is hidden: only the exception shows here. */}
+                    {/* Below md the Moderasi column is hidden: only the exceptions show here. */}
                     {item.isHidden && (
                       <span className="mt-1 block md:hidden">
                         <MessageStatusBadge hidden />
+                      </span>
+                    )}
+                    {item.nameMode === null && (
+                      <span className="mt-1 block text-xs text-muted-foreground md:hidden">
+                        Ucapan lama · privat
                       </span>
                     )}
                   </TableHead>
@@ -287,7 +271,10 @@ export function MessageList({
                   >
                     <DateValue value={item.createdAt} />
                   </TableCell>
-                  <TableCell role="cell" className="py-2 align-top">
+                  <TableCell
+                    role="cell"
+                    className="py-2 align-top [&_button]:-my-2"
+                  >
                     <MessageModerationActions
                       csrfToken={csrfToken}
                       isHidden={item.isHidden}

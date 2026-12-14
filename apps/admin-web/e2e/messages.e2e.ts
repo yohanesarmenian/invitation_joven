@@ -59,7 +59,7 @@ test("message list filters, pagination, scoped context and safe text rendering",
   await page.goto(page.url().replace("pageSize=10", "pageSize=2"));
   await expect(page).toHaveURL(/pageSize=2/);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
-  await page.getByRole("link", { name: "Berikutnya" }).click();
+  await page.getByRole("link", { name: "Halaman berikutnya" }).click();
   await expect(page).toHaveURL(/page=2/);
 
   await page.goto(`/messages?invitationId=${messageItem.invitation.id}`);
@@ -162,8 +162,8 @@ test("separates invitation origin, signature and moderation from publication", a
 }) => {
   await login(page, "message-signature@example.com");
   await page.goto("/messages");
-  // Status carries an info tip, so its accessible name only starts with the word.
-  for (const name of [/^Undangan$/, /^Ucapan$/, /^Status /])
+  // Moderasi carries an info tip, so its accessible name only starts with the word.
+  for (const name of [/^Undangan$/, /^Ucapan$/, /^Moderasi /])
     await expect(page.getByRole("columnheader", { name })).toBeVisible();
 
   const rowFor = (text: string) =>
@@ -204,6 +204,13 @@ test("separates invitation origin, signature and moderation from publication", a
     await expect(row).not.toContainText("Ditampilkan");
   }
   await expect(legacy).toContainText("Ucapan lama · privat");
+  // Phones hide the Moderasi column; the legacy-private note stays readable.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(
+    legacy
+      .getByText("Ucapan lama · privat", { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(1);
 });
 
 test("message moderation hides once with exact payload and authoritative refresh", async ({
@@ -426,10 +433,13 @@ test("moderation confirm stays open while saving and then reports the outcome", 
   });
   const action = "Sembunyikan ucapan";
   await chooseRowAction(page.locator("tbody tr").first(), "Sembunyikan");
-  const dialog = page.getByRole("alertdialog", { name: action, exact: true });
+  const dialog = page.getByRole("alertdialog", {
+    name: `${action}?`,
+    exact: true,
+  });
   await dialog.getByRole("button", { name: action, exact: true }).click();
   await expect(
-    dialog.getByRole("button", { name: "Memproses…", exact: true }),
+    dialog.getByRole("button", { name: "Menyembunyikan…", exact: true }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
@@ -470,7 +480,10 @@ test("moderation becomes actionable only after a full reload hydrates", async ({
 
   await expect(trigger).toBeEnabled();
   await chooseRowAction(row, "Tampilkan");
-  const dialog = page.getByRole("alertdialog", { name: action, exact: true });
+  const dialog = page.getByRole("alertdialog", {
+    name: `${action}?`,
+    exact: true,
+  });
   await expect(dialog).toBeVisible();
   const write = page.waitForResponse(
     (response) =>
@@ -557,9 +570,9 @@ test("message moderation CSRF refresh and uncertain outcomes do not replay", asy
 });
 
 for (const [email, title] of [
-  ["message-error@example.com", "Ucapan belum dapat dimuat"],
-  ["message-forbidden@example.com", "Akses ucapan tidak tersedia"],
-  ["message-malformed@example.com", "Ucapan belum dapat dimuat"],
+  ["message-error@example.com", "Belum dapat memuat ucapan"],
+  ["message-forbidden@example.com", "Akses tidak tersedia"],
+  ["message-malformed@example.com", "Belum dapat memuat ucapan"],
 ])
   test(`bounded message read failure ${email}`, async ({ page }) => {
     await login(page, email);

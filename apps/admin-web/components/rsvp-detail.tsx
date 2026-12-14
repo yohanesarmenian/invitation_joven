@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/utils";
+import { formatWib } from "../src/forms/wib-date-time";
 import type {
   AdminInvitationDetailResponse,
   AdminRsvpDetailResponse,
@@ -29,16 +30,6 @@ import {
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
 type Invitation = AdminInvitationDetailResponse["invitation"];
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 // Actor roles are enums; show the role names the staff page uses.
 const roleLabels: Record<string, string> = {
   OWNER: "Pemilik",
@@ -48,7 +39,7 @@ const roleLabels: Record<string, string> = {
 
 function DateValue({ empty, value }: { empty: string; value: string | null }) {
   return value ? (
-    <time dateTime={value}>{dateFormat.format(new Date(value))}</time>
+    <time dateTime={value}>{formatWib(value)}</time>
   ) : (
     <span>{empty}</span>
   );
@@ -93,7 +84,7 @@ function DetailCard({
 
 function attendeeLabel(type: Rsvp["attendees"][number]["type"]) {
   return type === "NAMED_INVITEE"
-    ? "Tamu terdaftar"
+    ? "Tamu diundang"
     : type === "PLUS_ONE"
       ? "Pendamping"
       : type === "UNNAMED_COMPANION"
@@ -126,7 +117,7 @@ export function RsvpDetail({
               rsvp={rsvp}
             />
           ) : (
-            <Button type="button" disabled>
+            <Button type="button" variant="secondary" disabled>
               Ubah RSVP
             </Button>
           )
@@ -211,7 +202,7 @@ export function RsvpDetail({
           description="Data tamu saat RSVP disimpan."
         >
           {rsvp.attendees.length ? (
-            <Table className="min-w-[560px] table-fixed">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="text-muted-foreground">
@@ -220,7 +211,7 @@ export function RsvpDetail({
                   <TableHead scope="col" className="text-muted-foreground">
                     Jenis
                   </TableHead>
-                  <TableHead scope="col" className="text-muted-foreground">
+                  <TableHead scope="col" className="text-right">
                     Jumlah
                   </TableHead>
                 </TableRow>
@@ -232,39 +223,43 @@ export function RsvpDetail({
                   >
                     <TableHead
                       scope="row"
-                      className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                      className="whitespace-normal wrap-anywhere"
                     >
                       {attendee.displayName ?? attendeeLabel(attendee.type)}
                     </TableHead>
-                    <TableCell>{attendeeLabel(attendee.type)}</TableCell>
-                    <TableCell>{attendee.quantity}</TableCell>
+                    {/* Only the name may break anywhere; the type label stays whole. */}
+                    <TableCell className="wrap-normal">
+                      {attendeeLabel(attendee.type)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {attendee.quantity}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <p>Belum ada data tamu.</p>
+            <p className="text-sm text-muted-foreground">
+              Belum ada data tamu.
+            </p>
           )}
         </DetailCard>
         <DetailCard
           title="Pilihan acara"
-          description="Pilihan kehadiran dan perkiraan jumlah tamu yang tersimpan."
+          description="Kehadiran dan jumlah tamu yang akan hadir di setiap acara."
         >
           {rsvp.eventSelections.length ? (
-            <Table className="min-w-[560px] table-fixed">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="text-muted-foreground">
                     Acara
                   </TableHead>
                   <TableHead scope="col" className="text-muted-foreground">
-                    Hadir
+                    Kehadiran
                   </TableHead>
-                  <TableHead
-                    scope="col"
-                    className="whitespace-normal text-muted-foreground"
-                  >
-                    Perkiraan jumlah tamu
+                  <TableHead scope="col" className="text-right">
+                    Akan hadir
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -273,7 +268,7 @@ export function RsvpDetail({
                   <TableRow key={selection.event.id}>
                     <TableHead
                       scope="row"
-                      className="h-auto py-2 align-top whitespace-normal wrap-anywhere"
+                      className="whitespace-normal wrap-anywhere"
                     >
                       {selection.event.name}
                       {!selection.event.isActive && (
@@ -283,15 +278,19 @@ export function RsvpDetail({
                       )}
                     </TableHead>
                     <TableCell>
-                      {selection.attending ? "Ya" : "Tidak"}
+                      {selection.attending ? "Hadir" : "Tidak hadir"}
                     </TableCell>
-                    <TableCell>{selection.expectedAttendeeCount}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {selection.expectedAttendeeCount}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <p>Belum ada acara yang dipilih.</p>
+            <p className="text-sm text-muted-foreground">
+              Belum ada acara yang dipilih.
+            </p>
           )}
         </DetailCard>
         <DetailCard
@@ -317,7 +316,7 @@ export function RsvpDetail({
                             : "Diubah oleh tamu"}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    <DateValue value={entry.createdAt} empty="" /> WIB —{" "}
+                    <DateValue value={entry.createdAt} empty="" /> —{" "}
                     {entry.actorCategory === "GUEST_LINK"
                       ? "Pemegang tautan undangan"
                       : (roleLabels[entry.actorRole ?? ""] ??
@@ -334,10 +333,12 @@ export function RsvpDetail({
                     }))}
                   />
                   {entry.overrideReason ? (
-                    <p>Alasan perubahan: {entry.overrideReason}</p>
+                    <p className="text-sm">
+                      Alasan perubahan: {entry.overrideReason}
+                    </p>
                   ) : null}
                   {entry.verificationMethod ? (
-                    <p>
+                    <p className="text-sm">
                       Verifikasi:{" "}
                       {entry.verificationMethod
                         .replaceAll("_", " ")
@@ -348,7 +349,7 @@ export function RsvpDetail({
               ))}
             </ol>
           ) : (
-            <p>
+            <p className="text-sm text-muted-foreground">
               Belum ada perubahan tercatat. Riwayat hanya mencakup perubahan
               sejak fitur ini tersedia.
             </p>

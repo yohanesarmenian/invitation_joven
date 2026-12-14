@@ -29,7 +29,7 @@ async function CreateContent({
     <CreateInvitationForm events={result.data.events} csrfToken={csrfToken} />
   );
 }
-export const metadata = { title: "Buat undangan" };
+export const metadata = { title: "Buat Undangan" };
 
 export default async function NewInvitationPage() {
   const read = started(getEvents());
@@ -40,8 +40,7 @@ export default async function NewInvitationPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Undangan pribadi"
-        title="Buat undangan"
+        title="Buat Undangan"
         description="Tambahkan tamu, periksa detailnya, lalu bagikan tautan undangan."
       />
       <Suspense

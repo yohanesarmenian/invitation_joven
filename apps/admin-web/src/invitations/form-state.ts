@@ -3,6 +3,7 @@ import type {
   CreateAdminInvitationRequest,
 } from "@wedding-invitation/api-client/src/index";
 import { MAX_ELIGIBLE_SESSIONS } from "./session-selection";
+import { wibMinuteError } from "../forms/wib-date-time";
 
 export type CreateFields = Omit<
   CreateAdminInvitationRequest,
@@ -44,8 +45,7 @@ export function prepareInvitation(
   const rsvpDeadlineAt = fields.deadline
     ? deadlineToIso(fields.deadline)
     : null;
-  if (fields.deadline && !rsvpDeadlineAt)
-    errors.deadline = "Masukkan tanggal dan waktu yang valid dalam WIB.";
+  if (fields.deadline && !rsvpDeadlineAt) errors.deadline = wibMinuteError;
   if (
     !fields.eventIds.length ||
     new Set(fields.eventIds).size !== fields.eventIds.length ||

@@ -36,7 +36,7 @@ async function open(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Impor undangan", exact: true }),
+    page.getByRole("heading", { name: "Impor Undangan", exact: true }),
   ).toBeVisible();
   // Dev streaming can leave a hidden copy of the form (div#S:n) until React reveals it.
   await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
@@ -53,7 +53,7 @@ async function validate(page: Page) {
 async function confirm(page: Page) {
   await page.getByRole("button", { name: "Periksa impor" }).click();
   await page
-    .getByRole("button", { name: "Konfirmasi impor", exact: true })
+    .getByRole("button", { name: "Impor undangan", exact: true })
     .click();
 }
 async function noOverflow(page: Page) {
@@ -85,7 +85,7 @@ test("complete workflow, actual download and multipart wire request, exact selec
   await page.getByRole("link", { name: "Impor undangan" }).click();
   // The list's RSVP tabs also mark a current link; wait until the import page replaces them.
   await expect(
-    page.getByRole("heading", { name: "Impor undangan", exact: true }),
+    page.getByRole("heading", { name: "Impor Undangan", exact: true }),
   ).toBeVisible();
   // Next's development tooling may own an IndexedDB database already.
   const databasesBefore = await page.evaluate(async () =>
@@ -156,7 +156,7 @@ test("complete workflow, actual download and multipart wire request, exact selec
     "2 undangan dipilih. 1 baris dengan peringatan telah diperiksa.",
   );
   await page
-    .getByRole("button", { name: "Konfirmasi impor", exact: true })
+    .getByRole("button", { name: "Impor undangan", exact: true })
     .dblclick();
   await expect(
     page.getByRole("heading", { name: "Impor selesai" }),

@@ -30,7 +30,7 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await page.getByRole("link", { name: "Musik", exact: true }).click();
     await page.setViewportSize({ width: 320, height: 844 });
     await expect(
-      page.getByRole("heading", { name: "Musik undangan" }),
+      page.getByRole("heading", { name: "Musik Undangan" }),
     ).toBeVisible();
     const play = page.getByRole("button", { name: "Putar pratinjau" });
     await play.click();

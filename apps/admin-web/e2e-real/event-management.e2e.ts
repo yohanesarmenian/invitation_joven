@@ -6,6 +6,11 @@ import { signOutFromMenu } from "../e2e/helpers/user-menu";
 import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
 import { chooseRowAction } from "../e2e/helpers/row-menu";
 import { openDetailTab } from "../e2e/helpers/detail-tab";
+import {
+  expectWibDateTime,
+  setWibDateTime,
+  wibDateTimeField,
+} from "../e2e/helpers/wib-date-time";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 const created: string[] = [];
@@ -108,19 +113,17 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     page.getByLabel("Kode acara (slug)", { exact: true }),
   ).toBeDisabled();
   await expect(page.getByLabel("Acara aktif", { exact: true })).toBeEnabled();
+  await setWibDateTime(page, "Mulai (WIB)", "2028-02-11T00:30");
+  await setWibDateTime(page, "Selesai (WIB)", "2028-02-11T02:30");
   await page
-    .getByLabel("Mulai (WIB)", { exact: true })
-    .fill("2028-02-11T00:30");
-  await page
-    .getByLabel("Selesai (WIB)", { exact: true })
-    .fill("2028-02-11T02:30");
-  await page
-    .getByLabel("Nama tempat", { exact: true })
+    .getByLabel("Nama tempat (opsional)", { exact: true })
     .fill("Synthetic updated venue");
   await page
-    .getByLabel("Tautan Google Maps", { exact: true })
+    .getByLabel("Tautan Google Maps (opsional)", { exact: true })
     .fill("https://www.google.com/maps?q=synthetic");
-  await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(
     page
       .locator("[data-sonner-toast]")
@@ -144,9 +147,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     "11 Feb 2028, 00.30–02.30",
   );
   await openEvent(page, fixture.event.name);
-  await expect(page.getByLabel("Mulai (WIB)", { exact: true })).toHaveValue(
-    "2028-02-11T00:30",
-  );
+  await expectWibDateTime(page, "Mulai (WIB)", "2028-02-11T00:30");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -211,20 +212,38 @@ test("OWNER confirms event retirement only after the active household is archive
   });
   await editor(page);
   const active = page.getByLabel("Acara aktif", { exact: true });
-  const save = page.getByRole("button", { name: "Simpan acara", exact: true });
-  await active.uncheck();
-  let askedBeforeSave = false;
-  page.once("dialog", async (dialog) => {
-    askedBeforeSave = dialog.message().includes("Riwayatnya tetap tersedia");
-    await dialog.dismiss();
+  const save = page.getByRole("button", {
+    name: "Simpan perubahan",
+    exact: true,
   });
+  const deactivate = page.getByRole("alertdialog", {
+    name: "Nonaktifkan acara?",
+  });
+  const confirmDeactivation = () =>
+    deactivate
+      .getByRole("button", { name: "Nonaktifkan acara", exact: true })
+      .click();
+  let writes = 0;
+  page.on("request", (request) => {
+    if (
+      request.method() === "PUT" &&
+      new URL(request.url()).pathname ===
+        `/api/admin/event-management/${fixture.event.id}`
+    )
+      writes++;
+  });
+  await active.uncheck();
   await save.click();
-  expect(askedBeforeSave).toBe(true);
+  await expect(deactivate).toContainText("riwayatnya tetap tersedia");
+  await deactivate.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(deactivate).toHaveCount(0);
+  await expect(active).not.toBeChecked();
+  expect(writes).toBe(0);
   const eventStatus = () =>
     fixture.prisma.event.findUniqueOrThrow({ where: { id: fixture.event.id } });
   expect((await eventStatus()).isActive).toBe(true);
-  page.once("dialog", (dialog) => dialog.accept());
   await save.click();
+  await confirmDeactivation();
   await expect(
     page.getByText(
       /Tidak dapat mengubah kode acara karena acara ini sudah dipakai/,
@@ -254,8 +273,8 @@ test("OWNER confirms event retirement only after the active household is archive
   await page.goto("/events?eventId=" + fixture.event.id);
   await expect(active).toBeChecked();
   await active.uncheck();
-  page.once("dialog", (dialog) => dialog.accept());
   await save.click();
+  await confirmDeactivation();
   await expect(
     page
       .locator("[data-sonner-toast]")
@@ -280,10 +299,10 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
     const second = await context.newPage();
     await editor(second);
     await page
-      .getByLabel("Nama tempat", { exact: true })
+      .getByLabel("Nama tempat (opsional)", { exact: true })
       .fill("Editor one venue");
     await page
-      .getByRole("button", { name: "Simpan acara", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(
       page
@@ -292,24 +311,24 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
         .last(),
     ).toBeVisible();
     await second
-      .getByLabel("Nama tempat", { exact: true })
+      .getByLabel("Nama tempat (opsional)", { exact: true })
       .fill("Preserved editor two draft");
     await second
-      .getByRole("button", { name: "Simpan acara", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(sheet(second).getByRole("alert")).toContainText(
       "Data ini baru diubah di tempat lain",
     );
-    await expect(second.getByLabel("Nama tempat", { exact: true })).toHaveValue(
-      "Preserved editor two draft",
-    );
     await expect(
-      second.getByRole("button", { name: "Simpan acara", exact: true }),
+      second.getByLabel("Nama tempat (opsional)", { exact: true }),
+    ).toHaveValue("Preserved editor two draft");
+    await expect(
+      second.getByRole("button", { name: "Simpan perubahan", exact: true }),
     ).toBeDisabled();
     await reloadInSheet(second);
-    await expect(second.getByLabel("Nama tempat", { exact: true })).toHaveValue(
-      "Editor one venue",
-    );
+    await expect(
+      second.getByLabel("Nama tempat (opsional)", { exact: true }),
+    ).toHaveValue("Editor one venue");
   } finally {
     await context.close();
   }
@@ -335,14 +354,16 @@ test("lost save response is not replayed; canonical reload recovers exactly one 
     },
   );
   await page
-    .getByLabel("Nama tempat", { exact: true })
+    .getByLabel("Nama tempat (opsional)", { exact: true })
     .fill("Saved despite response loss");
-  await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
   await expect(sheet(page).getByRole("status")).toContainText(
     "Penyimpanan belum dapat dipastikan",
   );
   await expect(
-    page.getByRole("button", { name: "Simpan acara", exact: true }),
+    page.getByRole("button", { name: "Simpan perubahan", exact: true }),
   ).toBeDisabled();
   expect(requests).toBe(1);
   const after = await fixture.prisma.event.findUniqueOrThrow({
@@ -354,9 +375,9 @@ test("lost save response is not replayed; canonical reload recovers exactly one 
   await expect(sheet(page).getByRole("status")).toHaveText(
     "Data acara telah dimuat.",
   );
-  await expect(page.getByLabel("Nama tempat", { exact: true })).toHaveValue(
-    "Saved despite response loss",
-  );
+  await expect(
+    page.getByLabel("Nama tempat (opsional)", { exact: true }),
+  ).toHaveValue("Saved despite response loss");
   expect(requests).toBe(1);
 });
 test("staff cannot open the OWNER editor or record attendance; historical attendance still locks the schedule", async ({
@@ -397,12 +418,11 @@ test("staff cannot open the OWNER editor or record attendance; historical attend
   try {
     const owner = await context.newPage();
     await editor(owner);
-    await expect(
-      owner.getByLabel("Mulai (WIB)", { exact: true }),
-    ).toBeDisabled();
-    await expect(
-      owner.getByLabel("Selesai (WIB)", { exact: true }),
-    ).toBeDisabled();
+    for (const name of ["Mulai (WIB)", "Selesai (WIB)"]) {
+      const field = wibDateTimeField(owner, name);
+      for (const control of [field.date, field.time, field.clear])
+        await expect(control).toBeDisabled();
+    }
   } finally {
     await context.close();
   }
@@ -500,7 +520,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   await page.goBack();
   await expect(name).toHaveValue(fixture.event.name);
   await page
-    .getByLabel("Nama tempat", { exact: true })
+    .getByLabel("Nama tempat (opsional)", { exact: true })
     .fill("Keep this local draft");
   await sheet(page).getByRole("button", { name: "Batal", exact: true }).click();
   await discard(page).getByRole("button", { name: "Batal" }).click();
@@ -508,9 +528,9 @@ test("event overview uses saved readiness and round-trips between exact session 
     .getByRole("link", { name: "Kelola materi acara" })
     .click({ noWaitAfter: true });
   await discard(page).getByRole("button", { name: "Batal" }).click();
-  await expect(page.getByLabel("Nama tempat", { exact: true })).toHaveValue(
-    "Keep this local draft",
-  );
+  await expect(
+    page.getByLabel("Nama tempat (opsional)", { exact: true }),
+  ).toHaveValue("Keep this local draft");
   await page.keyboard.press("Escape");
   await discard(page).getByRole("button", { name: "Buang" }).click();
   await expect(sheet(page)).toHaveCount(0);
@@ -622,7 +642,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
   ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
-    .getByRole("link", { name: "Materi acara", exact: true })
+    .getByRole("link", { name: "Materi Acara", exact: true })
     .press("Enter");
   await expect(
     page.getByText(
@@ -747,7 +767,7 @@ test("published materials visibility follows authoritative reload after another 
   await page.goto("/events");
   await listLoaded(page);
   await expect(eventRow(page, fixture.event.name)).toContainText(
-    "Parkir: draf",
+    /Parkir\s*· draf/,
   );
   await openEvent(page, fixture.event.name);
   await expect(sheet(page)).toContainText(
@@ -796,7 +816,7 @@ test("published materials visibility follows authoritative reload after another 
         response.request().method() === "PUT",
     );
     await other
-      .getByRole("button", { name: "Simpan acara", exact: true })
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     expect((await update).status()).toBe(200);
     // Saving closes the sheet; reopen to read the saved visibility note.
@@ -930,7 +950,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
     });
     await reload.click();
     await confirm
-      .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
+      .getByRole("button", { name: "Muat ulang materi", exact: true })
       .click();
     await expect(
       page
@@ -961,7 +981,7 @@ test("failed or delayed material reloads preserve selection and distinguish unve
   });
   await reload.click();
   await confirm
-    .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   try {
     await fetched.promise;
@@ -1020,7 +1040,7 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
     ).toBeDisabled();
     await expect(headerReload(page)).toBeDisabled();
     await expect(
-      page.getByRole("button", { name: "Simpan acara", exact: true }),
+      page.getByRole("button", { name: "Simpan perubahan", exact: true }),
     ).toHaveCount(0);
   } finally {
     hydration.resolve();

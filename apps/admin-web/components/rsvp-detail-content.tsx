@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getRsvpDetail } from "../src/rsvps/server-rsvps";
 import { getInvitationDetail } from "../src/invitations/server-invitations";
 import { RsvpReadError } from "./rsvp-list";
 import { RsvpDetail } from "./rsvp-detail";
-import { Alert } from "./ui/alert";
+import { PageError } from "./page-error";
 import { PageHeader } from "./page-header";
 
 export async function RsvpDetailContent({
@@ -24,13 +23,12 @@ export async function RsvpDetailContent({
       <>
         <PageHeader title="Detail RSVP" />
         {result.kind === "not-found" ? (
-          <Alert variant="error" className="flex flex-col items-start gap-2">
-            <h2 className="text-base font-semibold">RSVP tidak ditemukan</h2>
-            <p>RSVP ini tidak ditemukan.</p>
-            <Link href="/rsvps" prefetch={false}>
-              Kembali ke RSVP
-            </Link>
-          </Alert>
+          <PageError
+            title="RSVP tidak ditemukan"
+            link={{ href: "/rsvps", label: "Kembali ke RSVP" }}
+          >
+            RSVP ini tidak ditemukan.
+          </PageError>
         ) : (
           <RsvpReadError
             forbidden={result.kind === "forbidden"}

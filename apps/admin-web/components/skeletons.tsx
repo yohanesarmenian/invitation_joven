@@ -24,23 +24,20 @@ export function LoadingState({
 export function PageHeaderSkeleton({
   actions = 0,
   description = false,
-  eyebrow = false,
 }: {
   actions?: number;
   description?: boolean;
-  eyebrow?: boolean;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
-        {eyebrow && <Skeleton className="h-5 w-32" />}
         <Skeleton className="h-8 w-48" />
         {description && <Skeleton className="h-5 w-80 max-w-full" />}
       </div>
       {actions > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {Array.from({ length: actions }, (_, index) => (
-            <Skeleton key={index} className="h-[38px] w-36" />
+            <Skeleton key={index} className="h-[38px] w-36 max-sm:grow" />
           ))}
         </div>
       )}

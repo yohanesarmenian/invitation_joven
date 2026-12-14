@@ -19,7 +19,6 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import {
@@ -34,6 +33,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "./ui/sheet";
@@ -57,7 +57,6 @@ type FormErrors = Partial<{
 const REASON_LIMIT = 500;
 // Floated so the legend sits inside the fieldset border instead of straddling it.
 const legendClass = "float-left w-full font-semibold text-primary";
-const numberLabelClass = "flex flex-col gap-1.5 text-sm font-medium";
 const cpLength = (value: string) => Array.from(value).length;
 const reloadDetail = (rsvpId: string) => `/rsvps/${rsvpId}`;
 const nullableText = (value: string) => {
@@ -436,6 +435,7 @@ function OverrideEditor({
         disabled={invitation.status !== "ACTIVE" || pending}
         onClick={() => setExpanded(true)}
         type="button"
+        variant="secondary"
       >
         Ubah RSVP
       </Button>
@@ -462,6 +462,7 @@ function OverrideEditor({
               )}
             </div>
             <form
+              id={`${idBase}-form`}
               aria-label="Ubah RSVP sebagai pemilik"
               className="grid grid-cols-1 gap-4"
               noValidate
@@ -530,17 +531,19 @@ function OverrideEditor({
                             <span className="block text-sm font-normal text-muted-foreground">
                               {invitee.inactive
                                 ? "Tamu tercatat dalam RSVP lama dan sudah tidak tercantum dalam daftar tamu."
-                                : "Tamu terdaftar"}
+                                : "Tamu diundang"}
                             </span>
                           </span>
                         </FieldLabel>
                       </Field>
                     ))}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Label className={numberLabelClass}>
-                        Jumlah pendamping
+                      <Field>
+                        <FieldLabel htmlFor={`${idBase}-plus-one`}>
+                          Jumlah pendamping
+                        </FieldLabel>
                         <Input
-                          className="w-full"
+                          id={`${idBase}-plus-one`}
                           inputMode="numeric"
                           min="0"
                           step="1"
@@ -550,11 +553,13 @@ function OverrideEditor({
                             setPlusOneQuantity(event.target.value)
                           }
                         />
-                      </Label>
-                      <Label className={numberLabelClass}>
-                        Anak tambahan
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`${idBase}-children`}>
+                          Anak tambahan
+                        </FieldLabel>
                         <Input
-                          className="w-full"
+                          id={`${idBase}-children`}
                           inputMode="numeric"
                           min="0"
                           step="1"
@@ -564,10 +569,10 @@ function OverrideEditor({
                             setChildQuantity(event.target.value)
                           }
                         />
-                      </Label>
+                      </Field>
                     </div>
                     <FieldDescription>
-                      Jumlah tamu terpilih: {attendeeCount}
+                      Jumlah tamu yang akan hadir: {attendeeCount}
                     </FieldDescription>
                     {errors.attendee && (
                       <FieldError id="attendee-error">
@@ -614,10 +619,12 @@ function OverrideEditor({
                             </span>
                           </FieldLabel>
                         </Field>
-                        <Label className={numberLabelClass}>
-                          Perkiraan jumlah tamu
+                        <Field>
+                          <FieldLabel htmlFor={`${idBase}-count-${event.id}`}>
+                            Perkiraan jumlah tamu
+                          </FieldLabel>
                           <Input
-                            className="w-full"
+                            id={`${idBase}-count-${event.id}`}
                             disabled={
                               !(eventFields[event.id]?.attending ?? false) ||
                               !event.isActive
@@ -635,7 +642,7 @@ function OverrideEditor({
                               })
                             }
                           />
-                        </Label>
+                        </Field>
                       </div>
                     ))}
                     {errors.eventSelections && (
@@ -648,7 +655,7 @@ function OverrideEditor({
                     data-invalid={Boolean(errors.dietaryNotes) || undefined}
                   >
                     <FieldLabel htmlFor={`${idBase}-dietary`}>
-                      Catatan makanan
+                      Catatan makanan (opsional)
                     </FieldLabel>
                     <Textarea
                       aria-describedby={
@@ -676,7 +683,7 @@ function OverrideEditor({
               )}
               <Field data-invalid={Boolean(errors.reason) || undefined}>
                 <FieldLabel htmlFor={`${idBase}-reason`}>
-                  Alasan perubahan (wajib)
+                  Alasan perubahan
                 </FieldLabel>
                 <Textarea
                   aria-describedby={
@@ -698,29 +705,41 @@ function OverrideEditor({
                   <FieldError id="reason-error">{errors.reason}</FieldError>
                 )}
               </Field>
-              <p role="status" aria-live="polite">
-                {pending ? "Mengirim perubahan RSVP…" : ""}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={locked || pending} type="submit">
-                  Periksa perubahan
-                </Button>
-                {/* The notice above already offers the reload once a conflict needs it. */}
-                {!reload && (
-                  <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
-                )}
-              </div>
             </form>
           </div>
+          <SheetFooter>
+            {/* The notice above already offers the reload once a conflict needs it. */}
+            {!reload && (
+              <Button asChild variant="secondary">
+                <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => setExpanded(false)}
+              type="button"
+            >
+              Batal
+            </Button>
+            <Button
+              disabled={locked || pending}
+              form={`${idBase}-form`}
+              type="submit"
+            >
+              Periksa perubahan
+            </Button>
+          </SheetFooter>
         </SheetContent>
       </Sheet>
       {confirming && (
         <ConfirmationDialog
-          heading="Ubah RSVP"
+          heading="Ubah RSVP?"
           id="rsvp-override-confirm-title"
           describedBy="rsvp-override-confirm-desc"
           confirmLabel="Ubah RSVP"
           pending={pending}
+          pendingLabel="Mengubah…"
           onCancel={() => setConfirming(false)}
           onConfirm={submitOverride}
         >
