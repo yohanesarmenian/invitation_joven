@@ -118,7 +118,8 @@ describe("PublicInvitationLongPage", () => {
       "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
       "RSVP form",
       "Our Photos",
-      "1 John 4:19",
+      "Kita mengasihi, karena Allah lebih dahulu mengasihi kita.",
+      "1 Yohanes 4:19",
       "Happiness is only real when shared",
       "Ucapan untuk Jo\u00a0&amp;\u00a0Venta",
       "See you at the Wedding!",
@@ -511,9 +512,9 @@ describe("PublicInvitationLongPage", () => {
     );
   });
 
-  it("keeps 1 John 4:19 and the McCandless quote as separate blocks", () => {
+  it("keeps the Indonesian 1 Yohanes 4:19 and the McCandless quote as separate blocks", () => {
     const html = renderInvitation();
-    const scriptureIndex = html.indexOf("1 John 4:19");
+    const scriptureIndex = html.indexOf('<blockquote lang="id">');
     const quoteIndex = html.indexOf("Happiness is only real when shared");
 
     expect(html).not.toContain("Scripture &amp; Words");
@@ -521,7 +522,10 @@ describe("PublicInvitationLongPage", () => {
       html.indexOf('<h2 id="gallery-title" lang="en">Our Photos</h2>'),
     );
     expect(scriptureIndex).toBeLessThan(quoteIndex);
-    expect(html).toContain("<cite>1 John 4:19</cite>");
+    expect(html).toContain(
+      '<blockquote lang="id"><p>Kita mengasihi, karena Allah lebih dahulu mengasihi kita.</p><cite>1 Yohanes 4:19</cite></blockquote>',
+    );
+    expect(html).not.toContain("1 John 4:19");
     expect(html).toContain("<cite>Christopher McCandless</cite>");
 
     // Separate <blockquote> elements, not one merged quote block.
