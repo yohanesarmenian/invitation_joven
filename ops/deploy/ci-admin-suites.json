@@ -23,6 +23,7 @@
     "e2e/navigation.e2e.ts",
     "e2e/role-routing.e2e.ts",
     "e2e/rsvp-policy.e2e.ts",
-    "e2e/rsvps.e2e.ts"
+    "e2e/rsvps.e2e.ts",
+    "e2e/session.e2e.ts"
   ]
 }

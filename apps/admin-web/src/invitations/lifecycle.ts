@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type AdminInviteeMutationResponse,
@@ -147,7 +148,7 @@ export async function updateInvitation(
       invitationPath(invitationId),
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)
@@ -177,7 +178,7 @@ export async function archiveInvitation(
     const { data, error, response } = await client().POST(
       archivePath(invitationId),
       {
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)
@@ -269,7 +270,7 @@ export async function regenerateInvitationToken(
       regeneratePath(invitationId),
       {
         body: { expectedTokenVersion },
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)
@@ -299,7 +300,7 @@ export async function createInvitee(
       inviteesPath(invitationId),
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 201)
@@ -331,7 +332,7 @@ export async function updateInvitee(
       inviteePath(inviteeId),
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)
@@ -359,7 +360,7 @@ export async function deleteInvitee(
 ): Promise<DeleteInviteeResult> {
   try {
     const { error, response } = await client().DELETE(inviteePath(inviteeId), {
-      headers: { "X-CSRF-Token": csrfToken },
+      headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
     });
     if (response.status === 204) return { kind: "deleted" };
     if (response.status === 401) return { kind: "session-ended" };
@@ -385,7 +386,7 @@ export async function replaceInvitationEvents(
       invitationEventsPath(invitationId),
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)

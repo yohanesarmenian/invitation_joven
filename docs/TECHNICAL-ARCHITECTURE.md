@@ -265,10 +265,15 @@ Phase 8 does not add a password strength library, breached-password lookup, emai
 ### Session lifetime and activity (D4)
 
 - Absolute lifetime: **12 hours** from successful login. `expiresAt` is fixed at login and is never extended by activity.
-- Idle timeout: **30 minutes**.
-- A session is valid only when **all** are true: `AdminUser.status === ACTIVE`; `AdminSession.revokedAt IS NULL`; `AdminSession.expiresAt > now`; and idle duration since the effective last activity is at most 30 minutes.
+- Idle timeout: **60 minutes** (raised from 30 on 2026-12-14, admin session reliability).
+- A session is valid only when **all** are true: `AdminUser.status === ACTIVE`; `AdminSession.revokedAt IS NULL`; `AdminSession.expiresAt > now`; and idle duration since the effective last activity is at most 60 minutes.
 - Effective last activity is `lastSeenAt` when present, otherwise `createdAt`.
-- Do **not** write `lastSeenAt` on every request. Update it when at least approximately 5 minutes have elapsed since the stored activity timestamp. This never extends `expiresAt`.
+- Only genuine interaction counts as activity. Authenticating a request (reads, polling, prefetch, `GET /api/admin/auth/me`) never writes `lastSeenAt`, so an unattended tab expires after 60 minutes.
+- `POST /api/admin/auth/activity` (all admin roles, admin-origin + CSRF required, `200` with the session shape) records activity. It is a single conditional `updateMany` that re-checks revocation, `expiresAt`, account status and the idle window inside the write, so it can never revive a revoked, expired, idle-expired or disabled session (`401 UNAUTHENTICATED` instead). It never extends `expiresAt`.
+- Login, `me` and activity responses include `session.expiresAt` and `session.idleExpiresAt` so the client can warn before the earlier deadline.
+- admin-web `SessionGuard` (mounted in the protected layout, `/checkin` and `/account/password`) listens for pointer, key, wheel, touch and input events, writes activity at most once per 60 s (leading + trailing, shared across tabs over a `BroadcastChannel` that carries timestamps only), warns 5 minutes before the earlier deadline (idle: "Lanjutkan sesi"; absolute: acknowledgement only), confirms expiry with `me` (only `401` ends the session), shows an offline banner on connection loss, and on `401` opens an in-place sign-in dialog over an opaque backdrop. After sign-in the page stays mounted (no `router.refresh()`): `me` must confirm the same user id and role without a forced password change, then the new CSRF token is adopted in memory (`src/auth/csrf.ts`, applied at every `X-CSRF-Token` header) and the backdrop lifts. If that check fails (5xx, offline, auth unavailable) the backdrop and drafts stay and a retry is offered; another tab's sign-in is confirmed the same way. Any other account, or a forced password change, discards drafts and does a full navigation. Failed mutations are never replayed.
+- Network errors, `5xx`, auth-unavailable and ordinary `403` never sign the admin out. A client mutation that gets `401` keeps its form, reports that it was not saved, and is never replayed automatically.
+- Unsaved work stays in memory only (no auth material or guest PII in browser storage); dirty editors register with the unsaved-changes guard and a `beforeunload` prompt.
 
 ### Session rotation and concurrency (D4 / D10)
 
@@ -333,7 +338,7 @@ Use **server-side session bootstrap** for protected admin layouts and routes; do
 
 ### Session expiry UX (D11)
 
-When `/me` or another protected admin API call returns `401 UNAUTHENTICATED`, admin-web returns the user to `/login` with one concise generic state: "Your admin session has ended. Please sign in again." Do not distinguish expired, revoked, disabled, or missing in frontend copy. Do not persist sensitive form drafts to browser storage merely to survive session expiry. After successful login, navigate to the admin dashboard. No re-auth modal in the MVP.
+When `/me` or another protected admin API call returns `401 UNAUTHENTICATED`, admin-web shows one concise generic state: "Your admin session has ended. Please sign in again." Inside a page with `SessionGuard` this is the in-place sign-in dialog described above; elsewhere it is `/login`. Do not distinguish expired, revoked, disabled, or missing in frontend copy. Do not persist sensitive form drafts to browser storage merely to survive session expiry. After a successful login from `/login`, navigate to the admin dashboard.
 
 ### Logout (D13)
 
@@ -497,7 +502,7 @@ Redisplay doctrine (Phase 6 lock):
 
 - 32 cryptographically secure random bytes, unpadded Base64URL (conceptually 43 characters), delivered only in the `HttpOnly` session cookie.
 - Stored at rest as `SHA-256(sessionToken)` in `AdminSession.sessionTokenHash` only.
-- Revocable and expiring: 12-hour absolute lifetime, 30-minute idle timeout, `revokedAt` on logout.
+- Revocable and expiring: 12-hour absolute lifetime, 60-minute idle timeout, `revokedAt` on logout.
 - Not exposed to JavaScript. Never returned in JSON, never persisted raw, never placed in a URL, never logged.
 - The session-bound CSRF token is derived from the raw session token via HMAC-SHA256 (`admin-csrf-v1`); only `SHA-256(csrfToken)` is persisted. See "Admin Authentication Architecture" (D5).
 

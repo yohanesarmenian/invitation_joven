@@ -276,7 +276,11 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       where: { adminUserId: fixture.owner.id },
     });
     await chooseRowAction(row(pair.name), "Salin tautan");
-    await expect(page).toHaveURL(/\/login\?session=ended$/);
+    // A 401 from a row action signs in again in place; the page is covered, not left.
+    await expect(
+      page.getByRole("alertdialog", { name: "Masuk kembali" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/invitations(\?|$)/);
   } finally {
     await fixture.prisma.invitationEvent.deleteMany({
       where: { eventId: { in: extraEventIds } },
@@ -721,7 +725,11 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       where: { adminUserId: fixture.owner.id },
     });
     await handoff().click();
-    await expect(page).toHaveURL(/\/login\?session=ended$/);
+    // A 401 from a row action signs in again in place; the page is covered, not left.
+    await expect(
+      page.getByRole("alertdialog", { name: "Masuk kembali" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/invitations(\?|$)/);
     expect(handoffs).toBe(1);
   } finally {
     await fixture.cleanup();

@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type AdminRsvpDetailResponse,
@@ -65,7 +66,7 @@ export async function overrideRsvp(
       overridePath(invitationId),
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)

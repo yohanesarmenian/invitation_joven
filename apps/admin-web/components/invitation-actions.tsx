@@ -4,7 +4,7 @@ import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import {
   archiveInvitation,
   loadPublicUrl,
@@ -112,7 +112,7 @@ export function InvitationActions({
       return;
     }
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return;
     }
     if (result.kind === "archived")
@@ -152,7 +152,7 @@ export function InvitationActions({
     }
     setDialog(null);
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return;
     }
     if (result.kind === "csrf") {
@@ -177,7 +177,7 @@ export function InvitationActions({
       return;
     }
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return;
     }
     if (result.kind === "csrf") {

@@ -172,6 +172,7 @@ describe("generated API client", () => {
       csrfToken: "csrf-token",
       session: {
         expiresAt: "2026-09-30T12:00:00.000Z",
+        idleExpiresAt: "2026-09-30T01:00:00.000Z",
       },
       user: {
         email: request.email,

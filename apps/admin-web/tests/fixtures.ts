@@ -6,7 +6,10 @@ export const auth: AdminAuthResponse = {
     mustChangePassword: false,
     role: "OWNER",
   },
-  session: { expiresAt: "2030-01-01T00:00:00.000Z" },
+  session: {
+    expiresAt: "2030-01-01T00:00:00.000Z",
+    idleExpiresAt: "2029-12-31T13:00:00.000Z",
+  },
   csrfToken: "synthetic-csrf",
 };
 export function json(value: unknown, status = 200) {

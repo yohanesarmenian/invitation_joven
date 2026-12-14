@@ -5,6 +5,7 @@ import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { getServerSession } from "../../src/auth/server-session";
 import { accountHome } from "../../src/auth/navigation";
 import Link from "next/link";
+import { SessionGuard } from "../../components/session-guard";
 import {
   Empty,
   EmptyContent,
@@ -56,6 +57,7 @@ export default async function CheckinPage() {
           </nav>
         </EmptyContent>
       </Empty>
+      <SessionGuard auth={session.auth} />
     </main>
   );
 }

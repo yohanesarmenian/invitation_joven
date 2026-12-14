@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type UpdateAdminGuestMessageRequest,
@@ -63,7 +64,7 @@ export async function moderateGuestMessage(
       messagePath(messageId),
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
       },
     );
     if (response.status === 200)

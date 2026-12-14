@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { Card, CardHeader, CardTitle } from "./ui/card";
@@ -78,7 +78,7 @@ export function ReportsWorkspace({
             result.kind === "error" && result.code === "UNAUTHENTICATED",
         )
       ) {
-        router.replace(SESSION_ENDED_PATH);
+        sessionEnded();
         return;
       }
       setMessage(
@@ -116,7 +116,7 @@ export function ReportsWorkspace({
     setExporting(false);
     if (ticket !== epoch.current) return;
     if (result.kind === "error") {
-      if (result.code === "UNAUTHENTICATED") router.replace(SESSION_ENDED_PATH);
+      if (result.code === "UNAUTHENTICATED") sessionEnded();
       else
         setMessage(
           result.code === "REPORT_TOO_LARGE"

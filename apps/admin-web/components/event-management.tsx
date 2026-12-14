@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, RefreshCw } from "lucide-react";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import * as api from "../src/events/client";
 import { eventHref, replaceEventSelection } from "../src/events/selection";
 import { useEditorNavigation } from "../src/events/use-editor-navigation";
@@ -249,15 +249,8 @@ export function EventManagement({
       );
     } else {
       if (result.csrfToken) setCsrf(result.csrfToken);
-      if (result.code === "UNAUTHENTICATED") {
-        stopped.current = true;
-        setItems([]);
-        setOverviews(new Map());
-        setSaved(null);
-        setDraft(empty());
-        setCreating(false);
-        router.replace(SESSION_ENDED_PATH);
-      }
+      // The draft stays for in-place sign-in; sign-out clears it via "admin:session-ended".
+      if (result.code === "UNAUTHENTICATED") sessionEnded();
       if (
         [
           "EVENT_VERSION_CONFLICT",
