@@ -4,6 +4,7 @@ import {
   ConflictException,
   Controller,
   Get,
+  Headers,
   Inject,
   NotFoundException,
   Param,
@@ -38,6 +39,11 @@ import { PublicInvitationService } from "./public-invitation.service.js";
 import { isPublicRsvpDomainError } from "./public-rsvp.errors.js";
 import { PublicRsvpService } from "./public-rsvp.service.js";
 
+// invitation-web sets this only when the guest's own request was a page view
+// (not a link preview, HEAD or prefetch). Every other read leaves the open
+// aggregates untouched.
+const INVITATION_OPEN_HEADER = "x-invitation-open";
+
 @ApiTags("Public Invitations")
 @Controller("api/public/invitations")
 export class PublicInvitationController {
@@ -58,10 +64,12 @@ export class PublicInvitationController {
   })
   async retrievePublicInvitation(
     @Param("publicCredential") publicCredential: string,
+    @Headers(INVITATION_OPEN_HEADER) openMarker: string | undefined,
   ): Promise<PublicInvitationResponseDto> {
     try {
       return await this.publicInvitationService.retrievePublicInvitation(
         publicCredential,
+        openMarker === "1",
       );
     } catch (error) {
       if (isInvitationNotAvailableError(error)) {

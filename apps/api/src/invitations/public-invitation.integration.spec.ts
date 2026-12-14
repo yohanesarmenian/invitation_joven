@@ -194,6 +194,7 @@ async function getInvitationState(invitationId: string) {
       openCount: true,
       publicTokenHash: true,
       status: true,
+      updatedAt: true,
     },
   });
 
@@ -313,7 +314,10 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
   it("retrieves an ACTIVE invitation projection, maps privacy-safe DTO fields, and records the first open", async () => {
     const fixture = await createFixture({ withRsvp: true });
 
-    const response = await service.retrievePublicInvitation(fixture.credential);
+    const response = await service.retrievePublicInvitation(
+      fixture.credential,
+      true,
+    );
     const state = await getInvitationState(fixture.invitationId);
 
     expect(response.invitation).toMatchObject({
@@ -350,7 +354,10 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
   it("returns null RSVP when no persisted RSVP exists", async () => {
     const fixture = await createFixture();
 
-    const response = await service.retrievePublicInvitation(fixture.credential);
+    const response = await service.retrievePublicInvitation(
+      fixture.credential,
+      true,
+    );
 
     expect(response.invitation.rsvp).toBeNull();
   });
@@ -358,9 +365,9 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
   it("increments repeated valid opens without changing first_opened_at", async () => {
     const fixture = await createFixture();
 
-    await service.retrievePublicInvitation(fixture.credential);
+    await service.retrievePublicInvitation(fixture.credential, true);
     const afterFirst = await getInvitationState(fixture.invitationId);
-    await service.retrievePublicInvitation(fixture.credential);
+    await service.retrievePublicInvitation(fixture.credential, true);
     const afterSecond = await getInvitationState(fixture.invitationId);
 
     expect(afterSecond.openCount).toBe(2);
@@ -370,6 +377,35 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
     expect(afterSecond.lastOpenedAt?.getTime()).toBeGreaterThanOrEqual(
       afterFirst.lastOpenedAt?.getTime() ?? 0,
     );
+  });
+
+  it("records opens without moving the admin edit-conflict timestamp", async () => {
+    const fixture = await createFixture();
+    const before = await getInvitationState(fixture.invitationId);
+
+    await service.retrievePublicInvitation(fixture.credential, true);
+    await service.retrievePublicInvitation(fixture.credential, true);
+
+    const after = await getInvitationState(fixture.invitationId);
+    expect(after.openCount).toBe(2);
+    expect(after.updatedAt.getTime()).toBe(before.updatedAt.getTime());
+  });
+
+  it("serves a non-view read without touching the open aggregates", async () => {
+    const fixture = await createFixture({
+      firstOpenedAt: new Date("2026-01-01T00:00:00.000Z"),
+      lastOpenedAt: new Date("2026-01-02T00:00:00.000Z"),
+      openCount: 4,
+    });
+    const before = await getInvitationState(fixture.invitationId);
+
+    const response = await service.retrievePublicInvitation(
+      fixture.credential,
+      false,
+    );
+
+    expect(response.invitation.displayName).toContain("Slice 3 Household");
+    expect(await getInvitationState(fixture.invitationId)).toEqual(before);
   });
 
   it("treats malformed, unknown, stale, and archived credentials as the same unavailable classification", async () => {
@@ -383,16 +419,19 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
     const unknownCredential = createCredential(randomUUID());
     const staleCredential = createCredential(randomUUID());
 
-    await expectUnavailable(service.retrievePublicInvitation("bad"), ["bad"]);
-    await expectUnavailable(
-      service.retrievePublicInvitation(unknownCredential),
-      [unknownCredential],
-    );
-    await expectUnavailable(service.retrievePublicInvitation(staleCredential), [
-      staleCredential,
+    await expectUnavailable(service.retrievePublicInvitation("bad", true), [
+      "bad",
     ]);
     await expectUnavailable(
-      service.retrievePublicInvitation(archivedFixture.credential),
+      service.retrievePublicInvitation(unknownCredential, true),
+      [unknownCredential],
+    );
+    await expectUnavailable(
+      service.retrievePublicInvitation(staleCredential, true),
+      [staleCredential],
+    );
+    await expectUnavailable(
+      service.retrievePublicInvitation(archivedFixture.credential, true),
       [archivedFixture.credential, archivedFixture.lookupHash],
     );
 
@@ -413,7 +452,7 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
   it("persists only the credential lookup hash, never the plaintext public credential", async () => {
     const fixture = await createFixture();
 
-    await service.retrievePublicInvitation(fixture.credential);
+    await service.retrievePublicInvitation(fixture.credential, true);
     const state = await getInvitationState(fixture.invitationId);
 
     expect(state.publicTokenHash).toBe(fixture.lookupHash);
@@ -426,7 +465,7 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
 
     await Promise.all(
       Array.from({ length: PARALLEL_OPEN_COUNT }, () =>
-        service.retrievePublicInvitation(fixture.credential),
+        service.retrievePublicInvitation(fixture.credential, true),
       ),
     );
 
@@ -444,6 +483,7 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
         await readPublicInvitationProjectionForLookupHash(
           tx,
           fixture.lookupHash,
+          true,
         );
         throw new Error("controlled post-update failure");
       }),
@@ -494,6 +534,7 @@ describe("PublicInvitationService PostgreSQL lock ordering", () => {
     await archiveLockedPromise;
     const retrievalPromise = service.retrievePublicInvitation(
       fixture.credential,
+      true,
     );
     await expectStillPending(retrievalPromise);
 
@@ -527,6 +568,7 @@ describe("PublicInvitationService PostgreSQL lock ordering", () => {
         await readPublicInvitationProjectionForLookupHash(
           tx,
           fixture.lookupHash,
+          true,
         );
         publicOpenRecorded();
         await releasePublicOpenPromise;

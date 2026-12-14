@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { InvitationOpeningFlow } from "@/components/invitation/invitation-opening-flow";
 import {
@@ -6,6 +7,7 @@ import {
   PublicInvitationLongPage,
   type PublicInvitationLongPageModel,
 } from "@/components/invitation/public-invitation-long-page";
+import { INVITATION_OPEN_HEADER } from "@/src/server/guest-view";
 import { retrievePublicInvitation } from "@/src/server/public-invitation";
 import { retrievePublishedVenue } from "@/src/server/published-venue";
 import { retrieveInvitationMusic } from "@/src/server/invitation-music";
@@ -40,7 +42,9 @@ export default async function PublicInvitationPage({
   params,
 }: PublicInvitationPageProps) {
   const { publicCredential } = await params;
-  const result = await retrievePublicInvitation(publicCredential);
+  const result = await retrievePublicInvitation(publicCredential, {
+    recordOpen: (await headers()).get(INVITATION_OPEN_HEADER) === "1",
+  });
 
   if (result.status === "unavailable") {
     notFound();

@@ -27,6 +27,7 @@ interface OpenAggregateRow {
 export async function readPublicInvitationProjectionForLookupHash(
   tx: Prisma.TransactionClient,
   lookupHash: CredentialLookupHash,
+  recordOpen: boolean,
 ): Promise<PublicInvitationProjection> {
   const lockedRows = await tx.$queryRaw<LockedInvitationRow[]>`
     SELECT "id", "status"::text AS "status"
@@ -44,23 +45,26 @@ export async function readPublicInvitationProjectionForLookupHash(
     throw new InvitationNotAvailableError();
   }
 
-  const openRows = await tx.$queryRaw<OpenAggregateRow[]>`
-    UPDATE "invitations"
-    SET
-      "first_opened_at" = COALESCE("first_opened_at", CURRENT_TIMESTAMP),
-      "last_opened_at" = CURRENT_TIMESTAMP,
-      "open_count" = "open_count" + 1,
-      "updated_at" = CURRENT_TIMESTAMP
-    WHERE "id" = ${lockedInvitation.id}::uuid
-      AND "status" = 'ACTIVE'
-    RETURNING
-      "first_opened_at" AS "firstOpenedAt",
-      "last_opened_at" AS "lastOpenedAt",
-      "open_count" AS "openCount"
-  `;
+  if (recordOpen) {
+    // Leaves "updated_at" alone: it is the admin edit-conflict token, and a
+    // guest open is not an edit.
+    const openRows = await tx.$queryRaw<OpenAggregateRow[]>`
+      UPDATE "invitations"
+      SET
+        "first_opened_at" = COALESCE("first_opened_at", CURRENT_TIMESTAMP),
+        "last_opened_at" = CURRENT_TIMESTAMP,
+        "open_count" = "open_count" + 1
+      WHERE "id" = ${lockedInvitation.id}::uuid
+        AND "status" = 'ACTIVE'
+      RETURNING
+        "first_opened_at" AS "firstOpenedAt",
+        "last_opened_at" AS "lastOpenedAt",
+        "open_count" AS "openCount"
+    `;
 
-  if (openRows.length !== 1) {
-    throw new Error("Failed to record public invitation open.");
+    if (openRows.length !== 1) {
+      throw new Error("Failed to record public invitation open.");
+    }
   }
 
   const invitation = await tx.invitation.findUnique({
@@ -150,6 +154,7 @@ export class PublicInvitationService {
 
   async retrievePublicInvitation(
     publicCredential: string,
+    recordOpen: boolean,
   ): Promise<PublicInvitationResponseDto> {
     const lookupHash = await resolvePublicLookupHash(
       this.prisma,
@@ -157,7 +162,7 @@ export class PublicInvitationService {
       publicCredential,
     );
     const projection = await this.prisma.$transaction((tx) =>
-      readPublicInvitationProjectionForLookupHash(tx, lookupHash),
+      readPublicInvitationProjectionForLookupHash(tx, lookupHash, recordOpen),
     );
 
     return mapPublicInvitationResponse(projection);

@@ -232,6 +232,7 @@ async function getInvitationState(invitationId: string) {
       openCount: true,
       publicTokenHash: true,
       status: true,
+      updatedAt: true,
     },
   });
 }
@@ -338,6 +339,7 @@ describe("GET /api/public/invitations/:publicCredential", () => {
         method: "GET",
         url: `/api/public/invitations/${fixture.credential}`,
         headers: {
+          "x-invitation-open": "1",
           "x-request-id": "req-public-success",
         },
       });
@@ -378,6 +380,25 @@ describe("GET /api/public/invitations/:publicCredential", () => {
     expect(state.openCount).toBe(1);
     expect(state.firstOpenedAt).toBeInstanceOf(Date);
     expect(state.lastOpenedAt).toBeInstanceOf(Date);
+  });
+
+  it("serves reads without the invitation-web view marker without recording an open", async () => {
+    const fixture = await createFixture();
+    const before = await getInvitationState(fixture.invitationId);
+
+    for (const headers of [{}, { "x-invitation-open": "0" }]) {
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: "GET",
+          url: `/api/public/invitations/${fixture.credential}`,
+          headers,
+        });
+      expect(response.statusCode).toBe(200);
+    }
+
+    expect(await getInvitationState(fixture.invitationId)).toEqual(before);
   });
 
   it("preserves nullable public projection fields over HTTP", async () => {

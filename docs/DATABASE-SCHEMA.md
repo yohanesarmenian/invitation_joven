@@ -561,11 +561,22 @@ Guest message writes follow the same Invitation-first locking order, including t
 
 This section documents transactional behavior only. It does not alter the database schema and requires no migration.
 
-Valid public invitation retrieval is not a pure read because it mutates:
+A valid public invitation retrieval that counts as a guest view is not a pure read because it mutates:
 
 - `first_opened_at`
 - `last_opened_at`
 - `open_count`
+
+It never touches `updated_at`, which admin edits and bulk template assignment use as their concurrency token. A guest open must not turn an admin save into a stale-edit conflict.
+
+Only invitation-web decides what counts as a guest view, and it does so in `apps/invitation-web/proxy.ts`. A page `GET` counts. `HEAD`, `POST`, prefetch or prerender requests, Next router prefetches, and known link-preview crawlers (WhatsApp, Facebook/Meta, Telegram, Slack, Discord, Twitter) do not count. invitation-web asks the API to record by sending the internal request header `x-invitation-open: 1`. A retrieval without that header, such as a calendar download or a direct API call, takes the same lock and validation but skips step 6. Preview detection is best effort, so an open never proves that a person read the invitation.
+
+Trust boundary for `x-invitation-open`:
+
+- The proxy runs on every request to `/i/:publicCredential`, with no `has` or `missing` matcher conditions. It always deletes an incoming `x-invitation-open` and sets its own value, so a visitor-supplied header never reaches the page. A matcher condition that skips the proxy would let a forged header through. An earlier `missing: next-router-prefetch` condition did exactly that.
+- Next hides its router headers (`rsc`, `next-router-prefetch`, `next-router-state-tree`, `next-router-segment-prefetch`) from the proxy, so the proxy cannot recognise a router prefetch. It does not need to. A router prefetch of this force-dynamic page is answered with an RSC payload and never runs the page body, so it never asks the API to record. A request that sends `next-router-prefetch` without `rsc` is rendered as a normal HTML document and counts like any other page `GET`.
+- The header is a counting filter, not a security control. A client that calls the API directly can set it, which has the same effect as opening the page.
+- `apps/invitation-web/e2e-real/public-invitation-real-backend.smoke.e2e.ts` ("only guest page views record an open") holds the regression evidence.
 
 The operation follows the Invitation-first lock discipline:
 
@@ -582,15 +593,14 @@ The operation follows the Invitation-first lock discipline:
 
 4. If no row exists, return generic `INVITATION_NOT_AVAILABLE`.
 5. If status is not `ACTIVE`, return the same generic unavailable response.
-6. Update aggregates atomically with a parameterized statement equivalent to:
+6. For a guest view only, update aggregates atomically with a parameterized statement equivalent to:
 
    ```sql
    UPDATE invitations
    SET
      first_opened_at = COALESCE(first_opened_at, CURRENT_TIMESTAMP),
      last_opened_at = CURRENT_TIMESTAMP,
-     open_count = open_count + 1,
-     updated_at = CURRENT_TIMESTAMP
+     open_count = open_count + 1
    WHERE id = $1::uuid
      AND status = 'ACTIVE'
    RETURNING
@@ -605,9 +615,9 @@ The operation follows the Invitation-first lock discipline:
 
 Concurrency requirements:
 
-- `open_count` increments atomically; concurrent loads must not lose increments.
+- `open_count` increments atomically; concurrent guest views must not lose increments.
 - `first_opened_at` is assigned once via `COALESCE`.
-- `last_opened_at` updates on every valid load.
+- `last_opened_at` updates on every counted guest view.
 - All public projection reads happen in the same transaction as the open update.
 - PostgreSQL `READ COMMITTED` is sufficient when all conflicting invitation-scoped writers follow Invitation-first locking.
 
