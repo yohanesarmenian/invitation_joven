@@ -55,6 +55,15 @@ export class CreateAdminInvitationRequestDto {
   })
   side?: AdminInvitationSide | null;
 
+  @ApiPropertyOptional({
+    description:
+      "OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.",
+    format: "uuid",
+    nullable: true,
+    type: String,
+  })
+  messageTemplateId?: string | null;
+
   @ApiProperty({
     description: "One or two active wedding sessions.",
     items: { format: "uuid", type: "string" },
@@ -108,6 +117,15 @@ export class UpdateAdminInvitationRequestDto {
     type: String,
   })
   side?: AdminInvitationSide | null;
+
+  @ApiPropertyOptional({
+    description:
+      "OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.",
+    format: "uuid",
+    nullable: true,
+    type: String,
+  })
+  messageTemplateId?: string | null;
 }
 
 export class ArchiveAdminInvitationSummaryDto {

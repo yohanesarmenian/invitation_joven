@@ -10,6 +10,38 @@ import {
 import { currentSession } from "../auth/browser-client";
 import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import { isPreview, isReceipt } from "./contract";
+import type { InvitationSide } from "../invitations/side";
+
+/** Import-level choices sent with the file; each applies only where the row leaves it empty. */
+export type ImportOptions = {
+  defaultSide: InvitationSide | "";
+  defaultMessageTemplateId: string;
+  /** Templat Pesan name as typed in the file → template id, or null for Templat umum. */
+  mappings: Record<string, string | null>;
+};
+export const noImportOptions: ImportOptions = {
+  defaultSide: "",
+  defaultMessageTemplateId: "",
+  mappings: {},
+};
+
+/**
+ * Multipart fields besides the file. Empty choices are left out, and template fields are never
+ * sent for a manager: the API refuses them outright.
+ */
+export function importOptionFields(
+  options: ImportOptions,
+  owner: boolean,
+): [name: string, value: string][] {
+  const fields: [string, string][] = [];
+  if (options.defaultSide) fields.push(["defaultSide", options.defaultSide]);
+  if (!owner) return fields;
+  if (options.defaultMessageTemplateId)
+    fields.push(["defaultMessageTemplateId", options.defaultMessageTemplateId]);
+  if (Object.keys(options.mappings).length)
+    fields.push(["messageTemplateMappings", JSON.stringify(options.mappings)]);
+  return fields;
+}
 
 export type ImportRejection =
   | { kind: "rejected"; message: string; newPreview?: boolean }
@@ -65,6 +97,18 @@ async function rejection(
       message:
         "Validasi ditolak. Periksa format berkas dan pilihan baris sebelum mencoba lagi.",
     };
+  if (status === 404)
+    return {
+      kind: "rejected",
+      message:
+        "Templat yang dipilih untuk impor tidak ditemukan. Muat ulang halaman lalu pilih templat lagi.",
+    };
+  if (status === 409 && code === "MESSAGE_TEMPLATE_ARCHIVED")
+    return {
+      kind: "rejected",
+      message:
+        "Templat bawaan yang dipilih sudah diarsipkan. Pilih templat lain lalu periksa ulang.",
+    };
   if (status === 409) {
     const messages: Record<string, string> = {
       IMPORT_PREVIEW_STALE:
@@ -112,10 +156,12 @@ export async function downloadGuestWorkbook(
 export async function validateImport(
   file: File,
   csrfToken: string,
+  fields: [name: string, value: string][] = [],
 ): Promise<ValidateResult> {
   try {
     const formData = new FormData();
     formData.append("file", file);
+    for (const [name, value] of fields) formData.append(name, value);
     // OpenAPI represents binary as string. This operation-local serializer is
     // the narrow bridge: only native FormData reaches fetch, never this descriptor.
     const descriptor: ValidateGuestImportRequest = { file: file.name };

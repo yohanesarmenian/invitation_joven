@@ -14,6 +14,17 @@ import {
   loadPublicUrl,
 } from "../src/invitations/lifecycle";
 import { fillMessageTemplate } from "../src/invitations/message-template";
+import {
+  AS_ASSIGNED,
+  resolveShare,
+  shareChange,
+  shareChangeMessage,
+  type ShareContext,
+} from "../src/invitations/message-templates";
+import {
+  NOT_PROOF_OF_DELIVERY,
+  ShareTemplatePicker,
+} from "./share-template-picker";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -30,7 +41,14 @@ let handoffInFlight: AbortController | null = null;
 type PreparedLink =
   | { action: "copy"; link: string }
   | { action: "message"; link: string; text: string }
-  | { action: "whatsapp"; link: string; version: number; text: string };
+  | {
+      action: "whatsapp";
+      link: string;
+      version: number;
+      context: ShareContext;
+      /** One-time template override; never saved. */
+      choice: string;
+    };
 
 export function InvitationRowSharing({
   invitationId,
@@ -177,15 +195,16 @@ export function InvitationRowSharing({
       }
       const link = result.data.publicUrl;
       const version = result.data.publicTokenVersion;
-      const text =
-        context?.kind === "loaded"
-          ? fillMessageTemplate(context.data.template, {
-              name: context.data.name,
-              link,
-            })
-          : "";
+      const shared = context?.kind === "loaded" ? context.data : undefined;
       if (action === "whatsapp") {
-        setPrepared({ link, version, text, action });
+        if (!shared) return;
+        setPrepared({
+          link,
+          version,
+          context: shared,
+          choice: AS_ASSIGNED,
+          action,
+        });
         setFeedback({
           tone: "info",
           message:
@@ -194,20 +213,34 @@ export function InvitationRowSharing({
         return;
       }
       if (action === "handoff") {
-        if (prepared?.action !== "whatsapp") return;
-        const linkChanged =
-          prepared.link !== link || prepared.version !== version;
-        if (linkChanged || prepared.text !== text) {
-          setPrepared({ link, version, text, action: "whatsapp" });
+        if (prepared?.action !== "whatsapp" || !shared) return;
+        const change = shareChange(
+          prepared,
+          { context: shared, link, version },
+          prepared.choice,
+        );
+        const resolved = resolveShare(shared, prepared.choice);
+        if (change || !resolved) {
+          setPrepared({
+            link,
+            version,
+            context: shared,
+            choice:
+              change === "choice" || change === "assignment"
+                ? AS_ASSIGNED
+                : prepared.choice,
+            action: "whatsapp",
+          });
           setFeedback({
             tone: "warning",
-            message: linkChanged
-              ? "Tautan undangan berubah. Konfirmasikan lagi untuk membuka WhatsApp."
-              : "Nama undangan atau templat pesan berubah. Periksa pesan lalu konfirmasikan lagi.",
+            message: shareChangeMessage[change ?? "choice"],
           });
           return;
         }
-        const href = whatsappInvitationUrl(link, text);
+        const href = whatsappInvitationUrl(
+          link,
+          fillMessageTemplate(resolved.body, { name: shared.name, link }),
+        );
         if (!href) return;
 
         // Same-tab navigation works after the authorized read without a popup.
@@ -219,14 +252,19 @@ export function InvitationRowSharing({
         handoff.click();
         return;
       }
+      // Row "Salin pesan" uses the invitation's own template; the override lives in the WhatsApp dialog.
+      const assigned = shared && resolveShare(shared, AS_ASSIGNED);
+      const text = assigned
+        ? fillMessageTemplate(assigned.body, { name: shared.name, link })
+        : "";
       try {
         await navigator.clipboard.writeText(action === "copy" ? link : text);
         if (!controller.signal.aborted)
-          toast.success(
-            action === "copy"
-              ? "Tautan undangan disalin."
-              : "Pesan WhatsApp disalin.",
-          );
+          if (action === "copy") toast.success("Tautan undangan disalin.");
+          else
+            toast.success("Pesan WhatsApp disalin.", {
+              description: `Templat: ${assigned?.label}. ${NOT_PROOF_OF_DELIVERY}`,
+            });
       } catch {
         if (controller.signal.aborted) return;
         setPrepared(
@@ -263,6 +301,15 @@ export function InvitationRowSharing({
       />
     </Field>
   );
+  const messageText =
+    prepared?.action === "whatsapp"
+      ? fillMessageTemplate(
+          resolveShare(prepared.context, prepared.choice)?.body ?? "",
+          { name: prepared.context.name, link: prepared.link },
+        )
+      : prepared?.action === "message"
+        ? prepared.text
+        : "";
   const messageField = prepared && prepared.action !== "copy" && (
     <Field className="min-w-0">
       <FieldLabel htmlFor={`${fieldId}-message`}>Pratinjau pesan</FieldLabel>
@@ -272,7 +319,7 @@ export function InvitationRowSharing({
         lang="id"
         rows={8}
         className="max-h-72"
-        value={prepared.text}
+        value={messageText}
         // Pre-select only for manual copy; the WhatsApp preview is for reading.
         onFocus={(event) =>
           prepared.action === "message" && event.currentTarget.select()
@@ -369,7 +416,21 @@ export function InvitationRowSharing({
           <div className="flex flex-col gap-3">
             {message}
             {linkField}
+            {prepared?.action === "whatsapp" && (
+              <ShareTemplatePicker
+                id={`share-template-${invitationId}`}
+                context={prepared.context}
+                choice={prepared.choice}
+                onChoice={(choice) => setPrepared({ ...prepared, choice })}
+                disabled={pending}
+              />
+            )}
             {messageField}
+            {prepared?.action === "whatsapp" && (
+              <p className="text-sm text-muted-foreground">
+                {NOT_PROOF_OF_DELIVERY}
+              </p>
+            )}
             {status}
           </div>
           <DialogFooter>

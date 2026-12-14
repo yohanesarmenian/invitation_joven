@@ -24,6 +24,7 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import { adminActor } from "../admin/admin-activity.js";
+import { isInvitationManager } from "../admin/invitation-manager-view.js";
 import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import { validationError } from "../auth/auth-errors.js";
 import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
@@ -38,7 +39,10 @@ import {
   GUEST_WORKBOOK_MIME,
   GUEST_WORKBOOK_PATH,
 } from "./guest-import-workbook.js";
-import { GuestImportService } from "./guest-import.service.js";
+import {
+  GUEST_IMPORT_OPTION_FIELDS,
+  GuestImportService,
+} from "./guest-import.service.js";
 
 type MultipartPart = {
   fieldname?: string;
@@ -47,6 +51,7 @@ type MultipartPart = {
   mimetype?: string;
   toBuffer?: () => Promise<Buffer>;
   type?: string;
+  value?: unknown;
 };
 
 type MultipartRequest = RequestWithAdminContext & {
@@ -75,10 +80,14 @@ export class GuestImportController {
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
   async downloadGuestTemplate(
+    @Req() request: RequestWithAdminContext,
     @Query("layout") layout?: string,
   ): Promise<StreamableFile> {
     return new StreamableFile(
-      await this.guestImportService.downloadTemplate(layout === "simple"),
+      await this.guestImportService.downloadTemplate(
+        layout === "simple",
+        !isInvitationManager(request),
+      ),
       {
         type: GUEST_WORKBOOK_MIME,
         disposition: 'attachment; filename="' + GUEST_WORKBOOK_PATH + '"',
@@ -94,8 +103,24 @@ export class GuestImportController {
     schema: {
       additionalProperties: false,
       properties: {
+        defaultMessageTemplateId: {
+          description:
+            "OWNER only. Template for households whose row names none, when compatible with their side.",
+          format: "uuid",
+          type: "string",
+        },
+        defaultSide: {
+          description: "Side for rows whose Pihak is empty.",
+          enum: ["GROOM", "BRIDE", "SHARED"],
+          type: "string",
+        },
         file: {
           format: "binary",
+          type: "string",
+        },
+        messageTemplateMappings: {
+          description:
+            'OWNER only. JSON object mapping a Templat Pesan name in the file to a template id, or null for "no template".',
           type: "string",
         },
       },
@@ -122,6 +147,7 @@ export class GuestImportController {
       validationError();
     }
 
+    const fields = new Map<string, string>();
     let file:
       | {
           buffer: Buffer;
@@ -132,6 +158,19 @@ export class GuestImportController {
 
     try {
       for await (const part of parts.call(request)) {
+        if (part.type === "field") {
+          if (
+            part.fieldname === undefined ||
+            !GUEST_IMPORT_OPTION_FIELDS.has(part.fieldname) ||
+            fields.has(part.fieldname) ||
+            typeof part.value !== "string"
+          ) {
+            validationError();
+          }
+          fields.set(part.fieldname, part.value);
+          continue;
+        }
+
         if (part.type !== "file") {
           validationError();
         }
@@ -160,6 +199,8 @@ export class GuestImportController {
 
     return this.guestImportService.validatePreview({
       createdByAdminUserId: adminUserId,
+      fields,
+      manager: isInvitationManager(request),
       source: file,
     });
   }

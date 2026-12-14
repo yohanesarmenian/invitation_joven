@@ -46,6 +46,10 @@ const actionLabels: Record<Item["action"], string> = {
   INVITEE_DELETED: "Menghapus tamu",
   IMPORT_COMMITTED: "Mengimpor undangan",
   GUEST_MESSAGES_DELETED: "Menghapus ucapan",
+  MESSAGE_TEMPLATE_CREATED: "Membuat templat pesan",
+  MESSAGE_TEMPLATE_UPDATED: "Mengubah templat pesan",
+  MESSAGE_TEMPLATE_ARCHIVED: "Mengarsipkan templat pesan",
+  MESSAGE_TEMPLATE_RESTORED: "Memulihkan templat pesan",
 };
 
 const roleLabels: Record<Item["actorRole"], string> = {
@@ -66,6 +70,8 @@ const fieldLabels: Record<string, string> = {
   fullName: "nama tamu",
   category: "kategori tamu",
   label: "label tamu",
+  messageTemplateId: "templat pesan",
+  sideDefault: "templat bawaan pihak",
 };
 
 function isActivityList(value: unknown): value is AdminActivityListResponse {
@@ -107,7 +113,7 @@ async function readActivity(page: number) {
   return { kind: "unavailable" } as const;
 }
 
-/** Only safe IDs and counts: the API never returns names, filenames, or links. The ID stays as a muted reference, not the label. */
+/** Only safe IDs, counts and template names: the API never returns guest names, filenames, or links. The ID stays as a muted reference, not the label. */
 function Target({ item }: { item: Item }) {
   const id = (label: string, value: string) => (
     <span className="block font-mono text-xs text-muted-foreground wrap-anywhere">
@@ -132,6 +138,19 @@ function Target({ item }: { item: Item }) {
   // The API records bulk message deletes without an invitation: they can span several.
   if (item.action === "GUEST_MESSAGES_DELETED")
     return <span className="block">Ucapan tamu</span>;
+  if (item.messageTemplate)
+    return (
+      <>
+        <Link
+          className="underline underline-offset-4 wrap-anywhere"
+          href={`/settings/message-template/${item.messageTemplate.id}`}
+          prefetch={false}
+        >
+          {item.messageTemplate.name}
+        </Link>
+        {id("ID", item.messageTemplate.id)}
+      </>
+    );
   if (!item.invitationId) return null;
   return (
     <>

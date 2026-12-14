@@ -30,6 +30,12 @@ import {
 } from "./ui/field";
 import { FormSelect } from "./form-select";
 import { sideLabels, type InvitationSide } from "../src/invitations/side";
+import {
+  formTemplateProblem,
+  MANAGER_SIDE_LOCKED,
+  type TemplateOption,
+} from "../src/invitations/message-templates";
+import { InvitationTemplateField } from "./invitation-template-field";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -73,10 +79,15 @@ function prepare(
 export function EditInvitationForm({
   csrfToken,
   invitation,
+  templates,
 }: {
   csrfToken: string;
   invitation: Invitation;
+  /** OWNER only; managers never see the template choice. */
+  templates?: TemplateOption[];
 }) {
+  const savedTemplate = invitation.messageTemplate ?? null;
+  const [template, setTemplate] = useState(savedTemplate?.id ?? "");
   const expectedUpdatedAt = useRef(invitation.updatedAt);
   const token = useRef(csrfToken);
   const busy = useRef(false);
@@ -98,6 +109,7 @@ export function EditInvitationForm({
   const [deadlineEdit, setDeadlineEdit] = useState<WibMinuteEdit>();
   const release = useDraftProtection(
     deadlineEdit !== undefined ||
+      template !== (savedTemplate?.id ?? "") ||
       JSON.stringify(fields) !== JSON.stringify(initialFields),
   );
 
@@ -118,6 +130,18 @@ export function EditInvitationForm({
     );
     if (deadlineEdit?.kind === "invalid")
       prepared.errors.deadline = wibMinuteError;
+    if (templates) {
+      const problem = formTemplateProblem(
+        templates,
+        fields.side || null,
+        template,
+        savedTemplate,
+      );
+      if (problem) prepared.errors.messageTemplateId = problem;
+      // Sent only when changed, so an untouched form never re-asserts the assignment.
+      if (template !== (savedTemplate?.id ?? ""))
+        prepared.body.messageTemplateId = template || null;
+    }
     setErrors(prepared.errors);
     setConflict(false);
     if (Object.keys(prepared.errors).length) {
@@ -166,7 +190,9 @@ export function EditInvitationForm({
         : result.kind === "not-found"
           ? "Undangan tidak ditemukan."
           : result.kind === "rejected"
-            ? result.message
+            ? !templates && result.code === "MESSAGE_TEMPLATE_INCOMPATIBLE"
+              ? MANAGER_SIDE_LOCKED
+              : result.message
             : "Hasil perubahan belum dapat dipastikan. Muat ulang detail sebelum mencoba lagi.",
     );
   }
@@ -244,6 +270,15 @@ export function EditInvitationForm({
                 }
               />
             </Field>
+            {templates && (
+              <InvitationTemplateField
+                templates={templates}
+                side={fields.side || null}
+                current={savedTemplate}
+                value={template}
+                onChange={setTemplate}
+              />
+            )}
             <Field data-invalid={Boolean(errors.children) || undefined}>
               <FieldLabel htmlFor="additionalChildren">
                 Jumlah maksimal anak tambahan

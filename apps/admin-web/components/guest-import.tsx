@@ -7,8 +7,15 @@ import { useDraftProtection } from "../src/auth/draft-protection";
 import {
   commitImport,
   downloadGuestWorkbook,
+  importOptionFields,
+  noImportOptions,
   validateImport,
+  type ImportOptions,
 } from "../src/imports/client";
+import {
+  templateOption,
+  type TemplateOption,
+} from "../src/invitations/message-templates";
 import {
   commitPayload,
   frozen,
@@ -18,6 +25,11 @@ import {
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ImportPreview, settingsGrid } from "./import-preview";
+import {
+  ImportDefaults,
+  UnresolvedTemplates,
+  type UnresolvedGroup,
+} from "./import-message-templates";
 import { Button } from "./ui/button";
 import { Card, CardTitle } from "./ui/card";
 import { DownloadIcon, UploadIcon } from "lucide-react";
@@ -49,11 +61,15 @@ export function GuestImport({
   eventSlugs,
   sessionNames,
   deadlineHint,
+  owner = false,
+  templates = [],
 }: {
   csrfToken: string;
   eventSlugs: string[] | null;
   sessionNames: { name: string; slug: string }[];
   deadlineHint: string;
+  owner?: boolean;
+  templates?: TemplateOption[];
 }) {
   const sessionOptions = sessionNames.map((event) => {
     const key = sessionKey(event.name);
@@ -77,6 +93,10 @@ export function GuestImport({
   const [confirming, setConfirming] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [options, setOptions] = useState<ImportOptions>(noImportOptions);
+  const [library, setLibrary] = useState(templates);
+  // Mapped names leave the API's unresolved list but stay listed so the choice can be changed.
+  const [groups, setGroups] = useState<UnresolvedGroup[]>([]);
   // The chosen file lives in memory only; it is never written to browser storage.
   useDraftProtection(state.file !== null && state.stage !== "SUCCESS");
   useEffect(() => {
@@ -101,14 +121,18 @@ export function GuestImport({
   const locked = frozen(state);
   const canCommit =
     state.stage === "PREVIEW_READY" && !expired && state.selected.length > 0;
-  async function validate() {
+  async function validate(next = options, keep = false) {
     if (busy.current || locked || !state.file || fileProblem(state.file))
       return;
     busy.current = true;
     setExpired(false);
-    dispatch({ type: "validate" });
+    dispatch({ type: "validate", keep });
     try {
-      const result = await validateImport(state.file, token.current);
+      const result = await validateImport(
+        state.file,
+        token.current,
+        importOptionFields(next, owner),
+      );
       if (result.kind === "session-ended") {
         // The file stays chosen so the check can be repeated after signing in.
         dispatch({ type: "failure", message: "Anda perlu masuk lagi." });
@@ -116,12 +140,30 @@ export function GuestImport({
         return;
       }
       if (result.kind === "csrf") token.current = result.csrfToken;
-      if (result.kind === "preview")
+      if (result.kind === "preview") {
+        const open = result.preview.unresolvedMessageTemplates;
+        setGroups((seen) => [
+          ...open,
+          ...seen.filter(
+            (group) =>
+              group.rawName in next.mappings &&
+              !open.some((g) => g.rawName === group.rawName),
+          ),
+        ]);
         dispatch({ type: "preview", preview: result.preview });
-      else dispatch({ type: "failure", message: result.message });
+      } else dispatch({ type: "failure", message: result.message });
     } finally {
       busy.current = false;
     }
+  }
+  /** Options apply on the next check; with a preview on screen, re-check the same file now. */
+  function changeOptions(next: ImportOptions) {
+    setOptions(next);
+    if (state.preview) void validate(next, true);
+  }
+  function resetTemplates() {
+    setGroups([]);
+    setOptions((current) => ({ ...current, mappings: {} }));
   }
   function closeConfirmation() {
     if (busy.current) return;
@@ -433,6 +475,7 @@ export function GuestImport({
                 if (busy.current || locked) return;
                 const file = e.target.files?.[0] ?? null;
                 setExpired(false);
+                resetTemplates();
                 dispatch({
                   type: "file",
                   file,
@@ -471,10 +514,17 @@ export function GuestImport({
             pemeriksaan.
           </FieldDescription>
         </Field>
+        <ImportDefaults
+          owner={owner}
+          templates={library}
+          options={options}
+          disabled={locked || confirming || state.stage === "SUCCESS"}
+          onChange={changeOptions}
+        />
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            onClick={validate}
+            onClick={() => void validate()}
             disabled={
               !state.file ||
               locked ||
@@ -498,6 +548,7 @@ export function GuestImport({
                 if (busy.current) return;
                 dispatch({ type: "file", file: null });
                 setExpired(false);
+                resetTemplates();
                 if (input.current) input.current.value = "";
                 input.current?.focus();
               }}
@@ -601,6 +652,29 @@ export function GuestImport({
           </Card>
         )}
       </div>
+      {owner && state.preview && groups.length > 0 && (
+        <UnresolvedTemplates
+          groups={groups}
+          open={state.preview.unresolvedMessageTemplates.map((g) => g.rawName)}
+          mappings={options.mappings}
+          templates={library}
+          csrfToken={csrfToken}
+          disabled={locked || confirming}
+          onMap={(rawName, id) =>
+            changeOptions({
+              ...options,
+              mappings: { ...options.mappings, [rawName]: id },
+            })
+          }
+          onCreated={(rawName, template) => {
+            setLibrary((current) => [...current, templateOption(template)]);
+            changeOptions({
+              ...options,
+              mappings: { ...options.mappings, [rawName]: template.id },
+            });
+          }}
+        />
+      )}
       <ImportPreview state={state} dispatch={dispatch} />
       {state.preview && (
         <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-4">

@@ -73,7 +73,8 @@ export function commitPayload(
 }
 export type ImportAction =
   | { type: "file"; file: File | null; problem?: string | null }
-  | { type: "validate" }
+  /** keep: re-check the same file with new options, leaving the old preview visible meanwhile. */
+  | { type: "validate"; keep?: boolean }
   | { type: "preview"; preview: GuestImportValidateResponse }
   | { type: "failure"; message: string }
   | { type: "select" | "acknowledge"; rowNumber: number; checked: boolean }
@@ -93,21 +94,53 @@ export function importReducer(s: ImportState, a: ImportAction): ImportState {
     case "validate":
       return frozen(s) || !s.file
         ? s
-        : { ...initialImportState, file: s.file, stage: "VALIDATING" };
-    case "preview":
+        : a.keep && s.preview
+          ? { ...s, stage: "VALIDATING", saved: null, message: "" }
+          : { ...initialImportState, file: s.file, stage: "VALIDATING" };
+    case "preview": {
+      // A re-check keeps the owner's choices where the row is unchanged: a row they left out stays
+      // out, and a warning they acknowledged stays acknowledged only if it reads the same.
+      const before = new Map(s.preview?.rows.map((r) => [r.rowNumber, r]));
+      const same = (r: (typeof a.preview.rows)[number]) =>
+        JSON.stringify(before.get(r.rowNumber)?.warnings) ===
+        JSON.stringify(r.warnings);
+      const acknowledged = a.preview.rows
+        .filter(
+          (r) =>
+            r.status === "VALID_WITH_WARNINGS" &&
+            s.acknowledged.includes(r.rowNumber) &&
+            same(r),
+        )
+        .map((r) => r.rowNumber);
+      const left = (n: number) =>
+        before.get(n)?.status === "VALID" && !s.selected.includes(n);
       return {
         ...s,
         stage: "PREVIEW_READY",
         preview: a.preview,
         selected: a.preview.rows
-          .filter((r) => r.status === "VALID")
+          .filter((r) =>
+            r.status === "VALID"
+              ? !left(r.rowNumber)
+              : acknowledged.includes(r.rowNumber) &&
+                s.selected.includes(r.rowNumber),
+          )
           .map((r) => r.rowNumber),
-        acknowledged: [],
+        acknowledged,
         saved: null,
         message: "",
       };
+    }
     case "failure":
-      return { ...s, stage: "FAILURE", message: a.message };
+      // A failed re-check leaves no preview: the old one no longer matches the chosen options.
+      return {
+        ...s,
+        stage: "FAILURE",
+        preview: null,
+        selected: [],
+        acknowledged: [],
+        message: a.message,
+      };
     case "select":
     case "acknowledge": {
       if (s.stage !== "PREVIEW_READY") return s;

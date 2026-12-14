@@ -94,9 +94,17 @@ test("personal message feedback announces preview, successful copy and read fail
         .replace(/[ \t]+$/gm, ""),
     )
     .toBe(text);
-  await page.route("**/api/admin/message-template", (route) =>
-    route.fulfill({ json: { template: "Halo [nama], buka [Link Undangan]" } }),
-  );
+  // Sharing reads Templat umum from the template library.
+  await page.route("**/api/admin/message-templates", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: {
+        ...(await response.json()),
+        general: { template: "Halo [nama], buka [Link Undangan]" },
+      },
+    });
+  });
   await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "templat pesan berubah" }),

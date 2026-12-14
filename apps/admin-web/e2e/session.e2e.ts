@@ -103,12 +103,12 @@ test("a 401 during editing asks for the password in place and keeps the draft", 
 }) => {
   await login(page, "session-draft@example.com");
   await page.goto("/settings/message-template");
-  const template = page.getByLabel("Templat pesan");
+  const template = page.getByRole("textbox", { name: "Templat umum" });
   await expect(template).toHaveValue(/\[LINK UNDANGAN\]/);
   const draft = "Halo [nama], ini draf yang belum disimpan [link undangan]";
   await template.fill(draft);
   await page.request.post("/api/admin/__mock/session/end");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
 
   const reauth = page.getByRole("alertdialog", { name: "Masuk kembali" });
   await expect(reauth).toBeVisible();
@@ -136,7 +136,7 @@ test("a 401 during editing asks for the password in place and keeps the draft", 
   await expect(reauth).toBeHidden();
   await expect(template).toHaveValue(draft);
   await expect(
-    page.getByRole("button", { name: "Simpan templat" }),
+    page.getByRole("button", { name: "Simpan Templat umum" }),
   ).toBeEnabled();
 });
 
@@ -157,9 +157,11 @@ test("signing in with another account leaves the page instead of restoring it", 
 }) => {
   await login(page, "session-other@example.com");
   await page.goto("/settings/message-template");
-  await page.getByLabel("Templat pesan").fill("draf akun lama [link undangan]");
+  await page
+    .getByRole("textbox", { name: "Templat umum" })
+    .fill("draf akun lama [link undangan]");
   await page.request.post("/api/admin/__mock/session/end");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
   const reauth = page.getByRole("alertdialog", { name: "Masuk kembali" });
   // Leaving with a draft still asks first; the person confirms here.
   page.on("dialog", (dialog) => void dialog.accept());
@@ -180,7 +182,7 @@ test("a dropped connection is not a logout and the draft stays", async ({
 }) => {
   await login(page, "session-offline@example.com");
   await page.goto("/settings/message-template");
-  const template = page.getByLabel("Templat pesan");
+  const template = page.getByRole("textbox", { name: "Templat umum" });
   await template.fill("draf saat offline [link undangan]");
   await context.setOffline(true);
   const banner = page.getByRole("status").filter({
@@ -283,7 +285,7 @@ test("a failed server check after signing in again keeps the page covered and th
 }) => {
   await login(page, "session-recheck@example.com");
   await page.goto("/settings/message-template");
-  const template = page.getByLabel("Templat pesan");
+  const template = page.getByRole("textbox", { name: "Templat umum" });
   await expect(template).toHaveValue(/\[LINK UNDANGAN\]/);
   const draft = "Halo [nama], draf saat server gangguan [link undangan]";
   await template.fill(draft);
@@ -296,7 +298,7 @@ test("a failed server check after signing in again keeps the page covered and th
       puts.push(request.url());
   });
   await page.request.post("/api/admin/__mock/session/end");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
   await expect(
     page.getByRole("alertdialog", { name: "Masuk kembali" }),
   ).toBeVisible();
@@ -325,8 +327,8 @@ test("a failed server check after signing in again keeps the page covered and th
   await expect(template).toHaveValue(draft);
   // The failed save was never replayed; saving again uses the new token.
   expect(puts).toHaveLength(1);
-  await page.getByRole("button", { name: "Simpan templat" }).click();
-  await expect(page.getByText("Templat pesan disimpan.")).toBeVisible();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
+  await expect(page.getByText("Templat umum disimpan.")).toBeVisible();
   expect(puts).toHaveLength(2);
 });
 
@@ -336,7 +338,7 @@ test("signing in again in another tab restores this tab only after the server co
 }) => {
   await login(page, "session-recheck-tabs@example.com");
   await page.goto("/settings/message-template");
-  const template = page.getByLabel("Templat pesan");
+  const template = page.getByRole("textbox", { name: "Templat umum" });
   await expect(template).toHaveValue(/\[LINK UNDANGAN\]/);
   const draft = "Halo [nama], draf tab pertama [link undangan]";
   await template.fill(draft);
@@ -345,7 +347,7 @@ test("signing in again in another tab restores this tab only after the server co
   await other.waitForLoadState("networkidle");
 
   await page.request.post("/api/admin/__mock/session/end");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
   const reauth = page.getByRole("alertdialog", { name: "Masuk kembali" });
   await expect(reauth).toBeVisible();
   // The other tab learns of the ended access from its own next input.
@@ -371,8 +373,8 @@ test("signing in again in another tab restores this tab only after the server co
   await expect(reauth).toBeHidden();
   await expect(otherReauth).toBeHidden();
   await expect(template).toHaveValue(draft);
-  await page.getByRole("button", { name: "Simpan templat" }).click();
-  await expect(page.getByText("Templat pesan disimpan.")).toBeVisible();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
+  await expect(page.getByText("Templat umum disimpan.")).toBeVisible();
 });
 
 test("another account signed in elsewhere never sees the covered draft", async ({
@@ -382,10 +384,10 @@ test("another account signed in elsewhere never sees the covered draft", async (
   await login(page, "session-switch@example.com");
   await page.goto("/settings/message-template");
   await page
-    .getByLabel("Templat pesan")
+    .getByRole("textbox", { name: "Templat umum" })
     .fill("draf akun pertama [link undangan]");
   await page.request.post("/api/admin/__mock/session/end");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
   await expect(
     page.getByRole("alertdialog", { name: "Masuk kembali" }),
   ).toBeVisible();
@@ -405,7 +407,9 @@ test("a stale token after another account signed in leaves instead of saving as 
 }) => {
   await login(page, "session-csrf-switch@example.com");
   await page.goto("/settings/message-template");
-  await page.getByLabel("Templat pesan").fill("draf pemilik [link undangan]");
+  await page
+    .getByRole("textbox", { name: "Templat umum" })
+    .fill("draf pemilik [link undangan]");
   const puts: string[] = [];
   page.on("request", (request) => {
     if (
@@ -418,7 +422,7 @@ test("a stale token after another account signed in leaves instead of saving as 
   await context.clearCookies();
   const other = await context.newPage();
   await login(other, "staff@example.com", "/checkin");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
   await expect(page).toHaveURL(/\/checkin$/);
   await expect(page.getByText("draf pemilik")).toHaveCount(0);
   expect(puts).toHaveLength(1);

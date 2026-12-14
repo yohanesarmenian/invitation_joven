@@ -23,6 +23,18 @@ const optional = (v: unknown, valid: (v: unknown) => boolean) =>
 export const isUuid = (v: unknown) =>
   typeof v === "string" && /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(v);
 
+/** OWNER responses carry the assignment; INVITATION_MANAGER responses omit the key. */
+export function isAssignedTemplate(v: unknown) {
+  return (
+    v === null ||
+    (object(v) &&
+      isUuid(v.id) &&
+      typeof v.name === "string" &&
+      isNullableSide(v.side) &&
+      typeof v.archived === "boolean")
+  );
+}
+
 export function isEvents(v: unknown): v is AdminEventsResponse {
   return (
     object(v) &&
@@ -154,6 +166,7 @@ export function isInvitationDetail(
     i.eligibility.every(isEligibility) &&
     optional(i.rsvp, isRsvp) &&
     optional(i.messages, isMessages) &&
+    optional(i.messageTemplate, isAssignedTemplate) &&
     optional(
       i.checkinPasses,
       (passes) => Array.isArray(passes) && passes.every(isPass),

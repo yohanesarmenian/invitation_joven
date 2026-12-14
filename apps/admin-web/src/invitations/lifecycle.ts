@@ -14,6 +14,7 @@ import {
 } from "@wedding-invitation/api-client/src/index";
 import { currentSession } from "../auth/browser-client";
 import { errorCode, FORBIDDEN } from "../auth/auth-state";
+import { invitationTemplateRefusals } from "./message-templates";
 import {
   isInvitationDetail,
   isInvitationEventsMutation,
@@ -21,6 +22,10 @@ import {
   isPublicUrl,
 } from "./contract";
 import { isMessageTemplate } from "./message-template";
+import {
+  isMessageTemplateLibrary,
+  type ShareContext,
+} from "./message-templates";
 
 export const UNCERTAIN_REGENERATION =
   "Penggantian tautan belum dapat dipastikan. Muat ulang tautan untuk melihat yang terbaru.";
@@ -36,7 +41,7 @@ export type UpdateInvitationResult =
   | { kind: "validation" }
   | { kind: "not-found" | "session-ended" | "uncertain" }
   | { kind: "csrf"; csrfToken: string; message: string }
-  | { kind: "rejected"; message: string; reload?: boolean };
+  | { kind: "rejected"; message: string; code?: string; reload?: boolean };
 
 export type ArchiveInvitationResult =
   | { kind: "archived"; data: ArchiveAdminInvitationResponse }
@@ -161,8 +166,12 @@ export async function updateInvitation(
     if (response.status === 403)
       return { kind: "rejected", message: FORBIDDEN };
     if (response.status === 404) return { kind: "not-found" };
+    const code = errorCode(error);
+    const refusal = invitationTemplateRefusals[code ?? ""];
+    if (response.status === 409 && refusal)
+      return { kind: "rejected", message: refusal, code };
     if (response.status === 409) return { kind: "conflict" };
-    if (response.status === 400 && errorCode(error) === "VALIDATION_ERROR")
+    if (response.status === 400 && code === "VALIDATION_ERROR")
       return { kind: "validation" };
     return { kind: "uncertain" };
   } catch {
@@ -221,8 +230,9 @@ export async function loadPublicUrl(
   }
 }
 
-export type MessageContext = { name: string; template: string };
+export type MessageContext = ShareContext;
 
+/** The invitation's name, side and assignment plus every template body, read together for one preview. */
 export async function loadMessageContext(
   invitationId: string,
   signal: AbortSignal,
@@ -232,18 +242,21 @@ export async function loadMessageContext(
 > {
   try {
     const api = client();
-    const [detail, template] = await Promise.all([
+    const [detail, library] = await Promise.all([
       api.GET(invitationPath(invitationId), { signal }),
-      api.GET("/api/admin/message-template", { signal }),
+      api.GET("/api/admin/message-templates", { signal }),
     ]);
-    if (detail.response.status === 401 || template.response.status === 401)
+    if (detail.response.status === 401 || library.response.status === 401)
       return { kind: "session-ended" };
     if (
       detail.response.status !== 200 ||
-      template.response.status !== 200 ||
+      library.response.status !== 200 ||
       !isInvitationDetail(detail.data) ||
       detail.data.invitation.id !== invitationId ||
-      !isMessageTemplate(template.data)
+      // Sharing is OWNER-only, and OWNER responses always carry the assignment.
+      detail.data.invitation.messageTemplate === undefined ||
+      !isMessageTemplateLibrary(library.data) ||
+      !isMessageTemplate(library.data.general)
     )
       return { kind: "unavailable" };
     const { invitation } = detail.data;
@@ -252,7 +265,10 @@ export async function loadMessageContext(
       kind: "loaded",
       data: {
         name: invitation.greetingName ?? invitation.displayName,
-        template: template.data.template,
+        side: invitation.side ?? null,
+        assigned: invitation.messageTemplate ?? null,
+        general: library.data.general.template,
+        templates: library.data.templates,
       },
     };
   } catch {
@@ -313,6 +329,9 @@ export async function createInvitee(
     if (response.status === 403)
       return { kind: "rejected", message: FORBIDDEN };
     if (response.status === 404) return { kind: "not-found" };
+    const refusal = invitationTemplateRefusals[errorCode(error) ?? ""];
+    if (response.status === 409 && refusal)
+      return { kind: "rejected", message: refusal };
     if (response.status === 409) return { kind: "conflict" };
     if (response.status === 400 && errorCode(error) === "VALIDATION_ERROR")
       return { kind: "validation" };
@@ -345,6 +364,9 @@ export async function updateInvitee(
     if (response.status === 403)
       return { kind: "rejected", message: FORBIDDEN };
     if (response.status === 404) return { kind: "not-found" };
+    const refusal = invitationTemplateRefusals[errorCode(error) ?? ""];
+    if (response.status === 409 && refusal)
+      return { kind: "rejected", message: refusal };
     if (response.status === 409) return { kind: "conflict" };
     if (response.status === 400 && errorCode(error) === "VALIDATION_ERROR")
       return { kind: "validation" };
@@ -399,6 +421,9 @@ export async function replaceInvitationEvents(
     if (response.status === 403)
       return { kind: "rejected", message: FORBIDDEN };
     if (response.status === 404) return { kind: "not-found" };
+    const refusal = invitationTemplateRefusals[errorCode(error) ?? ""];
+    if (response.status === 409 && refusal)
+      return { kind: "rejected", message: refusal };
     if (response.status === 409) return { kind: "conflict" };
     if (response.status === 400 && errorCode(error) === "VALIDATION_ERROR")
       return { kind: "validation" };

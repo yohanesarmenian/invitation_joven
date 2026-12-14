@@ -1,0 +1,526 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { SAVE_AGAIN } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
+import {
+  loadMessageTemplates,
+  MAX_MESSAGE_TEMPLATES,
+  setSideDefault,
+  sideDefaultOptions,
+  templateSideLabel,
+  templateSideLabels,
+  updateMessageTemplate,
+  type MessageTemplate,
+  type MessageTemplateLibrary,
+  type LibraryRead,
+  type TemplateMutation,
+} from "../src/invitations/message-templates";
+import type { InvitationSide } from "../src/invitations/side";
+import { ActionFeedback } from "./action-feedback";
+import { ConfirmationDialog } from "./confirmation-dialog";
+import { FormSelect } from "./form-select";
+import { homeLink, PageError } from "./page-error";
+import { RowActions } from "./row-actions";
+import { LoadingState, TableSkeleton } from "./skeletons";
+import { StatusTabs } from "./status-tabs";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "./ui/empty";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+
+export type LibraryStatus = "active" | "archived";
+const sides = Object.keys(templateSideLabels) as InvitationSide[];
+const ANY_SIDE = "ANY";
+const sideFilterOptions = [
+  ...Object.entries(templateSideLabels),
+  [ANY_SIDE, "Semua pihak"],
+] as const;
+const PAGE = "/settings/message-template";
+const invitationsHref = (id: string) => `/invitations?messageTemplate=${id}`;
+const count = (n: number) => `${n.toLocaleString("id-ID")} undangan`;
+
+function failureText(
+  result: Exclude<TemplateMutation<unknown>, { kind: "saved" }>,
+) {
+  if (result.kind === "csrf") return SAVE_AGAIN;
+  if (result.kind === "conflict")
+    return result.code === "MESSAGE_TEMPLATE_CHANGED" ||
+      result.code === "CONFLICT"
+      ? "Templat ini baru saja diubah di tempat lain. Daftar sudah dimuat ulang; coba lagi."
+      : result.code === "MESSAGE_TEMPLATE_LOCK_BUSY"
+        ? "Templat sedang diperbarui oleh proses lain. Tunggu sebentar, lalu coba lagi."
+        : "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.";
+  if (result.kind === "not-found")
+    return "Templat ini tidak ditemukan lagi. Daftar sudah dimuat ulang.";
+  if (result.kind === "forbidden")
+    return "Masuk lagi sebagai pemilik untuk melanjutkan.";
+  return "Perubahan belum dapat dipastikan. Daftar sudah dimuat ulang untuk melihat hasilnya.";
+}
+
+export function MessageTemplateLibrary({
+  csrfToken,
+  initialStatus = "active",
+}: {
+  csrfToken: string;
+  initialStatus?: LibraryStatus;
+}) {
+  const [library, setLibrary] = useState<MessageTemplateLibrary>();
+  const [readFailed, setReadFailed] = useState<"unavailable" | "forbidden">();
+  const [status, setStatus] = useState<LibraryStatus>(initialStatus);
+  const [side, setSide] = useState("");
+  const [search, setSearch] = useState("");
+  const [archiving, setArchiving] = useState<MessageTemplate>();
+  const [pending, setPending] = useState<string>();
+  const [problem, setProblem] = useState<string>();
+
+  function apply(read: LibraryRead) {
+    if (read.kind === "session-ended") return sessionEnded();
+    if (read.kind === "loaded") {
+      setLibrary(read.data);
+      setReadFailed(undefined);
+    } else setReadFailed(read.kind);
+  }
+
+  const reload = async () => apply(await loadMessageTemplates());
+
+  useEffect(() => {
+    const request = new AbortController();
+    void loadMessageTemplates(request.signal).then((read) => {
+      if (!request.signal.aborted) apply(read);
+    });
+    return () => request.abort();
+  }, []);
+
+  async function run<T>(
+    key: string,
+    send: (token: string) => Promise<TemplateMutation<T>>,
+    success: string,
+  ) {
+    setPending(key);
+    setProblem(undefined);
+    const result = await send(csrfToken);
+    if (result.kind === "session-ended") return sessionEnded();
+    await reload();
+    setPending(undefined);
+    if (result.kind === "saved") {
+      toast.success(success);
+      return true;
+    }
+    setProblem(failureText(result));
+    return false;
+  }
+
+  function archive(template: MessageTemplate) {
+    void run(
+      template.id,
+      (token) =>
+        updateMessageTemplate(
+          template.id,
+          { expectedVersion: template.version, archived: true },
+          token,
+        ),
+      `${template.name} diarsipkan.`,
+    ).then(() => setArchiving(undefined));
+  }
+
+  function restore(template: MessageTemplate) {
+    void run(
+      template.id,
+      (token) =>
+        updateMessageTemplate(
+          template.id,
+          { expectedVersion: template.version, archived: false },
+          token,
+        ),
+      `${template.name} dipulihkan.`,
+    );
+  }
+
+  if (!library)
+    return readFailed === "forbidden" ? (
+      <PageError title="Akses tidak tersedia" link={homeLink}>
+        Hanya pemilik yang dapat mengelola templat pesan.
+      </PageError>
+    ) : readFailed ? (
+      <PageError
+        title="Belum dapat memuat templat pesan"
+        retry={() => {
+          setReadFailed(undefined);
+          void reload();
+        }}
+      >
+        Periksa koneksi Anda, lalu coba lagi.
+      </PageError>
+    ) : (
+      <LoadingState label="Memuat templat pesan…">
+        <TableSkeleton rows={4} />
+      </LoadingState>
+    );
+
+  const { templates, sideDefaults } = library;
+  const archived = templates.filter(({ archivedAt }) => archivedAt).length;
+  const query = search.trim().toLocaleLowerCase("id-ID");
+  const shown = templates.filter(
+    (template) =>
+      Boolean(template.archivedAt) === (status === "archived") &&
+      (!side || (template.side ?? ANY_SIDE) === side) &&
+      (!query || template.name.toLocaleLowerCase("id-ID").includes(query)),
+  );
+  const filtered = Boolean(side || query);
+
+  return (
+    <div lang="id" className="flex min-w-0 flex-col gap-6">
+      <Card
+        aria-labelledby="template-library-heading"
+        className="flex min-w-0 flex-col gap-4"
+      >
+        <CardHeader>
+          <CardTitle asChild>
+            <h2 id="template-library-heading" className="text-base">
+              Templat bernama
+            </h2>
+          </CardTitle>
+          <CardDescription className="tabular-nums">
+            {templates.length.toLocaleString("id-ID")} dari{" "}
+            {MAX_MESSAGE_TEMPLATES} templat, termasuk yang diarsipkan
+          </CardDescription>
+        </CardHeader>
+        {problem && <ActionFeedback tone="warning">{problem}</ActionFeedback>}
+        <div className="flex flex-wrap items-end gap-3">
+          <StatusTabs
+            label="Status templat"
+            value={status}
+            options={[
+              ["active", "Aktif", templates.length - archived],
+              ["archived", "Diarsipkan", archived],
+            ]}
+            href={(next) =>
+              next === "archived" ? `${PAGE}?status=archived` : PAGE
+            }
+            onChange={setStatus}
+          />
+          {/* A 16rem basis makes the filters wrap below the tabs instead of squeezing beside them. */}
+          <div className="flex min-w-0 flex-[1_1_16rem] flex-wrap gap-3 max-[600px]:flex-col">
+            <div className="min-w-40 flex-1 sm:max-w-64">
+              <FormSelect
+                id="template-side-filter"
+                aria-label="Pihak templat"
+                value={side}
+                emptyLabel="Pihak apa saja"
+                options={sideFilterOptions}
+                onValueChange={setSide}
+              />
+            </div>
+            <Input
+              type="search"
+              aria-label="Cari nama templat"
+              placeholder="Cari nama templat"
+              value={search}
+              className="min-w-40 flex-1 sm:max-w-72"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+        </div>
+        {shown.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>
+                {filtered
+                  ? "Tidak ada templat yang cocok"
+                  : status === "archived"
+                    ? "Belum ada templat yang diarsipkan"
+                    : "Belum ada templat bernama"}
+              </EmptyTitle>
+              <EmptyDescription>
+                {filtered
+                  ? "Ubah pihak atau kata pencarian."
+                  : status === "archived"
+                    ? "Templat yang diarsipkan muncul di sini dan dapat dipulihkan."
+                    : "Semua undangan memakai Templat umum. Buat templat untuk pesan yang berbeda per kelompok tamu."}
+              </EmptyDescription>
+            </EmptyHeader>
+            {(filtered || status === "active") && (
+              <EmptyContent>
+                {filtered ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setSide("");
+                      setSearch("");
+                    }}
+                  >
+                    Hapus filter
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link href={`${PAGE}/new`}>Buat templat</Link>
+                  </Button>
+                )}
+              </EmptyContent>
+            )}
+          </Empty>
+        ) : (
+          <Table
+            containerClassName="rounded-lg border"
+            containerProps={{
+              role: "region",
+              "aria-label": "Tabel templat pesan",
+              tabIndex: 0,
+            }}
+            role="table"
+          >
+            <TableCaption className="sr-only">
+              Templat pesan, pihak, dan jumlah undangan yang memakainya
+            </TableCaption>
+            <TableHeader role="rowgroup">
+              <TableRow role="row" className="hover:bg-transparent">
+                <TableHead scope="col" role="columnheader">
+                  Nama
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden w-32 sm:table-cell"
+                >
+                  Pihak
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden w-36 md:table-cell"
+                >
+                  Dipakai
+                </TableHead>
+                <TableHead scope="col" role="columnheader" className="w-10">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody role="rowgroup">
+              {shown.map((template) => (
+                <TableRow
+                  key={template.id}
+                  role="row"
+                  data-testid="message-template-row"
+                >
+                  <TableHead
+                    scope="row"
+                    role="rowheader"
+                    className="py-2 font-normal whitespace-normal"
+                  >
+                    <Link
+                      href={`${PAGE}/${template.id}`}
+                      prefetch={false}
+                      className="block font-medium wrap-anywhere text-foreground underline-offset-4 hover:underline"
+                    >
+                      {template.name}
+                    </Link>
+                    <span className="block text-xs text-muted-foreground md:hidden">
+                      <span className="sm:hidden">
+                        {templateSideLabel(template.side)} ·{" "}
+                      </span>
+                      Dipakai {count(template.assignedCount)}
+                    </span>
+                    {(template.isDefaultFor.length > 0 ||
+                      template.archivedAt) && (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {template.isDefaultFor.map((defaultSide) => (
+                          <Badge key={defaultSide} variant="secondary">
+                            Bawaan {templateSideLabels[defaultSide]}
+                          </Badge>
+                        ))}
+                        {template.archivedAt && (
+                          <Badge variant="muted">Diarsipkan</Badge>
+                        )}
+                      </span>
+                    )}
+                  </TableHead>
+                  <TableCell role="cell" className="hidden sm:table-cell">
+                    {templateSideLabel(template.side)}
+                  </TableCell>
+                  <TableCell
+                    role="cell"
+                    className="hidden tabular-nums md:table-cell"
+                  >
+                    {template.assignedCount > 0 ? (
+                      <Link
+                        href={invitationsHref(template.id)}
+                        prefetch={false}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {count(template.assignedCount)}
+                      </Link>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        Belum dipakai
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell role="cell">
+                    <RowActions label={`Aksi untuk ${template.name}`}>
+                      <DropdownMenuItem
+                        asChild
+                        disabled={Boolean(template.archivedAt)}
+                      >
+                        <Link href={`${PAGE}/${template.id}`} prefetch={false}>
+                          Ubah
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        asChild
+                        disabled={templates.length >= MAX_MESSAGE_TEMPLATES}
+                      >
+                        <Link
+                          href={`${PAGE}/new?from=${template.id}`}
+                          prefetch={false}
+                        >
+                          Duplikat
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href={invitationsHref(template.id)}
+                          prefetch={false}
+                        >
+                          Lihat undangan
+                        </Link>
+                      </DropdownMenuItem>
+                      {template.archivedAt ? (
+                        <DropdownMenuItem
+                          disabled={pending !== undefined}
+                          onSelect={() => restore(template)}
+                        >
+                          Pulihkan
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          disabled={pending !== undefined}
+                          onSelect={() => setArchiving(template)}
+                        >
+                          Arsipkan
+                        </DropdownMenuItem>
+                      )}
+                    </RowActions>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+
+      <Card
+        aria-labelledby="side-defaults-heading"
+        className="flex min-w-0 flex-col gap-4"
+      >
+        <CardHeader>
+          <CardTitle asChild>
+            <h2 id="side-defaults-heading" className="text-base">
+              Templat bawaan per pihak
+            </h2>
+          </CardTitle>
+          <CardDescription>
+            Dipakai saat impor untuk undangan yang belum memilih templat.
+            Undangan yang sudah ada tidak berubah.
+          </CardDescription>
+        </CardHeader>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {sides.map((defaultSide) => {
+            const options = sideDefaultOptions(templates, defaultSide);
+            return (
+              <Field key={defaultSide}>
+                <FieldLabel htmlFor={`side-default-${defaultSide}`}>
+                  {templateSideLabels[defaultSide]}
+                </FieldLabel>
+                <FormSelect
+                  id={`side-default-${defaultSide}`}
+                  value={sideDefaults[defaultSide] ?? ""}
+                  disabled={pending !== undefined}
+                  emptyLabel="Tanpa templat bawaan"
+                  options={options.map(({ id, name }) => [id, name] as const)}
+                  onValueChange={(id) =>
+                    void run(
+                      `default-${defaultSide}`,
+                      (token) => setSideDefault(defaultSide, id || null, token),
+                      `Templat bawaan ${templateSideLabels[defaultSide]} disimpan.`,
+                    )
+                  }
+                />
+                {options.length === 0 && (
+                  <FieldDescription>
+                    Belum ada templat aktif untuk pihak ini.
+                  </FieldDescription>
+                )}
+              </Field>
+            );
+          })}
+        </div>
+      </Card>
+
+      {archiving && (
+        <ConfirmationDialog
+          id="archive-template-title"
+          describedBy="archive-template-description"
+          heading="Arsipkan templat?"
+          confirmLabel="Arsipkan templat"
+          pending={pending === archiving.id}
+          onCancel={() => setArchiving(undefined)}
+          onConfirm={() => archive(archiving)}
+        >
+          <p>
+            <strong className="wrap-anywhere">{archiving.name}</strong>
+          </p>
+          {archiving.assignedCount > 0 ? (
+            <p>
+              Dipakai {count(archiving.assignedCount)}. Undangan tersebut tetap
+              memakai templat ini dan tidak dipindahkan ke templat lain.{" "}
+              <Link
+                href={invitationsHref(archiving.id)}
+                prefetch={false}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Lihat undangan
+              </Link>
+            </p>
+          ) : (
+            <p>Belum ada undangan yang memakai templat ini.</p>
+          )}
+          {archiving.isDefaultFor.length > 0 && (
+            <p>
+              Templat ini tidak lagi menjadi templat bawaan pihak{" "}
+              {archiving.isDefaultFor
+                .map((defaultSide) => templateSideLabels[defaultSide])
+                .join(" dan ")}
+              .
+            </p>
+          )}
+          <p>
+            Templat yang diarsipkan tidak dapat dipilih untuk undangan lain dan
+            dapat dipulihkan kapan saja.
+          </p>
+        </ConfirmationDialog>
+      )}
+    </div>
+  );
+}

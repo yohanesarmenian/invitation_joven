@@ -8,7 +8,18 @@ import {
   type AdminInvitationListResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { getAdminApiBaseUrl } from "../auth/api-config";
-import { isEvent, isEvents, isInvitationDetail, isUuid } from "./contract";
+import {
+  isAssignedTemplate,
+  isEvent,
+  isEvents,
+  isInvitationDetail,
+  isUuid,
+} from "./contract";
+import {
+  isMessageTemplateLibrary,
+  templateOption,
+  type TemplateOption,
+} from "./message-templates";
 import type { InvitationQuery } from "./query";
 import { isInvitationOrigin } from "./create-workflow";
 import { isNullableSide } from "./side";
@@ -94,7 +105,8 @@ export function isInvitationList(v: unknown): v is AdminInvitationListResponse {
         date(row.updatedAt) &&
         nullableDate(row.archivedAt) &&
         nullableDate(row.rsvpDeadlineAt) &&
-        optional(row.lastOpenedAt, nullableDate),
+        optional(row.lastOpenedAt, nullableDate) &&
+        optional(row.messageTemplate, isAssignedTemplate),
     )
   );
 }
@@ -233,4 +245,18 @@ export async function getInvitationDetail(
     logReadFailure("getInvitationDetail", error);
     return { kind: "unavailable" };
   }
+}
+
+/** OWNER filter and export choices; a failed read leaves only "Belum ada templat". */
+export async function getMessageTemplateOptions(): Promise<TemplateOption[]> {
+  try {
+    const { data, response } = await (
+      await clientForRead()
+    ).GET("/api/admin/message-templates");
+    if (response.status === 200 && isMessageTemplateLibrary(data))
+      return data.templates.map(templateOption);
+  } catch (error) {
+    logReadFailure("getMessageTemplateOptions", error);
+  }
+  return [];
 }

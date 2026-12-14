@@ -7,6 +7,7 @@ import {
 import { currentSession } from "../auth/browser-client";
 import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import { safeInvitationUrl } from "./create-workflow";
+import { invitationTemplateRefusals } from "./message-templates";
 
 export const UNCERTAIN_CREATE =
   "Hasil pembuatan undangan belum terkonfirmasi. Periksa daftar undangan sebelum membuat lagi karena undangan mungkin sudah tersimpan.";
@@ -69,6 +70,9 @@ export async function createInvitation(
         message:
           "Undangan ditolak. Periksa isian dan acara yang dipilih, lalu kirim kembali.",
       };
+    const refusal = invitationTemplateRefusals[code ?? ""];
+    if (response.status === 409 && refusal)
+      return { kind: "rejected", message: refusal };
     if (response.status === 409 && code === "CONFLICT")
       return {
         kind: "rejected",
