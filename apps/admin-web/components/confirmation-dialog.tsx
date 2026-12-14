@@ -9,9 +9,9 @@ import {
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 
-// Permanent-delete dialogs: a calm red confirm (red-800 on a light red tint) and a thin keyboard-only focus ring.
+// Muted destructive actions use a light red tint and a thin keyboard-only focus ring.
 const thinFocus = "focus-visible:outline-2 focus-visible:outline-offset-2";
-const quietDelete = `${thinFocus} border-destructive/25 bg-destructive/10 text-red-800 hover:not-disabled:bg-destructive/15`;
+const quietConfirm = `${thinFocus} border-destructive/25 bg-destructive/10 text-red-800 hover:not-disabled:bg-destructive/15`;
 
 // Browsers keep keyboard mode after typing even when a menu then opens by click (Radix triggers never take
 // pointer focus), so Batal would show its ring on a pointer open. Track the last input ourselves.
@@ -43,6 +43,7 @@ export function ConfirmationDialog({
   confirmDisabled = false,
   destructive = false,
   permanentDelete = false,
+  mutedDestructive = permanentDelete,
 }: {
   children: ReactNode;
   confirmLabel: string;
@@ -56,17 +57,18 @@ export function ConfirmationDialog({
   pendingLabel?: string;
   confirmDisabled?: boolean;
   destructive?: boolean;
-  /** Muted red confirm and thin focus rings, for dialogs that delete data for good. */
   permanentDelete?: boolean;
+  /** Reuse the permanent-delete presentation for other destructive actions. */
+  mutedDestructive?: boolean;
 }) {
   // Callers mount this only while open, so there is no Radix Trigger to refocus; return focus to the opener.
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     opener.current = focusOrigin();
   }, []);
-  // Until the first key press, a pointer-opened delete dialog shows no ring on Batal.
+  // Until the first key press, a pointer-opened dialog shows no ring on Batal.
   const [pointerOpen, setPointerOpen] = useState(
-    () => permanentDelete && lastInput === "pointer",
+    () => mutedDestructive && lastInput === "pointer",
   );
   return (
     <AlertDialog
@@ -97,7 +99,7 @@ export function ConfirmationDialog({
               className={
                 pointerOpen
                   ? "focus-visible:outline-none"
-                  : permanentDelete
+                  : mutedDestructive
                     ? thinFocus
                     : undefined
               }
@@ -109,7 +111,7 @@ export function ConfirmationDialog({
           </AlertDialogCancel>
           <Button
             variant={destructive ? "destructive" : "default"}
-            className={permanentDelete ? quietDelete : undefined}
+            className={mutedDestructive ? quietConfirm : undefined}
             disabled={pending || confirmDisabled}
             onClick={onConfirm}
             type="button"

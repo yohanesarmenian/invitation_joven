@@ -35,6 +35,7 @@ import {
   type AdminInvitationPublicUrlResponseDto,
 } from "./dto/admin-read.dto.js";
 import type {
+  AdminBulkArchiveResponseDto,
   AdminBulkDeleteResponseDto,
   AdminInviteeMutationDto,
   ArchiveAdminInvitationResponseDto,
@@ -607,7 +608,7 @@ function normalizeArchiveInput(body: unknown): void {
 }
 
 /** `{ ids }`: 1..MAX_PAGE_SIZE distinct UUIDs, sorted so concurrent batches lock rows in one order. */
-function normalizeBulkDeleteInput(body: unknown): string[] {
+function normalizeBulkSelection(body: unknown): string[] {
   if (!isPlainObject(body)) {
     validationError();
   }
@@ -923,7 +924,7 @@ export class AdminMutationService {
     body: unknown,
     actor: AdminActor,
   ): Promise<AdminBulkDeleteResponseDto> {
-    const ids = normalizeBulkDeleteInput(body);
+    const ids = normalizeBulkSelection(body);
     await this.deleteInvitations(ids, actor, true);
     return { deletedCount: ids.length };
   }
@@ -961,6 +962,32 @@ export class AdminMutationService {
     }
   }
 
+  async bulkArchiveInvitations(
+    body: unknown,
+    actor: AdminActor,
+  ): Promise<AdminBulkArchiveResponseDto> {
+    const ids = normalizeBulkSelection(body);
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<
+          Pick<LockedInvitationRow, "id" | "status" | "updatedAt">[]
+        >`
+          SELECT id, status, updated_at AS "updatedAt" FROM invitations
+          WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE NOWAIT`;
+        if (rows.length !== ids.length) notFound();
+        if (rows.some((row) => row.status !== InvitationStatus.ACTIVE))
+          conflict("Only active invitations can be archived in bulk.");
+        for (const row of rows)
+          await this.archiveLockedInvitation(tx, row, actor);
+      });
+    } catch (error) {
+      if (isAdminDeletionConflict(error))
+        conflict("Invitation is being updated.");
+      throw error;
+    }
+    return { archivedCount: ids.length };
+  }
+
   async archiveInvitation(
     invitationId: string,
     body: unknown,
@@ -983,32 +1010,7 @@ export class AdminMutationService {
         };
       }
 
-      const archivedAt = new Date();
-      const updated = await tx.invitation.update({
-        data: {
-          archivedAt,
-          status: InvitationStatus.ARCHIVED,
-          updatedAt: nextMonotonicTimestamp(invitation.updatedAt),
-        },
-        select: {
-          archivedAt: true,
-          id: true,
-        },
-        where: { id: invitation.id },
-      });
-
-      if (updated.archivedAt === null) {
-        throw new Error("Failed to archive invitation.");
-      }
-      await recordAdminActivity(tx, actor, {
-        action: "INVITATION_ARCHIVED",
-        invitationId: updated.id,
-      });
-
-      return {
-        archivedAt: updated.archivedAt,
-        id: updated.id,
-      };
+      return this.archiveLockedInvitation(tx, invitation, actor);
     });
 
     return {
@@ -1017,6 +1019,39 @@ export class AdminMutationService {
         id: archived.id,
         status: InvitationStatus.ARCHIVED,
       },
+    };
+  }
+
+  private async archiveLockedInvitation(
+    tx: Prisma.TransactionClient,
+    invitation: Pick<LockedInvitationRow, "id" | "updatedAt">,
+    actor: AdminActor,
+  ) {
+    const archivedAt = new Date();
+    const updated = await tx.invitation.update({
+      data: {
+        archivedAt,
+        status: InvitationStatus.ARCHIVED,
+        updatedAt: nextMonotonicTimestamp(invitation.updatedAt),
+      },
+      select: {
+        archivedAt: true,
+        id: true,
+      },
+      where: { id: invitation.id },
+    });
+
+    if (updated.archivedAt === null) {
+      throw new Error("Failed to archive invitation.");
+    }
+    await recordAdminActivity(tx, actor, {
+      action: "INVITATION_ARCHIVED",
+      invitationId: updated.id,
+    });
+
+    return {
+      archivedAt: updated.archivedAt,
+      id: updated.id,
     };
   }
 
@@ -1398,7 +1433,7 @@ export class AdminMutationService {
     body: unknown,
     actor: AdminActor,
   ): Promise<AdminBulkDeleteResponseDto> {
-    const ids = normalizeBulkDeleteInput(body);
+    const ids = normalizeBulkSelection(body);
     return this.prisma.$transaction(async (tx) => {
       // Wish submission replay rows cascade with the message.
       const { count } = await tx.guestMessage.deleteMany({

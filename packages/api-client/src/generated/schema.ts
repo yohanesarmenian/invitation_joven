@@ -295,6 +295,23 @@ export interface paths {
         patch: operations["AdminMutationController_updateInvitation"];
         trace?: never;
     };
+    "/api/admin/invitations/bulk-archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive active invitations, all or nothing */
+        post: operations["AdminMutationController_bulkArchiveInvitations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/invitations/bulk-delete": {
         parameters: {
             query?: never;
@@ -1530,7 +1547,7 @@ export interface components {
             isHidden: boolean;
         };
         AdminBulkDeleteRequestDto: {
-            /** @description Rows to delete in one all-or-nothing batch, at most one list page. */
+            /** @description Rows to process in one all-or-nothing batch, at most one list page. */
             ids: string[];
         };
         AdminBulkDeleteResponseDto: {
@@ -1670,6 +1687,13 @@ export interface components {
         AdminInvitationDetailResponseDto: {
             publicInvitationOrigin?: string | null;
             invitation: components["schemas"]["AdminInvitationDetailDto"];
+        };
+        AdminBulkArchiveRequestDto: {
+            /** @description Rows to process in one all-or-nothing batch, at most one list page. */
+            ids: string[];
+        };
+        AdminBulkArchiveResponseDto: {
+            archivedCount: number;
         };
         ArchiveAdminInvitationSummaryDto: {
             /** Format: uuid */
@@ -3932,6 +3956,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminInvitationDetailResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_bulkArchiveInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBulkArchiveRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBulkArchiveResponseDto"];
                 };
             };
             400: {
