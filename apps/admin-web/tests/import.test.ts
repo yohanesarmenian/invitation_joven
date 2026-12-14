@@ -15,7 +15,12 @@ import {
   initialImportState,
   type ImportState,
 } from "../src/imports/state";
-import { commitImport, validateImport } from "../src/imports/client";
+import {
+  commitImport,
+  importOptionFields,
+  noImportOptions,
+  validateImport,
+} from "../src/imports/client";
 import { preview, receipt } from "./import-fixtures";
 import { auth, failure, json } from "./fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -324,4 +329,87 @@ it("marks preview rows and the outcome with stable test ids", () => {
   expect(page).toMatch(
     /<div [^>]*data-testid="import-outcome"[^>]*tabindex="-1"|<div [^>]*tabindex="-1"[^>]*data-testid="import-outcome"/i,
   );
+});
+
+const familyId = "00000000-0000-4000-8000-000000000001";
+it("serializes import options, omitting empty ones and template fields for managers", () => {
+  expect(importOptionFields(noImportOptions, true)).toEqual([]);
+  const options = {
+    defaultSide: "BRIDE" as const,
+    defaultMessageTemplateId: familyId,
+    mappings: { "Keluarga lama": familyId, Teman: null },
+  };
+  expect(importOptionFields(options, true)).toEqual([
+    ["defaultSide", "BRIDE"],
+    ["defaultMessageTemplateId", familyId],
+    [
+      "messageTemplateMappings",
+      JSON.stringify({ "Keluarga lama": familyId, Teman: null }),
+    ],
+  ]);
+  expect(importOptionFields(options, false)).toEqual([
+    ["defaultSide", "BRIDE"],
+  ]);
+});
+it("accepts resolved template fields and template issue codes", () => {
+  const value = structuredClone(preview);
+  Object.assign(value.rows[0]!.parsed!, {
+    messageTemplate: { id: familyId, name: "Keluarga" },
+    messageTemplateSource: "MAPPING",
+  });
+  Object.assign(value.rows[1]!.warnings[0]!, {
+    code: "MESSAGE_TEMPLATE_IGNORED",
+  });
+  Object.assign(value.rows[2]!.errors[0]!, {
+    code: "UNRESOLVED_MESSAGE_TEMPLATE",
+  });
+  value.unresolvedMessageTemplates = [
+    {
+      rawName: "Keluarga lama",
+      reason: "RENAMED",
+      rowNumbers: [8],
+      suggestion: { id: familyId, name: "Keluarga" },
+    },
+  ];
+  expect(isPreview(value)).toBe(true);
+  Reflect.set(value.rows[0]!.parsed!, "messageTemplate", null);
+  Reflect.set(value.rows[0]!.parsed!, "messageTemplateSource", null);
+  expect(isPreview(value)).toBe(true);
+});
+it.each([
+  ["messageTemplate", { id: "bad", name: "Keluarga" }],
+  ["messageTemplateSource", "FILE"],
+])("rejects malformed parsed %s", (key, bad) => {
+  const value = structuredClone(preview);
+  Reflect.set(value.rows[0]!.parsed!, key, bad);
+  expect(isPreview(value)).toBe(false);
+});
+it.each([
+  undefined,
+  [{ rawName: "X", reason: "MISSING", rowNumbers: [2] }],
+  [{ rawName: "X", reason: "NOT_FOUND", rowNumbers: [-1] }],
+])("rejects malformed unresolved templates %#", (unresolved) => {
+  const value = structuredClone(preview);
+  Reflect.set(value, "unresolvedMessageTemplates", unresolved);
+  expect(isPreview(value)).toBe(false);
+});
+it("a re-check with new options keeps the preview and carries unchanged choices over", () => {
+  let s = ready();
+  s = importReducer(s, { type: "select", rowNumber: 2, checked: false });
+  s = importReducer(s, { type: "acknowledge", rowNumber: 5, checked: true });
+  s = importReducer(s, { type: "select", rowNumber: 5, checked: true });
+  s = importReducer(s, { type: "validate", keep: true });
+  expect(s.stage).toBe("VALIDATING");
+  expect(s.preview).toBe(preview);
+  const again = importReducer(s, { type: "preview", preview });
+  expect(again.selected).toEqual([5]);
+  expect(again.acknowledged).toEqual([5]);
+  const changed = structuredClone(preview);
+  changed.rows[1]!.warnings[0]!.message = "Berbeda";
+  const reread = importReducer(s, { type: "preview", preview: changed });
+  expect(reread.acknowledged).toEqual([]);
+  expect(reread.selected).toEqual([]);
+  const failed = importReducer(s, { type: "failure", message: "Gagal" });
+  expect(failed.preview).toBeNull();
+  expect(failed.selected).toEqual([]);
 });

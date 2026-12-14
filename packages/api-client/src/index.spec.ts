@@ -730,6 +730,7 @@ describe("generated API client", () => {
         validRows: 1,
         warningRows: 1,
       },
+      unresolvedMessageTemplates: [],
     };
     const aliasResponse: GuestImportValidateResponse = response;
 

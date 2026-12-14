@@ -24,6 +24,8 @@ export type InvitationQuery = {
   secondEventId?: string;
   opening?: "opened" | "unopened";
   side?: InvitationSide | "UNASSIGNED";
+  /** OWNER only: a template id, or UNASSIGNED for invitations on Templat umum. */
+  messageTemplate?: string;
 };
 export type SearchParams = Record<string, string | string[] | undefined>;
 export function parseInvitationQuery(
@@ -42,6 +44,7 @@ export function parseInvitationQuery(
     "secondEventId",
     "opening",
     "side",
+    "messageTemplate",
     "created",
     "deleted",
   ];
@@ -104,6 +107,16 @@ export function parseInvitationQuery(
     return null;
   const side = params.side || undefined;
   if (side !== undefined && !isSideFilter(side)) return null;
+  const messageTemplate =
+    typeof params.messageTemplate === "string" && params.messageTemplate
+      ? params.messageTemplate
+      : undefined;
+  if (
+    messageTemplate !== undefined &&
+    messageTemplate !== "UNASSIGNED" &&
+    !isUuid(messageTemplate)
+  )
+    return null;
   const needsEvent = eligibility === "includes" || eligibility === "exact";
   if (
     (needsEvent && !isUuid(eventId)) ||
@@ -130,6 +143,10 @@ export function parseInvitationQuery(
         : undefined,
     opening,
     side,
+    messageTemplate:
+      messageTemplate === "UNASSIGNED"
+        ? messageTemplate
+        : messageTemplate?.toLowerCase(),
   };
 }
 export function queryString(query: InvitationQuery): string {

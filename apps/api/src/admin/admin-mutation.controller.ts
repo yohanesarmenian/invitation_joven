@@ -32,6 +32,7 @@ import type { RequestWithAdminContext } from "../common/admin-security.guard.js"
 import { AdminRole } from "../generated/prisma/client.js";
 import { adminActor } from "./admin-activity.js";
 import {
+  assertManagerInvitationBody,
   isInvitationManager,
   managerInvitationDetail,
 } from "./invitation-manager-view.js";
@@ -62,6 +63,10 @@ import {
   UpdateAdminInviteeRequestDto,
   UpdateAdminInvitationRequestDto,
 } from "./dto/admin-mutation.dto.js";
+import {
+  AssignMessageTemplateRequestDto,
+  AssignMessageTemplateResponseDto,
+} from "./dto/message-templates.dto.js";
 
 @ApiTags("Admin")
 @Controller("api/admin/invitations")
@@ -84,6 +89,7 @@ export class AdminMutationController {
     @Body() body: CreateAdminInvitationRequestDto,
     @Req() request: RequestWithAdminContext,
   ): Promise<CreateAdminInvitationResponseDto> {
+    if (isInvitationManager(request)) assertManagerInvitationBody(body);
     const created = await this.adminMutationService.createInvitation(
       body,
       adminActor(request),
@@ -92,6 +98,28 @@ export class AdminMutationController {
     return isInvitationManager(request)
       ? { ...created, invitation: managerInvitationDetail(created.invitation) }
       : created;
+  }
+
+  @Post("message-template")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Assign, replace, or clear the message template of invitations",
+  })
+  @ApiBody({ type: AssignMessageTemplateRequestDto })
+  @ApiOkResponse({ type: AssignMessageTemplateResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  assignMessageTemplate(
+    @Body() body: AssignMessageTemplateRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AssignMessageTemplateResponseDto> {
+    return this.adminMutationService.assignMessageTemplate(
+      body,
+      adminActor(request),
+    );
   }
 
   @Patch(":invitationId")
@@ -110,6 +138,7 @@ export class AdminMutationController {
     @Body() body: UpdateAdminInvitationRequestDto,
     @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationDetailResponseDto> {
+    if (isInvitationManager(request)) assertManagerInvitationBody(body);
     const detail = await this.adminMutationService.updateInvitation(
       invitationId,
       body,
@@ -401,7 +430,8 @@ export class AdminMessageMutationController {
   @Post("bulk-delete")
   @HttpCode(200)
   @ApiOperation({
-    summary: "Permanently delete guest messages, visible or hidden, all or nothing",
+    summary:
+      "Permanently delete guest messages, visible or hidden, all or nothing",
   })
   @ApiBody({ type: AdminBulkDeleteRequestDto })
   @ApiOkResponse({ type: AdminBulkDeleteResponseDto })

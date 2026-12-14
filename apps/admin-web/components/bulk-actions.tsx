@@ -31,7 +31,7 @@ const Selection = createContext<{
   disabled: boolean;
 } | null>(null);
 
-function useSelection() {
+export function useSelection() {
   const context = useContext(Selection);
   if (!context) throw new Error("Bulk selection controls need <BulkActions>.");
   return context;
@@ -50,6 +50,7 @@ export function BulkActions({
   page,
   previousHref,
   csrfToken,
+  actions,
   children,
 }: {
   kind: Kind;
@@ -61,6 +62,8 @@ export function BulkActions({
   /** Preserve filters when the action empties this page. */
   previousHref: string;
   csrfToken: string;
+  /** More actions for a selection of active invitations; they read it with useSelection(). */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -210,16 +213,19 @@ export function BulkActions({
           className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-md"
         >
           <p aria-hidden="true" className="text-sm font-medium tabular-nums">
-            {count} dipilih{archiving ? " untuk diarsipkan" : ""}
+            {count} dipilih{archiving && !actions ? " untuk diarsipkan" : ""}
           </p>
-          <Button
-            type="button"
-            variant={archiving ? "default" : "destructive"}
-            disabled={!hydrated || signingOut || pending}
-            onClick={() => setConfirming(true)}
-          >
-            {archiving ? "Arsipkan…" : "Hapus permanen…"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {archiving && actions}
+            <Button
+              type="button"
+              variant={archiving ? "default" : "destructive"}
+              disabled={!hydrated || signingOut || pending}
+              onClick={() => setConfirming(true)}
+            >
+              {archiving ? "Arsipkan…" : "Hapus permanen…"}
+            </Button>
+          </div>
         </div>
       )}
       {/* Stays mounted so screen readers hear each count change. Not server-rendered: Radix
@@ -286,6 +292,7 @@ export function SelectAllRows() {
   const all = selected.length === eligible.length;
   return (
     <Checkbox
+      formless
       aria-label={allLabel}
       title={allLabel}
       checked={all ? true : selected.length ? "indeterminate" : false}
@@ -300,6 +307,7 @@ export function SelectRow({ id, name }: { id: string; name: string }) {
   const checked = selected.includes(id);
   return (
     <Checkbox
+      formless
       aria-label={`Pilih ${name}`}
       checked={checked}
       disabled={disabled || (selected.length > 0 && !eligible.includes(id))}

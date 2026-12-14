@@ -17,13 +17,23 @@ export function adminActor(request: RequestWithAdminContext): AdminActor {
   return { id: user.id, role: user.role };
 }
 
+type MessageTemplateAction = Extract<
+  AdminActivityAction,
+  `MESSAGE_TEMPLATE_${string}`
+>;
+
 type ActivityTarget =
   | { action: "IMPORT_COMMITTED"; importBatchId: string }
   | { action: "GUEST_MESSAGES_DELETED"; deletedCount: number }
   | {
+      action: MessageTemplateAction;
+      messageTemplateId: string;
+      changedFields?: string[];
+    }
+  | {
       action: Exclude<
         AdminActivityAction,
-        "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED"
+        "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | MessageTemplateAction
       >;
       invitationId: string;
       changedFields?: string[];

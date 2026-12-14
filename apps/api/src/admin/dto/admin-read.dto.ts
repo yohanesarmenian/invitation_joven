@@ -184,6 +184,13 @@ export class AdminInvitationListQueryDto {
   @ApiPropertyOptional({ enum: adminInvitationSideFilters, type: String })
   side?: AdminInvitationSideFilter;
 
+  @ApiPropertyOptional({
+    description:
+      "Message template id, or UNASSIGNED. OWNER only; INVITATION_MANAGER gets 403.",
+    type: String,
+  })
+  messageTemplate?: string;
+
   @ApiPropertyOptional({ maxLength: 100, type: String })
   search?: string;
 
@@ -198,6 +205,20 @@ export class AdminInvitationListQueryDto {
 
   @ApiPropertyOptional({ maximum: 100, minimum: 1, type: Number })
   pageSize?: number;
+}
+
+export class InvitationMessageTemplateSummaryDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id: string;
+
+  @ApiProperty({ type: String })
+  name: string;
+
+  @ApiProperty({ enum: adminInvitationSides, nullable: true, type: String })
+  side: AdminInvitationSide | null;
+
+  @ApiProperty({ type: Boolean })
+  archived: boolean;
 }
 
 export class AdminInvitationListItemDto {
@@ -220,18 +241,35 @@ export class AdminInvitationListItemDto {
   side: AdminInvitationSide | null;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", enum: adminRsvpStatuses, type: String })
+    description: "Omitted for INVITATION_MANAGER.",
+    nullable: true,
+    type: () => InvitationMessageTemplateSummaryDto,
+  })
+  messageTemplate?: InvitationMessageTemplateSummaryDto | null;
+
+  @ApiPropertyOptional({
+    description: "Omitted for INVITATION_MANAGER.",
+    enum: adminRsvpStatuses,
+    type: String,
+  })
   rsvpStatus?: AdminRsvpStatus;
 
   @ApiProperty({ minimum: 0, type: Number })
   inviteeCount: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", minimum: 0, type: Number })
+    description: "Omitted for INVITATION_MANAGER.",
+    minimum: 0,
+    type: Number,
+  })
   openCount?: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", format: "date-time", nullable: true, type: String })
+    description: "Omitted for INVITATION_MANAGER.",
+    format: "date-time",
+    nullable: true,
+    type: String,
+  })
   lastOpenedAt?: string | null;
 
   @ApiProperty({ format: "date-time", nullable: true, type: String })
@@ -260,15 +298,23 @@ export class AdminInvitationOverviewDto {
   namedGuests: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", minimum: 0, type: Number })
+    description: "Omitted for INVITATION_MANAGER.",
+    minimum: 0,
+    type: Number,
+  })
   opened?: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", minimum: 0, type: Number })
+    description: "Omitted for INVITATION_MANAGER.",
+    minimum: 0,
+    type: Number,
+  })
   unopened?: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", type: () => AdminDashboardRsvpMetricsDto })
+    description: "Omitted for INVITATION_MANAGER.",
+    type: () => AdminDashboardRsvpMetricsDto,
+  })
   rsvp?: AdminDashboardRsvpMetricsDto;
 
   @ApiProperty({ type: () => [AdminInvitationEventCountDto] })
@@ -651,6 +697,13 @@ export class AdminInvitationDetailDto {
   @ApiProperty({ enum: adminInvitationSides, nullable: true, type: String })
   side: AdminInvitationSide | null;
 
+  @ApiPropertyOptional({
+    description: "Omitted for INVITATION_MANAGER.",
+    nullable: true,
+    type: () => InvitationMessageTemplateSummaryDto,
+  })
+  messageTemplate?: InvitationMessageTemplateSummaryDto | null;
+
   @ApiProperty({ type: Boolean })
   allowPlusOne: boolean;
 
@@ -667,15 +720,26 @@ export class AdminInvitationDetailDto {
   publicTokenVersion: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", minimum: 0, type: Number })
+    description: "Omitted for INVITATION_MANAGER.",
+    minimum: 0,
+    type: Number,
+  })
   openCount?: number;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", format: "date-time", nullable: true, type: String })
+    description: "Omitted for INVITATION_MANAGER.",
+    format: "date-time",
+    nullable: true,
+    type: String,
+  })
   firstOpenedAt?: string | null;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", format: "date-time", nullable: true, type: String })
+    description: "Omitted for INVITATION_MANAGER.",
+    format: "date-time",
+    nullable: true,
+    type: String,
+  })
   lastOpenedAt?: string | null;
 
   @ApiProperty({ format: "date-time", type: String })
@@ -694,15 +758,22 @@ export class AdminInvitationDetailDto {
   eligibility: AdminInvitationEligibilityDto[];
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", nullable: true, type: () => AdminInvitationRsvpSummaryDto })
+    description: "Omitted for INVITATION_MANAGER.",
+    nullable: true,
+    type: () => AdminInvitationRsvpSummaryDto,
+  })
   rsvp?: AdminInvitationRsvpSummaryDto | null;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", type: () => AdminGuestMessageSummaryDto })
+    description: "Omitted for INVITATION_MANAGER.",
+    type: () => AdminGuestMessageSummaryDto,
+  })
   messages?: AdminGuestMessageSummaryDto;
 
   @ApiPropertyOptional({
-    description: "Omitted for INVITATION_MANAGER.", type: () => [AdminCheckinPassMetadataDto] })
+    description: "Omitted for INVITATION_MANAGER.",
+    type: () => [AdminCheckinPassMetadataDto],
+  })
   checkinPasses?: AdminCheckinPassMetadataDto[];
 }
 

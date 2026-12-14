@@ -58,11 +58,12 @@ test("personal message reads the current link without recording an open and dete
     });
   });
   await page.goto("/settings/message-template");
+  // The household has no named template, so it uses Templat umum.
   await page
-    .getByLabel("Templat pesan")
+    .getByRole("textbox", { name: "Templat umum" })
     .fill("Halo [nama],\nBuka [Link Undangan] ya.");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
-  await expect(page.getByText("Templat pesan disimpan.")).toBeVisible();
+  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
+  await expect(page.getByText("Templat umum disimpan.")).toBeVisible();
   await page.goto(`/invitations/${household.id}`);
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
@@ -87,6 +88,10 @@ test("personal message reads the current link without recording an open and dete
   await list.goto("/invitations");
   const download = list.waitForEvent("download");
   await list.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await list
+    .getByRole("dialog", { name: "Unduh daftar pesan" })
+    .getByRole("button", { name: "Unduh", exact: true })
+    .click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("daftar-undangan.xlsx");
   const book = new ExcelJS.Workbook();
@@ -94,10 +99,17 @@ test("personal message reads the current link without recording an open and dete
   await list.close();
   const sheet = book.getWorksheet("Daftar undangan")!;
   const rows = sheet.getSheetValues().map((row) => row?.slice(1));
-  expect(rows[1]).toEqual(["Nama", "Sisi", "Link undangan", "Pesan"]);
+  expect(rows[1]).toEqual([
+    "Nama",
+    "Pihak",
+    "Templat",
+    "Link undangan",
+    "Pesan",
+  ]);
   expect(rows).toContainEqual([
     household.name,
     "",
+    "Templat umum",
     link,
     `Halo ${household.name},\nBuka ${link} ya.`,
   ]);

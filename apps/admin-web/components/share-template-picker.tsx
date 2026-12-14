@@ -1,0 +1,70 @@
+"use client";
+
+import {
+  AS_ASSIGNED,
+  assignedTemplateLabel,
+  resolveShare,
+  shareChoices,
+  type ShareContext,
+} from "../src/invitations/message-templates";
+import { sideLabel } from "../src/invitations/side";
+import { FormSelect } from "./form-select";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
+
+export const NOT_PROOF_OF_DELIVERY =
+  "Menyalin pesan atau membuka WhatsApp bukan bukti pesan sudah terkirim.";
+
+/** Recipient, side and template of one personal message, with a one-time template override that is never saved. */
+export function ShareTemplatePicker({
+  id,
+  context,
+  choice,
+  onChoice,
+  disabled,
+}: {
+  id: string;
+  context: ShareContext;
+  choice: string;
+  onChoice: (choice: string) => void;
+  disabled?: boolean;
+}) {
+  const resolved = resolveShare(context, choice);
+  return (
+    <div className="grid min-w-0 gap-3">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Penerima</dt>
+        <dd className="wrap-anywhere">{context.name}</dd>
+        <dt className="text-muted-foreground">Pihak</dt>
+        <dd>{sideLabel(context.side)}</dd>
+        <dt className="text-muted-foreground">Templat</dt>
+        <dd className="wrap-anywhere" data-testid="share-template">
+          {resolved?.label ?? "Templat tidak tersedia"}
+          {choice !== AS_ASSIGNED && (
+            <span className="text-muted-foreground">
+              {" "}
+              · hanya untuk pesan ini
+            </span>
+          )}
+          {choice === AS_ASSIGNED && !context.assigned && (
+            <span className="text-muted-foreground"> · belum ada templat</span>
+          )}
+        </dd>
+      </dl>
+      <Field>
+        <FieldLabel htmlFor={id}>Templat untuk pesan ini</FieldLabel>
+        <FormSelect
+          id={id}
+          value={choice}
+          disabled={disabled}
+          emptyLabel={`Sesuai undangan (${assignedTemplateLabel(context.assigned)})`}
+          options={shareChoices(context)}
+          onValueChange={onChoice}
+          aria-describedby={`${id}-hint`}
+        />
+        <FieldDescription id={`${id}-hint`}>
+          Pilihan ini tidak disimpan dan tidak mengubah templat undangan.
+        </FieldDescription>
+      </Field>
+    </div>
+  );
+}

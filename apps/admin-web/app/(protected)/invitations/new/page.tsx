@@ -3,7 +3,10 @@ import { PageHeader } from "../../../../components/page-header";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
-import { getEvents } from "../../../../src/invitations/server-invitations";
+import {
+  getEvents,
+  getMessageTemplateOptions,
+} from "../../../../src/invitations/server-invitations";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { InvitationReadError } from "../../../../components/invitation-list";
 import { CreateInvitationForm } from "../../../../components/create-invitation-form";
@@ -12,9 +15,11 @@ import { started } from "../../../../src/started";
 async function CreateContent({
   csrfToken,
   read,
+  templates,
 }: {
   csrfToken: string;
   read: ReturnType<typeof getEvents>;
+  templates?: ReturnType<typeof getMessageTemplateOptions>;
 }) {
   const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -26,7 +31,11 @@ async function CreateContent({
       />
     );
   return (
-    <CreateInvitationForm events={result.data.events} csrfToken={csrfToken} />
+    <CreateInvitationForm
+      events={result.data.events}
+      csrfToken={csrfToken}
+      templates={await templates}
+    />
   );
 }
 export const metadata = { title: "Buat Undangan" };
@@ -48,7 +57,15 @@ export default async function NewInvitationPage() {
           <CardsSkeleton label="Memuat acara pernikahan…" cards={[96]} />
         }
       >
-        <CreateContent csrfToken={session.auth.csrfToken} read={read} />
+        <CreateContent
+          csrfToken={session.auth.csrfToken}
+          read={read}
+          templates={
+            session.auth.user.role === "OWNER"
+              ? started(getMessageTemplateOptions())
+              : undefined
+          }
+        />
       </Suspense>
     </>
   );

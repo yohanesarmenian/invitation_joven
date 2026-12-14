@@ -16,6 +16,16 @@ import {
   type MessageContext,
 } from "../src/invitations/lifecycle";
 import { fillMessageTemplate } from "../src/invitations/message-template";
+import {
+  AS_ASSIGNED,
+  resolveShare,
+  shareChange,
+  shareChangeMessage,
+} from "../src/invitations/message-templates";
+import {
+  NOT_PROOF_OF_DELIVERY,
+  ShareTemplatePicker,
+} from "./share-template-picker";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
@@ -35,6 +45,8 @@ export function PersonalInviteMessage({
 }) {
   const hydrated = useHydrated();
   const [draft, setDraft] = useState<Draft>();
+  // One-time override; never saved and reset with every fresh preview.
+  const [choice, setChoice] = useState(AS_ASSIGNED);
   const [link, setLink] = useState<string>();
   const [feedback, setFeedback] = useState<{
     tone: FeedbackTone;
@@ -143,6 +155,7 @@ export function PersonalInviteMessage({
       setLink(publicUrl);
       if (action === "template" || !draft) {
         setDraft({ context, version: publicTokenVersion });
+        setChoice(AS_ASSIGNED);
         setFeedback({
           tone: "info",
           text: "Periksa isi pesan sebelum membagikannya.",
@@ -150,24 +163,24 @@ export function PersonalInviteMessage({
         return;
       }
 
-      const linkChanged =
-        draft.version !== publicTokenVersion || (link && link !== publicUrl);
-      if (
-        linkChanged ||
-        draft.context.name !== context.name ||
-        draft.context.template !== context.template
-      ) {
+      const change = shareChange(
+        { ...draft, link: link ?? publicUrl },
+        { context, version: publicTokenVersion, link: publicUrl },
+        choice,
+      );
+      const resolved = resolveShare(context, choice);
+      if (change || !resolved) {
         setDraft({ context, version: publicTokenVersion });
+        if (change === "choice" || change === "assignment")
+          setChoice(AS_ASSIGNED);
         setFeedback({
           tone: "warning",
-          text: linkChanged
-            ? "Tautan undangan berubah. Periksa pratinjau terbaru sebelum membagikannya."
-            : "Nama undangan atau templat pesan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
+          text: shareChangeMessage[change ?? "choice"],
         });
         return;
       }
 
-      const text = fillMessageTemplate(context.template, {
+      const text = fillMessageTemplate(resolved.body, {
         name: context.name,
         link: publicUrl,
       });
@@ -210,6 +223,7 @@ export function PersonalInviteMessage({
   }
 
   const busy = !hydrated || pending || signingOut;
+  const resolved = draft && resolveShare(draft.context, choice);
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
       <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
@@ -225,6 +239,13 @@ export function PersonalInviteMessage({
       </div>
       {draft && (
         <div className="mt-1 grid min-w-0 grid-cols-1 gap-3 border-t pt-4">
+          <ShareTemplatePicker
+            id="personal-message-template"
+            context={draft.context}
+            choice={choice}
+            onChoice={setChoice}
+            disabled={busy}
+          />
           <Field className="min-w-0">
             <FieldLabel htmlFor="personal-message">Pratinjau pesan</FieldLabel>
             <Textarea
@@ -233,27 +254,28 @@ export function PersonalInviteMessage({
               lang="id"
               rows={12}
               className="max-h-96"
-              value={fillMessageTemplate(draft.context.template, {
+              value={fillMessageTemplate(resolved?.body ?? "", {
                 name: draft.context.name,
                 link: link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
               })}
               readOnly
             />
             <FieldDescription>
-              Isi pesan mengikuti{" "}
+              Kelola isi pesan di{" "}
               <Link
                 href="/settings/message-template"
                 prefetch={false}
                 className="font-medium text-foreground underline underline-offset-4"
               >
-                templat pesan
+                Templat Pesan
               </Link>
               .
             </FieldDescription>
           </Field>
           <div className="col-span-full flex flex-col gap-2">
             <p className="text-muted-foreground">
-              Periksa penerima di WhatsApp sebelum mengirim.
+              Periksa penerima di WhatsApp sebelum mengirim.{" "}
+              {NOT_PROOF_OF_DELIVERY}
             </p>
             <FormActions>
               <Button

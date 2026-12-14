@@ -34,6 +34,7 @@ import {
   type AdminInvitationDetailResponseDto,
   type AdminInvitationPublicUrlResponseDto,
 } from "./dto/admin-read.dto.js";
+import type { AssignMessageTemplateResponseDto } from "./dto/message-templates.dto.js";
 import type {
   AdminBulkArchiveResponseDto,
   AdminBulkDeleteResponseDto,
@@ -44,7 +45,12 @@ import type {
 } from "./dto/admin-mutation.dto.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
 import { type AdminActor, recordAdminActivity } from "./admin-activity.js";
-import { lockHouseholdNames } from "./household-lock.js";
+import { lockHouseholdNames, lockMessageTemplates } from "./household-lock.js";
+import {
+  assignableMessageTemplate,
+  compatible,
+  messageTemplateConflict,
+} from "./message-templates.js";
 
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -56,6 +62,7 @@ const WRITABLE_UPDATE_FIELDS = new Set([
   "rsvpDeadlineAt",
   "notes",
   "side",
+  "messageTemplateId",
 ]);
 const CREATE_FIELDS = new Set([
   "displayName",
@@ -65,9 +72,15 @@ const CREATE_FIELDS = new Set([
   "rsvpDeadlineAt",
   "notes",
   "side",
+  "messageTemplateId",
   "eventIds",
   "invitees",
 ]);
+const ASSIGN_MESSAGE_TEMPLATE_FIELDS = new Set([
+  "invitations",
+  "messageTemplateId",
+]);
+const MAX_MESSAGE_TEMPLATE_ASSIGNMENTS = 100;
 const INVITEE_FIELDS = new Set(["fullName", "category", "label"]);
 const UPDATE_INVITEE_FIELDS = new Set([
   "expectedUpdatedAt",
@@ -102,6 +115,7 @@ export type NormalizedCreateInput = {
   greetingName: string | null;
   invitees: NormalizedInviteeInput[];
   maxAdditionalChildren: number;
+  messageTemplateId?: string | null;
   notes: string | null;
   rsvpDeadlineAt: Date | null;
   side?: InvitationSide | null;
@@ -114,6 +128,7 @@ type NormalizedUpdateInput = {
     displayName?: string;
     greetingName?: string | null;
     maxAdditionalChildren?: number;
+    messageTemplateId?: string | null;
     notes?: string | null;
     rsvpDeadlineAt?: Date | null;
     side?: InvitationSide | null;
@@ -197,6 +212,19 @@ function normalizeRequiredText(value: unknown): string {
   }
 
   return normalized;
+}
+
+function normalizeNullableUuid(value: unknown): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    validationError();
+  }
+
+  assertUuid(value);
+  return value.toLowerCase();
 }
 
 function normalizeSide(value: unknown): InvitationSide | null {
@@ -535,6 +563,10 @@ export function normalizeAdminCreateInvitationInput(
     maxAdditionalChildren: normalizeNonNegativeInteger(
       body.maxAdditionalChildren,
     ),
+    messageTemplateId:
+      body.messageTemplateId === undefined
+        ? null
+        : normalizeNullableUuid(body.messageTemplateId),
     notes: normalizeNullableText(body.notes),
     rsvpDeadlineAt: normalizeOptionalDate(body.rsvpDeadlineAt),
     side: normalizeSide(body.side),
@@ -587,6 +619,10 @@ function normalizeUpdateInput(body: unknown): NormalizedUpdateInput {
     values.side = normalizeSide(body.side);
   }
 
+  if (Object.hasOwn(body, "messageTemplateId")) {
+    values.messageTemplateId = normalizeNullableUuid(body.messageTemplateId);
+  }
+
   if (Object.keys(values).length === 0) {
     validationError();
   }
@@ -594,6 +630,50 @@ function normalizeUpdateInput(body: unknown): NormalizedUpdateInput {
   return {
     expectedUpdatedAt: normalizeRequiredDate(body.expectedUpdatedAt),
     values,
+  };
+}
+
+function normalizeAssignMessageTemplateInput(body: unknown): {
+  invitations: { expectedUpdatedAt: Date; id: string }[];
+  messageTemplateId: string | null;
+} {
+  if (!isPlainObject(body)) {
+    validationError();
+  }
+
+  assertKnownKeys(body, ASSIGN_MESSAGE_TEMPLATE_FIELDS);
+
+  if (
+    !Object.hasOwn(body, "messageTemplateId") ||
+    !Array.isArray(body.invitations) ||
+    body.invitations.length < 1 ||
+    body.invitations.length > MAX_MESSAGE_TEMPLATE_ASSIGNMENTS
+  ) {
+    validationError();
+  }
+
+  const invitations = body.invitations.map((item: unknown) => {
+    if (!isPlainObject(item)) {
+      validationError();
+    }
+    assertKnownKeys(item, new Set(["expectedUpdatedAt", "id"]));
+    if (typeof item.id !== "string") {
+      validationError();
+    }
+    assertUuid(item.id);
+    return {
+      expectedUpdatedAt: normalizeRequiredDate(item.expectedUpdatedAt),
+      id: item.id.toLowerCase(),
+    };
+  });
+
+  if (new Set(invitations.map((item) => item.id)).size !== invitations.length) {
+    validationError();
+  }
+
+  return {
+    invitations,
+    messageTemplateId: normalizeNullableUuid(body.messageTemplateId),
   };
 }
 
@@ -772,6 +852,7 @@ export async function createAdminInvitationGraph(
       greetingName: input.greetingName,
       id,
       maxAdditionalChildren: input.maxAdditionalChildren,
+      messageTemplateId: input.messageTemplateId ?? null,
       notes: input.notes,
       publicTokenHash,
       publicTokenVersion,
@@ -811,7 +892,9 @@ function changedFieldNames(
   after: Record<string, unknown>,
 ): string[] {
   const same = (a: unknown, b: unknown) =>
-    a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+    a instanceof Date && b instanceof Date
+      ? a.getTime() === b.getTime()
+      : a === b;
   return Object.keys(after)
     .filter((field) => !same(before[field], after[field]))
     .sort();
@@ -840,6 +923,12 @@ export class AdminMutationService {
     this.publicBaseUrlService.getBaseOrigin();
     const created = await this.prisma.$transaction(async (tx) => {
       await lockHouseholdNames(tx);
+      if (input.messageTemplateId) {
+        await lockMessageTemplates(tx, "assign");
+        await assignableMessageTemplate(tx, input.messageTemplateId, [
+          input.side ?? null,
+        ]);
+      }
       const graph = await createAdminInvitationGraph(
         tx,
         this.credentialService,
@@ -878,6 +967,10 @@ export class AdminMutationService {
       if (input.values.displayName !== undefined) {
         await lockHouseholdNames(tx);
       }
+      const { messageTemplateId, side } = input.values;
+      if (messageTemplateId !== undefined || side !== undefined) {
+        await lockMessageTemplates(tx, "assign");
+      }
       const invitation = await this.lockInvitation(tx, invitationId);
       this.assertInvitationActive(invitation);
 
@@ -891,9 +984,37 @@ export class AdminMutationService {
       const fields = Object.keys(input.values);
       const before: Record<string, unknown> =
         await tx.invitation.findUniqueOrThrow({
-          select: Object.fromEntries(fields.map((field) => [field, true])),
+          select: Object.fromEntries(
+            [...fields, "messageTemplateId", "side"].map((field) => [
+              field,
+              true,
+            ]),
+          ),
           where: { id: invitation.id },
         });
+      const nextSide =
+        side === undefined ? (before.side as InvitationSide | null) : side;
+      const nextTemplateId =
+        messageTemplateId === undefined
+          ? (before.messageTemplateId as string | null)
+          : messageTemplateId;
+      if (nextTemplateId !== null) {
+        if (nextTemplateId !== before.messageTemplateId) {
+          await assignableMessageTemplate(tx, nextTemplateId, [nextSide]);
+        } else if (nextSide !== before.side) {
+          // An existing (possibly archived) assignment must stay compatible.
+          const assigned = await tx.messageTemplate.findUniqueOrThrow({
+            select: { side: true },
+            where: { id: nextTemplateId },
+          });
+          if (!compatible(assigned.side, nextSide)) {
+            messageTemplateConflict(
+              "MESSAGE_TEMPLATE_INCOMPATIBLE",
+              "The assigned message template does not fit this side.",
+            );
+          }
+        }
+      }
       await tx.invitation.update({
         data: {
           ...input.values,
@@ -909,6 +1030,79 @@ export class AdminMutationService {
     });
 
     return this.adminReadService.getInvitationDetail(invitationId);
+  }
+
+  /** All or nothing: every listed invitation gets the template, or none does. */
+  async assignMessageTemplate(
+    body: unknown,
+    actor: AdminActor,
+  ): Promise<AssignMessageTemplateResponseDto> {
+    const input = normalizeAssignMessageTemplateInput(body);
+    const ids = input.invitations.map((item) => item.id);
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await lockMessageTemplates(tx, "assign");
+        const rows = await tx.$queryRaw<
+          {
+            id: string;
+            messageTemplateId: string | null;
+            side: InvitationSide | null;
+            status: InvitationStatus;
+            updatedAt: Date;
+          }[]
+        >`
+          SELECT "id", "message_template_id" AS "messageTemplateId",
+            "side"::text AS "side", "status"::text AS "status",
+            "updated_at" AS "updatedAt"
+          FROM "invitations"
+          WHERE "id" = ANY(${ids}::uuid[])
+          ORDER BY "id"
+          FOR UPDATE NOWAIT
+        `;
+        if (rows.length !== ids.length) notFound();
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        for (const item of input.invitations) {
+          const row = byId.get(item.id)!;
+          if (row.updatedAt.getTime() !== item.expectedUpdatedAt.getTime()) {
+            conflict("Invitation has changed.");
+          }
+          if (row.status !== InvitationStatus.ACTIVE) {
+            conflict("Invitation is archived.");
+          }
+        }
+        if (input.messageTemplateId !== null) {
+          await assignableMessageTemplate(
+            tx,
+            input.messageTemplateId,
+            rows.map((row) => row.side),
+          );
+        }
+
+        const changed = rows.filter(
+          (row) => row.messageTemplateId !== input.messageTemplateId,
+        );
+        for (const row of changed) {
+          await tx.invitation.update({
+            data: {
+              messageTemplateId: input.messageTemplateId,
+              updatedAt: nextMonotonicTimestamp(row.updatedAt),
+            },
+            where: { id: row.id },
+          });
+          await recordAdminActivity(tx, actor, {
+            action: "INVITATION_UPDATED",
+            changedFields: ["messageTemplateId"],
+            invitationId: row.id,
+          });
+        }
+        return { updatedCount: changed.length };
+      });
+    } catch (error) {
+      if (isAdminDeletionConflict(error))
+        conflict("Invitation is being updated.");
+      throw error;
+    }
   }
 
   async deleteInvitation(

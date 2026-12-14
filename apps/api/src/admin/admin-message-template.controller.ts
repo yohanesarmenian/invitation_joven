@@ -5,6 +5,7 @@ import {
   Header,
   Inject,
   Put,
+  Query,
   StreamableFile,
 } from "@nestjs/common";
 import {
@@ -13,6 +14,7 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiProperty,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -22,7 +24,12 @@ import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { AdminRole } from "../generated/prisma/client.js";
 import { GUEST_WORKBOOK_MIME } from "../imports/guest-import-workbook.js";
-import { AdminReadService } from "./admin-read.service.js";
+import {
+  AdminReadService,
+  buildMessageExportWhere,
+} from "./admin-read.service.js";
+import { adminInvitationSideFilters } from "./dto/admin-read.dto.js";
+import { MessageExportSummaryDto } from "./dto/message-templates.dto.js";
 import {
   buildInvitationMessageWorkbook,
   INVITATION_MESSAGES_FILENAME,
@@ -102,15 +109,26 @@ export class AdminMessageTemplateController {
   // Public URLs are bearer credentials: OWNER-only like public-url, never cached or logged.
   @Get("export.xlsx")
   @Header("Cache-Control", "no-store")
+  @ApiQuery({ enum: adminInvitationSideFilters, name: "side", required: false })
+  @ApiQuery({
+    description: "Message template id, or UNASSIGNED.",
+    name: "messageTemplate",
+    required: false,
+    type: String,
+  })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
   @ApiOkResponse({
     content: {
       [GUEST_WORKBOOK_MIME]: { schema: { type: "string", format: "binary" } },
     },
   })
-  async export(): Promise<StreamableFile> {
+  async export(
+    @Query() query: Record<string, unknown>,
+  ): Promise<StreamableFile> {
+    const where = buildMessageExportWhere(query);
     const [{ template }, invitations] = await Promise.all([
       this.read(),
-      this.reads.listActiveInvitationLinks(),
+      this.reads.listInvitationLinks(where),
     ]);
     return new StreamableFile(
       await buildInvitationMessageWorkbook(template, invitations),
@@ -119,5 +137,24 @@ export class AdminMessageTemplateController {
         disposition: `attachment; filename="${INVITATION_MESSAGES_FILENAME}"`,
       },
     );
+  }
+
+  @Get("export/summary")
+  @Header("Cache-Control", "no-store")
+  @ApiQuery({ enum: adminInvitationSideFilters, name: "side", required: false })
+  @ApiQuery({
+    description: "Message template id, or UNASSIGNED.",
+    name: "messageTemplate",
+    required: false,
+    type: String,
+  })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiOkResponse({ type: MessageExportSummaryDto })
+  async exportSummary(
+    @Query() query: Record<string, unknown>,
+  ): Promise<MessageExportSummaryDto> {
+    return {
+      count: await this.reads.countInvitations(buildMessageExportWhere(query)),
+    };
   }
 }

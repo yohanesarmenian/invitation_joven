@@ -116,7 +116,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
       if (!isMessageTemplate(body)) throw new Error("Save unconfirmed");
       setStored(body.template);
       setDraft(body.template);
-      toast.success("Templat pesan disimpan.");
+      toast.success("Templat umum disimpan.");
     } catch {
       setError(
         "Penyimpanan belum dapat dipastikan. Muat ulang untuk melihat templat terakhir.",
@@ -161,16 +161,16 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             <CardHeader>
               <CardTitle asChild>
                 <h2 id="message-template-heading" className="text-base">
-                  Templat
+                  Templat umum
                 </h2>
               </CardTitle>
               <CardDescription>
-                Dipakai untuk Salin pesan, Kirim WhatsApp, dan daftar undangan
-                yang diunduh.
+                Dipakai untuk undangan yang belum punya templat: Salin pesan,
+                Kirim WhatsApp, dan daftar undangan yang diunduh.
               </CardDescription>
             </CardHeader>
             <Label htmlFor="message-template" className="sr-only">
-              Templat pesan
+              Templat umum
             </Label>
             <Textarea
               id="message-template"
@@ -227,7 +227,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 type="submit"
                 disabled={busy || !changed || tooLong || !draft.trim()}
               >
-                {busy ? "Menyimpan…" : "Simpan templat"}
+                {busy ? "Menyimpan…" : "Simpan Templat umum"}
               </Button>
             </FormActions>
           </Card>

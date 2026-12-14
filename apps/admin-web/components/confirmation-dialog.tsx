@@ -33,6 +33,7 @@ export function focusOrigin() {
 
 export function ConfirmationDialog({
   children,
+  cancelLabel = "Batal",
   confirmLabel,
   describedBy,
   heading,
@@ -47,6 +48,7 @@ export function ConfirmationDialog({
   mutedDestructive = permanentDelete,
 }: {
   children: ReactNode;
+  cancelLabel?: string;
   confirmLabel: string;
   describedBy: string;
   heading: string;
@@ -107,7 +109,7 @@ export function ConfirmationDialog({
               disabled={pending}
               type="button"
             >
-              Batal
+              {cancelLabel}
             </Button>
           </AlertDialogCancel>
           <Button

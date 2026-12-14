@@ -11,6 +11,10 @@ import {
   type InvitationQuery,
 } from "../src/invitations/query";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
+import {
+  templateFilterOptions,
+  type TemplateOption,
+} from "../src/invitations/message-templates";
 import { FormSelect, type SelectOption } from "./form-select";
 import { ListSort } from "./list-sort";
 import { ListToolbar } from "./list-toolbar";
@@ -48,6 +52,7 @@ function filtersOf(query: InvitationQuery): Filters {
     eventId: query.eventId ?? "",
     secondEventId: query.secondEventId ?? "",
     side: query.side ?? "",
+    messageTemplate: query.messageTemplate ?? "",
     sortBy: query.sortBy,
     sortOrder: query.sortOrder,
   };
@@ -58,9 +63,12 @@ export function InvitationFilters({
   query,
   events,
   rsvp,
+  templates,
 }: {
   query: InvitationQuery;
   events: EventOption[];
+  /** OWNER only: the message template filter. */
+  templates?: TemplateOption[];
   /** Absent for admin undangan, who sees no RSVP or open tracking. */
   rsvp?: { pending: number; accepted: number; declined: number };
 }) {
@@ -124,9 +132,12 @@ export function InvitationFilters({
         [id, isActive ? name : `${name} · Nonaktif`] as const,
     ),
   ];
-  const more = [current.status, current.opening, current.eligibility].filter(
-    Boolean,
-  ).length;
+  const more = [
+    current.status,
+    current.opening,
+    current.eligibility,
+    current.messageTemplate,
+  ].filter(Boolean).length;
   const filtered =
     more > 0 || Boolean(shown.search || shown.rsvpStatus || shown.side);
 
@@ -189,7 +200,7 @@ export function InvitationFilters({
           <PopoverContent
             align="start"
             collisionPadding={16}
-            className="max-h-(--radix-popover-content-available-height) w-80 gap-4 overflow-y-auto p-4"
+            className="max-h-(--radix-popover-content-available-height) w-80 max-w-(--radix-popover-content-available-width) gap-4 overflow-y-auto p-4"
           >
             <Field>
               <FieldLabel htmlFor="status">Status undangan</FieldLabel>
@@ -202,6 +213,19 @@ export function InvitationFilters({
                 ]}
               />
             </Field>
+            {templates && (
+              <Field>
+                <FieldLabel htmlFor="messageTemplate">Templat pesan</FieldLabel>
+                <FormSelect
+                  {...select("messageTemplate")}
+                  emptyLabel="Semua templat"
+                  options={templateFilterOptions(
+                    templates,
+                    current.messageTemplate,
+                  )}
+                />
+              </Field>
+            )}
             {rsvp && (
               <Field>
                 <FieldLabel htmlFor="opening">Riwayat pembukaan</FieldLabel>

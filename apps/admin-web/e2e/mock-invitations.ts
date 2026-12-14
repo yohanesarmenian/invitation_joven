@@ -11,15 +11,22 @@ import type {
   UpdateAdminInvitationRequest,
 } from "@wedding-invitation/api-client/src/index";
 import { detail, events, item } from "../tests/invitation-fixtures";
+import {
+  assignTemplate,
+  assignedTemplate,
+  generalTemplate,
+  setGeneralTemplate,
+} from "./mock-message-templates";
 type Row = AdminInvitationListResponse["items"][number];
 type Detail = AdminInvitationDetailResponse["invitation"];
 const created = new Map<string, Row[]>();
 const details = new Map<string, Detail>();
 const publicVersions = new Map<string, number>();
-const templates = new Map<string, string>();
 const mockPublicUrl = (email: string, id: string) =>
   `http://localhost:3000/i/mock-${id}-${publicVersions.get(stateKey(email, id)) ?? 1}`;
 const stateKey = (email: string, id: string) => `${email}:${id}`;
+/** msgtpl-bulk-conflict-*: the first bulk assignment meets someone else clearing the first row's template. */
+const bulkConflicts = new Set<string>();
 
 function cloneDetail(row: Detail): Detail {
   return JSON.parse(JSON.stringify(row)) as Detail;
@@ -52,6 +59,9 @@ function rowsFor(email: string) {
   if (email.startsWith("long-"))
     baseRows[0]!.displayName =
       "Keluarga Besar Bapak Alexander Wijayakusuma Hadiningrat Tama";
+  // Bulk template specs need both sides selected: Household 03 and 09 sit on the bride's side.
+  if (email.startsWith("msgtpl-bulk"))
+    for (const index of [2, 8]) baseRows[index]!.side = "BRIDE";
   const rows = [...(created.get(email) ?? []), ...baseRows];
   for (const row of rows) {
     const key = stateKey(email, row.id);
@@ -61,6 +71,7 @@ function rowsFor(email: string) {
         id: row.id,
         displayName: row.displayName,
         greetingName: row.greetingName,
+        side: row.side,
         status: row.status,
         openCount: row.openCount,
         lastOpenedAt: row.lastOpenedAt,
@@ -75,10 +86,19 @@ function rowsFor(email: string) {
     const current = details.get(stateKey(email, row.id))!;
     return {
       ...row,
+      side: current.side,
       status: current.status,
+      updatedAt: current.updatedAt,
       eligibleEvents: current.eligibility.map(({ event }) => event),
+      messageTemplate: assignedTemplate(email, row.id),
     };
   });
+}
+/** Sides of this owner's invitations that use the template, for the mock side-change rule. */
+export function assignedSides(email: string, templateId: string) {
+  return rowsFor(email)
+    .filter((row) => row.messageTemplate?.id === templateId)
+    .map((row) => details.get(stateKey(email, row.id))?.side ?? row.side);
 }
 function syncRow(email: string, next: Detail) {
   const update = (row: Row): Row =>
@@ -138,7 +158,9 @@ export async function mockInvitations(
       "/api/admin/invitations",
       "/api/admin/events",
       "/api/admin/message-template",
+      "/api/admin/invitations/message-template",
       "/api/admin/message-template/export.xlsx",
+      "/api/admin/message-template/export/summary",
     ].includes(url.pathname) ||
     /^\/api\/admin\/invitations\/[^/]+(\/(archive|public-url|regenerate-token))?$/.test(
       url.pathname,
@@ -205,13 +227,35 @@ export async function mockInvitations(
         "Content-Disposition",
         'attachment; filename="daftar-undangan.xlsx"',
       );
-      response.end(MOCK_MESSAGES_XLSX);
+      // The query rides along so specs can prove the download used the dialog's filters.
+      response.end(`${MOCK_MESSAGES_XLSX}${url.search}`);
+      return true;
+    }
+    if (url.pathname === "/api/admin/message-template/export/summary") {
+      const side = url.searchParams.get("side");
+      const template = url.searchParams.get("messageTemplate");
+      response.end(
+        JSON.stringify({
+          count: rowsFor(session.email).filter(
+            (row) =>
+              row.status === "ACTIVE" &&
+              (!side ||
+                (side === "UNASSIGNED"
+                  ? row.side === null
+                  : row.side === side)) &&
+              (!template ||
+                (template === "UNASSIGNED"
+                  ? row.messageTemplate === null
+                  : row.messageTemplate?.id === template)),
+          ).length,
+        }),
+      );
       return true;
     }
     if (url.pathname === "/api/admin/message-template") {
-      const template =
-        templates.get(session.email) ?? "Dear [Nama],\n\n[LINK UNDANGAN]";
-      response.end(JSON.stringify({ template }));
+      response.end(
+        JSON.stringify({ template: generalTemplate(session.email) }),
+      );
       return true;
     }
     if (url.pathname !== "/api/admin/invitations") {
@@ -230,7 +274,10 @@ export async function mockInvitations(
       if (!action) {
         response.end(
           JSON.stringify({
-            invitation: current,
+            invitation: {
+              ...current,
+              messageTemplate: assignedTemplate(session.email, current.id),
+            },
             publicInvitationOrigin: "http://localhost:3000",
           }),
         );
@@ -289,6 +336,18 @@ export async function mockInvitations(
       if (selectedEvents.some((id) => !ids.includes(id!))) return false;
       return !opening || (opening === "opened") === (row.openCount ?? 0) > 0;
     });
+    const side = url.searchParams.get("side");
+    if (side)
+      rows = rows.filter((row) =>
+        side === "UNASSIGNED" ? row.side === null : row.side === side,
+      );
+    const messageTemplate = url.searchParams.get("messageTemplate");
+    if (messageTemplate)
+      rows = rows.filter((row) =>
+        messageTemplate === "UNASSIGNED"
+          ? row.messageTemplate === null
+          : row.messageTemplate?.id === messageTemplate,
+      );
     for (const field of ["status", "rsvpStatus"] as const) {
       const value = url.searchParams.get(field);
       if (value) rows = rows.filter((row) => row[field] === value);
@@ -338,8 +397,79 @@ export async function mockInvitations(
       fail(400, "VALIDATION_ERROR");
       return true;
     }
-    templates.set(session.email, template);
+    setGeneralTemplate(session.email, template);
     response.end(JSON.stringify({ template }));
+    return true;
+  }
+  if (
+    request.method === "POST" &&
+    url.pathname === "/api/admin/invitations/message-template"
+  ) {
+    if (
+      request.headers.origin !== "http://localhost:3001" ||
+      request.headers["x-csrf-token"] !== session.csrf
+    ) {
+      fail(403, "CSRF_INVALID");
+      return true;
+    }
+    const body = await readBody<{
+      invitations: { id: string; expectedUpdatedAt: string }[];
+      messageTemplateId: string | null;
+    }>(request);
+    if (!body.invitations?.length || body.invitations.length > 100) {
+      fail(400, "VALIDATION_ERROR");
+      return true;
+    }
+    const email = session.email;
+    rowsFor(email);
+    if (email.startsWith("msgtpl-bulk-conflict") && !bulkConflicts.has(email)) {
+      bulkConflicts.add(email);
+      const first = details.get(stateKey(email, body.invitations[0]!.id));
+      if (first) {
+        assignTemplate(email, null, [first]);
+        details.set(stateKey(email, first.id), {
+          ...first,
+          updatedAt: new Date(Date.parse(first.updatedAt) + 1000).toISOString(),
+        });
+      }
+    }
+    const targets = body.invitations.map(({ id }) =>
+      details.get(stateKey(email, id)),
+    );
+    if (targets.some((current) => !current)) {
+      fail(404, "NOT_FOUND");
+      return true;
+    }
+    if (
+      targets.some(
+        (current, index) =>
+          current!.status === "ARCHIVED" ||
+          current!.updatedAt !== body.invitations[index]!.expectedUpdatedAt,
+      )
+    ) {
+      fail(409, "CONFLICT");
+      return true;
+    }
+    const refusal = assignTemplate(
+      email,
+      body.messageTemplateId,
+      targets.map((current) => ({ id: current!.id, side: current!.side })),
+    );
+    if (refusal) {
+      fail(...refusal);
+      return true;
+    }
+    for (const current of targets) {
+      const next = {
+        ...current!,
+        updatedAt: new Date(
+          Date.parse(current!.updatedAt) + 1000,
+        ).toISOString(),
+      };
+      details.set(stateKey(email, next.id), next);
+      syncRow(email, next);
+    }
+    response.end(JSON.stringify({ updatedCount: targets.length }));
     return true;
   }
   if (request.method === "POST" && url.pathname === "/api/admin/invitations") {
@@ -359,9 +489,19 @@ export async function mockInvitations(
       fail(400, "VALIDATION_ERROR");
       return true;
     }
+    const id = randomUUID();
+    const refusal = body.messageTemplateId
+      ? assignTemplate(session.email, body.messageTemplateId, [
+          { id, side: body.side ?? null },
+        ])
+      : null;
+    if (refusal) {
+      fail(...refusal);
+      return true;
+    }
     const row = {
       ...item,
-      id: randomUUID(),
+      id,
       displayName: body.displayName,
       greetingName: body.greetingName,
       side: body.side ?? null,
@@ -538,6 +678,16 @@ export async function mockInvitations(
       side: body.side === undefined ? current.side : body.side,
       updatedAt,
     };
+    const refusal =
+      body.messageTemplateId === undefined
+        ? null
+        : assignTemplate(session.email, body.messageTemplateId, [
+            { id: current.id, side: next.side },
+          ]);
+    if (refusal) {
+      fail(...refusal);
+      return true;
+    }
     details.set(stateKey(session.email, current.id), next);
     syncRow(session.email, next);
     response.end(JSON.stringify({ invitation: next }));

@@ -7,6 +7,7 @@ import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import {
   getEvents,
   getImportDeadlineHint,
+  getMessageTemplateOptions,
 } from "../../../../src/invitations/server-invitations";
 import { GuestImport } from "../../../../components/guest-import";
 import { InvitationReadError } from "../../../../components/invitation-list";
@@ -24,9 +25,11 @@ type ImportReads = Promise<
 async function ImportContent({
   csrfToken,
   read,
+  templates,
 }: {
   csrfToken: string;
   read: ImportReads;
+  templates?: ReturnType<typeof getMessageTemplateOptions>;
 }) {
   const [events, deadlineHint] = await read;
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -36,6 +39,8 @@ async function ImportContent({
     <GuestImport
       csrfToken={csrfToken}
       deadlineHint={deadlineHint}
+      owner={templates !== undefined}
+      templates={await templates}
       sessionNames={
         events.kind === "ready"
           ? events.data.events
@@ -69,7 +74,15 @@ export default async function ImportPage() {
           <CardsSkeleton label="Memuat impor undangan…" cards={[64, 34]} />
         }
       >
-        <ImportContent csrfToken={session.auth.csrfToken} read={read} />
+        <ImportContent
+          csrfToken={session.auth.csrfToken}
+          read={read}
+          templates={
+            session.auth.user.role === "OWNER"
+              ? started(getMessageTemplateOptions())
+              : undefined
+          }
+        />
       </Suspense>
     </>
   );
