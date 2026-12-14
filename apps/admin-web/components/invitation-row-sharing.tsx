@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
@@ -17,10 +17,10 @@ import { fillMessageTemplate } from "../src/invitations/message-template";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
+import { Field, FieldLabel } from "./ui/field";
 import { Textarea } from "./ui/textarea";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
-import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
 import { RowActions } from "./row-actions";
 
 // The clipboard is shared across rows. Keep copy operations in user-visible order.
@@ -56,6 +56,7 @@ export function InvitationRowSharing({
   const request = useRef<AbortController | null>(null);
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
+  const fieldId = useId();
   const [pending, setPending] = useState(false);
   const [prepared, setPrepared] = useState<PreparedLink>();
   const [feedback, setFeedback] = useState<{
@@ -250,32 +251,34 @@ export function InvitationRowSharing({
   const shareable = Boolean(publicInvitationOrigin);
   const status = pending && <p role="status">Memuat tautan undangan…</p>;
   const linkField = prepared?.action === "copy" && (
-    <Label className="flex w-full max-w-lg min-w-0 flex-col items-start gap-1">
-      Tautan undangan
+    <Field className="max-w-lg min-w-0">
+      <FieldLabel htmlFor={`${fieldId}-link`}>Tautan undangan</FieldLabel>
       <Input
+        id={`${fieldId}-link`}
         readOnly
         value={prepared.link}
         onFocus={(event) => event.currentTarget.select()}
         autoComplete="off"
         spellCheck={false}
       />
-    </Label>
+    </Field>
   );
   const messageField = prepared && prepared.action !== "copy" && (
-    <Label className="flex w-full min-w-0 flex-col items-start gap-1">
-      Pratinjau pesan
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={`${fieldId}-message`}>Pratinjau pesan</FieldLabel>
       <Textarea
+        id={`${fieldId}-message`}
         readOnly
         lang="id"
         rows={8}
-        className="max-h-72 w-full"
+        className="max-h-72"
         value={prepared.text}
         // Pre-select only for manual copy; the WhatsApp preview is for reading.
         onFocus={(event) =>
           prepared.action === "message" && event.currentTarget.select()
         }
       />
-    </Label>
+    </Field>
   );
   const close = () => {
     // Escape or the overlay can close the dialog mid-check; the handoff must not run after that.
@@ -368,20 +371,20 @@ export function InvitationRowSharing({
             {linkField}
             {messageField}
             {status}
-            <div className="flex flex-wrap justify-end gap-2">
-              {closeButton}
-              {prepared?.action === "whatsapp" && (
-                <Button
-                  type="button"
-                  disabled={!hydrated || signingOut}
-                  aria-disabled={pending}
-                  onClick={() => void share("handoff")}
-                >
-                  Buka WhatsApp
-                </Button>
-              )}
-            </div>
           </div>
+          <DialogFooter>
+            {closeButton}
+            {prepared?.action === "whatsapp" && (
+              <Button
+                type="button"
+                disabled={!hydrated || signingOut}
+                aria-disabled={pending}
+                onClick={() => void share("handoff")}
+              >
+                Buka WhatsApp
+              </Button>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

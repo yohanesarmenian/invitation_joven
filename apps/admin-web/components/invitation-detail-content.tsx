@@ -11,7 +11,7 @@ import { InvitationDetail } from "./invitation-detail";
 import { InvitationRowSharing } from "./invitation-row-sharing";
 import { PageHeader } from "./page-header";
 import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
-import { Alert } from "./ui/alert";
+import { PageError } from "./page-error";
 import { Button } from "./ui/button";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 
@@ -50,7 +50,7 @@ async function detailBody({
   actions?: ReactNode;
   body: ReactNode;
 }> {
-  const title = "Detail undangan";
+  const title = "Detail Undangan";
   const [result, eventResult] = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (eventResult.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -58,13 +58,12 @@ async function detailBody({
     return {
       title,
       body: (
-        <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-base font-semibold">Undangan tidak ditemukan</h2>
-          <p>Undangan ini tidak ditemukan.</p>
-          <Link href="/invitations" prefetch={false}>
-            Kembali ke undangan
-          </Link>
-        </Alert>
+        <PageError
+          title="Undangan tidak ditemukan"
+          link={{ href: "/invitations", label: "Kembali ke undangan" }}
+        >
+          Undangan ini tidak ditemukan.
+        </PageError>
       ),
     };
   if (result.kind !== "ready")

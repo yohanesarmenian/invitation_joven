@@ -70,6 +70,8 @@ export function ToolbarSearch({
         enterKeyHint="search"
         aria-label={label}
         placeholder={placeholder}
+        // A narrow phone ends the hint with "…" instead of cutting a word.
+        className="text-ellipsis"
         value={text}
         disabled={disabled}
         aria-invalid={errorId ? true : undefined}

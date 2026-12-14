@@ -1,6 +1,7 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
 import Link from "next/link";
-import { Alert } from "./ui/alert";
+import { ReadError } from "./page-error";
+import { rsvp } from "./status-badge";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import {
@@ -53,9 +54,9 @@ function RsvpProgress({
   const total = accepted + declined + pending;
   const percent = (value: number) => Math.round((value / total) * 100);
   const parts = [
-    { label: "Hadir", value: accepted, color: "var(--chart-1)" },
-    { label: "Tidak hadir", value: declined, color: "var(--chart-2)" },
-    { label: "Belum menjawab", value: pending, color: "var(--chart-3)" },
+    { ...rsvp.ACCEPTED, value: accepted },
+    { ...rsvp.DECLINED, value: declined },
+    { ...rsvp.PENDING, value: pending },
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -81,13 +82,18 @@ function RsvpProgress({
           />
         ))}
       </div>
+      {/* Phones list one status per row; three columns split "menjawab" mid-word at 320px. */}
       <dl className="grid gap-2 sm:grid-cols-3">
         {parts.map((part) => (
-          <div key={part.label} className="flex flex-col gap-0.5">
-            <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+          // Values sit at the bottom, so a label that wraps never lifts its neighbours.
+          <div
+            key={part.label}
+            className="flex items-baseline justify-between gap-x-4 gap-y-0.5 sm:flex-col sm:items-stretch"
+          >
+            <dt className="flex items-start gap-2 text-sm text-muted-foreground">
               <span
                 aria-hidden="true"
-                className="size-2.5 shrink-0 rounded-full"
+                className="mt-1.5 size-2.5 shrink-0 rounded-full"
                 style={{ background: part.color }}
               ></span>
               {part.label}
@@ -170,17 +176,17 @@ export function Dashboard({
               aria-labelledby="dashboard-tasks-heading"
               className="flex flex-col gap-2"
             >
-              <p className="text-sm font-medium text-muted-foreground">
-                Langkah berikutnya
-              </p>
-              <h2
-                id="dashboard-tasks-heading"
-                className="text-base leading-snug font-semibold"
-              >
+              {/* A bold CardTitle like every other card, with the count as body text. */}
+              <CardTitle asChild>
+                <h2 id="dashboard-tasks-heading" className="text-base">
+                  Langkah berikutnya
+                </h2>
+              </CardTitle>
+              <p className="font-medium">
                 {pending === 0
                   ? "Semua undangan aktif sudah menjawab"
                   : `${count(pending)} undangan belum menjawab`}
-              </h2>
+              </p>
               <p className="text-sm text-muted-foreground">
                 {count(answered)} dari {count(total)} undangan aktif sudah
                 menjawab ({Math.round((answered / total) * 100)}%)
@@ -272,25 +278,5 @@ export function DashboardLoading() {
 }
 
 export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
-  return (
-    <Alert
-      variant="error"
-      role={undefined}
-      className="flex flex-col items-start gap-2"
-    >
-      <h2 id="dashboard-error-title" className="text-base font-semibold">
-        {forbidden ? "Akses tidak tersedia" : "Belum dapat memuat ringkasan"}
-      </h2>
-      <p role="alert">
-        {forbidden
-          ? "Akun Anda tidak memiliki akses ke ringkasan ini."
-          : "Jumlah terbaru belum dapat dimuat. Coba lagi."}
-      </p>
-      {/* A full reload must re-run both auth and the failed read, bypassing the router cache. */}
-      <Button asChild variant="secondary">
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/">Coba lagi</a>
-      </Button>
-    </Alert>
-  );
+  return <ReadError subject="ringkasan" href="/" forbidden={forbidden} />;
 }

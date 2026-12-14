@@ -1,11 +1,12 @@
+import { formatWib } from "../../../../src/forms/wib-date-time";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminActivityListResponse } from "@wedding-invitation/api-client/src/index";
 import { PageHeader } from "../../../../components/page-header";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
-import { InvitationReadError } from "../../../../components/invitation-list";
+import { ListFooter } from "../../../../components/list-footer";
+import { ReadError } from "../../../../components/page-error";
 import { Badge } from "../../../../components/ui/badge";
-import { Button } from "../../../../components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -67,12 +68,6 @@ const fieldLabels: Record<string, string> = {
   label: "label tamu",
 };
 
-const time = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 function isActivityList(value: unknown): value is AdminActivityListResponse {
   if (typeof value !== "object" || value === null) return false;
   const { items, page } = value as Record<string, unknown>;
@@ -112,31 +107,56 @@ async function readActivity(page: number) {
   return { kind: "unavailable" } as const;
 }
 
-/** Only safe IDs and counts: the API never returns names, filenames, or links. */
+/** Only safe IDs and counts: the API never returns names, filenames, or links. The ID stays as a muted reference, not the label. */
 function Target({ item }: { item: Item }) {
+  const id = (label: string, value: string) => (
+    <span className="block font-mono text-xs text-muted-foreground wrap-anywhere">
+      {label} {value}
+    </span>
+  );
   if (item.importBatch) {
     const batch = item.importBatch;
     return (
       <>
-        <span className="block font-mono text-xs">{batch.id}</span>
-        <span className="block text-xs text-muted-foreground">
-          {batch.rowCount} baris · {batch.createdInvitationCount} undangan ·{" "}
-          {batch.createdInviteeCount} tamu · {batch.warningCount} peringatan
+        <span className="block">
+          {batch.createdInvitationCount} undangan, {batch.createdInviteeCount}{" "}
+          tamu
         </span>
+        <span className="block text-xs text-muted-foreground">
+          {batch.rowCount} baris · {batch.warningCount} peringatan
+        </span>
+        {id("Batch", batch.id)}
       </>
     );
   }
+  // The API records bulk message deletes without an invitation: they can span several.
+  if (item.action === "GUEST_MESSAGES_DELETED")
+    return <span className="block">Ucapan tamu</span>;
   if (!item.invitationId) return null;
-  return item.action === "INVITATION_DELETED" ? (
-    <span className="font-mono text-xs">{item.invitationId}</span>
-  ) : (
-    <Link
-      className="font-mono text-xs underline underline-offset-4"
-      href={`/invitations/${item.invitationId}`}
-      prefetch={false}
-    >
-      {item.invitationId}
-    </Link>
+  return (
+    <>
+      {item.action === "INVITATION_DELETED" ? (
+        <span className="block">Undangan sudah dihapus</span>
+      ) : (
+        <Link
+          className="underline underline-offset-4"
+          href={`/invitations/${item.invitationId}`}
+          prefetch={false}
+        >
+          Buka undangan
+        </Link>
+      )}
+      {id("ID", item.invitationId)}
+    </>
+  );
+}
+
+function Actor({ item }: { item: Item }) {
+  return (
+    <>
+      <span className="block wrap-anywhere">{item.actor.email}</span>
+      <Badge variant="outline">{roleLabels[item.actorRole]}</Badge>
+    </>
   );
 }
 
@@ -166,7 +186,8 @@ export default async function ActivityPage({
         description="Perubahan undangan dan impor yang berhasil, terbaru dahulu. Waktu dalam WIB."
       />
       {result.kind !== "ready" ? (
-        <InvitationReadError
+        <ReadError
+          subject="aktivitas"
           forbidden={result.kind === "forbidden"}
           href={`/settings/activity?page=${page}`}
         />
@@ -197,16 +218,28 @@ export default async function ActivityPage({
             </TableCaption>
             <TableHeader role="rowgroup">
               <TableRow role="row" className="hover:bg-transparent">
-                <TableHead scope="col" role="columnheader">
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden md:table-cell"
+                >
                   Waktu
                 </TableHead>
-                <TableHead scope="col" role="columnheader">
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden md:table-cell"
+                >
                   Pelaku
                 </TableHead>
                 <TableHead scope="col" role="columnheader">
                   Tindakan
                 </TableHead>
-                <TableHead scope="col" role="columnheader">
+                <TableHead
+                  scope="col"
+                  role="columnheader"
+                  className="hidden md:table-cell"
+                >
                   Target
                 </TableHead>
               </TableRow>
@@ -214,23 +247,26 @@ export default async function ActivityPage({
             <TableBody role="rowgroup">
               {result.data.items.map((item) => (
                 <TableRow key={item.id} role="row">
-                  <TableCell role="cell" className="whitespace-nowrap">
+                  <TableCell
+                    role="cell"
+                    className="hidden align-top whitespace-nowrap md:table-cell"
+                  >
                     <time dateTime={item.occurredAt}>
-                      {time.format(new Date(item.occurredAt))}
+                      {formatWib(item.occurredAt)}
                     </time>
                   </TableCell>
-                  <TableCell role="cell">
-                    <span className="block wrap-anywhere">
-                      {item.actor.email}
-                    </span>
-                    <Badge variant="outline">
-                      {roleLabels[item.actorRole]}
-                    </Badge>
+                  <TableCell
+                    role="cell"
+                    className="hidden align-top md:table-cell"
+                  >
+                    <Actor item={item} />
                   </TableCell>
-                  <TableCell role="cell">
-                    {item.action === "GUEST_MESSAGES_DELETED"
-                      ? `Menghapus ${item.deletedCount} ucapan`
-                      : actionLabels[item.action]}
+                  <TableCell role="cell" className="align-top">
+                    <span className="block font-medium">
+                      {item.action === "GUEST_MESSAGES_DELETED"
+                        ? `Menghapus ${item.deletedCount} ucapan`
+                        : actionLabels[item.action]}
+                    </span>
                     {item.changedFields.length > 0 && (
                       <span className="block text-xs text-muted-foreground">
                         {item.changedFields
@@ -238,45 +274,38 @@ export default async function ActivityPage({
                           .join(", ")}
                       </span>
                     )}
+                    <div className="mt-2 flex flex-col gap-2 text-sm md:hidden">
+                      <time
+                        dateTime={item.occurredAt}
+                        className="text-muted-foreground"
+                      >
+                        {formatWib(item.occurredAt)}
+                      </time>
+                      <div>
+                        <Actor item={item} />
+                      </div>
+                      <div>
+                        <Target item={item} />
+                      </div>
+                    </div>
                   </TableCell>
-                  <TableCell role="cell">
+                  <TableCell
+                    role="cell"
+                    className="hidden align-top md:table-cell"
+                  >
                     <Target item={item} />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          <nav
-            aria-label="Navigasi halaman aktivitas"
-            className="flex items-center justify-between gap-3"
-          >
-            <p className="text-sm text-muted-foreground tabular-nums">
-              Halaman {result.data.page.number} dari{" "}
-              {result.data.page.totalPages}
-            </p>
-            <div className="flex gap-2">
-              {page > 1 && (
-                <Button asChild variant="secondary">
-                  <Link
-                    href={`/settings/activity?page=${page - 1}`}
-                    prefetch={false}
-                  >
-                    Sebelumnya
-                  </Link>
-                </Button>
-              )}
-              {page < result.data.page.totalPages && (
-                <Button asChild variant="secondary">
-                  <Link
-                    href={`/settings/activity?page=${page + 1}`}
-                    prefetch={false}
-                  >
-                    Berikutnya
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </nav>
+          <ListFooter
+            label="Navigasi halaman aktivitas"
+            noun="aktivitas"
+            page={result.data.page}
+            shown={result.data.items.length}
+            href={(n) => `/settings/activity?page=${n}`}
+          />
         </section>
       )}
     </>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseRowAction } from "./helpers/row-menu";
+import { expectWibDateTime, wibDateTimeField } from "./helpers/wib-date-time";
 
 // Audit O10/F07/F18: Acara is a table with a sheet editor and server-provided data.
 async function login(page: Page) {
@@ -83,27 +84,65 @@ test("Ubah opens the editor sheet; a dirty close asks first", async ({
   ).toHaveValue("");
 });
 
-test("Hapus waktu is an icon button attached to its time field", async ({
+test("Kosongkan waktu is an icon button on the same row as its date and time", async ({
   page,
 }) => {
   await login(page);
   await page.goto("/events");
   await chooseRowAction(row(page, "Resepsi"), "Ubah");
   const sheet = page.getByRole("dialog", { name: "Ubah acara" });
-  for (const [field, clear] of [
-    ["Mulai (WIB)", "Hapus waktu mulai"],
-    ["Selesai (WIB)", "Hapus waktu selesai"],
+  for (const [name, clearName] of [
+    ["Mulai (WIB)", "Kosongkan waktu mulai"],
+    ["Selesai (WIB)", "Kosongkan waktu selesai"],
   ] as const) {
-    const input = sheet.getByLabel(field, { exact: true });
-    const button = sheet.getByRole("button", { name: clear, exact: true });
-    await expect(button).toHaveText("");
-    const [a, b] = [await input.boundingBox(), await button.boundingBox()];
-    // Same row, right after the input.
+    const field = wibDateTimeField(sheet, name);
+    await expect(field.clear).toHaveAccessibleName(clearName);
+    await expect(field.clear).toHaveText("");
+    const [time, clear] = [
+      await field.time.boundingBox(),
+      await field.clear.boundingBox(),
+    ];
+    // Same row, right after the time.
     expect(
-      Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2)),
+      Math.abs(time!.y + time!.height / 2 - (clear!.y + clear!.height / 2)),
     ).toBeLessThan(2);
-    expect(b!.x).toBeGreaterThanOrEqual(a!.x + a!.width);
-    await button.click();
-    await expect(input).toHaveValue("");
+    expect(clear!.x).toBeGreaterThanOrEqual(time!.x + time!.width);
+    await field.clear.click();
+    await expectWibDateTime(sheet, name, "");
   }
+});
+
+test("cancelling the deactivation dialog sends no save request", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/events");
+  await chooseRowAction(row(page, "Resepsi"), "Ubah");
+  const sheet = page.getByRole("dialog", { name: "Ubah acara" });
+  const active = sheet.getByLabel("Acara aktif", { exact: true });
+  await active.uncheck();
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() !== "GET" &&
+      request.url().includes("/api/admin/event-management")
+    )
+      writes.push(request.method());
+  });
+  await sheet
+    .getByRole("button", { name: "Simpan perubahan", exact: true })
+    .click();
+  const confirm = page.getByRole("alertdialog", { name: "Nonaktifkan acara?" });
+  await expect(confirm).toContainText("Resepsi tidak lagi muncul");
+  await expect(
+    confirm.getByRole("button", { name: "Nonaktifkan acara", exact: true }),
+  ).toBeVisible();
+  await confirm.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(active).not.toBeChecked();
+  await expect(
+    sheet.getByRole("button", { name: "Simpan perubahan", exact: true }),
+  ).toBeFocused();
+  expect(writes).toEqual([]);
 });

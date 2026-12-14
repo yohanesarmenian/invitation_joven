@@ -97,8 +97,13 @@
     @apply min-h-dvh bg-background font-sans text-foreground antialiased;
   }
   :focus-visible {
-    outline: 3px solid var(--ring);
-    outline-offset: 3px;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Radix moves focus by script (menu → dialog), which Chrome marks :focus-visible even after a click.
+     <PointerFocus> sets data-pointer until the next key press; text fields keep their ring. */
+  [data-pointer] :focus-visible:not(input, textarea, select) {
+    outline: none;
   }
   /* A filter toolbar marks itself pending; the stale results after it dim until the new ones land. */
   [data-list-pending] ~ * {

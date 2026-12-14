@@ -9,7 +9,12 @@ import { cn } from "../../lib/utils";
 // - default: the one primary action of a form/panel (submit, save, create, publish).
 // - secondary (outlined): cancel, close, retry/reload, pagination, alternate downloads,
 //   unpressed toggle options; links that look like buttons use <Button asChild>.
-// - destructive-outline: opens a delete/disable/reset/archive step; destructive: confirms it.
+// - destructive-outline: opens a delete/disable/reset/archive step; keep it out of the save row
+//   (FormActions pushes it to the left on desktop).
+// - destructive: confirms that step. Calm on purpose (red-800 on a light red tint, 6.9:1, 6.4:1 on hover):
+//   the dialog title already says what is lost, so the button need not shout.
+// - Action rows use FormActions / DialogFooter / AlertDialogFooter / SheetFooter: cancel first,
+//   primary last; right-aligned on desktop, stacked full width with the primary on top on phones.
 // - ghost: light inline actions next to a field (e.g. clear a date).
 // - Pending: keep the button disabled and swap the label ("Menyimpan…"), not a spinner.
 // - Icon-only buttons need an aria-label (or sr-only text).
@@ -23,7 +28,7 @@ const buttonVariants = cva(
         secondary:
           "border-border bg-background text-foreground shadow-xs hover:not-disabled:bg-accent hover:not-disabled:text-accent-foreground",
         destructive:
-          "bg-destructive text-white hover:not-disabled:bg-destructive/90",
+          "border-destructive/30 bg-destructive/10 text-red-800 hover:not-disabled:bg-destructive/15",
         "destructive-outline":
           "border-destructive/40 bg-background text-destructive hover:not-disabled:bg-destructive/10",
         ghost:

@@ -13,7 +13,7 @@ import {
 import { InvitationResults } from "../../../components/invitation-list";
 import { InvitationMessagesDownload } from "../../../components/invitation-messages-download";
 import { Button } from "../../../components/ui/button";
-import { Alert } from "../../../components/ui/alert";
+import { PageError } from "../../../components/page-error";
 import { SuccessToast } from "../../../components/success-toast";
 import { InvitationListSkeleton } from "../../../components/skeletons";
 import { getInvitations } from "../../../src/invitations/server-invitations";
@@ -43,6 +43,7 @@ export default async function InvitationsPage({
     <>
       <PageHeader
         title="Undangan"
+        description="Kelola undangan dan bagikan tautannya ke tamu."
         actions={
           <>
             {owner && <InvitationMessagesDownload />}
@@ -60,15 +61,15 @@ export default async function InvitationsPage({
         }
       />
       {!query ? (
-        <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-base font-semibold">
-            Pencarian atau filter tidak valid
-          </h2>
-          <p>Alamat ini memuat parameter yang tidak didukung.</p>
-          <Link href="/invitations" prefetch={false}>
-            Atur ulang pencarian dan filter
-          </Link>
-        </Alert>
+        <PageError
+          title="Pencarian atau filter tidak valid"
+          link={{
+            href: "/invitations",
+            label: "Atur ulang pencarian dan filter",
+          }}
+        >
+          Alamat ini memuat parameter yang tidak didukung.
+        </PageError>
       ) : (
         <>
           {params.created === "1" && (

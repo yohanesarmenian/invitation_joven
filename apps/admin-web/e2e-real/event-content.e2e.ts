@@ -5,6 +5,12 @@ import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture"
 import { runnerOrigins } from "./origins";
 import { signOutFromMenu } from "../e2e/helpers/user-menu";
 import { chooseOption, eventOption } from "../e2e/helpers/choose-option";
+import {
+  clearWibDateTime,
+  expectWibDateTime,
+  setWibDateTime,
+  wibDateTimeField,
+} from "../e2e/helpers/wib-date-time";
 const origins = runnerOrigins();
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 test.beforeAll(async () => {
@@ -52,9 +58,7 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
   await page
     .getByRole("button", { name: "Tambah kegiatan", exact: true })
     .click();
-  await page
-    .getByLabel("Mulai (WIB) 1", { exact: true })
-    .fill("2027-01-09T11:30");
+  await setWibDateTime(page, "Mulai (WIB) 1", "2027-01-09T11:30");
   await page
     .getByLabel("Judul kegiatan 1", { exact: true })
     .fill("Guest arrival");
@@ -129,8 +133,8 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .getByRole("button", { name: "Terbitkan draf tersimpan", exact: true })
       .click();
     await page
-      .getByRole("alertdialog", { name: "Terbitkan draf tersimpan" })
-      .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
+      .getByRole("alertdialog", { name: "Terbitkan materi?" })
+      .getByRole("button", { name: "Terbitkan materi", exact: true })
       .click();
     await expect(page.getByText(/Versi terbit tersimpan/)).toBeVisible();
     const state = await fixture.prisma.eventContent.findUniqueOrThrow({
@@ -178,8 +182,8 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
       .getByRole("button", { name: "Sembunyikan materi terbit", exact: true })
       .click();
     await page
-      .getByRole("alertdialog", { name: "Sembunyikan materi terbit" })
-      .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
+      .getByRole("alertdialog", { name: "Sembunyikan materi?" })
+      .getByRole("button", { name: "Sembunyikan materi", exact: true })
       .click();
     await expect(page.getByText(/Belum diterbitkan/)).toBeVisible();
     expect((await (await publicRead()).json()).items).toEqual([]);
@@ -246,7 +250,7 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
   page.on("dialog", dismiss);
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
-    .getByRole("link", { name: "Materi acara", exact: true })
+    .getByRole("link", { name: "Materi Acara", exact: true })
     .press("Enter");
   await expect(
     page.getByText(
@@ -262,8 +266,8 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await page
-    .getByRole("alertdialog", { name: "Muat ulang materi" })
-    .getByRole("button", { name: "Konfirmasi tindakan", exact: true })
+    .getByRole("alertdialog", { name: "Muat ulang materi?" })
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await expect(
     page
@@ -362,8 +366,8 @@ test("failed sign-out preserves material drafts and selected files until the ses
     .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await page
-    .getByRole("alertdialog", { name: "Muat ulang materi" })
-    .getByRole("button", { name: "Konfirmasi tindakan" })
+    .getByRole("alertdialog", { name: "Muat ulang materi?" })
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   try {
     await readStarted.promise;
@@ -492,12 +496,12 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   const persisted = async () =>
     fixture.prisma.eventContent.findUniqueOrThrow({ where: { eventId } });
   await editor(page);
-  const first = page.getByLabel("Mulai (WIB) 1", { exact: true });
-  const second = page.getByLabel("Mulai (WIB) 2", { exact: true });
-  const clear = page.getByRole("button", { name: "Hapus waktu kegiatan 1" });
+  const first = wibDateTimeField(page, "Mulai (WIB) 1");
+  const second = wibDateTimeField(page, "Mulai (WIB) 2");
+  await expect(first.clear).toHaveAccessibleName("Kosongkan waktu kegiatan 1");
   for (const width of [320, 375, 412, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const control of [first, clear]) {
+    for (const control of [first.date, first.time, first.clear]) {
       await expect(control).toBeVisible();
       const box = await control.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -526,46 +530,39 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   });
 
   const beforeInvalid = await persisted();
-  await clear.click();
-  await first.press("1");
+  // A time without a date is incomplete.
+  await clearWibDateTime(page, "Mulai (WIB) 1");
+  await first.time.fill("1");
   await page.getByLabel("Judul kegiatan 2", { exact: true }).focus();
-  expect(
-    await first.evaluate(
-      (input: HTMLInputElement) =>
-        input.validity.badInput && input.value === "",
-    ),
-  ).toBe(true);
-  await expect(first).toHaveAttribute("aria-invalid", "false");
+  await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await save.click();
-  await expect(first).toHaveAttribute("aria-invalid", "true");
-  await expect(first).toBeFocused();
+  await expect(first.date).toHaveAttribute("aria-invalid", "true");
+  await expect(first.date).toBeFocused();
   await expect(success).toHaveCount(0);
   expect(writes).toBe(0);
   expect(await persisted()).toEqual(beforeInvalid);
 
-  await first.fill("2027-01-02T17:00:45");
+  // Seconds are not a valid minute.
+  await setWibDateTime(page, "Mulai (WIB) 1", "2027-01-02T17:00");
+  await first.time.fill("17.00.45");
   await save.click();
-  await expect(first).toHaveAttribute("aria-invalid", "true");
-  await expect(first).toBeFocused();
+  await expect(first.date).toHaveAttribute("aria-invalid", "true");
+  await expect(first.date).toBeFocused();
   await expect(success).toHaveCount(0);
   expect(writes).toBe(0);
-  await first.fill("2027-01-02T17:00");
-  await first.press("ArrowLeft");
-  await first.press("Backspace");
-  expect(
-    await first.evaluate(
-      (input: HTMLInputElement) =>
-        input.validity.badInput && input.value === "",
-    ),
-  ).toBe(true);
+  // A date without a time is incomplete.
+  await first.time.fill("");
   await save.click();
-  await expect(first).toHaveAttribute("aria-invalid", "true");
+  await expect(first.date).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
   expect(await persisted()).toEqual(beforeInvalid);
 
   await page.getByRole("button", { name: "Muat ulang materi" }).click();
-  await page.getByRole("button", { name: "Konfirmasi tindakan" }).click();
-  await expect(first).toHaveValue("2027-01-02T17:00");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
+    .click();
+  await expectWibDateTime(page, "Mulai (WIB) 1", "2027-01-02T17:00");
   await page
     .getByLabel("Judul kegiatan 2", { exact: true })
     .fill("Renamed second activity");
@@ -582,19 +579,16 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
       },
     });
 
-  await second.fill("2027-01-02T19:00:45.678");
+  await second.time.fill("19.00.45");
   await save.click();
-  await expect(second).toHaveAttribute("aria-invalid", "true");
+  await expect(second.date).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(1);
-  await page.getByRole("button", { name: "Hapus waktu kegiatan 2" }).click();
-  await second.press("1");
+  await clearWibDateTime(page, "Mulai (WIB) 2");
+  await second.time.fill("1");
   await page.getByRole("button", { name: "Hapus kegiatan 1" }).click();
-  expect(
-    await first.evaluate(
-      (input: HTMLInputElement) =>
-        input.validity.badInput && input.value === "",
-    ),
-  ).toBe(true);
+  // The invalid draft moves up with its activity.
+  await expect(first.time).toHaveValue("1");
+  await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await expect(
     page.getByLabel("Judul kegiatan 1", { exact: true }),
   ).toHaveValue("Renamed second activity");
@@ -605,16 +599,15 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     buffer: Buffer.from("%PDF-1.4"),
   });
   await page.getByRole("button", { name: "Unggah berkas pendukung" }).click();
-  await expect(first).toHaveAttribute("aria-invalid", "true");
-  await expect(first).toBeFocused();
+  await expect(first.date).toHaveAttribute("aria-invalid", "true");
+  await expect(first.date).toBeFocused();
   expect(uploads).toBe(0);
   await save.click();
-  await expect(first).toBeFocused();
+  await expect(first.date).toBeFocused();
   expect(writes).toBe(1);
   expect(await persisted()).toEqual(beforeRemovalSave);
 
-  await page.getByRole("button", { name: "Hapus waktu kegiatan 1" }).click();
-  await first.fill("2027-01-02T19:15");
+  await setWibDateTime(page, "Mulai (WIB) 1", "2027-01-02T19:15");
   const add = page.getByRole("button", {
     name: "Tambah kegiatan",
     exact: true,
@@ -627,9 +620,7 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   await page
     .getByLabel("Judul kegiatan 3", { exact: true })
     .fill("New scheduled activity");
-  await page
-    .getByLabel("Mulai (WIB) 3", { exact: true })
-    .fill("2027-01-02T20:30");
+  await setWibDateTime(page, "Mulai (WIB) 3", "2027-01-02T20:30");
   await save.click();
   await expect(success).toBeVisible();
   await expect
@@ -643,7 +634,7 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
         ],
       },
     });
-  await page.getByRole("button", { name: "Hapus waktu kegiatan 1" }).click();
+  await clearWibDateTime(page, "Mulai (WIB) 1");
   await save.click();
   await expect(success).toBeVisible();
   await expect
@@ -659,20 +650,21 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     });
   expect((await persisted()).published).toEqual(beforeInvalid.published);
   await page.getByRole("button", { name: "Terbitkan draf tersimpan" }).click();
-  await page.getByRole("button", { name: "Konfirmasi tindakan" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Terbitkan materi", exact: true })
+    .click();
   await expect(page.getByText(/Materi belum dapat disimpan/)).toBeVisible();
   await page.getByRole("button", { name: "Muat ulang materi" }).click();
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Konfirmasi tindakan" })
+    .getByRole("button", { name: "Muat ulang materi", exact: true })
     .click();
   await expect(
     page.getByText("Data tersimpan telah dimuat.", { exact: true }),
   ).toBeVisible();
-  await expect(first).toHaveValue("");
-  await expect(second).toHaveValue("");
-  await expect(page.getByLabel("Mulai (WIB) 3", { exact: true })).toHaveValue(
-    "2027-01-02T20:30",
-  );
+  await expectWibDateTime(page, "Mulai (WIB) 1", "");
+  await expectWibDateTime(page, "Mulai (WIB) 2", "");
+  await expectWibDateTime(page, "Mulai (WIB) 3", "2027-01-02T20:30");
   expect(writes).toBe(3);
 });

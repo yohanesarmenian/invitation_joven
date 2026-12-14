@@ -47,7 +47,7 @@ export function UnsavedChangesProvider({
           id="discard-changes-title"
           describedBy="discard-changes-description"
           heading="Buang perubahan yang belum disimpan?"
-          confirmLabel="Buang"
+          confirmLabel="Buang perubahan"
           destructive
           pending={false}
           onCancel={() => setPending(null)}

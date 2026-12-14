@@ -86,7 +86,7 @@ test("personal message reads the current link without recording an open and dete
   const list = await page.context().newPage();
   await list.goto("/invitations");
   const download = list.waitForEvent("download");
-  await list.getByRole("button", { name: "Download daftar (Excel)" }).click();
+  await list.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("daftar-undangan.xlsx");
   const book = new ExcelJS.Workbook();

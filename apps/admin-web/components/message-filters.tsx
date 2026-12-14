@@ -11,6 +11,7 @@ import {
 } from "../src/messages/query";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
+import { FieldError } from "./ui/field";
 import { FormSelect } from "./form-select";
 import { ListToolbar } from "./list-toolbar";
 import { ToolbarSearch } from "./toolbar-search";
@@ -73,7 +74,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
         <FormSelect
           id="hidden"
           aria-label="Status moderasi"
-          className="w-auto min-w-48"
+          className="w-auto sm:min-w-48"
           value={shown.hidden}
           onValueChange={(hidden) => apply({ hidden })}
           options={[
@@ -102,7 +103,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
         <FormSelect
           id="sortOrder"
           aria-label="Urutkan"
-          className="ml-auto w-auto min-w-36"
+          className="w-auto sm:ml-auto sm:min-w-36"
           value={shown.sortOrder}
           onValueChange={(sortOrder) => apply({ sortOrder })}
           options={[
@@ -111,13 +112,7 @@ export function MessageFilters({ query }: { query: MessageQuery }) {
           ]}
         />
       </ListToolbar>
-      <p
-        id="message-search-error"
-        className="text-sm text-destructive empty:hidden"
-        role={searchError ? "alert" : undefined}
-      >
-        {searchError}
-      </p>
+      <FieldError id="message-search-error">{searchError}</FieldError>
       <p className="sr-only" role="status">
         {pending ? "Memuat ucapan…" : ""}
       </p>

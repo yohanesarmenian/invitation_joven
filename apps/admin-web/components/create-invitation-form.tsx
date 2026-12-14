@@ -22,6 +22,8 @@ import {
   weddingEventIssue,
   withGuestDisplayName,
 } from "../src/invitations/create-workflow";
+import { formatWib } from "../src/forms/wib-date-time";
+import { WibDateTimeField } from "./wib-date-time-field";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { useDraftProtection } from "../src/auth/draft-protection";
 import { InvitationShareLink } from "./invitation-share-link";
@@ -50,8 +52,9 @@ import {
 } from "./ui/field";
 import { ChevronDownIcon } from "lucide-react";
 import { sideLabel, sideLabels } from "../src/invitations/side";
-import { Alert } from "./ui/alert";
 import { Card } from "./ui/card";
+import { FormActions } from "./ui/form-actions";
+import { PageError } from "./page-error";
 
 const STORAGE_UNAVAILABLE =
   "Tidak dapat membuat undangan karena penyimpanan browser dimatikan. Aktifkan penyimpanan browser, lalu muat ulang halaman.";
@@ -69,20 +72,18 @@ const disclosure = (label: string) => (
     <Button
       type="button"
       variant="ghost"
-      className="justify-start [&[data-state=open]>svg]:rotate-180"
+      className="h-auto min-h-11 justify-start px-0 text-left whitespace-normal [&[data-state=open]>svg]:rotate-180"
     >
       {label}
       <ChevronDownIcon data-icon="inline-end" />
     </Button>
   </CollapsibleTrigger>
 );
-const fieldsCard =
-  "min-w-0 rounded-lg border bg-card p-[18px] md:p-5 min-[1101px]:p-6";
 const step = (number: number, label: string) => (
   <p
     data-testid="create-step"
-    className="text-xs font-medium tracking-widest text-muted-foreground uppercase"
-  >{`${String(number).padStart(2, "0")} / ${label}`}</p>
+    className="text-sm font-medium text-muted-foreground"
+  >{`${number}. ${label}`}</p>
 );
 
 export function CreateInvitationForm({
@@ -122,7 +123,6 @@ export function CreateInvitationForm({
   const selectedSessions = sessions.filter(({ id }) =>
     fields.eventIds.includes(id),
   );
-  const [deadlineDate = "", deadlineTime = ""] = fields.deadline.split("T");
   const deadlineIso = fields.deadline ? deadlineToIso(fields.deadline) : null;
 
   // A non-secret marker survives reload/navigation while a non-idempotent
@@ -152,9 +152,6 @@ export function CreateInvitationForm({
     setFields((current) => ({ ...current, [key]: value }));
     setErrors({});
     if (!recovery) setMessage("");
-  }
-  function deadline(date: string, time: string) {
-    field("deadline", date || time ? `${date}T${time}` : "");
   }
   function feedback(text: string) {
     setMessage(text);
@@ -314,42 +311,24 @@ export function CreateInvitationForm({
           >
             Buat undangan lain
           </Button>
-          <Link
-            href="/invitations"
-            prefetch={false}
-            className="inline-flex min-h-11 items-center"
-          >
-            Kembali ke undangan
-          </Link>
+          <Button asChild variant="ghost">
+            <Link href="/invitations" prefetch={false}>
+              Kembali ke undangan
+            </Link>
+          </Button>
         </div>
       </Card>
     );
 
   if (prerequisite)
     return (
-      <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-base font-semibold">
-          Acara pernikahan tidak tersedia
-        </h2>
-        <p>{prerequisite}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => window.location.reload()}
-          >
-            Muat ulang acara pernikahan
-          </Button>
-          {" · "}
-          <Link href="/events" prefetch={false}>
-            Kelola acara
-          </Link>
-          {" · "}
-          <Link href="/invitations" prefetch={false}>
-            Kembali ke undangan
-          </Link>
-        </div>
-      </Alert>
+      <PageError
+        title="Acara pernikahan tidak tersedia"
+        retry={() => window.location.reload()}
+        link={{ href: "/events", label: "Kelola acara" }}
+      >
+        {prerequisite}
+      </PageError>
     );
 
   return (
@@ -411,11 +390,11 @@ export function CreateInvitationForm({
         )}
       </div>
       {event ? (
-        <section
-          className="flex min-w-0 flex-col gap-1 rounded-lg bg-muted px-[18px] py-4 text-sm wrap-anywhere sm:px-[22px]"
+        <Card
+          className="flex flex-col gap-1 text-sm"
           aria-label="Acara pernikahan"
         >
-          <h2 className="font-medium">Acara pernikahan Anda</h2>
+          <h2 className="text-base font-semibold">Acara pernikahan Anda</h2>
           <p>
             <strong>{event.name}</strong> disertakan secara otomatis.
           </p>
@@ -423,491 +402,467 @@ export function CreateInvitationForm({
           {!event.address && (
             <FieldDescription>Alamat belum diisi</FieldDescription>
           )}
-        </section>
+        </Card>
       ) : (
-        <FieldSet
-          className="min-w-0 rounded-lg bg-muted px-[18px] py-4 text-sm wrap-anywhere sm:px-[22px]"
-          disabled={pending || locked || checking}
-          aria-describedby="create-session-limit"
-        >
-          <FieldLegend className="sr-only">Acara</FieldLegend>
-          {step(1, "Acara")}
-          <FieldDescription id="create-session-limit">
-            Pilih satu atau dua acara yang boleh dihadiri tamu. Untuk mengganti
-            pilihan saat dua acara sudah dipilih, batalkan salah satunya
-            terlebih dahulu.
-          </FieldDescription>
-          <p className="font-semibold" role="status">
-            {selectedSessions.length} dari {MAX_ELIGIBLE_SESSIONS} dipilih
-          </p>
-          {error("eventIds")}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2.5">
-            {sessions.map((session) => {
-              const checked = fields.eventIds.includes(session.id);
-              return (
-                <WeddingSessionOption
-                  key={session.id}
-                  session={session}
-                  checked={checked}
-                  disabled={
-                    !checked && selectedSessions.length >= MAX_ELIGIBLE_SESSIONS
-                  }
-                  describedBy={`create-session-limit${errors.eventIds ? " eventIds-error" : ""}`}
-                  invalid={Boolean(errors.eventIds)}
-                  onChange={(select) => {
-                    if (
-                      select &&
-                      fields.eventIds.length >= MAX_ELIGIBLE_SESSIONS
-                    )
-                      return;
-                    field(
-                      "eventIds",
-                      select
-                        ? [...fields.eventIds, session.id]
-                        : fields.eventIds.filter((id) => id !== session.id),
-                    );
-                  }}
-                />
-              );
-            })}
-          </div>
-        </FieldSet>
+        <Card asChild className="text-sm">
+          <FieldSet
+            disabled={pending || locked || checking}
+            aria-describedby="create-session-limit"
+          >
+            <FieldLegend className="sr-only">Acara</FieldLegend>
+            {step(1, "Acara")}
+            <h2 className="text-base font-semibold">
+              Acara mana yang boleh dihadiri?
+            </h2>
+            <FieldDescription id="create-session-limit">
+              Pilih satu atau dua acara yang boleh dihadiri tamu. Untuk
+              mengganti pilihan saat dua acara sudah dipilih, batalkan salah
+              satunya terlebih dahulu.
+            </FieldDescription>
+            <p className="font-semibold" role="status">
+              {selectedSessions.length} dari {MAX_ELIGIBLE_SESSIONS} dipilih
+            </p>
+            {error("eventIds")}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2.5">
+              {sessions.map((session) => {
+                const checked = fields.eventIds.includes(session.id);
+                return (
+                  <WeddingSessionOption
+                    key={session.id}
+                    session={session}
+                    checked={checked}
+                    disabled={
+                      !checked &&
+                      selectedSessions.length >= MAX_ELIGIBLE_SESSIONS
+                    }
+                    describedBy={`create-session-limit${errors.eventIds ? " eventIds-error" : ""}`}
+                    invalid={Boolean(errors.eventIds)}
+                    onChange={(select) => {
+                      if (
+                        select &&
+                        fields.eventIds.length >= MAX_ELIGIBLE_SESSIONS
+                      )
+                        return;
+                      field(
+                        "eventIds",
+                        select
+                          ? [...fields.eventIds, session.id]
+                          : fields.eventIds.filter((id) => id !== session.id),
+                      );
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </FieldSet>
+        </Card>
       )}
 
       <div className="grid grid-cols-1 items-start gap-6 min-[1101px]:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.85fr)] min-[1101px]:gap-7">
         <div className="grid min-w-0 grid-cols-1 gap-[18px]">
-          <FieldSet
-            disabled={pending || locked || checking}
-            className={fieldsCard}
-          >
-            <FieldLegend className="sr-only">Data tamu</FieldLegend>
-            {step(first, "Tamu")}
-            <h2 className="text-base font-semibold">Siapa yang Anda undang?</h2>
-            <FieldDescription>
-              Tambahkan satu baris untuk setiap tamu yang menggunakan tautan
-              ini. Nama tamu pertama menjadi nama undangan kecuali Anda mengisi
-              nama undangan di bawah.
-            </FieldDescription>
-            {error("invitees")}
-            {fields.invitees.map((row, index) => (
-              <FieldSet
-                key={keys[index]}
-                className={index ? "min-w-0 border-t pt-4" : "min-w-0"}
-              >
-                <FieldLegend className="sr-only">Tamu {index + 1}</FieldLegend>
-                <Field
-                  data-invalid={
-                    Boolean(errors["invitee-" + index]) || undefined
-                  }
+          <Card asChild>
+            <FieldSet disabled={pending || locked || checking}>
+              <FieldLegend className="sr-only">Data tamu</FieldLegend>
+              {step(first, "Tamu")}
+              <h2 className="text-base font-semibold">
+                Siapa yang Anda undang?
+              </h2>
+              <FieldDescription>
+                Tambahkan satu baris untuk setiap tamu yang menggunakan tautan
+                ini. Nama tamu pertama menjadi nama undangan kecuali Anda
+                mengisi nama undangan di bawah.
+              </FieldDescription>
+              {error("invitees")}
+              {fields.invitees.map((row, index) => (
+                <FieldSet
+                  key={keys[index]}
+                  className={index ? "min-w-0 border-t pt-4" : "min-w-0"}
                 >
-                  <FieldLabel htmlFor={"invitee-" + index}>
-                    Nama lengkap (wajib)
-                  </FieldLabel>
-                  <Input
-                    id={"invitee-" + index}
-                    required
-                    autoComplete="off"
-                    value={row.fullName}
-                    onChange={(e) =>
-                      field(
-                        "invitees",
-                        fields.invitees.map((item, i) =>
-                          i === index
-                            ? { ...item, fullName: e.target.value }
-                            : item,
-                        ),
-                      )
+                  <FieldLegend className="sr-only">
+                    Tamu {index + 1}
+                  </FieldLegend>
+                  <Field
+                    data-invalid={
+                      Boolean(errors["invitee-" + index]) || undefined
                     }
-                    {...errorProps("invitee-" + index)}
-                  />
-                  {error("invitee-" + index)}
-                </Field>
-                <Collapsible>
-                  {disclosure("Pilihan tamu (bawaan: dewasa)")}
-                  <CollapsibleContent
-                    forceMount
-                    className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 data-[state=closed]:hidden md:grid-cols-2"
                   >
-                    <Field
-                      data-invalid={
-                        Boolean(errors["category-" + index]) || undefined
+                    <FieldLabel htmlFor={"invitee-" + index}>
+                      Nama lengkap
+                    </FieldLabel>
+                    <Input
+                      id={"invitee-" + index}
+                      required
+                      autoComplete="off"
+                      value={row.fullName}
+                      onChange={(e) =>
+                        field(
+                          "invitees",
+                          fields.invitees.map((item, i) =>
+                            i === index
+                              ? { ...item, fullName: e.target.value }
+                              : item,
+                          ),
+                        )
                       }
+                      {...errorProps("invitee-" + index)}
+                    />
+                    {error("invitee-" + index)}
+                  </Field>
+                  <Collapsible>
+                    {disclosure("Pilihan tamu (bawaan: dewasa)")}
+                    <CollapsibleContent
+                      forceMount
+                      className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 data-[state=closed]:hidden md:grid-cols-2"
                     >
-                      <FieldLabel htmlFor={"category-" + index}>
-                        Kategori
-                      </FieldLabel>
-                      <FormSelect
-                        id={"category-" + index}
-                        options={categoryOptions}
-                        value={row.category}
-                        onValueChange={(category) => {
-                          if (category === "ADULT" || category === "CHILD")
+                      <Field
+                        data-invalid={
+                          Boolean(errors["category-" + index]) || undefined
+                        }
+                      >
+                        <FieldLabel htmlFor={"category-" + index}>
+                          Kategori
+                        </FieldLabel>
+                        <FormSelect
+                          id={"category-" + index}
+                          options={categoryOptions}
+                          value={row.category}
+                          onValueChange={(category) => {
+                            if (category === "ADULT" || category === "CHILD")
+                              field(
+                                "invitees",
+                                fields.invitees.map((item, i) =>
+                                  i === index ? { ...item, category } : item,
+                                ),
+                              );
+                          }}
+                          {...errorProps("category-" + index)}
+                        />
+                        {error("category-" + index)}
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={"label-" + index}>
+                          Label (opsional)
+                        </FieldLabel>
+                        <Input
+                          id={"label-" + index}
+                          value={row.label ?? ""}
+                          onChange={(e) =>
                             field(
                               "invitees",
                               fields.invitees.map((item, i) =>
-                                i === index ? { ...item, category } : item,
+                                i === index
+                                  ? { ...item, label: e.target.value }
+                                  : item,
                               ),
-                            );
-                        }}
-                        {...errorProps("category-" + index)}
-                      />
-                      {error("category-" + index)}
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor={"label-" + index}>
-                        Label (opsional)
-                      </FieldLabel>
-                      <Input
-                        id={"label-" + index}
-                        value={row.label ?? ""}
-                        onChange={(e) =>
-                          field(
-                            "invitees",
-                            fields.invitees.map((item, i) =>
-                              i === index
-                                ? { ...item, label: e.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                  </CollapsibleContent>
-                </Collapsible>
-                {fields.invitees.length > 1 && (
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    disabled={fields.invitees.length === 1}
-                    onClick={() => {
-                      setKeys((current) =>
-                        current.filter((_, i) => i !== index),
-                      );
-                      field(
-                        "invitees",
-                        fields.invitees.filter((_, i) => i !== index),
-                      );
-                      requestAnimationFrame(() =>
-                        document
-                          .getElementById("invitee-" + Math.max(0, index - 1))
-                          ?.focus(),
-                      );
-                    }}
+                            )
+                          }
+                        />
+                      </Field>
+                    </CollapsibleContent>
+                  </Collapsible>
+                  {fields.invitees.length > 1 && (
+                    <Button
+                      variant="destructive-outline"
+                      className="self-start"
+                      type="button"
+                      disabled={fields.invitees.length === 1}
+                      onClick={() => {
+                        setKeys((current) =>
+                          current.filter((_, i) => i !== index),
+                        );
+                        field(
+                          "invitees",
+                          fields.invitees.filter((_, i) => i !== index),
+                        );
+                        requestAnimationFrame(() =>
+                          document
+                            .getElementById("invitee-" + Math.max(0, index - 1))
+                            ?.focus(),
+                        );
+                      }}
+                    >
+                      Hapus tamu {index + 1}
+                    </Button>
+                  )}
+                </FieldSet>
+              ))}
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => {
+                  setKeys((current) => [...current, nextKey.current++]);
+                  const index = fields.invitees.length;
+                  field("invitees", [
+                    ...fields.invitees,
+                    { fullName: "", category: "ADULT", label: "" },
+                  ]);
+                  requestAnimationFrame(() =>
+                    document.getElementById("invitee-" + index)?.focus(),
+                  );
+                }}
+              >
+                Tambah tamu
+              </Button>
+              <Collapsible className="create-household">
+                {disclosure("Nama undangan (opsional)")}
+                <CollapsibleContent
+                  forceMount
+                  className="data-[state=closed]:hidden"
+                >
+                  <Field
+                    data-invalid={Boolean(errors.displayName) || undefined}
                   >
-                    Hapus tamu {index + 1}
-                  </Button>
-                )}
-              </FieldSet>
-            ))}
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => {
-                setKeys((current) => [...current, nextKey.current++]);
-                const index = fields.invitees.length;
-                field("invitees", [
-                  ...fields.invitees,
-                  { fullName: "", category: "ADULT", label: "" },
-                ]);
-                requestAnimationFrame(() =>
-                  document.getElementById("invitee-" + index)?.focus(),
-                );
-              }}
-            >
-              Tambah tamu
-            </Button>
-            <Collapsible className="create-household">
-              {disclosure("Nama undangan (opsional)")}
-              <CollapsibleContent
-                forceMount
-                className="data-[state=closed]:hidden"
-              >
-                <Field data-invalid={Boolean(errors.displayName) || undefined}>
-                  <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
-                  <Input
-                    id="displayName"
-                    value={fields.displayName}
-                    onChange={(e) => field("displayName", e.target.value)}
-                    {...errorProps("displayName")}
-                    aria-describedby={`displayName-help${errors.displayName ? " displayName-error" : ""}`}
-                  />
-                  <FieldDescription id="displayName-help">
-                    Kosongkan untuk memakai nama tamu pertama, atau isi nama
-                    bersama seperti “Keluarga Bima”.
-                  </FieldDescription>
-                  {error("displayName")}
-                </Field>
-              </CollapsibleContent>
-            </Collapsible>
-          </FieldSet>
-
-          <FieldSet
-            disabled={pending || locked || checking}
-            className={`create-settings ${fieldsCard}`}
-          >
-            <FieldLegend className="sr-only">
-              Pengaturan undangan opsional
-            </FieldLegend>
-            {step(first + 1, "Undangan")}
-            <h2 className="text-base font-semibold">Detail undangan</h2>
-            <Field>
-              <FieldLabel htmlFor="side">Pihak</FieldLabel>
-              <FormSelect
-                id="side"
-                options={Object.entries(sideLabels)}
-                emptyLabel="Belum ditentukan"
-                value={fields.side ?? ""}
-                onValueChange={(side) =>
-                  field("side", (side || null) as CreateFields["side"])
-                }
-              />
-            </Field>
-            <Collapsible>
-              {disclosure("Sapaan, pendamping, anak, dan batas waktu RSVP")}
-              <CollapsibleContent
-                forceMount
-                className="flex flex-col gap-4 data-[state=closed]:hidden"
-              >
-                <Field>
-                  <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
-                  <Input
-                    id="greetingName"
-                    value={fields.greetingName ?? ""}
-                    onChange={(e) => field("greetingName", e.target.value)}
-                  />
-                  <FieldDescription>
-                    Sapaan yang ditampilkan kepada tamu. Kosongkan untuk memakai
-                    nama undangan.
-                  </FieldDescription>
-                </Field>
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id="allowPlusOne"
-                    checked={fields.allowPlusOne}
-                    onCheckedChange={(checked) =>
-                      field("allowPlusOne", checked === true)
-                    }
-                  />
-                  <FieldLabel htmlFor="allowPlusOne">
-                    Izinkan satu pendamping
-                  </FieldLabel>
-                </Field>
-                <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.children) || undefined}>
-                    <FieldLabel htmlFor="additionalChildren">
-                      Jumlah maksimal anak tambahan
-                    </FieldLabel>
-                    {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
+                    <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
                     <Input
-                      id="additionalChildren"
-                      type="number"
-                      min={0}
-                      step={1}
-                      value={fields.children}
-                      onChange={(e) => field("children", e.target.value)}
-                      {...errorProps("children")}
+                      id="displayName"
+                      value={fields.displayName}
+                      onChange={(e) => field("displayName", e.target.value)}
+                      {...errorProps("displayName")}
+                      aria-describedby={`displayName-help${errors.displayName ? " displayName-error" : ""}`}
                     />
-                    {error("children")}
+                    <FieldDescription id="displayName-help">
+                      Kosongkan untuk memakai nama tamu pertama, atau isi nama
+                      bersama seperti “Keluarga Bima”.
+                    </FieldDescription>
+                    {error("displayName")}
+                  </Field>
+                </CollapsibleContent>
+              </Collapsible>
+            </FieldSet>
+          </Card>
+
+          <Card asChild>
+            <FieldSet disabled={pending || locked || checking}>
+              <FieldLegend className="sr-only">
+                Pengaturan undangan opsional
+              </FieldLegend>
+              {step(first + 1, "Undangan")}
+              <h2 className="text-base font-semibold">Detail undangan</h2>
+              <Field>
+                <FieldLabel htmlFor="side">Pihak</FieldLabel>
+                <FormSelect
+                  id="side"
+                  options={Object.entries(sideLabels)}
+                  emptyLabel="Belum ditentukan"
+                  value={fields.side ?? ""}
+                  onValueChange={(side) =>
+                    field("side", (side || null) as CreateFields["side"])
+                  }
+                />
+              </Field>
+              <Collapsible>
+                {disclosure("Sapaan, pendamping, anak, dan batas waktu RSVP")}
+                <CollapsibleContent
+                  forceMount
+                  className="flex flex-col gap-4 data-[state=closed]:hidden"
+                >
+                  <Field>
+                    <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
+                    <Input
+                      id="greetingName"
+                      value={fields.greetingName ?? ""}
+                      onChange={(e) => field("greetingName", e.target.value)}
+                    />
                     <FieldDescription>
-                      Anak tambahan di luar tamu anak yang sudah dicantumkan di
-                      atas.
+                      Sapaan yang ditampilkan kepada tamu. Kosongkan untuk
+                      memakai nama undangan.
                     </FieldDescription>
                   </Field>
-                </div>
-                <FieldSet className="min-w-0">
-                  <FieldLegend className="text-sm">
-                    Batas waktu RSVP (WIB)
-                  </FieldLegend>
-                  <FieldDescription id="deadline-help">
-                    Kosongkan kedua kolom jika tidak ada batas waktu khusus.
-                    Jika diisi, RSVP ditutup pada tanggal dan menit yang dipilih
-                    dalam WIB (UTC+07:00).
-                  </FieldDescription>
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id="allowPlusOne"
+                      checked={fields.allowPlusOne}
+                      onCheckedChange={(checked) =>
+                        field("allowPlusOne", checked === true)
+                      }
+                    />
+                    <FieldLabel htmlFor="allowPlusOne">
+                      Izinkan satu pendamping
+                    </FieldLabel>
+                  </Field>
                   <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
-                    <Field data-invalid={Boolean(errors.deadline) || undefined}>
-                      <FieldLabel htmlFor="deadline">
-                        Tanggal batas RSVP (WIB)
+                    <Field data-invalid={Boolean(errors.children) || undefined}>
+                      <FieldLabel htmlFor="additionalChildren">
+                        Jumlah maksimal anak tambahan
                       </FieldLabel>
+                      {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
                       <Input
-                        id="deadline"
-                        type="date"
-                        value={deadlineDate}
-                        onChange={(e) => deadline(e.target.value, deadlineTime)}
-                        {...errorProps("deadline")}
-                        aria-describedby={`deadline-help${errors.deadline ? " deadline-error" : ""}`}
+                        id="additionalChildren"
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={fields.children}
+                        onChange={(e) => field("children", e.target.value)}
+                        {...errorProps("children")}
                       />
-                    </Field>
-                    <Field data-invalid={Boolean(errors.deadline) || undefined}>
-                      <FieldLabel htmlFor="deadline-time">
-                        Jam batas RSVP (WIB)
-                      </FieldLabel>
-                      <Input
-                        id="deadline-time"
-                        type="time"
-                        step={60}
-                        value={deadlineTime}
-                        onChange={(e) => deadline(deadlineDate, e.target.value)}
-                        {...errorProps("deadline")}
-                        aria-describedby={`deadline-help${errors.deadline ? " deadline-error" : ""}`}
-                      />
+                      {error("children")}
+                      <FieldDescription>
+                        Anak tambahan di luar tamu anak yang sudah dicantumkan
+                        di atas.
+                      </FieldDescription>
                     </Field>
                   </div>
-                  {error("deadline")}
-                </FieldSet>
-                <Field>
-                  <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
-                  <Textarea
-                    id="notes"
-                    rows={3}
-                    value={fields.notes ?? ""}
-                    onChange={(e) => field("notes", e.target.value)}
+                  <WibDateTimeField
+                    id="deadline"
+                    label="Batas waktu RSVP (WIB)"
+                    clearLabel="Kosongkan batas waktu RSVP"
+                    original={null}
+                    onEdit={(edit) => field("deadline", edit.input)}
+                    error={errors.deadline}
+                    help="Kosongkan jika tidak ada batas waktu khusus. Jika diisi, RSVP ditutup pada tanggal dan menit yang dipilih dalam WIB."
                   />
-                  <FieldDescription>
-                    Tidak ditampilkan kepada tamu.
-                  </FieldDescription>
-                </Field>
-              </CollapsibleContent>
-            </Collapsible>
-          </FieldSet>
+                  <Field>
+                    <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
+                    <Textarea
+                      id="notes"
+                      rows={3}
+                      value={fields.notes ?? ""}
+                      onChange={(e) => field("notes", e.target.value)}
+                    />
+                    <FieldDescription>
+                      Tidak ditampilkan kepada tamu.
+                    </FieldDescription>
+                  </Field>
+                </CollapsibleContent>
+              </Collapsible>
+            </FieldSet>
+          </Card>
         </div>
-        <aside
-          className="flex min-w-0 flex-col gap-4"
-          aria-label="Pratinjau dan pemeriksaan undangan"
-        >
-          {step(first + 2, "Periksa")}
-          <figure
-            className="relative isolate hidden grid-cols-[72px_minmax(0,1fr)] overflow-hidden bg-primary text-primary-foreground md:grid min-[1101px]:block min-[1101px]:aspect-[4/4.5] min-[1101px]:after:absolute min-[1101px]:after:inset-0 min-[1101px]:after:bg-linear-to-b min-[1101px]:after:from-transparent min-[1101px]:after:from-20% min-[1101px]:after:to-primary/85"
-            aria-label="Contoh tampilan undangan tamu"
-          >
-            <Image
-              src="/assets/wedding-cover.webp"
-              alt="Jo dan Venta di taman"
-              width={768}
-              height={1024}
-              sizes="(max-width: 1100px) 72px, 400px"
-              className="h-full min-h-[120px] w-[72px] object-cover object-[50%_48%] min-[1101px]:absolute min-[1101px]:inset-0 min-[1101px]:size-full"
-            />
-            <div className="min-w-0 px-[18px] py-[15px] wrap-anywhere min-[1101px]:absolute min-[1101px]:inset-x-0 min-[1101px]:bottom-0 min-[1101px]:z-10 min-[1101px]:bg-primary/90 min-[1101px]:p-4 min-[1101px]:text-center">
-              <p className="text-xs tracking-widest uppercase">Pernikahan</p>
-              <h2 className="mb-1.5 text-2xl font-semibold min-[1101px]:mt-2 min-[1101px]:mb-5 min-[1101px]:text-3xl">
-                Jo &amp; Venta
-              </h2>
-              <p className="text-xs tracking-widest uppercase">
-                Undangan pribadi untuk
-              </p>
-              <strong className="mt-1 block text-sm font-medium min-[1101px]:mt-2 min-[1101px]:text-lg">
-                {fields.greetingName?.trim() ||
-                  withGuestDisplayName(fields).displayName ||
-                  "Tamu Anda"}
-              </strong>
-            </div>
-          </figure>
-          <section
-            className="flex min-w-0 flex-col gap-2.5 wrap-anywhere md:pt-2"
-            aria-label="Periksa undangan"
-          >
-            <h2 className="text-base font-semibold">
-              Periksa dan buat undangan
-            </h2>
-            <dl className="text-sm *:flex *:justify-between *:gap-3 *:py-1 md:*:py-1.5 [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground">
-              <div>
-                <dt>Tamu terdaftar</dt>
-                <dd>
-                  {
-                    fields.invitees.filter((guest) => guest.fullName.trim())
-                      .length
-                  }
-                </dd>
-              </div>
-              <div>
-                <dt>Sapaan</dt>
-                <dd>
+        <Card asChild className="flex flex-col gap-4">
+          <aside aria-label="Pratinjau dan pemeriksaan undangan">
+            {step(first + 2, "Periksa")}
+            <figure
+              className="relative isolate hidden grid-cols-[72px_minmax(0,1fr)] overflow-hidden bg-primary text-primary-foreground md:grid min-[1101px]:block min-[1101px]:aspect-[4/4.5] min-[1101px]:after:absolute min-[1101px]:after:inset-0 min-[1101px]:after:bg-linear-to-b min-[1101px]:after:from-transparent min-[1101px]:after:from-20% min-[1101px]:after:to-primary/85"
+              aria-label="Contoh tampilan undangan tamu"
+            >
+              <Image
+                src="/assets/wedding-cover.webp"
+                alt="Jo dan Venta di taman"
+                width={768}
+                height={1024}
+                sizes="(max-width: 1100px) 72px, 400px"
+                className="h-full min-h-[120px] w-[72px] object-cover object-[50%_48%] min-[1101px]:absolute min-[1101px]:inset-0 min-[1101px]:size-full"
+              />
+              <div className="min-w-0 px-[18px] py-[15px] wrap-anywhere min-[1101px]:absolute min-[1101px]:inset-x-0 min-[1101px]:bottom-0 min-[1101px]:z-10 min-[1101px]:bg-primary/90 min-[1101px]:p-4 min-[1101px]:text-center">
+                <p className="text-xs tracking-widest uppercase">Pernikahan</p>
+                <h2 className="mb-1.5 text-2xl font-semibold min-[1101px]:mt-2 min-[1101px]:mb-5 min-[1101px]:text-3xl">
+                  Jo &amp; Venta
+                </h2>
+                <p className="text-xs tracking-widest uppercase">
+                  Undangan pribadi untuk
+                </p>
+                <strong className="mt-1 block text-sm font-medium min-[1101px]:mt-2 min-[1101px]:text-lg">
                   {fields.greetingName?.trim() ||
                     withGuestDisplayName(fields).displayName ||
-                    placeholder("Nama undangan")}
-                </dd>
+                    "Tamu Anda"}
+                </strong>
               </div>
-              <div>
-                <dt>Nama undangan</dt>
-                <dd>
-                  {withGuestDisplayName(fields).displayName ||
-                    placeholder("Masukkan nama tamu")}
-                </dd>
-              </div>
-              <div>
-                <dt>Pihak tamu</dt>
-                <dd>{sideLabel(fields.side ?? null)}</dd>
-              </div>
-              <div>
-                <dt>Pendamping</dt>
-                <dd>
-                  {fields.allowPlusOne
-                    ? "Satu pendamping diizinkan"
-                    : "Tidak disertakan"}
-                </dd>
-              </div>
-              <div>
-                <dt>Anak tambahan</dt>
-                <dd>{fields.children || "0"}</dd>
-              </div>
-              <div>
-                <dt>Acara</dt>
-                <dd>
-                  {selectedSessions.length ? (
-                    <ul className="flex flex-col gap-2.5">
-                      {selectedSessions.map((session) => (
-                        <li key={session.id}>
-                          <strong>{session.name}</strong>
-                          <WeddingSessionDetails session={session} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    placeholder("Pilih minimal satu acara")
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Batas waktu RSVP</dt>
-                <dd>
-                  {!fields.deadline
-                    ? "Ikuti batas waktu umum"
-                    : deadlineIso
-                      ? `${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(deadlineIso))} WIB`
-                      : placeholder("Pilih tanggal dan jam yang valid")}
-                </dd>
-              </div>
-            </dl>
-            <FieldDescription>
-              Satu undangan akan dibuat untuk tamu terdaftar dan kuota tambahan
-              di atas. Nama undangan atau sapaan tidak menambah kuota. Bagikan
-              tautan setelah undangan berhasil disimpan.
-            </FieldDescription>
-          </section>
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-sm text-muted-foreground"
-          >
-            {checking
-              ? "Memeriksa pengiriman sebelumnya…"
-              : pending
-                ? "Membuat undangan…"
-                : ""}
-          </p>
-          <div className="grid grid-cols-1 gap-2">
-            <Button type="submit" disabled={pending || locked || checking}>
-              {pending ? "Membuat…" : "Buat undangan"}
-            </Button>
-            <Link
-              href="/invitations"
-              prefetch={false}
-              className="inline-flex min-h-11 items-center justify-center"
+            </figure>
+            <section
+              className="flex min-w-0 flex-col gap-2.5 md:pt-2"
+              aria-label="Periksa undangan"
             >
-              Batal
-            </Link>
-          </div>
-        </aside>
+              <h2 className="text-base font-semibold">
+                Periksa dan buat undangan
+              </h2>
+              <dl className="text-sm *:flex *:justify-between *:gap-3 *:py-1 md:*:py-1.5 [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground">
+                <div>
+                  <dt>Tamu terdaftar</dt>
+                  <dd>
+                    {
+                      fields.invitees.filter((guest) => guest.fullName.trim())
+                        .length
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>Sapaan</dt>
+                  <dd>
+                    {fields.greetingName?.trim() ||
+                      withGuestDisplayName(fields).displayName ||
+                      placeholder("Nama undangan")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Nama undangan</dt>
+                  <dd>
+                    {withGuestDisplayName(fields).displayName ||
+                      placeholder("Masukkan nama tamu")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pihak tamu</dt>
+                  <dd>{sideLabel(fields.side ?? null)}</dd>
+                </div>
+                <div>
+                  <dt>Pendamping</dt>
+                  <dd>
+                    {fields.allowPlusOne
+                      ? "Satu pendamping diizinkan"
+                      : "Tidak disertakan"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Anak tambahan</dt>
+                  <dd>{fields.children || "0"}</dd>
+                </div>
+                <div>
+                  <dt>Acara</dt>
+                  <dd>
+                    {selectedSessions.length ? (
+                      <ul className="flex flex-col gap-2.5">
+                        {selectedSessions.map((session) => (
+                          <li key={session.id}>
+                            <strong>{session.name}</strong>
+                            <WeddingSessionDetails session={session} />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      placeholder("Pilih minimal satu acara")
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Batas waktu RSVP</dt>
+                  <dd>
+                    {!fields.deadline
+                      ? "Ikuti batas waktu umum"
+                      : deadlineIso
+                        ? formatWib(deadlineIso)
+                        : placeholder("Pilih tanggal dan jam yang valid")}
+                  </dd>
+                </div>
+              </dl>
+              <FieldDescription>
+                Satu undangan akan dibuat untuk tamu terdaftar dan kuota
+                tambahan di atas. Nama undangan atau sapaan tidak menambah
+                kuota. Bagikan tautan setelah undangan berhasil disimpan.
+              </FieldDescription>
+            </section>
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-sm text-muted-foreground"
+            >
+              {checking
+                ? "Memeriksa pengiriman sebelumnya…"
+                : pending
+                  ? "Membuat undangan…"
+                  : ""}
+            </p>
+            <FormActions>
+              <Button asChild variant="secondary">
+                <Link href="/invitations" prefetch={false}>
+                  Batal
+                </Link>
+              </Button>
+              <Button type="submit" disabled={pending || locked || checking}>
+                {pending ? "Membuat…" : "Buat undangan"}
+              </Button>
+            </FormActions>
+          </aside>
+        </Card>
       </div>
     </form>
   );

@@ -20,7 +20,8 @@ export function StatCard({
     <div
       data-testid="metric"
       className={cn(
-        "relative rounded-lg border bg-card p-4",
+        // Same radius and shadow as Card, so tiles and panels share one surface.
+        "relative rounded-[0.75rem] border bg-card p-4 shadow-sm",
         href &&
           "group transition-colors has-[a:hover]:border-foreground/25 has-[a:hover]:bg-muted/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-ring",
       )}
@@ -31,12 +32,18 @@ export function StatCard({
           className="absolute top-3 right-3 size-4 text-muted-foreground transition-colors group-has-[a:hover]:text-foreground"
         />
       )}
-      <dt className={cn("text-sm text-muted-foreground", href && "pr-6")}>
+      {/* Two lines on phones, so values in one row share a baseline however labels wrap. */}
+      <dt
+        className={cn(
+          "min-h-[2lh] text-sm text-muted-foreground sm:min-h-0",
+          href && "pr-6",
+        )}
+      >
         {href ? (
           <Link
             href={href}
             prefetch={false}
-            className="outline-none after:absolute after:inset-0 after:rounded-lg"
+            className="outline-none after:absolute after:inset-0 after:rounded-[0.75rem]"
           >
             {label}
           </Link>

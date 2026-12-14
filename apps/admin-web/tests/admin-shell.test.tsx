@@ -40,12 +40,12 @@ it("keeps every navigation destination inside the labelled nav", () => {
     "Ucapan",
     "Laporan",
     "Acara",
-    "Materi acara",
+    "Materi Acara",
     "Musik",
     "Staf",
   ])
     expect(nav).toContain(`>${label}<`);
-  expect(nav).not.toContain("Ubah kata sandi");
+  expect(nav).not.toContain("Ubah Kata Sandi");
   expect(nav?.match(/<a [^>]*href="\/rsvps"[^>]*>/)?.[0]).toContain(
     'aria-current="page"',
   );
@@ -71,7 +71,7 @@ it("groups the navigation exactly as the copy glossary names it", () => {
     ["Tamu", ["Undangan", "RSVP", "Ucapan", "Laporan"]],
     [
       "Pengaturan",
-      ["Acara", "Materi acara", "Musik", "Templat pesan", "Staf", "Aktivitas"],
+      ["Acara", "Materi Acara", "Musik", "Templat Pesan", "Staf", "Aktivitas"],
     ],
   ]);
 });
@@ -114,7 +114,7 @@ it("NavUser shows initials, the email and a menu with the password link and sign
   expect(user).toMatch(/data-slot="avatar-fallback"[^>]*>OW</);
   expect(user).toMatch(/title="owner@example\.test"[^>]*>owner@example\.test</);
   expect(user).toMatch(
-    /href="\/account\/password"[^>]*>[\s\S]*Ubah kata sandi/,
+    /href="\/account\/password"[^>]*>[\s\S]*Ubah Kata Sandi/,
   );
   expect(user).toMatch(/role="menuitem"[^>]*>[\s\S]*Keluar/);
   expect(user).not.toContain("test-csrf");

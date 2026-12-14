@@ -8,6 +8,7 @@ import { mockImports } from "./mock-imports";
 import { mockStaff } from "./mock-staff";
 import { mockEvents } from "./mock-events";
 import { mockReports } from "./mock-reports";
+import { mockSettings } from "./mock-settings";
 import { mockSession, sessionTimes } from "./mock-session";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 type TestSession = {
@@ -39,15 +40,21 @@ createServer(async (request, response) => {
       return { role: "CHECKIN_STAFF", mustChangePassword: true };
     if (email === "owner-change@example.com")
       return { role: "OWNER", mustChangePassword: true };
+    if (email === "invitation-manager@example.com")
+      return { role: "INVITATION_MANAGER", mustChangePassword: false };
+    if (email === "guest-manager@example.com")
+      return { role: "GUEST_MANAGER", mustChangePassword: false };
     return { role: "OWNER", mustChangePassword: false };
   }
   function safeAuth(session: TestSession): AdminAuthResponse {
     return {
       user: {
-        id:
-          session.role === "CHECKIN_STAFF"
-            ? "synthetic-checkin-staff"
-            : "synthetic-owner",
+        id: {
+          OWNER: "synthetic-owner",
+          INVITATION_MANAGER: "synthetic-invitation-manager",
+          GUEST_MANAGER: "synthetic-guest-manager",
+          CHECKIN_STAFF: "synthetic-checkin-staff",
+        }[session.role],
         email: session.email,
         mustChangePassword: session.mustChangePassword,
         role: session.role,
@@ -129,6 +136,30 @@ createServer(async (request, response) => {
   if (await mockStaff(request, response, session)) return;
   if (await mockEvents(request, response, session)) return;
   if (await mockReports(request, response, session)) return;
+  if (await mockSettings(request, response, session)) return;
+  if (session?.role === "INVITATION_MANAGER") {
+    // INVITATION_MANAGER responses omit RSVP, message, check-in, and open-tracking data.
+    const hidden = new Set([
+      "rsvpStatus",
+      "rsvp",
+      "messages",
+      "checkinPasses",
+      "openCount",
+      "firstOpenedAt",
+      "lastOpenedAt",
+      "opened",
+      "unopened",
+    ]);
+    const end = response.end.bind(response) as (body?: unknown) => void;
+    response.end = ((body?: unknown) =>
+      end(
+        typeof body === "string" && body.startsWith("{")
+          ? JSON.stringify(JSON.parse(body), (key, value) =>
+              hidden.has(key) ? undefined : value,
+            )
+          : body,
+      )) as typeof response.end;
+  }
   if (await mockImports(request, response, session)) return;
   if (await mockMessages(request, response, session)) {
     if (session?.email.startsWith("message-ended") && cookie)
@@ -173,9 +204,10 @@ createServer(async (request, response) => {
     response.end(
       JSON.stringify({
         invitations: {
-          active: empty ? 0 : 7,
+          // One RSVP per active invitation: 9 + 4 + 3 below.
+          active: empty ? 0 : 16,
           archived: empty ? 0 : 2,
-          openedActive: empty ? 0 : 5,
+          openedActive: empty ? 0 : 12,
         },
         rsvp: {
           pending: empty ? 0 : 3,

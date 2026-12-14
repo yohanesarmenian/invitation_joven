@@ -35,7 +35,7 @@ beforeEach(() => session.mockReset());
 it("renders event-material controls only for an OWNER session", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   const html = renderToStaticMarkup(await EventContentPage(eventPageParams));
-  expect(html).toContain("Materi acara");
+  expect(html).toContain("Materi Acara");
   expect(html).toContain('aria-label="Penyunting materi acara"');
 });
 it("denies staff and unauthenticated access before event-material content renders", async () => {
@@ -165,7 +165,7 @@ it("password-change route renders for forced staff sessions without OWNER shell"
     auth: changeRequiredAuth,
   });
   const html = renderToStaticMarkup(await PasswordPage());
-  expect(html).toContain("Ubah kata sandi");
+  expect(html).toContain("Ubah Kata Sandi");
   expect(html).toContain("Kata sandi saat ini");
   expect(html).toContain("Kata sandi baru");
   expect(html).not.toContain("Dashboard");

@@ -1,4 +1,5 @@
 "use client";
+import { formatWib } from "../src/forms/wib-date-time";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -12,10 +13,14 @@ import { sessionEnded } from "../src/auth/session-expiry";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { FormSelect } from "./form-select";
-import { Card } from "./ui/card";
-import { Label } from "./ui/label";
-import { Badge } from "./ui/badge";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { Card, CardTitle } from "./ui/card";
+import { Field, FieldLabel } from "./ui/field";
+import { FormActions } from "./ui/form-actions";
+import { PageError } from "./page-error";
+import { ActiveBadge } from "./status-badge";
+import { ListFooter } from "./list-footer";
+import { LoadingState } from "./skeletons";
+import { Skeleton } from "./ui/skeleton";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { InfoTip } from "./info-tip";
 import { RowActions } from "./row-actions";
@@ -56,18 +61,8 @@ const statusOptions = [
   ["DISABLED", "Nonaktif"],
 ] as const;
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 function DateValue({ value }: { value: string }) {
-  return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
+  return <time dateTime={value}>{formatWib(value)}</time>;
 }
 
 export function StaffManagement({
@@ -121,11 +116,7 @@ export function StaffManagement({
       if (result.kind === "ok") setData(result.data);
       else if (result.kind === "error" && result.code === "UNAUTHENTICATED")
         sessionEnded();
-      else {
-        setData(null);
-        setTone("error");
-        setMessage("Belum dapat memuat daftar staf. Coba lagi.");
-      }
+      else setData(null);
     });
     return () => {
       live = false;
@@ -219,13 +210,14 @@ export function StaffManagement({
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
       {credential && (
         <Card
-          variant="paper"
           aria-label="Akses sementara"
           className="flex flex-col items-start gap-3"
         >
-          <h2 className="text-base font-semibold">
-            Kata sandi sementara (hanya ditampilkan sekali)
-          </h2>
+          <CardTitle asChild>
+            <h2 className="text-base">
+              Kata sandi sementara (hanya ditampilkan sekali)
+            </h2>
+          </CardTitle>
           <p>{credential.staff.email}</p>
           <code>{credential.temporaryPassword}</code>
           <p>
@@ -249,8 +241,10 @@ export function StaffManagement({
           Periksa status akun staf
         </Button>
       )}
-      <Card variant="paper" className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Tambah staf</h2>
+      <Card className="flex flex-col gap-3">
+        <CardTitle asChild>
+          <h2 className="text-base">Tambah staf</h2>
+        </CardTitle>
         <form
           className="grid max-w-md grid-cols-1 gap-3"
           onSubmit={(e) => {
@@ -258,19 +252,21 @@ export function StaffManagement({
             void perform(true);
           }}
         >
-          <Label htmlFor="staff-email">Email staf</Label>
-          <Input
-            id="staff-email"
-            type="email"
-            maxLength={254}
-            required
-            autoComplete="off"
-            value={email}
-            disabled={pending || uncertain}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="staff-role">Peran</Label>
+          <Field>
+            <FieldLabel htmlFor="staff-email">Email staf</FieldLabel>
+            <Input
+              id="staff-email"
+              type="email"
+              maxLength={254}
+              required
+              autoComplete="off"
+              value={email}
+              disabled={pending || uncertain}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="staff-role">Peran</FieldLabel>
             <FormSelect
               id="staff-role"
               value={staffRole}
@@ -278,13 +274,13 @@ export function StaffManagement({
               options={roleOptions}
               onValueChange={(role) => setStaffRole(role as typeof staffRole)}
             />
-          </div>
-          <Button
-            className="justify-self-start"
-            disabled={pending || uncertain || loading}
-          >
-            Buat akun staf
-          </Button>
+          </Field>
+          <FormActions>
+            <Button type="submit" disabled={pending || uncertain || loading}>
+              {/* The row dialogs share `pending`; only a create runs with no dialog open. */}
+              {pending && !action ? "Membuat…" : "Buat akun staf"}
+            </Button>
+          </FormActions>
         </form>
       </Card>
       <section
@@ -292,9 +288,11 @@ export function StaffManagement({
         className="flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="staff-list-title" className="text-base font-semibold">
-            Daftar akun
-          </h2>
+          <CardTitle asChild>
+            <h2 id="staff-list-title" className="text-base">
+              Daftar akun
+            </h2>
+          </CardTitle>
           <FormSelect
             id="staff-status"
             aria-label="Status"
@@ -307,11 +305,13 @@ export function StaffManagement({
           />
         </div>
         {loading ? (
-          <p className="text-sm text-muted-foreground">Memuat daftar staf…</p>
+          <LoadingState label="Memuat daftar staf…">
+            <Skeleton className="h-40 w-full" />
+          </LoadingState>
         ) : !data ? (
-          <p className="text-sm text-muted-foreground">
-            Daftar staf tidak tersedia.
-          </p>
+          <PageError title="Belum dapat memuat daftar staf" retry={refresh}>
+            Periksa koneksi Anda, lalu coba lagi.
+          </PageError>
         ) : data.items.length === 0 ? (
           <Empty className="border">
             <EmptyHeader>
@@ -404,11 +404,7 @@ export function StaffManagement({
                       </span>
                     </TableHead>
                     <TableCell role="cell">
-                      {staff.status === "ACTIVE" ? (
-                        <Badge variant="outline">Aktif</Badge>
-                      ) : (
-                        <Badge variant="muted">Nonaktif</Badge>
-                      )}
+                      <ActiveBadge active={staff.status === "ACTIVE"} />
                     </TableCell>
                     <TableCell role="cell" className="hidden md:table-cell">
                       {staff.mustChangePassword
@@ -461,32 +457,14 @@ export function StaffManagement({
               </TableBody>
             </Table>
             {data.page.totalPages > 1 && (
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  Halaman {data.page.number} dari {data.page.totalPages} ·{" "}
-                  {data.page.totalItems} akun
-                </p>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Sebelumnya"
-                    disabled={pending || page <= 1}
-                    onClick={() => turn(-1)}
-                  >
-                    <ChevronLeftIcon aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Berikutnya"
-                    disabled={pending || page >= data.page.totalPages}
-                    onClick={() => turn(1)}
-                  >
-                    <ChevronRightIcon aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+              <ListFooter
+                label="Navigasi halaman akun"
+                noun="akun"
+                page={data.page}
+                shown={data.items.length}
+                disabled={pending}
+                onPage={(n) => turn(n - page)}
+              />
             )}
           </>
         )}
@@ -511,6 +489,13 @@ export function StaffManagement({
           }
           destructive={action.kind !== "activate"}
           pending={pending}
+          pendingLabel={
+            action.kind === "reset"
+              ? "Mengatur ulang…"
+              : action.kind === "disable"
+                ? "Menonaktifkan…"
+                : "Mengaktifkan…"
+          }
           onCancel={() => setAction(null)}
           onConfirm={() => void perform()}
         >

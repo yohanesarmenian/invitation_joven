@@ -9,12 +9,12 @@ import { eventHref, replaceEventSelection } from "../src/events/selection";
 import { useEditorNavigation } from "../src/events/use-editor-navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
-  readWibMinuteAtSave,
   wibMinuteError,
   wibMinuteTimestamp,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
 import { DeleteAdminRecord } from "./delete-admin-record";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { MaterialBadge, publishedMaterialVisibility } from "./event-overview";
@@ -25,7 +25,6 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 import {
@@ -44,7 +43,13 @@ import {
   FieldSet,
   Field,
 } from "./ui/field";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "./ui/sheet";
 import {
   Table,
   TableBody,
@@ -124,6 +129,14 @@ const visibleMaterial = (overview?: api.EventOverview) =>
     (state) => state === "published" || state === "changed",
   );
 
+function EventStatus({ active }: { active: boolean }) {
+  return active ? (
+    <Badge variant="outline">Aktif</Badge>
+  ) : (
+    <Badge variant="muted">Nonaktif</Badge>
+  );
+}
+
 export function EventManagement({
   csrfToken,
   initialSelection,
@@ -151,6 +164,10 @@ export function EventManagement({
     initialRow ? fieldsOf(initialRow) : empty(),
   );
   const [busy, setBusy] = useState(false);
+  const [deactivating, setDeactivating] = useState<{
+    startsAt: string | null;
+    endsAt: string | null;
+  } | null>(null);
   const [blocked, setBlocked] = useState(initialItems === null);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState(
@@ -184,29 +201,11 @@ export function EventManagement({
   const used = saved ? Object.values(saved.usage).some((n) => n > 0) : false;
   const scheduleLocked = !!saved && saved.usage.checkins > 0;
   const open = saved !== null || creating;
-  function nativeTime(key: ScheduleField) {
-    return readWibMinuteAtSave(
-      form.current?.querySelector<HTMLInputElement>(`#managed-${key}`),
-      draft[key],
-      schedule[key],
-    );
-  }
-  function hasDraft() {
-    return (
-      dirty ||
-      Boolean(
-        (saved || creating) &&
-        !scheduleLocked &&
-        (nativeTime("startsAt") !== schedule.startsAt ||
-          nativeTime("endsAt") !== schedule.endsAt),
-      )
-    );
-  }
   useEditorNavigation(
     () => ({
       pending: !stopped.current && (submission.current || busy),
       blocked: !stopped.current && catalogLoaded && blocked,
-      dirty: !stopped.current && hasDraft(),
+      dirty: !stopped.current && dirty,
     }),
     () => {
       setTone("warning");
@@ -384,8 +383,8 @@ export function EventManagement({
       (!saved && !creating)
     )
       return;
-    const startEdit = scheduleLocked ? undefined : nativeTime("startsAt");
-    const endEdit = scheduleLocked ? undefined : nativeTime("endsAt");
+    const startEdit = scheduleLocked ? undefined : schedule.startsAt;
+    const endEdit = scheduleLocked ? undefined : schedule.endsAt;
     const errors: Record<string, string> = {};
     const startsAt = wibMinuteTimestamp(draft.startsAt, startEdit, null);
     const endsAt = wibMinuteTimestamp(draft.endsAt, endEdit, null);
@@ -431,14 +430,12 @@ export function EventManagement({
       );
       return;
     }
-    if (
-      saved?.isActive &&
-      !draft.isActive &&
-      !window.confirm(
-        `Nonaktifkan ${saved.name}? Acara ini akan dihapus dari pilihan undangan baru, templat Excel, dan tampilan awal laporan perencanaan. Riwayatnya tetap tersedia.`,
-      )
-    )
-      return;
+    // Deactivating asks first; the request only starts from the dialog's confirm.
+    if (saved?.isActive && !draft.isActive)
+      return setDeactivating({ startsAt, endsAt });
+    await save(startsAt, endsAt);
+  }
+  async function save(startsAt: string | null, endsAt: string | null) {
     submission.current = true;
     setBusy(true);
     setTone("info");
@@ -587,10 +584,14 @@ export function EventManagement({
           </TableCaption>
           <TableHeader role="rowgroup">
             <TableRow role="row" className="hover:bg-transparent">
-              <TableHead scope="col" role="columnheader">
+              <TableHead scope="col" role="columnheader" className="min-w-32">
                 Acara
               </TableHead>
-              <TableHead scope="col" role="columnheader" className="w-24">
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="hidden w-24 sm:table-cell"
+              >
                 Status
               </TableHead>
               <TableHead
@@ -640,6 +641,10 @@ export function EventManagement({
                     className="py-2 font-normal whitespace-normal"
                   >
                     <span className="block font-medium">{event.name}</span>
+                    {/* Phones fold Status in here so the row menu stays on screen at 320px. */}
+                    <span className="block sm:hidden">
+                      <EventStatus active={event.isActive} />
+                    </span>
                     {when || event.venueName ? (
                       <span className="block text-xs text-muted-foreground">
                         {when ? (
@@ -652,12 +657,8 @@ export function EventManagement({
                       </span>
                     ) : null}
                   </TableHead>
-                  <TableCell role="cell">
-                    {event.isActive ? (
-                      <Badge variant="outline">Aktif</Badge>
-                    ) : (
-                      <Badge variant="muted">Nonaktif</Badge>
-                    )}
+                  <TableCell role="cell" className="hidden sm:table-cell">
+                    <EventStatus active={event.isActive} />
                   </TableCell>
                   <TableCell
                     role="cell"
@@ -785,45 +786,50 @@ export function EventManagement({
               >
                 <FieldSet>
                   <FieldLegend>Identitas acara</FieldLegend>
-                  <Label className="flex flex-col gap-1.5">
-                    Nama acara
+                  <Field>
+                    <FieldLabel htmlFor="managed-name">Nama acara</FieldLabel>
                     <Input
+                      id="managed-name"
                       required
                       maxLength={200}
                       value={draft.name}
                       onChange={(e) => change("name", e.target.value)}
                     />
-                  </Label>
-                  <div className="flex flex-col gap-1.5">
-                    <Label className="flex flex-col gap-1.5">
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="managed-slug">
                       Kode acara (slug)
-                      <Input
-                        required
-                        maxLength={80}
-                        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                        disabled={used}
-                        aria-describedby={used ? "event-slug-help" : undefined}
-                        value={draft.slug}
-                        onChange={(e) => change("slug", e.target.value)}
-                      />
-                    </Label>
+                    </FieldLabel>
+                    <Input
+                      id="managed-slug"
+                      required
+                      maxLength={80}
+                      pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                      disabled={used}
+                      aria-describedby={used ? "event-slug-help" : undefined}
+                      value={draft.slug}
+                      onChange={(e) => change("slug", e.target.value)}
+                    />
                     {used ? (
                       <FieldDescription id="event-slug-help">
                         Kode acara tidak dapat diubah karena sudah digunakan
                         pada undangan atau RSVP.
                       </FieldDescription>
                     ) : null}
-                  </div>
-                  <Label className="flex flex-col gap-1.5">
-                    Deskripsi
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="managed-description">
+                      Deskripsi (opsional)
+                    </FieldLabel>
                     <Textarea
+                      id="managed-description"
                       maxLength={2000}
                       value={draft.description ?? ""}
                       onChange={(e) =>
                         change("description", e.target.value || null)
                       }
                     />
-                  </Label>
+                  </Field>
                 </FieldSet>
                 <FieldSet>
                   <FieldLegend>Jadwal · WIB</FieldLegend>
@@ -837,7 +843,7 @@ export function EventManagement({
                     id="managed-startsAt"
                     key={`start-${scheduleRevision}`}
                     label="Mulai (WIB)"
-                    clearLabel="Hapus waktu mulai"
+                    clearLabel="Kosongkan waktu mulai"
                     disabled={scheduleLocked}
                     original={draft.startsAt}
                     edit={schedule.startsAt}
@@ -848,7 +854,7 @@ export function EventManagement({
                     id="managed-endsAt"
                     key={`end-${scheduleRevision}`}
                     label="Selesai (WIB)"
-                    clearLabel="Hapus waktu selesai"
+                    clearLabel="Kosongkan waktu selesai"
                     disabled={scheduleLocked}
                     original={draft.endsAt}
                     edit={schedule.endsAt}
@@ -858,29 +864,40 @@ export function EventManagement({
                 </FieldSet>
                 <FieldSet>
                   <FieldLegend>Lokasi acara</FieldLegend>
-                  <Label className="flex flex-col gap-1.5">
-                    Nama tempat
+                  <Field>
+                    <FieldLabel htmlFor="managed-venueName">
+                      Nama tempat (opsional)
+                    </FieldLabel>
                     <Input
+                      id="managed-venueName"
                       maxLength={300}
                       value={draft.venueName ?? ""}
                       onChange={(e) =>
                         change("venueName", e.target.value || null)
                       }
                     />
-                  </Label>
-                  <Label className="flex flex-col gap-1.5">
-                    Alamat
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="managed-address">
+                      Alamat (opsional)
+                    </FieldLabel>
                     <Textarea
+                      id="managed-address"
                       maxLength={2000}
                       value={draft.address ?? ""}
                       onChange={(e) =>
                         change("address", e.target.value || null)
                       }
                     />
-                  </Label>
-                  <Label className="flex flex-col gap-1.5">
-                    Tautan Google Maps
+                  </Field>
+                  <Field
+                    data-invalid={!!fieldErrors.googleMapsUrl || undefined}
+                  >
+                    <FieldLabel htmlFor="managed-googleMapsUrl">
+                      Tautan Google Maps (opsional)
+                    </FieldLabel>
                     <Input
+                      id="managed-googleMapsUrl"
                       type="url"
                       maxLength={2048}
                       value={draft.googleMapsUrl ?? ""}
@@ -894,36 +911,37 @@ export function EventManagement({
                         change("googleMapsUrl", e.target.value || null)
                       }
                     />
-                  </Label>
-                  {fieldErrors.googleMapsUrl ? (
-                    <FieldError id="event-maps-error" role={undefined}>
-                      {fieldErrors.googleMapsUrl}
-                    </FieldError>
-                  ) : null}
+                    {fieldErrors.googleMapsUrl ? (
+                      <FieldError id="event-maps-error" role={undefined}>
+                        {fieldErrors.googleMapsUrl}
+                      </FieldError>
+                    ) : null}
+                  </Field>
                 </FieldSet>
                 <FieldSet>
                   <FieldLegend>Tampilan dan status</FieldLegend>
-                  <div className="flex flex-col gap-1.5">
-                    <Label className="flex flex-col gap-1.5">
+                  <Field>
+                    <FieldLabel htmlFor="managed-displayOrder">
                       Urutan tampilan
-                      <Input
-                        type="number"
-                        required
-                        min={0}
-                        max={2147483647}
-                        step={1}
-                        aria-describedby="event-order-help"
-                        value={draft.displayOrder}
-                        onChange={(e) =>
-                          change("displayOrder", Number(e.target.value))
-                        }
-                      />
-                    </Label>
+                    </FieldLabel>
+                    <Input
+                      id="managed-displayOrder"
+                      type="number"
+                      required
+                      min={0}
+                      max={2147483647}
+                      step={1}
+                      aria-describedby="event-order-help"
+                      value={draft.displayOrder}
+                      onChange={(e) =>
+                        change("displayOrder", Number(e.target.value))
+                      }
+                    />
                     <FieldDescription id="event-order-help">
                       Gunakan nomor urut yang belum dipakai. Tamu akan melihat
                       perubahan saat membuka kembali undangan.
                     </FieldDescription>
-                  </div>
+                  </Field>
                   <div className="flex flex-col gap-1.5">
                     <Field orientation="horizontal">
                       <Checkbox
@@ -979,7 +997,7 @@ export function EventManagement({
                 </nav>
               ) : null}
             </div>
-            <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background p-4">
+            <SheetFooter>
               <Button type="button" variant="secondary" onClick={requestClose}>
                 Batal
               </Button>
@@ -987,12 +1005,41 @@ export function EventManagement({
                 type="submit"
                 disabled={!hydrated || !dirty || busy || blocked}
               >
-                {busy ? "Menyimpan…" : "Simpan acara"}
+                {busy
+                  ? "Menyimpan…"
+                  : saved
+                    ? "Simpan perubahan"
+                    : "Simpan acara"}
               </Button>
-            </div>
+            </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>
+      {deactivating && saved ? (
+        <ConfirmationDialog
+          id="deactivate-event-title"
+          describedBy="deactivate-event-description"
+          heading="Nonaktifkan acara?"
+          confirmLabel="Nonaktifkan acara"
+          pendingLabel="Menonaktifkan…"
+          destructive
+          pending={busy}
+          onCancel={() => setDeactivating(null)}
+          onConfirm={() => {
+            // A second fast activation lands before the dialog disables itself.
+            if (submission.current) return;
+            void save(deactivating.startsAt, deactivating.endsAt).finally(() =>
+              setDeactivating(null),
+            );
+          }}
+        >
+          <p>
+            {saved.name} tidak lagi muncul di pilihan undangan baru, templat
+            Excel, dan tampilan awal laporan perencanaan, tetapi riwayatnya
+            tetap tersedia.
+          </p>
+        </ConfirmationDialog>
+      ) : null}
     </section>
   );
 }

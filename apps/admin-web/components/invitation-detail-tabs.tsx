@@ -104,7 +104,7 @@ export function InvitationDetailTabs({
             key={value}
             value={value}
             disabled={!hydrated && value !== tab}
-            className="transition-colors disabled:opacity-100 max-sm:px-0.5 max-sm:text-[13px]"
+            className="transition-colors disabled:opacity-100 max-sm:px-1 max-sm:text-[13px]"
           >
             {label}
           </TabsTrigger>

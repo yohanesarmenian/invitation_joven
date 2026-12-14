@@ -119,3 +119,24 @@ it("uses Select instead of a native select", () => {
   );
   expect(raw).toEqual([]);
 });
+
+const allSources = () =>
+  ["components", "app", "src"].flatMap((dir) =>
+    sources(join(__dirname, "..", dir)),
+  );
+
+it.each([
+  ["window.confirm (use ConfirmationDialog)", /\bwindow\.confirm\(/g],
+  ["(wajib) (mark optional fields instead)", /\(wajib\)/g],
+  [
+    "a text-styled Batal link (wrap it in Button asChild)",
+    /(?<!asChild[^>]*>\s*)<(?:a|Link)\b[^>]*>\s*Batal\s*<\/(?:a|Link)>/g,
+  ],
+])("does not use %s", (_, pattern) => {
+  const found = allSources().flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(pattern)].map(
+      ([match]) => `${file}: ${match}`,
+    ),
+  );
+  expect(found).toEqual([]);
+});

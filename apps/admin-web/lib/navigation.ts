@@ -33,10 +33,10 @@ export const navigationGroups: NavigationGroup[] = [
     label: "Pengaturan",
     items: [
       { label: "Acara", href: "/events", icon: CalendarDays },
-      { label: "Materi acara", href: "/event-content", icon: FolderOpen },
+      { label: "Materi Acara", href: "/event-content", icon: FolderOpen },
       { label: "Musik", href: "/settings/music", icon: Music },
       {
-        label: "Templat pesan",
+        label: "Templat Pesan",
         href: "/settings/message-template",
         icon: MessageSquareText,
       },
