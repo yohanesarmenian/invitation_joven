@@ -7,6 +7,7 @@ import {
   type ApiErrorEnvelope,
   type PublicInvitationResponse,
 } from "../../../../packages/api-client/src/index";
+import { INVITATION_OPEN_HEADER } from "./guest-view";
 
 export const INVITATION_API_BASE_URL = "INVITATION_API_BASE_URL";
 const PUBLIC_INVITATION_PATH = "/api/public/invitations/{publicCredential}";
@@ -55,6 +56,9 @@ export type RetrievePublicInvitationResult =
 export type RetrievePublicInvitationOptions = {
   env?: InvitationWebEnv;
   fetch?: (input: Request) => Promise<Response>;
+  // True only for a guest page view the proxy marked; every other read
+  // (calendar, previews, prefetch, HEAD) leaves the open count alone.
+  recordOpen?: boolean;
 };
 
 export class InvitationApiConfigurationError extends Error {
@@ -131,7 +135,10 @@ export async function retrievePublicInvitation(
   const result = await client
     .GET(PUBLIC_INVITATION_PATH, {
       cache: "no-store",
-      headers: await guestAddressHeaders(),
+      headers: {
+        ...(await guestAddressHeaders()),
+        ...(options.recordOpen ? { [INVITATION_OPEN_HEADER]: "1" } : {}),
+      },
       params: {
         path: {
           publicCredential,

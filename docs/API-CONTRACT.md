@@ -143,7 +143,7 @@ Behavior:
 
 - Validate public credential format and resolve credential hash.
 - Require Invitation `ACTIVE`.
-- Update `first_opened_at`, `last_opened_at`, and `open_count` transactionally for valid active loads.
+- Update `first_opened_at`, `last_opened_at`, and `open_count` transactionally only when the request carries the internal header `x-invitation-open: 1`. invitation-web sends that header only for a guest page view, which excludes `HEAD`, prefetches, known link-preview crawlers and calendar downloads. A request without the header still validates the credential and status but records nothing. Recording an open never changes `updated_at`. See "Public invitation retrieval and open tracking" in `docs/DATABASE-SCHEMA.md`.
 - Return only public invitation data.
 - Events must be reached through `InvitationEvent`; never return all Event rows.
 - Event output is ordered by `Event.display_order ASC`; `displayOrder` itself is not exposed.
