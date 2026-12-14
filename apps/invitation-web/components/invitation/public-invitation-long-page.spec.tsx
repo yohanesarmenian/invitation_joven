@@ -372,11 +372,14 @@ describe("PublicInvitationLongPage", () => {
     expect(html).toContain(weddingMedia.bride);
     expect(html).toContain(weddingMedia.groom);
     expect(html).toContain("Putri dari");
-    expect(html).toContain("Mr. Agus Witjaksono");
-    expect(html).toContain("&amp; Mrs. Godeliva Yuniati");
     expect(html).toContain("Putra dari");
-    expect(html).toContain("Mr. Eddy Frist Simamora");
-    expect(html).toContain("Mrs. Entin Kartini");
+    // Both families share the same "<br />& " separator.
+    expect(html).toContain(
+      "Mr. Agus Witjaksono<br/>&amp; Mrs. Godeliva Yuniati",
+    );
+    expect(html).toContain(
+      "Mr. Eddy Frist Hamonangan Simamora<br/>&amp; Mrs. Entin Kartini",
+    );
     expect(html.indexOf(weddingMedia.bride)).toBeLessThan(
       html.indexOf(weddingMedia.groom),
     );

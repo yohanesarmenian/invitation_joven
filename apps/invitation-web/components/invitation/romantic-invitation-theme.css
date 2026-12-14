@@ -532,6 +532,7 @@
 .couple-copy h3 {
   margin: 0 0 22px;
   font: var(--type-subheading);
+  text-wrap: balance;
 }
 
 .couple-nickname {
@@ -548,6 +549,7 @@
 .couple-copy .couple-family-names {
   margin: 0;
   font: var(--type-body);
+  text-wrap: balance;
 }
 
 /* Full-width color fields retain centered, bounded content. */
