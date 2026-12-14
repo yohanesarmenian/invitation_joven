@@ -29,6 +29,8 @@ it.each([
   { created: "private" },
   { side: "groom" },
   { side: ["GROOM", "BRIDE"] },
+  { messageTemplate: "not-a-uuid" },
+  { messageTemplate: "unassigned" },
 ])("rejects invalid URL %#", (params) =>
   expect(parseInvitationQuery(params)).toBeNull(),
 );
@@ -67,4 +69,14 @@ it("accepts each side filter, including unassigned, and keeps it while paging", 
     expect(listHref(query, 2)).toContain("side=" + side);
   }
   expect(parseInvitationQuery({ side: "" })?.side).toBeUndefined();
+});
+it("keeps a template filter: a lowercased uuid or UNASSIGNED", () => {
+  expect(
+    parseInvitationQuery({
+      messageTemplate: "BBBBBBBB-BBBB-4BBB-8BBB-000000000001",
+    })?.messageTemplate,
+  ).toBe("bbbbbbbb-bbbb-4bbb-8bbb-000000000001");
+  expect(
+    parseInvitationQuery({ messageTemplate: "UNASSIGNED" })?.messageTemplate,
+  ).toBe("UNASSIGNED");
 });

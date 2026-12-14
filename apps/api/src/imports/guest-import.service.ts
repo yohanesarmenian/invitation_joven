@@ -18,16 +18,33 @@ import {
   GuestImportStatus,
   GuestImportPreviewStatus,
   GuestImportSourceFormat,
+  InvitationSide,
   InviteeCategory,
 } from "../generated/prisma/client.js";
-import { notFound, validationError } from "../auth/auth-errors.js";
+import { forbidden, notFound, validationError } from "../auth/auth-errors.js";
 import {
   createAdminInvitationGraph,
   normalizeAdminCreateInvitationInput,
   type NormalizedCreateInput,
 } from "../admin/admin-mutation.service.js";
-import { type AdminActor, recordAdminActivity } from "../admin/admin-activity.js";
-import { lockHouseholdNames } from "../admin/household-lock.js";
+import {
+  type AdminActor,
+  recordAdminActivity,
+} from "../admin/admin-activity.js";
+import {
+  lockHouseholdNames,
+  lockMessageTemplates,
+} from "../admin/household-lock.js";
+import {
+  type ImportTemplateSource,
+  isUuid,
+  loadMessageTemplateCatalog,
+  type MessageTemplateCatalog,
+  messageTemplateConflict,
+  messageTemplateNameKey,
+  parseInvitationSide,
+  resolveImportTemplate,
+} from "../admin/message-templates.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { lockEvents } from "../events/event-lock.js";
 import { CredentialService } from "../security/credential.service.js";
@@ -37,6 +54,7 @@ import type {
   GuestImportIssueDto,
   GuestImportPreviewRowDto,
   GuestImportPreviewSummaryDto,
+  GuestImportUnresolvedMessageTemplateDto,
   GuestImportValidateResponseDto,
 } from "./dto/guest-import.dto.js";
 
@@ -54,6 +72,7 @@ import {
 import {
   createSimpleWorkbook,
   readSimpleSheet,
+  readTemplateBindings,
   sessionLabels,
   simpleGuestRows,
   simpleHeaders,
@@ -95,6 +114,7 @@ type RawRow = {
   cells: unknown[];
   errors?: GuestImportIssueDto[];
   invitees?: NonNullable<GuestImportPreviewRowDto["parsed"]>["invitees"];
+  messageTemplateName?: string;
   rowNumber: number;
   side?: "GROOM" | "BRIDE" | "SHARED";
 };
@@ -110,6 +130,7 @@ type ParsedDeadline = {
 };
 
 type InternalRow = GuestImportPreviewRowDto & {
+  messageTemplate?: TemplateSnapshot;
   normalized?: ParsedImportRow;
   eventSnapshots?: string[];
   duplicateMatchIds?: string[];
@@ -123,8 +144,44 @@ type UploadSource = {
 
 type ValidatePreviewInput = {
   createdByAdminUserId: string;
+  /** Multipart text fields other than the file. */
+  fields: ReadonlyMap<string, string>;
+  manager: boolean;
   source: UploadSource;
 };
+
+type ImportOptions = {
+  defaultMessageTemplateId: string | null;
+  defaultSide: InvitationSide | null;
+  messageTemplateMappings: Map<string, string | null>;
+};
+
+type TemplateRefSnapshot = {
+  archived: boolean;
+  id: string;
+  nameKey: string;
+  side: InvitationSide | null;
+};
+
+/** What the preview resolved, so commit can tell whether templates changed since. */
+type TemplateSnapshot = {
+  archived: boolean;
+  id: string | null;
+  nameKey: string | null;
+  side: InvitationSide | null;
+  // Side default and import default at preview time; set only when no row name or import default decided,
+  // since a change to either can change what precedence picks.
+  sideDefaultId?: string | null;
+  importDefault?: TemplateRefSnapshot | null;
+  source: ImportTemplateSource | null;
+};
+
+export const GUEST_IMPORT_OPTION_FIELDS = new Set([
+  "defaultMessageTemplateId",
+  "defaultSide",
+  "messageTemplateMappings",
+]);
+const MAX_TEMPLATE_MAPPINGS = 500;
 
 type CommitPreviewInput = {
   body: unknown;
@@ -144,6 +201,8 @@ type StoredPreviewRow = {
   eventSlugs: string[];
   input: StoredCreateInput | null;
   eventSnapshots?: string[];
+  // Absent on manager previews and on previews stored before templates existed.
+  messageTemplate?: TemplateSnapshot;
   parsed: GuestImportPreviewRowDto["parsed"] | null;
   rowNumber: number;
   status: GuestImportPreviewRowDto["status"];
@@ -337,6 +396,108 @@ function stalePreview(): never {
 }
 
 /** Every invitation, archived included, grouped by normalized display name; IDs sorted. */
+function parseImportOptions(
+  fields: ReadonlyMap<string, string>,
+  manager: boolean,
+): ImportOptions {
+  if (
+    manager &&
+    (fields.has("defaultMessageTemplateId") ||
+      fields.has("messageTemplateMappings"))
+  ) {
+    forbidden();
+  }
+  const defaultSide = fields.get("defaultSide");
+  const defaultMessageTemplateId = fields.get("defaultMessageTemplateId");
+  if (
+    defaultMessageTemplateId !== undefined &&
+    defaultMessageTemplateId !== "" &&
+    !isUuid(defaultMessageTemplateId)
+  ) {
+    validationError();
+  }
+  const messageTemplateMappings = new Map<string, string | null>();
+  const rawMappings = fields.get("messageTemplateMappings");
+  if (rawMappings !== undefined && rawMappings !== "") {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawMappings);
+    } catch {
+      validationError();
+    }
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      validationError();
+    }
+    const entries = Object.entries(parsed);
+    if (entries.length > MAX_TEMPLATE_MAPPINGS) validationError();
+    for (const [rawName, id] of entries) {
+      if (
+        !rawName.trim() ||
+        rawName.length > 200 ||
+        (id !== null && !isUuid(id))
+      ) {
+        validationError();
+      }
+      messageTemplateMappings.set(
+        messageTemplateNameKey(rawName),
+        id === null ? null : id.toLowerCase(),
+      );
+    }
+  }
+  return {
+    defaultMessageTemplateId: defaultMessageTemplateId
+      ? defaultMessageTemplateId.toLowerCase()
+      : null,
+    defaultSide: defaultSide ? parseInvitationSide(defaultSide) : null,
+    messageTemplateMappings,
+  };
+}
+
+function rowStatus(row: InternalRow): GuestImportPreviewRowDto["status"] {
+  return row.errors.length > 0
+    ? "ERROR"
+    : row.warnings.length > 0
+      ? "VALID_WITH_WARNINGS"
+      : "VALID";
+}
+
+function parseTemplateSnapshot(value: unknown): TemplateSnapshot | undefined {
+  if (value === undefined) return undefined;
+  const sides: unknown[] = [null, ...Object.values(InvitationSide)];
+  const sources: unknown[] = [
+    null,
+    "ROW",
+    "MAPPING",
+    "IMPORT_DEFAULT",
+    "SIDE_DEFAULT",
+  ];
+  if (
+    !isPlainObject(value) ||
+    typeof value.archived !== "boolean" ||
+    (value.id !== null && typeof value.id !== "string") ||
+    (value.nameKey !== null && typeof value.nameKey !== "string") ||
+    !sides.includes(value.side) ||
+    !sources.includes(value.source) ||
+    (value.sideDefaultId !== undefined &&
+      value.sideDefaultId !== null &&
+      typeof value.sideDefaultId !== "string") ||
+    (value.importDefault !== undefined &&
+      value.importDefault !== null &&
+      (!isPlainObject(value.importDefault) ||
+        typeof value.importDefault.archived !== "boolean" ||
+        typeof value.importDefault.id !== "string" ||
+        typeof value.importDefault.nameKey !== "string" ||
+        !sides.includes(value.importDefault.side)))
+  ) {
+    stalePreview();
+  }
+  return value as TemplateSnapshot;
+}
+
 async function householdMatchIds(
   db: Pick<Prisma.TransactionClient, "invitation">,
 ): Promise<Map<string, string[]>> {
@@ -918,15 +1079,41 @@ export class GuestImportService {
     });
   }
 
-  async downloadTemplate(simple = false): Promise<Buffer> {
+  async downloadTemplate(
+    simple = false,
+    includeMessageTemplates = false,
+  ): Promise<Buffer> {
     const events = await this.getWorkbookEvents();
-    return simple ? createSimpleWorkbook(events) : createGuestWorkbook(events);
+    if (!simple) return createGuestWorkbook(events);
+    const templates = includeMessageTemplates
+      ? await this.prisma.messageTemplate.findMany({
+          orderBy: [{ nameKey: "asc" }, { id: "asc" }],
+          select: { id: true, name: true },
+          where: { archivedAt: null },
+        })
+      : [];
+    return createSimpleWorkbook(events, templates);
   }
 
   async validatePreview(
     input: ValidatePreviewInput,
   ): Promise<GuestImportValidateResponseDto> {
     const filename = sanitizeFilename(input.source.filename);
+    const options = parseImportOptions(input.fields, input.manager);
+    const catalog = await loadMessageTemplateCatalog(this.prisma);
+    const importDefault =
+      options.defaultMessageTemplateId === null
+        ? null
+        : (catalog.byId.get(options.defaultMessageTemplateId) ?? notFound());
+    if (importDefault?.archivedAt) {
+      messageTemplateConflict(
+        "MESSAGE_TEMPLATE_ARCHIVED",
+        "Message template is archived.",
+      );
+    }
+    for (const id of options.messageTemplateMappings.values()) {
+      if (id !== null && !catalog.byId.has(id)) notFound();
+    }
 
     if (input.source.buffer.length > MAX_UPLOAD_BYTES) {
       fileIssue();
@@ -967,6 +1154,9 @@ export class GuestImportService {
     const dataRows = parsedRows
       .slice(1)
       .filter((row) => !isBlankRecord(row.cells));
+    for (const row of dataRows) {
+      row.side ??= options.defaultSide ?? undefined;
+    }
 
     if (dataRows.length > MAX_IMPORT_ROWS) {
       fileIssue();
@@ -1018,6 +1208,20 @@ export class GuestImportService {
       return row;
     });
 
+    const unresolvedMessageTemplates = this.applyMessageTemplates(
+      rows,
+      dataRows,
+      {
+        bindings:
+          workbook && simple && !input.manager
+            ? readTemplateBindings(workbook, messageTemplateNameKey)
+            : new Map(),
+        catalog,
+        importDefault,
+        mappings: options.messageTemplateMappings,
+      },
+      input.manager,
+    );
     await this.addDuplicateWarnings(rows);
     if (workbookEvents) {
       for (const row of rows) {
@@ -1035,6 +1239,7 @@ export class GuestImportService {
       errors: row.errors,
       eventSlugs: row.normalized?.eventSlugs ?? [],
       ...(row.eventSnapshots ? { eventSnapshots: row.eventSnapshots } : {}),
+      ...(row.messageTemplate ? { messageTemplate: row.messageTemplate } : {}),
       input: row.normalized?.input
         ? {
             ...row.normalized.input,
@@ -1076,7 +1281,160 @@ export class GuestImportService {
         warnings: row.warnings,
       })),
       summary: previewSummary,
+      unresolvedMessageTemplates,
     };
+  }
+
+  /**
+   * OWNER: resolves each household's template and records a snapshot for commit.
+   * INVITATION_MANAGER: only the owner's side default applies, never shown back to the manager;
+   * a typed template name is ignored with a warning.
+   */
+  private applyMessageTemplates(
+    rows: InternalRow[],
+    rawRows: readonly RawRow[],
+    context: Parameters<typeof resolveImportTemplate>[0],
+    manager: boolean,
+  ): GuestImportUnresolvedMessageTemplateDto[] {
+    const unresolved = new Map<
+      string,
+      GuestImportUnresolvedMessageTemplateDto
+    >();
+
+    for (const [index, row] of rows.entries()) {
+      const raw = rawRows[index]!;
+      const rawName = raw.messageTemplateName?.trim() || undefined;
+
+      if (manager && rawName) {
+        row.warnings.push(
+          issue(
+            row.rowNumber,
+            "Templat Pesan",
+            "messageTemplateId",
+            "MESSAGE_TEMPLATE_IGNORED",
+            `Templat Pesan "${rawName}" diabaikan, hanya pemilik yang menetapkan templat.`,
+          ),
+        );
+        row.status = rowStatus(row);
+      }
+
+      const side = raw.side ?? null;
+      // A manager's context has no bindings, mappings or import default, so only the side default resolves.
+      const result = resolveImportTemplate(
+        context,
+        manager ? undefined : rawName,
+        side,
+      );
+
+      if ("error" in result) {
+        row.errors.push(
+          issue(
+            row.rowNumber,
+            "Templat Pesan",
+            "messageTemplateId",
+            "UNRESOLVED_MESSAGE_TEMPLATE",
+            result.error.message,
+          ),
+        );
+        row.status = rowStatus(row);
+        const groupKey =
+          messageTemplateNameKey(rawName!) + "\0" + result.error.reason;
+        const group = unresolved.get(groupKey);
+        if (group) {
+          group.rowNumbers.push(row.rowNumber);
+        } else {
+          unresolved.set(groupKey, {
+            rawName: rawName!,
+            reason: result.error.reason,
+            rowNumbers: [row.rowNumber],
+            ...(result.error.suggestion
+              ? { suggestion: result.error.suggestion }
+              : {}),
+          });
+        }
+        continue;
+      }
+
+      if (row.normalized === undefined || row.parsed === undefined) {
+        continue;
+      }
+      const { source, template } = result;
+      row.normalized.input.messageTemplateId = template?.id ?? null;
+      if (!manager) {
+        row.parsed.messageTemplate = template
+          ? { id: template.id, name: template.name }
+          : null;
+        row.parsed.messageTemplateSource = source;
+      }
+      row.messageTemplate = {
+        archived: template?.archivedAt != null,
+        id: template?.id ?? null,
+        nameKey: template?.nameKey ?? null,
+        side: template?.side ?? null,
+        source,
+        ...(source === "SIDE_DEFAULT" || source === null
+          ? {
+              sideDefaultId:
+                side === null
+                  ? null
+                  : (context.catalog.sideDefaults.get(side) ?? null),
+              importDefault: context.importDefault && {
+                archived: context.importDefault.archivedAt !== null,
+                id: context.importDefault.id,
+                nameKey: context.importDefault.nameKey,
+                side: context.importDefault.side,
+              },
+            }
+          : {}),
+      };
+    }
+
+    return [...unresolved.values()];
+  }
+
+  /** Any change to a resolved template or side default since preview makes it stale. */
+  private assertTemplatesUnchanged(
+    catalog: MessageTemplateCatalog,
+    rows: readonly StoredPreviewRow[],
+  ): void {
+    for (const row of rows) {
+      const id = row.input?.messageTemplateId ?? null;
+      const snapshot = row.messageTemplate;
+      if (snapshot === undefined) {
+        if (id !== null) stalePreview();
+        continue;
+      }
+      if (snapshot.id !== id) stalePreview();
+      if (id !== null) {
+        const current = catalog.byId.get(id);
+        if (
+          current === undefined ||
+          current.archivedAt !== null ||
+          current.nameKey !== snapshot.nameKey ||
+          current.side !== snapshot.side
+        ) {
+          stalePreview();
+        }
+      }
+      if (snapshot.source === "SIDE_DEFAULT" || snapshot.source === null) {
+        const side = row.input?.side ?? null;
+        const currentDefault =
+          side === null ? null : (catalog.sideDefaults.get(side) ?? null);
+        if (currentDefault !== (snapshot.sideDefaultId ?? null)) stalePreview();
+        const importDefault = snapshot.importDefault;
+        if (importDefault) {
+          const current = catalog.byId.get(importDefault.id);
+          if (
+            current === undefined ||
+            (current.archivedAt !== null) !== importDefault.archived ||
+            current.nameKey !== importDefault.nameKey ||
+            current.side !== importDefault.side
+          ) {
+            stalePreview();
+          }
+        }
+      }
+    }
   }
 
   async commitPreview(
@@ -1089,6 +1447,7 @@ export class GuestImportService {
     const importBatch = await this.prisma.$transaction(
       async (tx) => {
         await lockHouseholdNames(tx);
+        await lockMessageTemplates(tx, "assign");
         const preview = await this.lockPreview(tx, request.previewId);
 
         if (preview.createdByAdminUserId !== committedByAdminUserId) {
@@ -1122,6 +1481,10 @@ export class GuestImportService {
 
         const rows = this.parseStoredRows(preview.normalizedRows);
         const selectedRows = this.selectRows(rows, request);
+        this.assertTemplatesUnchanged(
+          await loadMessageTemplateCatalog(tx),
+          selectedRows,
+        );
         const preparedRows = await this.revalidateSelectedRows(
           tx,
           rows,
@@ -1273,6 +1636,7 @@ export class GuestImportService {
     const eventSnapshots = value.eventSnapshots;
     const duplicateMatchIds = value.duplicateMatchIds;
     const input = value.input;
+    const messageTemplate = parseTemplateSnapshot(value.messageTemplate);
 
     if (
       typeof rowNumber !== "number" ||
@@ -1301,6 +1665,7 @@ export class GuestImportService {
       errors: errors as unknown as GuestImportIssueDto[],
       eventSlugs,
       ...(eventSnapshots ? { eventSnapshots } : {}),
+      ...(messageTemplate ? { messageTemplate } : {}),
       input: input === null ? null : this.parseStoredCreateInput(input),
       parsed:
         value.parsed === null || value.parsed === undefined

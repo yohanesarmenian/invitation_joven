@@ -1370,7 +1370,31 @@
     "/api/admin/message-template/export.xlsx": {
       "get": {
         "operationId": "AdminMessageTemplateController_export",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "messageTemplate",
+            "required": false,
+            "in": "query",
+            "description": "Message template id, or UNASSIGNED.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "GROOM",
+                "BRIDE",
+                "SHARED",
+                "UNASSIGNED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1382,6 +1406,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "",
@@ -1404,6 +1438,381 @@
             }
           }
         },
+        "tags": [
+          "Invitation message template"
+        ]
+      }
+    },
+    "/api/admin/message-template/export/summary": {
+      "get": {
+        "operationId": "AdminMessageTemplateController_exportSummary",
+        "parameters": [
+          {
+            "name": "messageTemplate",
+            "required": false,
+            "in": "query",
+            "description": "Message template id, or UNASSIGNED.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "GROOM",
+                "BRIDE",
+                "SHARED",
+                "UNASSIGNED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageExportSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Invitation message template"
+        ]
+      }
+    },
+    "/api/admin/message-templates": {
+      "get": {
+        "operationId": "AdminMessageTemplatesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateLibraryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List named message templates and side defaults",
+        "tags": [
+          "Invitation message template"
+        ]
+      },
+      "post": {
+        "operationId": "AdminMessageTemplatesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageTemplateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a named message template",
+        "tags": [
+          "Invitation message template"
+        ]
+      }
+    },
+    "/api/admin/message-templates/{id}": {
+      "patch": {
+        "operationId": "AdminMessageTemplatesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMessageTemplateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateMessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit, archive, or restore a message template",
+        "tags": [
+          "Invitation message template"
+        ]
+      }
+    },
+    "/api/admin/message-templates/side-defaults/{side}": {
+      "put": {
+        "operationId": "AdminMessageTemplatesController_setSideDefault",
+        "parameters": [
+          {
+            "name": "side",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "GROOM",
+                "BRIDE",
+                "SHARED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMessageTemplateSideDefaultRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateSideDefaultsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set or clear the default template of a side",
         "tags": [
           "Invitation message template"
         ]
@@ -1552,6 +1961,15 @@
             }
           },
           {
+            "description": "Message template id, or UNASSIGNED. OWNER only; INVITATION_MANAGER gets 403.",
+            "required": false,
+            "name": "messageTemplate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "required": false,
             "name": "search",
             "in": "query",
@@ -1629,6 +2047,88 @@
           }
         },
         "summary": "List admin invitations and the active invitation overview",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/invitations/message-template": {
+      "post": {
+        "operationId": "AdminMutationController_assignMessageTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignMessageTemplateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignMessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign, replace, or clear the message template of invitations",
         "tags": [
           "Admin"
         ]
@@ -3510,8 +4010,26 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "defaultMessageTemplateId": {
+                    "description": "OWNER only. Template for households whose row names none, when compatible with their side.",
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "defaultSide": {
+                    "description": "Side for rows whose Pihak is empty.",
+                    "enum": [
+                      "GROOM",
+                      "BRIDE",
+                      "SHARED"
+                    ],
+                    "type": "string"
+                  },
                   "file": {
                     "format": "binary",
+                    "type": "string"
+                  },
+                  "messageTemplateMappings": {
+                    "description": "OWNER only. JSON object mapping a Templat Pesan name in the file to a template id, or null for \"no template\".",
                     "type": "string"
                   }
                 },
@@ -6392,6 +6910,23 @@
           "warningCount"
         ]
       },
+      "AdminActivityMessageTemplateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Current template name."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "AdminActivityItemDto": {
         "type": "object",
         "properties": {
@@ -6416,7 +6951,11 @@
               "INVITEE_UPDATED",
               "INVITEE_DELETED",
               "IMPORT_COMMITTED",
-              "GUEST_MESSAGES_DELETED"
+              "GUEST_MESSAGES_DELETED",
+              "MESSAGE_TEMPLATE_CREATED",
+              "MESSAGE_TEMPLATE_UPDATED",
+              "MESSAGE_TEMPLATE_ARCHIVED",
+              "MESSAGE_TEMPLATE_RESTORED"
             ]
           },
           "actor": {
@@ -6446,8 +6985,17 @@
               }
             ]
           },
+          "messageTemplate": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminActivityMessageTemplateDto"
+              }
+            ]
+          },
           "changedFields": {
-            "description": "Names of the invitation fields an update changed.",
+            "description": "Names of the invitation or message template fields an update changed.",
             "type": "array",
             "items": {
               "type": "string"
@@ -6468,6 +7016,7 @@
           "actorRole",
           "invitationId",
           "importBatch",
+          "messageTemplate",
           "changedFields",
           "deletedCount"
         ]
@@ -7054,6 +7603,313 @@
           "template"
         ]
       },
+      "MessageExportSummaryDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "GeneralMessageTemplateDto": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "template"
+        ]
+      },
+      "MessageTemplateItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "description": "null = every side.",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignedCount": {
+            "type": "number",
+            "description": "Invitations of any status assigned to this template.",
+            "minimum": 0
+          },
+          "isDefaultFor": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "GROOM",
+                "BRIDE",
+                "SHARED"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "side",
+          "body",
+          "version",
+          "archivedAt",
+          "assignedCount",
+          "isDefaultFor",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MessageTemplateSideDefaultsDto": {
+        "type": "object",
+        "properties": {
+          "GROOM": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "BRIDE": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "SHARED": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "GROOM",
+          "BRIDE",
+          "SHARED"
+        ]
+      },
+      "MessageTemplateLibraryDto": {
+        "type": "object",
+        "properties": {
+          "general": {
+            "$ref": "#/components/schemas/GeneralMessageTemplateDto"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageTemplateItemDto"
+            }
+          },
+          "sideDefaults": {
+            "$ref": "#/components/schemas/MessageTemplateSideDefaultsDto"
+          }
+        },
+        "required": [
+          "general",
+          "templates",
+          "sideDefaults"
+        ]
+      },
+      "CreateMessageTemplateRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "body"
+        ]
+      },
+      "UpdateMessageTemplateRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "An archived template accepts only archived: false."
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "UpdateMessageTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "description": "null = every side.",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignedCount": {
+            "type": "number",
+            "description": "Invitations of any status assigned to this template.",
+            "minimum": 0
+          },
+          "isDefaultFor": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "GROOM",
+                "BRIDE",
+                "SHARED"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clearedDefaultSides": {
+            "type": "array",
+            "description": "Sides whose default this request removed (archiving).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "GROOM",
+                "BRIDE",
+                "SHARED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "side",
+          "body",
+          "version",
+          "archivedAt",
+          "assignedCount",
+          "isDefaultFor",
+          "createdAt",
+          "updatedAt",
+          "clearedDefaultSides"
+        ]
+      },
+      "SetMessageTemplateSideDefaultRequestDto": {
+        "type": "object",
+        "properties": {
+          "messageTemplateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "messageTemplateId"
+        ]
+      },
       "CreateAdminInvitationInviteeDto": {
         "type": "object",
         "properties": {
@@ -7112,6 +7968,12 @@
             ],
             "nullable": true
           },
+          "messageTemplateId": {
+            "type": "string",
+            "description": "OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.",
+            "format": "uuid",
+            "nullable": true
+          },
           "eventIds": {
             "type": "array",
             "description": "One or two active wedding sessions.",
@@ -7139,6 +8001,36 @@
           "notes",
           "eventIds",
           "invitees"
+        ]
+      },
+      "InvitationMessageTemplateSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "side",
+          "archived"
         ]
       },
       "AdminInviteeDetailDto": {
@@ -7347,6 +8239,16 @@
             ],
             "nullable": true
           },
+          "messageTemplate": {
+            "description": "Omitted for INVITATION_MANAGER.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationMessageTemplateSummaryDto"
+              }
+            ]
+          },
           "allowPlusOne": {
             "type": "boolean"
           },
@@ -7473,6 +8375,58 @@
           "publicTokenVersion"
         ]
       },
+      "AssignMessageTemplateInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "expectedUpdatedAt"
+        ]
+      },
+      "AssignMessageTemplateRequestDto": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignMessageTemplateInvitationDto"
+            }
+          },
+          "messageTemplateId": {
+            "type": "string",
+            "description": "null clears the assignment.",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "invitations",
+          "messageTemplateId"
+        ]
+      },
+      "AssignMessageTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "updatedCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "updatedCount"
+        ]
+      },
       "UpdateAdminInvitationRequestDto": {
         "type": "object",
         "properties": {
@@ -7510,6 +8464,12 @@
               "BRIDE",
               "SHARED"
             ],
+            "nullable": true
+          },
+          "messageTemplateId": {
+            "type": "string",
+            "description": "OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.",
+            "format": "uuid",
             "nullable": true
           }
         },
@@ -8415,6 +9375,16 @@
               "SHARED"
             ],
             "nullable": true
+          },
+          "messageTemplate": {
+            "description": "Omitted for INVITATION_MANAGER.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationMessageTemplateSummaryDto"
+              }
+            ]
           },
           "rsvpStatus": {
             "type": "string",
@@ -9341,7 +10311,9 @@
               "UNKNOWN_EVENT",
               "INACTIVE_EVENT",
               "INVALID_INVITEE",
-              "POSSIBLE_DUPLICATE"
+              "POSSIBLE_DUPLICATE",
+              "UNRESOLVED_MESSAGE_TEMPLATE",
+              "MESSAGE_TEMPLATE_IGNORED"
             ]
           },
           "message": {
@@ -9378,6 +10350,22 @@
           "fullName",
           "category",
           "label"
+        ]
+      },
+      "GuestImportMessageTemplateRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "GuestImportParsedRowDto": {
@@ -9425,12 +10413,33 @@
           },
           "side": {
             "type": "string",
-            "description": "Present only when the row sets a side.",
+            "description": "Present only when the row's Pihak or the import's defaultSide sets a side.",
             "enum": [
               "GROOM",
               "BRIDE",
               "SHARED"
             ]
+          },
+          "messageTemplate": {
+            "description": "Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GuestImportMessageTemplateRefDto"
+              }
+            ]
+          },
+          "messageTemplateSource": {
+            "type": "string",
+            "description": "Which rule picked messageTemplate; null when nothing did. Omitted for INVITATION_MANAGER imports.",
+            "enum": [
+              "ROW",
+              "MAPPING",
+              "IMPORT_DEFAULT",
+              "SIDE_DEFAULT"
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -9481,6 +10490,39 @@
           "warnings"
         ]
       },
+      "GuestImportUnresolvedMessageTemplateDto": {
+        "type": "object",
+        "properties": {
+          "rawName": {
+            "type": "string",
+            "description": "Name as typed in the first row that used it."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NOT_FOUND",
+              "RENAMED",
+              "AMBIGUOUS",
+              "ARCHIVED",
+              "INCOMPATIBLE"
+            ]
+          },
+          "rowNumbers": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/GuestImportMessageTemplateRefDto"
+          }
+        },
+        "required": [
+          "rawName",
+          "reason",
+          "rowNumbers"
+        ]
+      },
       "GuestImportValidateResponseDto": {
         "type": "object",
         "properties": {
@@ -9507,13 +10549,21 @@
             "items": {
               "$ref": "#/components/schemas/GuestImportPreviewRowDto"
             }
+          },
+          "unresolvedMessageTemplates": {
+            "description": "Template names that did not resolve, grouped by name and reason, for the mapping UI.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestImportUnresolvedMessageTemplateDto"
+            }
           }
         },
         "required": [
           "previewId",
           "expiresAt",
           "summary",
-          "rows"
+          "rows",
+          "unresolvedMessageTemplates"
         ]
       },
       "GuestImportCommitRequestDto": {

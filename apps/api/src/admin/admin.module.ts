@@ -11,9 +11,11 @@ import {
 } from "./admin-mutation.controller.js";
 import { AdminActivityController } from "./admin-activity.controller.js";
 import { AdminMessageTemplateController } from "./admin-message-template.controller.js";
+import { AdminMessageTemplatesController } from "./admin-message-templates.controller.js";
 import { AdminMutationService } from "./admin-mutation.service.js";
 import { AdminReadController } from "./admin-read.controller.js";
 import { AdminReadService } from "./admin-read.service.js";
+import { MessageTemplateService } from "./message-templates.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
 
 @Module({
@@ -23,6 +25,7 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
     AdminInviteeMutationController,
     AdminMessageMutationController,
     AdminMessageTemplateController,
+    AdminMessageTemplatesController,
     AdminMutationController,
     AdminReadController,
   ],
@@ -31,6 +34,7 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
     EventManagementService,
     AdminMutationService,
     AdminReadService,
+    MessageTemplateService,
     PublicInvitationBaseUrlService,
   ],
   exports: [AdminReadService, PublicInvitationBaseUrlService],

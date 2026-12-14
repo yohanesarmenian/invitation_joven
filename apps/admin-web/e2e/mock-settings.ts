@@ -47,6 +47,7 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: 3,
+      messageTemplate: null,
     },
     {
       id: "eeeeeeee-eeee-4eee-8eee-000000000005",
@@ -62,6 +63,7 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: null,
+      messageTemplate: null,
     },
     {
       id: "eeeeeeee-eeee-4eee-8eee-000000000001",
@@ -77,6 +79,7 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: ["displayName", "rsvpDeadlineAt"],
       deletedCount: null,
+      messageTemplate: null,
     },
     {
       id: "eeeeeeee-eeee-4eee-8eee-000000000002",
@@ -98,6 +101,7 @@ const activity: AdminActivityListResponse = {
       },
       changedFields: [],
       deletedCount: null,
+      messageTemplate: null,
     },
     {
       id: "eeeeeeee-eeee-4eee-8eee-000000000003",
@@ -113,6 +117,7 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: null,
+      messageTemplate: null,
     },
   ],
   page: { number: 1, pageSize: 50, totalItems: 5, totalPages: 1 },

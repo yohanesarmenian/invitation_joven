@@ -38,6 +38,7 @@ import {
   type AdminRsvpListResponseDto,
   type AdminRsvpSortField,
   type AdminRsvpStatus,
+  type InvitationMessageTemplateSummaryDto,
 } from "./dto/admin-read.dto.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
 import {
@@ -136,7 +137,33 @@ const invitationListQueryFields = new Set([
   "secondEventId",
   "opening",
   "side",
+  "messageTemplate",
 ]);
+const MESSAGE_EXPORT_QUERY_FIELDS = new Set(["messageTemplate", "side"]);
+const messageTemplateSummarySelect = {
+  archivedAt: true,
+  id: true,
+  name: true,
+  side: true,
+} satisfies Prisma.MessageTemplateSelect;
+
+function mapMessageTemplateSummary(
+  template: {
+    archivedAt: Date | null;
+    id: string;
+    name: string;
+    side: AdminInvitationSide | null;
+  } | null,
+): InvitationMessageTemplateSummaryDto | null {
+  return template === null
+    ? null
+    : {
+        archived: template.archivedAt !== null,
+        id: template.id,
+        name: template.name,
+        side: template.side,
+      };
+}
 const adminEventSelect = {
   id: true,
   slug: true,
@@ -274,6 +301,46 @@ function parseSideFilter(value: unknown): AdminInvitationSideFilter | null {
 
 function sideWhere(side: AdminInvitationSideFilter) {
   return { side: side === "UNASSIGNED" ? null : side };
+}
+
+type MessageTemplateFilter = string | "UNASSIGNED";
+
+function parseMessageTemplateFilter(
+  value: unknown,
+): MessageTemplateFilter | null {
+  if (value === undefined || value === "") {
+    return null;
+  }
+  if (value === "UNASSIGNED") {
+    return value;
+  }
+  return parseOptionalUuid(value)!.toLowerCase();
+}
+
+function messageTemplateWhere(filter: MessageTemplateFilter) {
+  return { messageTemplateId: filter === "UNASSIGNED" ? null : filter };
+}
+
+/** The one filter behind the message export and its summary count. */
+export function buildMessageExportWhere(
+  query: QueryBag,
+): Prisma.InvitationWhereInput {
+  for (const [key, value] of Object.entries(query)) {
+    if (!MESSAGE_EXPORT_QUERY_FIELDS.has(key) || typeof value !== "string") {
+      validationError();
+    }
+  }
+  const side = parseSideFilter(query.side);
+  const messageTemplate = parseMessageTemplateFilter(query.messageTemplate);
+  return {
+    AND: [
+      { status: InvitationStatus.ACTIVE },
+      ...(side === null ? [] : [sideWhere(side)]),
+      ...(messageTemplate === null
+        ? []
+        : [messageTemplateWhere(messageTemplate)]),
+    ],
+  };
 }
 
 function parseRsvpStatusFilter(value: unknown): AdminRsvpStatus | null {
@@ -757,7 +824,9 @@ export class AdminReadService {
     const rsvpStatus = parseRsvpStatusFilter(query.rsvpStatus);
     const filters = parseInvitationActivity(query);
     const side = parseSideFilter(query.side);
+    const messageTemplate = parseMessageTemplateFilter(query.messageTemplate);
     const baseWhere = this.buildInvitationListWhere({
+      messageTemplate,
       rsvpStatus,
       search,
       side,
@@ -812,6 +881,7 @@ export class AdminReadService {
                 select: { event: { select: adminEventSelect } },
               },
               lastOpenedAt: true,
+              messageTemplate: { select: messageTemplateSummarySelect },
               openCount: true,
               rsvp: { select: { status: true } },
               rsvpDeadlineAt: true,
@@ -840,6 +910,7 @@ export class AdminReadService {
         eligibleEvents: invitation.invitationEvents.map(({ event }) => event),
         inviteeCount: invitation._count.invitees,
         lastOpenedAt: toIsoDate(invitation.lastOpenedAt),
+        messageTemplate: mapMessageTemplateSummary(invitation.messageTemplate),
         openCount: invitation.openCount,
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
         rsvpStatus: invitation.rsvp?.status ?? RSVPStatus.PENDING,
@@ -909,6 +980,7 @@ export class AdminReadService {
             },
             lastOpenedAt: true,
             maxAdditionalChildren: true,
+            messageTemplate: { select: messageTemplateSummarySelect },
             notes: true,
             openCount: true,
             publicTokenVersion: true,
@@ -976,6 +1048,7 @@ export class AdminReadService {
         })),
         lastOpenedAt: toIsoDate(invitation.lastOpenedAt),
         maxAdditionalChildren: invitation.maxAdditionalChildren,
+        messageTemplate: mapMessageTemplateSummary(invitation.messageTemplate),
         messages: {
           hidden: hiddenMessages,
           total: totalMessages,
@@ -1033,17 +1106,26 @@ export class AdminReadService {
     };
   }
 
-  // Bearer links for every active invitation; the caller must not log them.
-  async listActiveInvitationLinks(): Promise<
-    { name: string; side: AdminInvitationSide | null; publicUrl: string }[]
+  // Bearer links for the matched invitations; the caller must not log them.
+  async listInvitationLinks(where: Prisma.InvitationWhereInput): Promise<
+    {
+      messageTemplate:
+        (InvitationMessageTemplateSummaryDto & { body: string }) | null;
+      name: string;
+      publicUrl: string;
+      side: AdminInvitationSide | null;
+    }[]
   > {
     const invitations = await this.prisma.invitation.findMany({
-      where: { status: InvitationStatus.ACTIVE },
+      where,
       orderBy: [{ displayName: "asc" }, { id: "asc" }],
       select: {
         displayName: true,
         greetingName: true,
         id: true,
+        messageTemplate: {
+          select: { ...messageTemplateSummarySelect, body: true },
+        },
         publicTokenHash: true,
         publicTokenVersion: true,
         referenceCode: true,
@@ -1051,10 +1133,18 @@ export class AdminReadService {
       },
     });
     return invitations.map((invitation) => ({
+      messageTemplate: invitation.messageTemplate && {
+        ...mapMessageTemplateSummary(invitation.messageTemplate)!,
+        body: invitation.messageTemplate.body,
+      },
       name: invitation.greetingName ?? invitation.displayName,
-      side: invitation.side,
       publicUrl: this.buildPublicUrl(invitation),
+      side: invitation.side,
     }));
+  }
+
+  countInvitations(where: Prisma.InvitationWhereInput): Promise<number> {
+    return this.prisma.invitation.count({ where });
   }
 
   private buildPublicUrl(invitation: {
@@ -1093,6 +1183,7 @@ export class AdminReadService {
   }
 
   private buildInvitationListWhere(input: {
+    messageTemplate: MessageTemplateFilter | null;
     rsvpStatus: AdminRsvpStatus | null;
     search: string | null;
     side: AdminInvitationSideFilter | null;
@@ -1106,6 +1197,10 @@ export class AdminReadService {
 
     if (input.side !== null) {
       and.push(sideWhere(input.side));
+    }
+
+    if (input.messageTemplate !== null) {
+      and.push(messageTemplateWhere(input.messageTemplate));
     }
 
     if (input.rsvpStatus === RSVPStatus.PENDING) {

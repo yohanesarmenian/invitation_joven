@@ -21,6 +21,7 @@ export const simpleHeaders = [
   "Pendamping",
   "Tambahan anak",
   "Pihak",
+  "Templat Pesan",
 ];
 // Template rows written before the Pihak column existed keep importing.
 const legacyWidth = 7;
@@ -36,6 +37,7 @@ const both = "Kedua sesi";
 const maxGuests = 20;
 const maxRows = MAX_IMPORT_ROWS * maxGuests;
 const referenceSheet = "Pilihan sesi";
+const templateSheet = "Pilihan templat";
 const key = (s: string) =>
   s.normalize("NFKC").trim().toLocaleLowerCase("id-ID");
 
@@ -57,14 +59,18 @@ export function sessionLabels(events: readonly WorkbookEvent[]) {
   return labels;
 }
 
-export async function createSimpleWorkbook(events: readonly WorkbookEvent[]) {
+/** `templates` lists active message templates; pass [] for a manager download. */
+export async function createSimpleWorkbook(
+  events: readonly WorkbookEvent[],
+  templates: readonly { id: string; name: string }[] = [],
+) {
   const labels = sessionLabels(events);
   const book = new ExcelJS.Workbook();
   const sheet = worksheet(
     book,
     simpleSheet,
     simpleHeaders,
-    [32, 32, 34, 34, 16, 16, 18, 16],
+    [32, 32, 34, 34, 16, 16, 18, 16, 28],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -84,12 +90,29 @@ export async function createSimpleWorkbook(events: readonly WorkbookEvent[]) {
   dropdown(sheet, "E", maxRows + 1, '"Dewasa,Anak"');
   dropdown(sheet, "F", maxRows + 1, '"Ya,Tidak"');
   dropdown(sheet, "H", maxRows + 1, '"Pria,Wanita,Bersama"');
+  // The id column lets a later import tell a renamed template from an unknown one.
+  const templateChoices = book.addWorksheet(templateSheet, {
+    state: "veryHidden",
+  });
+  for (const template of templates) {
+    templateChoices.addRow([template.name, template.id]);
+  }
+  if (templates.length > 0) {
+    book.definedNames.add(
+      "'Pilihan templat'!$A$1:$A$" + templates.length,
+      "PilihanTemplat",
+    );
+    // A warning, not an error, so a template that does not exist yet can still be typed.
+    dropdown(sheet, "I", maxRows + 1, "PilihanTemplat", "warning");
+  }
   sheet.getCell("A1").note =
     "Isi untuk memulai undangan baru. Kosongkan untuk menambahkan tamu ke undangan tepat di atasnya.";
   sheet.getCell("C1").note =
     "Pilih sesi di baris pertama setiap undangan. Anggota pada baris berikutnya mengikuti pilihan itu.";
   sheet.getCell("H1").note =
     "Opsional. Pilih Pria, Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
+  sheet.getCell("I1").note =
+    "Opsional. Nama templat pesan WhatsApp di baris pertama undangan. Kosongkan untuk memakai templat bawaan.";
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
@@ -99,8 +122,10 @@ export function readSimpleSheet(
 ) {
   const labels = sessionLabels(events);
   const choices = book.getWorksheet(referenceSheet);
+  const sheetCount = book.worksheets.length;
   if (
-    book.worksheets.length !== 2 ||
+    (sheetCount !== 2 &&
+      (sheetCount !== 3 || !book.getWorksheet(templateSheet))) ||
     !choices ||
     choices.rowCount !== labels.length + Number(labels.length === 2) ||
     labels.some(
@@ -116,10 +141,17 @@ export function readSimpleSheet(
   }
   let size = 0;
   // getCell would create H1, so count the header cells instead.
-  const headers =
-    (book.getWorksheet(simpleSheet)?.getRow(1).cellCount ?? 0) > legacyWidth
-      ? simpleHeaders
-      : simpleHeaders.slice(0, legacyWidth);
+  // Older downloads have 7 (no Pihak) or 8 (no Templat Pesan) columns.
+  const headers = simpleHeaders.slice(
+    0,
+    Math.min(
+      Math.max(
+        book.getWorksheet(simpleSheet)?.getRow(1).cellCount ?? 0,
+        legacyWidth,
+      ),
+      simpleHeaders.length,
+    ),
+  );
   const rows = readRows(
     book,
     simpleSheet,
@@ -133,6 +165,24 @@ export function readSimpleSheet(
     },
   );
   return [{ cells: headers, rowNumber: 1 }, ...rows];
+}
+
+/**
+ * Name -> template id pairs from the hidden sheet, keyed by `nameKey`.
+ * Lenient: a missing or edited sheet only loses rename detection.
+ */
+export function readTemplateBindings(
+  book: ExcelJS.Workbook,
+  nameKey: (name: string) => string,
+): Map<string, string> {
+  const bindings = new Map<string, string>();
+  book.getWorksheet(templateSheet)?.eachRow((row) => {
+    const [name, id] = [row.getCell(1).value, row.getCell(2).value];
+    if (typeof name === "string" && typeof id === "string") {
+      bindings.set(nameKey(name), id.toLowerCase());
+    }
+  });
+  return bindings;
 }
 
 export function simpleGuestRows(
@@ -171,6 +221,7 @@ export function simpleGuestRows(
       companion = "",
       children = "",
       side = "",
+      template = "",
     ] = values;
     const starts = !!household || !group || last !== rowNumber - 1;
     if (starts || !group) {
@@ -241,6 +292,14 @@ export function simpleGuestRows(
         error(
           "Pihak",
           "Anggota satu undangan mengikuti pihak yang sama. Untuk pihak berbeda, mulai undangan baru.",
+        );
+    }
+    if (template) {
+      if (starts) group.messageTemplateName = template;
+      else if (key(template) !== key(group.messageTemplateName ?? ""))
+        error(
+          "Templat Pesan",
+          "Anggota satu undangan mengikuti templat yang sama. Untuk templat berbeda, mulai undangan baru.",
         );
     }
     if (!starts && (companion || children))

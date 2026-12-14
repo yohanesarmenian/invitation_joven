@@ -1,4 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { chooseOption } from "./helpers/choose-option";
+import { optionFields, templatePreview } from "./helpers/import-templates";
+import { mockTemplateIds } from "./mock-message-templates";
 import { signOutFromMenu } from "./helpers/user-menu";
 import { readFile } from "node:fs/promises";
 import { preview, receipt } from "../tests/import-fixtures";
@@ -19,11 +22,9 @@ const error = (route: Route, code: string, status: number) =>
     { error: { code, message: "Private diagnostic", details: null } },
     status,
   );
-async function login(page: Page) {
+async function login(page: Page, email = "import-owner@example.com") {
   await page.goto("/login");
-  await page
-    .getByLabel("Email", { exact: true })
-    .fill("import-owner@example.com");
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page
     .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
@@ -32,8 +33,8 @@ async function login(page: Page) {
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
 }
-async function open(page: Page) {
-  await login(page);
+async function open(page: Page, email?: string) {
+  await login(page, email);
   await page.goto("/invitations/import");
   await expect(
     page.getByRole("heading", { name: "Impor Undangan", exact: true }),
@@ -614,4 +615,182 @@ test("forbidden recovery and failed CSRF refresh retain the uncertain payload", 
     page.getByRole("heading", { name: "Impor selesai" }),
   ).toBeVisible();
   expect(new Set(bodies).size).toBe(1);
+});
+
+test("owner import defaults, unresolved template mapping and a new template re-check the same file", async ({
+  page,
+}) => {
+  const sent: Record<string, string>[] = [];
+  await page.route(validatePath, async (route) => {
+    const fields = await optionFields(route.request());
+    sent.push(fields);
+    await json(route, templatePreview(fields), 201);
+  });
+  await open(page, "msgtpl-import@example.com");
+  await chooseOption(page, "Pihak bawaan", "Pihak Wanita");
+  await chooseOption(page, "Templat bawaan", "Teman Kantor · Semua pihak");
+  await expect(
+    page.getByText("Hanya dipakai untuk baris yang kolomnya kosong."),
+  ).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles(fixture);
+  await page
+    .getByRole("button", { name: "Periksa berkas", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Pratinjau undangan" }),
+  ).toBeVisible();
+  expect(sent[0]).toEqual({
+    defaultSide: "BRIDE",
+    defaultMessageTemplateId: mockTemplateIds.friends,
+  });
+
+  const card = (name: string) =>
+    page.locator("li").filter({ has: page.getByRole("heading", { name }) });
+  await expect(
+    card("Keluarga Cedar").getByTestId("import-row-template"),
+  ).toHaveText("Templat · Keluarga Pria (dari berkas)");
+  await expect(
+    card("Keluarga Birch").getByTestId("import-row-side"),
+  ).toHaveText("Pihak · Pihak Wanita");
+  await expect(
+    card("Keluarga Birch").getByTestId("import-row-template"),
+  ).toHaveText("Templat · Teman Kantor (templat bawaan impor)");
+
+  const panel = page.getByTestId("unresolved-templates");
+  const group = (name: string) =>
+    panel.getByTestId("unresolved-template").filter({ hasText: name });
+  await expect(panel).toContainText("2 nama templat di berkas belum dikenali.");
+  await expect(group("Keluarga Pria Lama")).toContainText("Baris 5.");
+  await group("Keluarga Pria Lama")
+    .getByRole("button", { name: "Pakai “Keluarga Pria”" })
+    .click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(JSON.parse(sent[1]!.messageTemplateMappings!)).toEqual({
+    "Keluarga Pria Lama": mockTemplateIds.family,
+  });
+  await expect(group("Keluarga Pria Lama")).toContainText("Sudah dipetakan.");
+  await expect(
+    card("Keluarga Maple").getByTestId("import-row-template"),
+  ).toHaveText("Templat · Keluarga Pria (dari pemetaan)");
+
+  await chooseOption(
+    group("Kerabat Baru"),
+    "Pakai templat",
+    "Kosongkan (Templat umum)",
+  );
+  await expect.poll(() => sent.length).toBe(3);
+  expect(JSON.parse(sent[2]!.messageTemplateMappings!)).toMatchObject({
+    "Kerabat Baru": null,
+  });
+  await expect(panel).toContainText("Semua nama templat sudah dipetakan.");
+  await expect(
+    card("Keluarga Oak").getByTestId("import-row-template"),
+  ).toHaveText("Templat · Templat umum (dari pemetaan)");
+
+  // A template made from the panel is mapped at once and the file is checked again.
+  await group("Kerabat Baru")
+    .getByRole("button", { name: "Buat templat" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Buat templat" });
+  await expect(dialog.getByLabel("Nama templat")).toHaveValue("Kerabat Baru");
+  await dialog
+    .getByLabel("Isi pesan")
+    .fill("Halo [Nama], datang ya: [LINK UNDANGAN]");
+  await dialog.getByRole("button", { name: "Simpan templat" }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => sent.length).toBe(4);
+  const created = JSON.parse(sent[3]!.messageTemplateMappings!)["Kerabat Baru"];
+  expect(created).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(
+    card("Keluarga Oak").getByTestId("import-row-template"),
+  ).toHaveText("Templat · Kerabat Baru (dari pemetaan)");
+
+  // A new file starts without the old mappings; the defaults stay.
+  await page.getByRole("button", { name: "Mulai impor baru" }).click();
+  await page.locator('input[type="file"]').setInputFiles(fixture);
+  await page
+    .getByRole("button", { name: "Periksa berkas", exact: true })
+    .click();
+  await expect.poll(() => sent.length).toBe(5);
+  expect(sent[4]).toEqual({
+    defaultSide: "BRIDE",
+    defaultMessageTemplateId: mockTemplateIds.friends,
+  });
+});
+
+test("a manager's import never sends template choices and sees ignored template cells", async ({
+  page,
+}) => {
+  const sent: Record<string, string>[] = [];
+  await page.route(validatePath, async (route) => {
+    sent.push(await optionFields(route.request()));
+    const { rows, ...rest } = templatePreview({});
+    // JSON drops undefined keys, matching the manager DTO that omits template fields.
+    const parsed = {
+      ...rows[0]!.parsed,
+      messageTemplate: undefined,
+      messageTemplateSource: undefined,
+    };
+    await json(
+      route,
+      {
+        ...rest,
+        unresolvedMessageTemplates: [],
+        summary: { totalRows: 1, validRows: 1, warningRows: 1, errorRows: 0 },
+        rows: [
+          {
+            rowNumber: 2,
+            status: "VALID_WITH_WARNINGS",
+            errors: [],
+            warnings: [
+              {
+                rowNumber: 2,
+                column: "Templat",
+                field: "messageTemplate",
+                code: "MESSAGE_TEMPLATE_IGNORED",
+                message:
+                  "Kolom Templat diabaikan; pemilik akun yang mengatur templat.",
+              },
+            ],
+            parsed,
+          },
+        ],
+      },
+      201,
+    );
+  });
+  await page.goto("/login");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("msgtpl-manager@example.com");
+  await page
+    .getByLabel("Kata sandi", { exact: true })
+    .fill("synthetic test password");
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL(/\/invitations$/);
+  await page.goto("/invitations/import");
+  await expect(
+    page.getByRole("combobox", { name: "Pihak bawaan" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Templat bawaan" }),
+  ).toHaveCount(0);
+  await chooseOption(page, "Pihak bawaan", "Bersama");
+  await page.locator('input[type="file"]').setInputFiles(fixture);
+  await page
+    .getByRole("button", { name: "Periksa berkas", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "Kolom Templat diabaikan; pemilik akun yang mengatur templat.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Periksa peringatan", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("import-row-template")).toHaveCount(0);
+  await expect(page.getByTestId("unresolved-templates")).toHaveCount(0);
+  expect(sent).toEqual([{ defaultSide: "SHARED" }]);
+  await page.getByLabel("Saya sudah memeriksa peringatan pada baris 2").check();
+  await expect(page.getByLabel("Sertakan undangan · baris 2")).toBeEnabled();
 });

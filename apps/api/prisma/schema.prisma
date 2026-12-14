@@ -29,6 +29,10 @@ enum AdminActivityAction {
   INVITEE_DELETED
   IMPORT_COMMITTED
   GUEST_MESSAGES_DELETED
+  MESSAGE_TEMPLATE_CREATED
+  MESSAGE_TEMPLATE_UPDATED
+  MESSAGE_TEMPLATE_ARCHIVED
+  MESSAGE_TEMPLATE_RESTORED
 
   @@map("admin_activity_action")
 }
@@ -175,6 +179,32 @@ model InvitationMessageTemplate {
   @@map("invitation_message_template")
 }
 
+// Archived, never deleted: invitations and activity keep pointing at a template.
+model MessageTemplate {
+  id             String                       @id @default(uuid()) @db.Uuid
+  name           String
+  nameKey        String                       @unique @map("name_key")
+  side           InvitationSide?
+  body           String
+  version        Int                          @default(1)
+  archivedAt     DateTime?                    @map("archived_at") @db.Timestamptz(6)
+  createdAt      DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  invitations    Invitation[]
+  sideDefaults   MessageTemplateSideDefault[]
+  activityEvents AdminActivityEvent[]
+
+  @@map("message_templates")
+}
+
+model MessageTemplateSideDefault {
+  side              InvitationSide  @id
+  messageTemplateId String          @map("message_template_id") @db.Uuid
+  messageTemplate   MessageTemplate @relation(fields: [messageTemplateId], references: [id], onDelete: Restrict)
+
+  @@map("message_template_side_defaults")
+}
+
 model CateringSnapshot {
   version       Int       @id
   operationId   String    @unique @map("operation_id") @db.Uuid
@@ -214,6 +244,8 @@ model Invitation {
   publicTokenHash       String            @unique @map("public_token_hash")
   status                InvitationStatus  @default(ACTIVE)
   side                  InvitationSide?
+  messageTemplateId     String?           @map("message_template_id") @db.Uuid
+  messageTemplate       MessageTemplate?  @relation(fields: [messageTemplateId], references: [id], onDelete: Restrict)
   rsvpDeadlineAt        DateTime?         @map("rsvp_deadline_at") @db.Timestamptz(6)
   allowPlusOne          Boolean           @default(false) @map("allow_plus_one")
   maxAdditionalChildren Int               @default(0) @map("max_additional_children")
@@ -236,6 +268,7 @@ model Invitation {
 
   @@index([status])
   @@index([side])
+  @@index([messageTemplateId])
   @@map("invitations")
 }
 
@@ -586,10 +619,12 @@ model AdminActivityEvent {
   action           AdminActivityAction
   invitationId     String?             @map("invitation_id") @db.Uuid
   importBatchId    String?             @map("import_batch_id") @db.Uuid
+  messageTemplateId String?            @map("message_template_id") @db.Uuid
   changedFields    String[]            @default([]) @map("changed_fields")
   deletedCount     Int?                @map("deleted_count")
   actor            AdminUser           @relation(fields: [actorAdminUserId], references: [id], onDelete: Restrict)
   importBatch      GuestImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
+  messageTemplate  MessageTemplate?    @relation(fields: [messageTemplateId], references: [id], onDelete: Restrict)
 
   @@index([occurredAt(sort: Desc), id(sort: Desc)])
   @@index([actorAdminUserId, occurredAt])

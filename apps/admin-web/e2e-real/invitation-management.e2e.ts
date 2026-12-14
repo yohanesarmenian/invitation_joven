@@ -711,7 +711,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       credential = new URL(validUrl).pathname.split("/").at(-1)!;
       await handoff().click();
       await expect(
-        page.getByRole("dialog").getByText(/Konfirmasikan lagi/),
+        page.getByRole("dialog").getByText(/Tautan undangan berubah/),
       ).toBeVisible();
       await expect(handoff()).toBeEnabled();
       expect(handoffs).toBe(0);

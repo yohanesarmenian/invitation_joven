@@ -52,6 +52,12 @@ import {
 } from "./ui/field";
 import { ChevronDownIcon } from "lucide-react";
 import { sideLabel, sideLabels } from "../src/invitations/side";
+import {
+  GENERAL_TEMPLATE_LABEL,
+  formTemplateProblem,
+  type TemplateOption,
+} from "../src/invitations/message-templates";
+import { InvitationTemplateField } from "./invitation-template-field";
 import { Card } from "./ui/card";
 import { FormActions } from "./ui/form-actions";
 import { PageError } from "./page-error";
@@ -89,10 +95,14 @@ const step = (number: number, label: string) => (
 export function CreateInvitationForm({
   events,
   csrfToken,
+  templates,
 }: {
   events: AdminEventsResponse["events"];
   csrfToken: string;
+  /** OWNER only; managers never see the template choice. */
+  templates?: TemplateOption[];
 }) {
+  const [template, setTemplate] = useState("");
   const [initialFields] = useState(() => initialCreateFields(events));
   const [fields, setFields] = useState<CreateFields>(initialFields);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -111,7 +121,9 @@ export function CreateInvitationForm({
   const busy = useRef(false);
   const token = useRef(csrfToken);
   useDraftProtection(
-    !locked && JSON.stringify(fields) !== JSON.stringify(initialFields),
+    !locked &&
+      (template !== "" ||
+        JSON.stringify(fields) !== JSON.stringify(initialFields)),
   );
   const formRef = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLDivElement>(null);
@@ -186,6 +198,16 @@ export function CreateInvitationForm({
     // The primary guest field explains the derived backend display name.
     if (prepared.errors.displayName && !fields.displayName.trim())
       delete prepared.errors.displayName;
+    if (templates) {
+      const problem = formTemplateProblem(
+        templates,
+        fields.side ?? null,
+        template,
+        null,
+      );
+      if (problem) prepared.errors.messageTemplateId = problem;
+      if (template) prepared.body.messageTemplateId = template;
+    }
     setErrors(prepared.errors);
     if (Object.keys(prepared.errors).length) {
       setMessage("Periksa data tamu yang ditandai.");
@@ -650,6 +672,14 @@ export function CreateInvitationForm({
                   }
                 />
               </Field>
+              {templates && (
+                <InvitationTemplateField
+                  templates={templates}
+                  side={fields.side ?? null}
+                  value={template}
+                  onChange={setTemplate}
+                />
+              )}
               <Collapsible>
                 {disclosure("Sapaan, pendamping, anak, dan batas waktu RSVP")}
                 <CollapsibleContent
@@ -794,6 +824,15 @@ export function CreateInvitationForm({
                   <dt>Pihak tamu</dt>
                   <dd>{sideLabel(fields.side ?? null)}</dd>
                 </div>
+                {templates && (
+                  <div>
+                    <dt>Templat pesan</dt>
+                    <dd>
+                      {templates.find((t) => t.id === template)?.name ??
+                        GENERAL_TEMPLATE_LABEL}
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>Pendamping</dt>
                   <dd>

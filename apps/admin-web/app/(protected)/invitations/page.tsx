@@ -46,7 +46,12 @@ export default async function InvitationsPage({
         description="Kelola undangan dan bagikan tautannya ke tamu."
         actions={
           <>
-            {owner && <InvitationMessagesDownload />}
+            {owner && (
+              <InvitationMessagesDownload
+                side={query?.side}
+                messageTemplate={query?.messageTemplate}
+              />
+            )}
             <Button asChild variant="secondary">
               <Link href="/invitations/import" prefetch={false}>
                 Impor undangan

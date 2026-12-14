@@ -1,4 +1,4 @@
-import { validationError } from "../auth/auth-errors.js";
+import { forbidden, validationError } from "../auth/auth-errors.js";
 import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
 import { AdminRole } from "../generated/prisma/client.js";
 import type {
@@ -17,6 +17,10 @@ export function isInvitationManager(request: RequestWithAdminContext): boolean {
 export function assertManagerInvitationQuery(
   query: Record<string, unknown>,
 ): void {
+  // Message templates are OWNER-only, so the filter is a permission error.
+  if (query.messageTemplate !== undefined) {
+    forbidden();
+  }
   if (
     query.rsvpStatus !== undefined ||
     query.opening !== undefined ||
@@ -75,4 +79,15 @@ export function managerInvitationDetail(
     status: invitation.status,
     updatedAt: invitation.updatedAt,
   };
+}
+
+/** Assigning a message template is OWNER-only, even through invitation create/update. */
+export function assertManagerInvitationBody(body: unknown): void {
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "messageTemplateId" in body
+  ) {
+    forbidden();
+  }
 }

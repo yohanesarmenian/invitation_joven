@@ -6,6 +6,7 @@ export const preview: GuestImportValidateResponse = {
   previewId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   expiresAt: "2099-01-01T00:00:00.000Z",
   summary: { totalRows: 3, validRows: 2, warningRows: 1, errorRows: 1 },
+  unresolvedMessageTemplates: [],
   rows: [
     {
       rowNumber: 2,
