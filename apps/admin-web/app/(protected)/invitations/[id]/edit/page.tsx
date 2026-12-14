@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../../src/auth/server-session";
 import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
-import { getInvitationDetail } from "../../../../../src/invitations/server-invitations";
+import {
+  getInvitationDetail,
+  getMessageTemplateOptions,
+} from "../../../../../src/invitations/server-invitations";
 import { InvitationReadError } from "../../../../../components/invitation-list";
 import { EditInvitationForm } from "../../../../../components/edit-invitation-form";
 import { PageError } from "../../../../../components/page-error";
@@ -15,10 +18,12 @@ async function EditContent({
   csrfToken,
   id,
   read,
+  templates,
 }: {
   csrfToken: string;
   id: string;
   read: ReturnType<typeof getInvitationDetail>;
+  templates?: ReturnType<typeof getMessageTemplateOptions>;
 }) {
   const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -52,6 +57,7 @@ async function EditContent({
       key={result.data.invitation.id}
       csrfToken={csrfToken}
       invitation={result.data.invitation}
+      templates={await templates}
     />
   );
 }
@@ -80,7 +86,16 @@ export default async function EditInvitationPage({
           <CardsSkeleton label="Memuat formulir undangan…" cards={[96]} />
         }
       >
-        <EditContent csrfToken={session.auth.csrfToken} id={id} read={read} />
+        <EditContent
+          csrfToken={session.auth.csrfToken}
+          id={id}
+          read={read}
+          templates={
+            session.auth.user.role === "OWNER"
+              ? started(getMessageTemplateOptions())
+              : undefined
+          }
+        />
       </Suspense>
     </>
   );

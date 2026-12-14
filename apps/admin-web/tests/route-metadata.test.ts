@@ -18,6 +18,8 @@ import { metadata as music } from "../app/(protected)/settings/music/page";
 import { metadata as staff } from "../app/(protected)/settings/staff/page";
 import { metadata as activity } from "../app/(protected)/settings/activity/page";
 import { metadata as messageTemplate } from "../app/(protected)/settings/message-template/page";
+import { metadata as newMessageTemplate } from "../app/(protected)/settings/message-template/new/page";
+import { metadata as editMessageTemplate } from "../app/(protected)/settings/message-template/[id]/page";
 import { metadata as password } from "../app/account/password/page";
 import { metadata as checkin } from "../app/checkin/page";
 import { metadata as login } from "../app/login/page";
@@ -44,6 +46,12 @@ const routes: [{ title: unknown }, string, string?][] = [
   [music, "Musik Undangan", "/settings/music"],
   [staff, "Staf", "/settings/staff"],
   [messageTemplate, "Templat Pesan", "/settings/message-template"],
+  [newMessageTemplate, "Buat Templat Pesan", "/settings/message-template/new"],
+  [
+    editMessageTemplate,
+    "Ubah Templat Pesan",
+    `/settings/message-template/${id}`,
+  ],
   [activity, "Aktivitas", "/settings/activity"],
   [password, "Ubah Kata Sandi"],
   [checkin, "Buku Tamu"],

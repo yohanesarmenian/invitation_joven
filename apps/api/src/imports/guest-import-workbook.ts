@@ -59,6 +59,7 @@ export type WorkbookRow = {
   rowNumber: number;
   errors?: GuestImportIssueDto[];
   invitees?: GuestImportParsedInviteeDto[];
+  messageTemplateName?: string;
   side?: "GROOM" | "BRIDE" | "SHARED";
 };
 
@@ -140,6 +141,7 @@ export function dropdown(
   column: string,
   lastRow: number,
   source: string,
+  errorStyle: "error" | "warning" = "error",
 ) {
   // ExcelJS exposes range validation in the runtime but omits it from Worksheet typings.
   const validation = sheet as ExcelJS.Worksheet & {
@@ -150,7 +152,7 @@ export function dropdown(
     allowBlank: true,
     formulae: [source],
     showErrorMessage: true,
-    errorStyle: "error",
+    errorStyle,
     errorTitle: "Choose a listed option",
     error: "Select a value from the dropdown.",
   });

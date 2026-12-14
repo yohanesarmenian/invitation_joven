@@ -1,0 +1,36 @@
+import { redirect } from "next/navigation";
+import { PageHeader } from "../../../../../components/page-header";
+import { getServerSession } from "../../../../../src/auth/server-session";
+import { accountHome } from "../../../../../src/auth/navigation";
+import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
+import { SessionUnavailable } from "../../../../../components/session-unavailable";
+import { MessageTemplateEditor } from "../../../../../components/message-template-editor";
+
+export const metadata = { title: "Buat Templat Pesan" };
+
+export default async function NewMessageTemplatePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
+  const session = await getServerSession();
+  if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
+  if (session.kind !== "authenticated")
+    return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
+  if (session.auth.user.mustChangePassword) redirect("/account/password");
+  if (session.auth.user.role !== "OWNER")
+    redirect(accountHome(session.auth.user.role));
+  const { from } = await searchParams;
+  return (
+    <>
+      <PageHeader
+        title={from ? "Duplikat Templat Pesan" : "Buat Templat Pesan"}
+        description="Nama dan tautan terisi otomatis untuk tiap undangan yang memakai templat ini."
+      />
+      <MessageTemplateEditor
+        csrfToken={session.auth.csrfToken}
+        from={typeof from === "string" ? from : undefined}
+      />
+    </>
+  );
+}

@@ -17,10 +17,7 @@ import {
 } from "../common/admin-query.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
 import { PrismaService } from "../database/prisma.service.js";
-import {
-  AdminActivityAction,
-  AdminRole,
-} from "../generated/prisma/client.js";
+import { AdminActivityAction, AdminRole } from "../generated/prisma/client.js";
 import { AdminPageMetadataDto } from "./dto/admin-read.dto.js";
 
 const QUERY_FIELDS = new Set(["page", "pageSize"]);
@@ -53,6 +50,14 @@ class AdminActivityImportBatchDto {
   warningCount!: number;
 }
 
+class AdminActivityMessageTemplateDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id!: string;
+
+  @ApiProperty({ description: "Current template name.", type: String })
+  name!: string;
+}
+
 export class AdminActivityItemDto {
   @ApiProperty({ format: "uuid", type: String })
   id!: string;
@@ -81,7 +86,14 @@ export class AdminActivityItemDto {
   importBatch!: AdminActivityImportBatchDto | null;
 
   @ApiProperty({
-    description: "Names of the invitation fields an update changed.",
+    nullable: true,
+    type: () => AdminActivityMessageTemplateDto,
+  })
+  messageTemplate!: AdminActivityMessageTemplateDto | null;
+
+  @ApiProperty({
+    description:
+      "Names of the invitation or message template fields an update changed.",
     isArray: true,
     type: String,
   })
@@ -151,6 +163,7 @@ export class AdminActivityController {
             },
           },
           invitationId: true,
+          messageTemplate: { select: { id: true, name: true } },
           occurredAt: true,
         },
       }),

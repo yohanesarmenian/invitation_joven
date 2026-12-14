@@ -4,7 +4,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
-import { getInvitations } from "../src/invitations/server-invitations";
+import {
+  getInvitations,
+  getMessageTemplateOptions,
+} from "../src/invitations/server-invitations";
+import { assignedTemplateLabel } from "../src/invitations/message-templates";
 import { listHref, type InvitationQuery } from "../src/invitations/query";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import { BulkActions, SelectAllRows, SelectRow } from "./bulk-actions";
@@ -34,6 +38,8 @@ import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { sideLabel } from "../src/invitations/side";
 import { formatWib, formatWibShort } from "../src/forms/wib-date-time";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { MessageTemplateBulkAssign } from "./message-template-bulk-assign";
+import type { TemplateOption } from "../src/invitations/message-templates";
 
 export function InvitationReadError(props: {
   forbidden?: boolean;
@@ -99,12 +105,15 @@ export function InvitationList({
   query,
   owner,
   csrfToken,
+  templates = [],
 }: {
   data: AdminInvitationListResponse;
   query: InvitationQuery;
   /** Admin undangan sees no RSVP, open tracking, or archive action. */
   owner: boolean;
   csrfToken: string;
+  /** OWNER only: choices for bulk template assignment. */
+  templates?: TemplateOption[];
 }) {
   const { items, page } = data;
   const activeIds = owner
@@ -120,6 +129,7 @@ export function InvitationList({
     query.rsvpStatus ||
     query.eligibility ||
     query.side ||
+    query.messageTemplate ||
     query.opening,
   );
   return (
@@ -183,6 +193,22 @@ export function InvitationList({
           page={page.number}
           previousHref={listHref(query, page.number - 1)}
           csrfToken={csrfToken}
+          actions={
+            owner &&
+            templates.length > 0 && (
+              <MessageTemplateBulkAssign
+                rows={items.map((item) => ({
+                  id: item.id,
+                  name: item.displayName,
+                  side: item.side,
+                  updatedAt: item.updatedAt,
+                  messageTemplate: item.messageTemplate ?? null,
+                }))}
+                templates={templates}
+                csrfToken={csrfToken}
+              />
+            )
+          }
         >
           {/* The region scrolls a too-narrow table so the page itself never scrolls sideways. */}
           <Table
@@ -345,9 +371,22 @@ export function InvitationList({
                     </TableCell>
                     {owner && (
                       // Below 375px a one-line "Belum menjawab" would leave the name too little room.
+                      // The template line is a pseudo-element under the badge: no extra node per row
+                      // (the table's DOM budget). Managers' rows omit the key, so they show none.
                       <TableCell
                         role="cell"
-                        className="max-[375px]:*:whitespace-normal"
+                        data-testid="invitation-template"
+                        data-template={
+                          item.messageTemplate === undefined
+                            ? undefined
+                            : `Templat: ${assignedTemplateLabel(item.messageTemplate)}`
+                        }
+                        title={
+                          item.messageTemplate === undefined
+                            ? undefined
+                            : assignedTemplateLabel(item.messageTemplate)
+                        }
+                        className="max-[375px]:*:whitespace-normal data-template:py-2 data-template:after:block data-template:after:max-w-36 data-template:after:truncate data-template:after:text-xs data-template:after:text-muted-foreground data-template:after:content-[attr(data-template)] max-[375px]:data-template:after:whitespace-normal"
                       >
                         <RsvpStatusBadge
                           status={item.rsvpStatus ?? "PENDING"}
@@ -468,7 +507,10 @@ export async function InvitationResults({
   csrfToken: string;
   read?: ReturnType<typeof getInvitations>;
 }) {
-  const result = await read;
+  const [result, templates] = await Promise.all([
+    read,
+    owner ? getMessageTemplateOptions() : undefined,
+  ]);
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind !== "ready")
     return (
@@ -488,12 +530,14 @@ export async function InvitationResults({
           isActive,
         }))}
         rsvp={result.data.overview.rsvp}
+        templates={templates}
       />
       <InvitationList
         data={result.data}
         query={query}
         owner={owner}
         csrfToken={csrfToken}
+        templates={templates}
       />
     </>
   );

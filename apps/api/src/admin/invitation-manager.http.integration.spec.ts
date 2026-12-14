@@ -125,18 +125,21 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     url: string,
     payload?: object,
   ) =>
-    app.getHttpAdapter().getInstance().inject({
-      headers: session
-        ? {
-            cookie: session.cookie,
-            origin: ADMIN_ORIGIN,
-            "x-csrf-token": session.csrfToken,
-          }
-        : { origin: ADMIN_ORIGIN },
-      method,
-      payload,
-      url,
-    });
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: session
+          ? {
+              cookie: session.cookie,
+              origin: ADMIN_ORIGIN,
+              "x-csrf-token": session.csrfToken,
+            }
+          : { origin: ADMIN_ORIGIN },
+        method,
+        payload,
+        url,
+      });
 
   const upload = async (session: Session, names: string[]) => {
     const body = multipart(names);
@@ -330,14 +333,35 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     for (const [method, url, payload] of ownerOnlyWrites) {
       for (const session of [manager, checkin, guest]) {
         const response = await send(session, method, url, payload);
-        expect(response.statusCode, `${session.user.role} ${method} ${url}`).toBe(403);
+        expect(
+          response.statusCode,
+          `${session.user.role} ${method} ${url}`,
+        ).toBe(403);
       }
     }
     for (const session of [checkin, guest]) {
-      expect((await send(session, "POST", "/api/admin/invitations", createBody("No"))).statusCode).toBe(403);
-      expect((await send(session, "PATCH", `/api/admin/invitations/${id}`, { notes: "x", expectedUpdatedAt: before.updatedAt.toISOString() })).statusCode).toBe(403);
+      expect(
+        (
+          await send(
+            session,
+            "POST",
+            "/api/admin/invitations",
+            createBody("No"),
+          )
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await send(session, "PATCH", `/api/admin/invitations/${id}`, {
+            notes: "x",
+            expectedUpdatedAt: before.updatedAt.toISOString(),
+          })
+        ).statusCode,
+      ).toBe(403);
     }
-    expect(await prisma.invitation.findUniqueOrThrow({ where: { id } })).toEqual(before);
+    expect(
+      await prisma.invitation.findUniqueOrThrow({ where: { id } }),
+    ).toEqual(before);
     expect(await prisma.invitee.count()).toBe(1);
     expect(await prisma.adminActivityEvent.count()).toBe(0);
   });
@@ -378,7 +402,11 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       "namedGuests",
     ]);
 
-    const detail = await send(manager, "GET", `/api/admin/invitations/${invitation.id}`);
+    const detail = await send(
+      manager,
+      "GET",
+      `/api/admin/invitations/${invitation.id}`,
+    );
     expect(detail.statusCode).toBe(200);
     expect(Object.keys(detail.json().invitation).sort()).toEqual([
       "allowPlusOne",
@@ -398,29 +426,65 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       "updatedAt",
     ]);
     for (const body of [list.body, detail.body]) {
-      expect(body).not.toMatch(/ACCEPTED|SECRET-WISH-TEXT|openCount|lastOpenedAt|checkin|rsvp"|messages/i);
+      expect(body).not.toMatch(
+        /ACCEPTED|SECRET-WISH-TEXT|openCount|lastOpenedAt|checkin|rsvp"|messages/i,
+      );
     }
     // The OWNER still gets the full detail.
-    const ownerDetail = (await send(owner, "GET", `/api/admin/invitations/${invitation.id}`)).json().invitation;
+    const ownerDetail = (
+      await send(owner, "GET", `/api/admin/invitations/${invitation.id}`)
+    ).json().invitation;
     expect(ownerDetail.rsvp.status).toBe("ACCEPTED");
     expect(ownerDetail.messages.total).toBe(1);
     expect(ownerDetail.openCount).toBe(3);
 
-    for (const query of ["rsvpStatus=ACCEPTED", "opening=opened", "sortBy=lastOpenedAt"]) {
-      expect((await send(owner, "GET", `/api/admin/invitations?${query}`)).statusCode, query).toBe(200);
-      expect((await send(manager, "GET", `/api/admin/invitations?${query}`)).statusCode, query).toBe(400);
+    for (const query of [
+      "rsvpStatus=ACCEPTED",
+      "opening=opened",
+      "sortBy=lastOpenedAt",
+    ]) {
+      expect(
+        (await send(owner, "GET", `/api/admin/invitations?${query}`))
+          .statusCode,
+        query,
+      ).toBe(200);
+      expect(
+        (await send(manager, "GET", `/api/admin/invitations?${query}`))
+          .statusCode,
+        query,
+      ).toBe(400);
     }
     // Sessions on existing invitations are OWNER-only, so PATCH cannot carry them.
-    const patchEvents = await send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, {
-      eventIds: [],
-      expectedUpdatedAt: detail.json().invitation.updatedAt,
-    });
+    const patchEvents = await send(
+      manager,
+      "PATCH",
+      `/api/admin/invitations/${invitation.id}`,
+      {
+        eventIds: [],
+        expectedUpdatedAt: detail.json().invitation.updatedAt,
+      },
+    );
     expect(patchEvents.statusCode).toBe(400);
-    expect(await prisma.invitationEvent.count({ where: { invitationId: invitation.id } })).toBe(1);
+    expect(
+      await prisma.invitationEvent.count({
+        where: { invitationId: invitation.id },
+      }),
+    ).toBe(1);
 
-    const created = await send(manager, "POST", "/api/admin/invitations", createBody("Manager Created"));
+    const created = await send(
+      manager,
+      "POST",
+      "/api/admin/invitations",
+      createBody("Manager Created"),
+    );
     expect(created.statusCode, created.body).toBe(201);
-    expect(created.json().invitation.eligibility.map((row: { event: { id: string } }) => row.event.id)).toEqual([ceremonyId]);
+    expect(
+      created
+        .json()
+        .invitation.eligibility.map(
+          (row: { event: { id: string } }) => row.event.id,
+        ),
+    ).toEqual([ceremonyId]);
     expect(created.json().invitation).not.toHaveProperty("rsvp");
     expect(created.json().invitation).not.toHaveProperty("messages");
     expect(created.json().invitation).not.toHaveProperty("checkinPasses");
@@ -434,49 +498,102 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       role: "INVITATION_MANAGER",
     });
     expect(created.statusCode, created.body).toBe(201);
-    expect(created.json().staff).toMatchObject({ email, role: "INVITATION_MANAGER", mustChangePassword: true });
+    expect(created.json().staff).toMatchObject({
+      email,
+      role: "INVITATION_MANAGER",
+      mustChangePassword: true,
+    });
     const staffId = created.json().staff.id;
     const listed = (await send(owner, "GET", "/api/admin/staff")).json().items;
-    expect(listed.map((row: { email: string; role: string }) => [row.email, row.role])).toEqual([[email, "INVITATION_MANAGER"]]);
+    expect(
+      listed.map((row: { email: string; role: string }) => [
+        row.email,
+        row.role,
+      ]),
+    ).toEqual([[email, "INVITATION_MANAGER"]]);
 
     const login = async (password: string) => {
-      const response = await app.getHttpAdapter().getInstance().inject({
-        headers: { origin: ADMIN_ORIGIN },
-        method: "POST",
-        payload: { email, password },
-        url: "/api/admin/auth/login",
-      });
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: { origin: ADMIN_ORIGIN },
+          method: "POST",
+          payload: { email, password },
+          url: "/api/admin/auth/login",
+        });
       const raw = response.headers["set-cookie"];
       const cookie = String(Array.isArray(raw) ? raw[0] : raw).split(";")[0]!;
-      return { response, session: { cookie, csrfToken: response.json().csrfToken as string, user: { role: AdminRole.INVITATION_MANAGER } } as unknown as Session };
+      return {
+        response,
+        session: {
+          cookie,
+          csrfToken: response.json().csrfToken as string,
+          user: { role: AdminRole.INVITATION_MANAGER },
+        } as unknown as Session,
+      };
     };
 
     const first = await login(created.json().temporaryPassword);
     expect(first.response.statusCode).toBe(200);
-    expect((await send(first.session, "GET", "/api/admin/auth/me")).json().user.role).toBe("INVITATION_MANAGER");
+    expect(
+      (await send(first.session, "GET", "/api/admin/auth/me")).json().user.role,
+    ).toBe("INVITATION_MANAGER");
     // A temporary password unlocks only the password change.
-    expect((await send(first.session, "GET", "/api/admin/invitations")).statusCode).toBe(403);
-    const changed = await send(first.session, "POST", "/api/admin/auth/change-password", {
-      currentPassword: created.json().temporaryPassword,
-      newPassword: "manager chosen passphrase",
-    });
+    expect(
+      (await send(first.session, "GET", "/api/admin/invitations")).statusCode,
+    ).toBe(403);
+    const changed = await send(
+      first.session,
+      "POST",
+      "/api/admin/auth/change-password",
+      {
+        currentPassword: created.json().temporaryPassword,
+        newPassword: "manager chosen passphrase",
+      },
+    );
     expect(changed.statusCode, changed.body).toBe(204);
     const working = await login("manager chosen passphrase");
-    expect((await send(working.session, "GET", "/api/admin/invitations")).statusCode).toBe(200);
+    expect(
+      (await send(working.session, "GET", "/api/admin/invitations")).statusCode,
+    ).toBe(200);
 
-    const disabled = await send(owner, "PATCH", `/api/admin/staff/${staffId}`, { status: "DISABLED" });
+    const disabled = await send(owner, "PATCH", `/api/admin/staff/${staffId}`, {
+      status: "DISABLED",
+    });
     expect(disabled.statusCode).toBe(200);
-    expect((await send(working.session, "GET", "/api/admin/invitations")).statusCode).toBe(401);
-    expect((await login("manager chosen passphrase")).response.statusCode).toBe(401);
+    expect(
+      (await send(working.session, "GET", "/api/admin/invitations")).statusCode,
+    ).toBe(401);
+    expect((await login("manager chosen passphrase")).response.statusCode).toBe(
+      401,
+    );
 
-    expect((await send(owner, "PATCH", `/api/admin/staff/${staffId}`, { status: "ACTIVE" })).statusCode).toBe(200);
-    const reset = await send(owner, "POST", `/api/admin/staff/${staffId}/reset-password`);
+    expect(
+      (
+        await send(owner, "PATCH", `/api/admin/staff/${staffId}`, {
+          status: "ACTIVE",
+        })
+      ).statusCode,
+    ).toBe(200);
+    const reset = await send(
+      owner,
+      "POST",
+      `/api/admin/staff/${staffId}/reset-password`,
+    );
     expect(reset.statusCode).toBe(200);
     const afterReset = await login(reset.json().temporaryPassword);
     expect(afterReset.response.statusCode).toBe(200);
-    expect((await send(afterReset.session, "POST", "/api/admin/auth/logout")).statusCode).toBeLessThan(300);
-    expect((await send(afterReset.session, "GET", "/api/admin/auth/me")).statusCode).toBe(401);
-    expect(await prisma.adminUser.count({ where: { role: AdminRole.OWNER } })).toBe(1);
+    expect(
+      (await send(afterReset.session, "POST", "/api/admin/auth/logout"))
+        .statusCode,
+    ).toBeLessThan(300);
+    expect(
+      (await send(afterReset.session, "GET", "/api/admin/auth/me")).statusCode,
+    ).toBe(401);
+    expect(
+      await prisma.adminUser.count({ where: { role: AdminRole.OWNER } }),
+    ).toBe(1);
   });
 
   it("commits non-overlapping imports from two accounts concurrently", async () => {
@@ -490,9 +607,22 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       commit(manager, b.previewId, [2]),
     ]);
     expect([ra.statusCode, rb.statusCode]).toEqual([200, 200]);
-    expect(await counts()).toEqual({ activity: 2, batches: 2, invitations: 3, invitees: 3 });
-    const activity = await prisma.adminActivityEvent.findMany({ orderBy: { actorRole: "asc" } });
-    expect(activity.map((row) => [row.action, row.actorAdminUserId, row.importBatchId])).toEqual([
+    expect(await counts()).toEqual({
+      activity: 2,
+      batches: 2,
+      invitations: 3,
+      invitees: 3,
+    });
+    const activity = await prisma.adminActivityEvent.findMany({
+      orderBy: { actorRole: "asc" },
+    });
+    expect(
+      activity.map((row) => [
+        row.action,
+        row.actorAdminUserId,
+        row.importBatchId,
+      ]),
+    ).toEqual([
       ["IMPORT_COMMITTED", owner.user.id, ra.json().importBatch.id],
       ["IMPORT_COMMITTED", manager.user.id, rb.json().importBatch.id],
     ]);
@@ -513,7 +643,11 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     // Either commit may win the race; the loser must go stale and write nothing.
     const results = await Promise.all(
       attempts.map((x, i) =>
-        commit(x.session, previews[i]!.previewId, x.names.map((_, row) => row + 2)),
+        commit(
+          x.session,
+          previews[i]!.previewId,
+          x.names.map((_, row) => row + 2),
+        ),
       ),
     );
     expect(results.map((r) => r.statusCode).sort()).toEqual([200, 409]);
@@ -521,9 +655,18 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     const loser = 1 - winner;
     expect(results[loser]!.json().error.code).toBe("IMPORT_PREVIEW_STALE");
     const rows = attempts[winner]!.names.length; // one invitee per CSV row
-    expect(await counts()).toEqual({ activity: 1, batches: 1, invitations: rows, invitees: rows });
+    expect(await counts()).toEqual({
+      activity: 1,
+      batches: 1,
+      invitations: rows,
+      invitees: rows,
+    });
     const activity = await prisma.adminActivityEvent.findFirstOrThrow();
-    expect([activity.action, activity.actorAdminUserId, activity.importBatchId]).toEqual([
+    expect([
+      activity.action,
+      activity.actorAdminUserId,
+      activity.importBatchId,
+    ]).toEqual([
       "IMPORT_COMMITTED",
       attempts[winner]!.session.user.id,
       results[winner]!.json().importBatch.id,
@@ -542,7 +685,9 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
 
     const acknowledgedPreview = async () => {
       const preview = await upload(manager, ["bima   family"]);
-      expect(preview.rows[0]!.warnings.map((w) => w.code)).toContain("POSSIBLE_DUPLICATE");
+      expect(preview.rows[0]!.warnings.map((w) => w.code)).toContain(
+        "POSSIBLE_DUPLICATE",
+      );
       return preview.previewId;
     };
     const expectStale = async (previewId: string) => {
@@ -555,35 +700,63 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
 
     // Another invitation with the same name appears.
     let previewId = await acknowledgedPreview();
-    const added = await send(owner, "POST", "/api/admin/invitations", createBody("BIMA FAMILY"));
+    const added = await send(
+      owner,
+      "POST",
+      "/api/admin/invitations",
+      createBody("BIMA FAMILY"),
+    );
     expect(added.statusCode).toBe(201);
     await expectStale(previewId);
 
     // A different invitation is renamed into the match set.
     previewId = await acknowledgedPreview();
-    const renamed = await send(manager, "PATCH", `/api/admin/invitations/${other.invitation.id}`, {
-      displayName: "Bima  Family",
-      expectedUpdatedAt: await updatedAt(manager, other.invitation.id),
-    });
+    const renamed = await send(
+      manager,
+      "PATCH",
+      `/api/admin/invitations/${other.invitation.id}`,
+      {
+        displayName: "Bima  Family",
+        expectedUpdatedAt: await updatedAt(manager, other.invitation.id),
+      },
+    );
     expect(renamed.statusCode, renamed.body).toBe(200);
     await expectStale(previewId);
 
     // A matching invitation is deleted.
     previewId = await acknowledgedPreview();
-    expect((await send(owner, "DELETE", `/api/admin/invitations/${added.json().invitation.id}`)).statusCode).toBe(204);
+    expect(
+      (
+        await send(
+          owner,
+          "DELETE",
+          `/api/admin/invitations/${added.json().invitation.id}`,
+        )
+      ).statusCode,
+    ).toBe(204);
     await expectStale(previewId);
 
     // Control: a notes-only edit leaves the match set unchanged.
     previewId = await acknowledgedPreview();
-    const notes = await send(manager, "PATCH", `/api/admin/invitations/${existing.invitation.id}`, {
-      notes: "changed note",
-      expectedUpdatedAt: await updatedAt(manager, existing.invitation.id),
-    });
+    const notes = await send(
+      manager,
+      "PATCH",
+      `/api/admin/invitations/${existing.invitation.id}`,
+      {
+        notes: "changed note",
+        expectedUpdatedAt: await updatedAt(manager, existing.invitation.id),
+      },
+    );
     expect(notes.statusCode).toBe(200);
     const ok = await commit(manager, previewId, [2], [2]);
     expect(ok.statusCode, ok.body).toBe(200);
     // Without acknowledgement the duplicate is still refused.
-    const unacknowledged = await commit(manager, await acknowledgedPreview(), [2], []);
+    const unacknowledged = await commit(
+      manager,
+      await acknowledgedPreview(),
+      [2],
+      [],
+    );
     expect(unacknowledged.statusCode).toBe(400);
   });
 
@@ -597,13 +770,25 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     await holder.connect();
     try {
       await holder.query("BEGIN");
-      await holder.query("SELECT pg_advisory_xact_lock(hashtextextended('household-names', 0))");
+      await holder.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended('household-names', 0))",
+      );
       const before = await counts();
 
       const started = Date.now();
       const busy = [
-        await send(manager, "POST", "/api/admin/invitations", createBody("Blocked Family")),
-        await send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, { displayName: "Blocked Rename", expectedUpdatedAt }),
+        await send(
+          manager,
+          "POST",
+          "/api/admin/invitations",
+          createBody("Blocked Family"),
+        ),
+        await send(
+          manager,
+          "PATCH",
+          `/api/admin/invitations/${invitation.id}`,
+          { displayName: "Blocked Rename", expectedUpdatedAt },
+        ),
         await send(owner, "DELETE", `/api/admin/invitations/${invitation.id}`),
         await commit(manager, preview.previewId, [2]),
       ];
@@ -616,18 +801,29 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       expect(elapsed).toBeLessThan(4 * 4500);
       expect(await counts()).toEqual(before);
       expect(
-        (await prisma.guestImportPreview.findUniqueOrThrow({ where: { id: preview.previewId } })).status,
+        (
+          await prisma.guestImportPreview.findUniqueOrThrow({
+            where: { id: preview.previewId },
+          })
+        ).status,
       ).toBe(GuestImportPreviewStatus.PENDING);
 
       // Edits that cannot change the match set do not wait for the lock.
-      const notes = await send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, { notes: "free", expectedUpdatedAt });
+      const notes = await send(
+        manager,
+        "PATCH",
+        `/api/admin/invitations/${invitation.id}`,
+        { notes: "free", expectedUpdatedAt },
+      );
       expect(notes.statusCode).toBe(200);
     } finally {
       await holder.query("ROLLBACK");
       await holder.end();
     }
     // The connection's lock_timeout was restored: an ordinary retry succeeds.
-    expect((await commit(manager, preview.previewId, [2])).statusCode).toBe(200);
+    expect((await commit(manager, preview.previewId, [2])).statusCode).toBe(
+      200,
+    );
   }, 60_000);
 
   it("keeps concurrent manual writes from two accounts consistent", async () => {
@@ -637,28 +833,49 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     const expectedUpdatedAt = await updatedAt(owner, invitation.id);
 
     const edits = await Promise.all([
-      send(owner, "PATCH", `/api/admin/invitations/${invitation.id}`, { displayName: "Owner Name", expectedUpdatedAt }),
-      send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, { displayName: "Manager Name", expectedUpdatedAt }),
+      send(owner, "PATCH", `/api/admin/invitations/${invitation.id}`, {
+        displayName: "Owner Name",
+        expectedUpdatedAt,
+      }),
+      send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, {
+        displayName: "Manager Name",
+        expectedUpdatedAt,
+      }),
     ]);
     expect(edits.map((r) => r.statusCode).sort()).toEqual([200, 409]);
     const winner = edits.findIndex((r) => r.statusCode === 200);
-    expect((await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } })).displayName).toBe(
-      winner === 0 ? "Owner Name" : "Manager Name",
-    );
+    expect(
+      (
+        await prisma.invitation.findUniqueOrThrow({
+          where: { id: invitation.id },
+        })
+      ).displayName,
+    ).toBe(winner === 0 ? "Owner Name" : "Manager Name");
 
     const preview = await upload(manager, ["Race Family"]);
     const mixed = await Promise.all([
       send(owner, "POST", "/api/admin/invitations", createBody("Race Family")),
       commit(manager, preview.previewId, [2]),
-      send(manager, "POST", "/api/admin/invitations", createBody("Other Race Family")),
+      send(
+        manager,
+        "POST",
+        "/api/admin/invitations",
+        createBody("Other Race Family"),
+      ),
     ]);
     const [create, imported, other] = mixed.map((r) => r.statusCode);
     expect(create).toBe(201);
     expect(other).toBe(201);
     expect([200, 409]).toContain(imported);
-    expect(await prisma.invitation.count({ where: { displayName: { in: ["Race Family"] } } })).toBe(imported === 200 ? 2 : 1);
+    expect(
+      await prisma.invitation.count({
+        where: { displayName: { in: ["Race Family"] } },
+      }),
+    ).toBe(imported === 200 ? 2 : 1);
     // One activity row per successful mutation and nothing for the rejected ones.
-    expect(await prisma.adminActivityEvent.count()).toBe(1 + 2 + (imported === 200 ? 1 : 0));
+    expect(await prisma.adminActivityEvent.count()).toBe(
+      1 + 2 + (imported === 200 ? 1 : 0),
+    );
   });
 
   it("replays an exact retry to the same batch, keeps preview ownership, and audits once", async () => {
@@ -672,10 +889,19 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       commit(manager, preview.previewId, [2]),
     ]);
     const third = await commit(manager, preview.previewId, [2]);
-    expect([first.statusCode, second.statusCode, third.statusCode]).toEqual([200, 200, 200]);
-    expect(new Set([first, second, third].map((r) => r.json().importBatch.id)).size).toBe(1);
+    expect([first.statusCode, second.statusCode, third.statusCode]).toEqual([
+      200, 200, 200,
+    ]);
+    expect(
+      new Set([first, second, third].map((r) => r.json().importBatch.id)).size,
+    ).toBe(1);
     expect((await commit(manager, preview.previewId, [])).statusCode).toBe(400);
-    expect(await counts()).toEqual({ activity: 1, batches: 1, invitations: 1, invitees: 1 });
+    expect(await counts()).toEqual({
+      activity: 1,
+      batches: 1,
+      invitations: 1,
+      invitees: 1,
+    });
   });
 
   it("rolls the mutation back when the activity insert fails", async () => {
@@ -691,52 +917,123 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     );
     try {
       const before = await counts();
-      const created = await send(manager, "POST", "/api/admin/invitations", createBody("Never Created"));
-      const renamed = await send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, { displayName: "Never Renamed", expectedUpdatedAt });
-      const imported = await commit(manager, preview.previewId, [2]);
-      expect([created.statusCode, renamed.statusCode, imported.statusCode]).toEqual([500, 500, 500]);
-      expect(await counts()).toEqual(before);
-      expect((await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } })).displayName).toBe("Audit Family");
-      expect((await prisma.guestImportPreview.findUniqueOrThrow({ where: { id: preview.previewId } })).status).toBe(
-        GuestImportPreviewStatus.PENDING,
+      const created = await send(
+        manager,
+        "POST",
+        "/api/admin/invitations",
+        createBody("Never Created"),
       );
+      const renamed = await send(
+        manager,
+        "PATCH",
+        `/api/admin/invitations/${invitation.id}`,
+        { displayName: "Never Renamed", expectedUpdatedAt },
+      );
+      const imported = await commit(manager, preview.previewId, [2]);
+      expect([
+        created.statusCode,
+        renamed.statusCode,
+        imported.statusCode,
+      ]).toEqual([500, 500, 500]);
+      expect(await counts()).toEqual(before);
+      expect(
+        (
+          await prisma.invitation.findUniqueOrThrow({
+            where: { id: invitation.id },
+          })
+        ).displayName,
+      ).toBe("Audit Family");
+      expect(
+        (
+          await prisma.guestImportPreview.findUniqueOrThrow({
+            where: { id: preview.previewId },
+          })
+        ).status,
+      ).toBe(GuestImportPreviewStatus.PENDING);
     } finally {
-      await prisma.$executeRawUnsafe("DROP TRIGGER test_reject_activity ON admin_activity_events");
+      await prisma.$executeRawUnsafe(
+        "DROP TRIGGER test_reject_activity ON admin_activity_events",
+      );
       await prisma.$executeRawUnsafe("DROP FUNCTION test_reject_activity()");
     }
   });
 
   it("shows the OWNER an activity feed of opaque IDs and counts only, and keeps public links working", async () => {
     const owner = await createSession(AdminRole.OWNER);
-    const manager = await createSession(AdminRole.INVITATION_MANAGER, "named-manager@example.com");
-    const { credential, invitation } = await seedInvitation("Public Link Family");
+    const manager = await createSession(
+      AdminRole.INVITATION_MANAGER,
+      "named-manager@example.com",
+    );
+    const { credential, invitation } =
+      await seedInvitation("Public Link Family");
     const publicGet = (value: string) =>
-      app.getHttpAdapter().getInstance().inject({ method: "GET", url: `/api/public/invitations/${value}` });
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({ method: "GET", url: `/api/public/invitations/${value}` });
     expect((await publicGet(credential)).statusCode).toBe(200);
 
-    const created = await send(manager, "POST", "/api/admin/invitations", createBody("Feed Family"));
+    const created = await send(
+      manager,
+      "POST",
+      "/api/admin/invitations",
+      createBody("Feed Family"),
+    );
     expect(created.statusCode).toBe(201);
-    const edited = await send(manager, "PATCH", `/api/admin/invitations/${invitation.id}`, {
-      displayName: "Public Link Family Renamed",
-      notes: "SECRET-NOTE",
-      expectedUpdatedAt: await updatedAt(manager, invitation.id),
-    });
+    const edited = await send(
+      manager,
+      "PATCH",
+      `/api/admin/invitations/${invitation.id}`,
+      {
+        displayName: "Public Link Family Renamed",
+        notes: "SECRET-NOTE",
+        expectedUpdatedAt: await updatedAt(manager, invitation.id),
+      },
+    );
     expect(edited.statusCode).toBe(200);
-    const preview = await upload(manager, ["Imported Feed Family", "Second Feed Family"]);
+    const preview = await upload(manager, [
+      "Imported Feed Family",
+      "Second Feed Family",
+    ]);
     const imported = await commit(manager, preview.previewId, [2, 3]);
     expect(imported.statusCode).toBe(200);
-    expect((await send(owner, "POST", `/api/admin/invitations/${invitation.id}/archive`, {})).statusCode).toBe(200);
+    expect(
+      (
+        await send(
+          owner,
+          "POST",
+          `/api/admin/invitations/${invitation.id}/archive`,
+          {},
+        )
+      ).statusCode,
+    ).toBe(200);
 
     // Manager edits keep the existing link; the copied link resolves.
-    const stored = await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
-    expect([stored.publicTokenVersion, stored.publicTokenHash]).toEqual([1, credentialService.hashCredential(credential)]);
-    const copied = await send(manager, "GET", `/api/admin/invitations/${created.json().invitation.id}/public-url`);
+    const stored = await prisma.invitation.findUniqueOrThrow({
+      where: { id: invitation.id },
+    });
+    expect([stored.publicTokenVersion, stored.publicTokenHash]).toEqual([
+      1,
+      credentialService.hashCredential(credential),
+    ]);
+    const copied = await send(
+      manager,
+      "GET",
+      `/api/admin/invitations/${created.json().invitation.id}/public-url`,
+    );
     expect(copied.statusCode).toBe(200);
-    expect((await publicGet(copied.json().publicUrl.split("/i/")[1])).statusCode).toBe(200);
+    expect(
+      (await publicGet(copied.json().publicUrl.split("/i/")[1])).statusCode,
+    ).toBe(200);
 
-    const feed = await send(owner, "GET", "/api/admin/activity?page=1&pageSize=10");
+    const feed = await send(
+      owner,
+      "GET",
+      "/api/admin/activity?page=1&pageSize=10",
+    );
     expect(feed.statusCode).toBe(200);
-    const items: { action: string; actor: { id: string } }[] = feed.json().items;
+    const items: { action: string; actor: { id: string } }[] =
+      feed.json().items;
     expect(items.map((item) => item.action)).toEqual([
       "INVITATION_ARCHIVED",
       "IMPORT_COMMITTED",
@@ -753,11 +1050,16 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
         "id",
         "importBatch",
         "invitationId",
+        "messageTemplate",
         "occurredAt",
       ]);
     }
     expect(items[2]).toMatchObject({
-      actor: { email: "named-manager@example.com", id: manager.user.id, role: "INVITATION_MANAGER" },
+      actor: {
+        email: "named-manager@example.com",
+        id: manager.user.id,
+        role: "INVITATION_MANAGER",
+      },
       actorRole: "INVITATION_MANAGER",
       changedFields: ["displayName", "notes"],
       importBatch: null,
@@ -788,8 +1090,16 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     ]) {
       expect(feed.body).not.toContain(secret);
     }
-    expect(feed.json().page).toMatchObject({ number: 1, pageSize: 10, totalItems: 4 });
-    expect((await send(owner, "GET", "/api/admin/activity?actor=x")).statusCode).toBe(400);
-    expect((await send(manager, "GET", "/api/admin/activity")).statusCode).toBe(403);
+    expect(feed.json().page).toMatchObject({
+      number: 1,
+      pageSize: 10,
+      totalItems: 4,
+    });
+    expect(
+      (await send(owner, "GET", "/api/admin/activity?actor=x")).statusCode,
+    ).toBe(400);
+    expect((await send(manager, "GET", "/api/admin/activity")).statusCode).toBe(
+      403,
+    );
   });
 });

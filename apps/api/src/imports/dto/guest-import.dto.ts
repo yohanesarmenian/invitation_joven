@@ -19,6 +19,25 @@ export const guestImportIssueCodes = [
   "INACTIVE_EVENT",
   "INVALID_INVITEE",
   "POSSIBLE_DUPLICATE",
+  "UNRESOLVED_MESSAGE_TEMPLATE",
+  "MESSAGE_TEMPLATE_IGNORED",
+] as const;
+
+export const guestImportMessageTemplateSources = [
+  "ROW",
+  "MAPPING",
+  "IMPORT_DEFAULT",
+  "SIDE_DEFAULT",
+] as const;
+export type GuestImportMessageTemplateSource =
+  (typeof guestImportMessageTemplateSources)[number];
+
+export const guestImportUnresolvedTemplateReasons = [
+  "NOT_FOUND",
+  "RENAMED",
+  "AMBIGUOUS",
+  "ARCHIVED",
+  "INCOMPATIBLE",
 ] as const;
 
 export type GuestImportRowStatus = (typeof guestImportRowStatuses)[number];
@@ -52,6 +71,31 @@ export class GuestImportParsedInviteeDto {
   label: string | null;
 }
 
+export class GuestImportMessageTemplateRefDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id: string;
+
+  @ApiProperty({ type: String })
+  name: string;
+}
+
+export class GuestImportUnresolvedMessageTemplateDto {
+  @ApiProperty({
+    description: "Name as typed in the first row that used it.",
+    type: String,
+  })
+  rawName: string;
+
+  @ApiProperty({ enum: guestImportUnresolvedTemplateReasons, type: String })
+  reason: (typeof guestImportUnresolvedTemplateReasons)[number];
+
+  @ApiProperty({ isArray: true, type: Number })
+  rowNumbers: number[];
+
+  @ApiPropertyOptional({ type: () => GuestImportMessageTemplateRefDto })
+  suggestion?: GuestImportMessageTemplateRefDto;
+}
+
 export class GuestImportParsedRowDto {
   @ApiProperty({ type: String })
   displayName: string;
@@ -81,11 +125,29 @@ export class GuestImportParsedRowDto {
   eligibleEventNames?: string[];
 
   @ApiPropertyOptional({
-    description: "Present only when the row sets a side.",
+    description:
+      "Present only when the row's Pihak or the import's defaultSide sets a side.",
     enum: adminInvitationSides,
     type: String,
   })
   side?: AdminInvitationSide;
+
+  @ApiPropertyOptional({
+    description:
+      "Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports.",
+    nullable: true,
+    type: () => GuestImportMessageTemplateRefDto,
+  })
+  messageTemplate?: GuestImportMessageTemplateRefDto | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Which rule picked messageTemplate; null when nothing did. Omitted for INVITATION_MANAGER imports.",
+    enum: guestImportMessageTemplateSources,
+    nullable: true,
+    type: String,
+  })
+  messageTemplateSource?: GuestImportMessageTemplateSource | null;
 }
 
 export class GuestImportPreviewRowDto {
@@ -134,6 +196,13 @@ export class GuestImportValidateResponseDto {
 
   @ApiProperty({ type: () => [GuestImportPreviewRowDto] })
   rows: GuestImportPreviewRowDto[];
+
+  @ApiProperty({
+    description:
+      "Template names that did not resolve, grouped by name and reason, for the mapping UI.",
+    type: () => [GuestImportUnresolvedMessageTemplateDto],
+  })
+  unresolvedMessageTemplates: GuestImportUnresolvedMessageTemplateDto[];
 }
 
 export class GuestImportCommitRequestDto {

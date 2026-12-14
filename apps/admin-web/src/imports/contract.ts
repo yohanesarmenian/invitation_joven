@@ -25,6 +25,22 @@ const codes = new Set([
   "INACTIVE_EVENT",
   "INVALID_INVITEE",
   "POSSIBLE_DUPLICATE",
+  "UNRESOLVED_MESSAGE_TEMPLATE",
+  "MESSAGE_TEMPLATE_IGNORED",
+]);
+const templateRef = (v: unknown) => object(v) && uuid(v.id) && text(v.name);
+const templateSources = new Set([
+  "ROW",
+  "MAPPING",
+  "IMPORT_DEFAULT",
+  "SIDE_DEFAULT",
+]);
+const unresolvedReasons = new Set([
+  "NOT_FOUND",
+  "RENAMED",
+  "AMBIGUOUS",
+  "ARCHIVED",
+  "INCOMPATIBLE",
 ]);
 function parsed(v: unknown) {
   return (
@@ -39,6 +55,14 @@ function parsed(v: unknown) {
     (v.rsvpDeadlineAt === null || instant(v.rsvpDeadlineAt)) &&
     (v.rsvpDeadlineLocal === null) === (v.rsvpDeadlineAt === null) &&
     (v.side === undefined || isSide(v.side)) &&
+    // OWNER-only fields: absent for managers.
+    (v.messageTemplate === undefined ||
+      v.messageTemplate === null ||
+      templateRef(v.messageTemplate)) &&
+    (v.messageTemplateSource === undefined ||
+      v.messageTemplateSource === null ||
+      (text(v.messageTemplateSource) &&
+        templateSources.has(v.messageTemplateSource))) &&
     Array.isArray(v.invitees) &&
     v.invitees.every(
       (i) =>
@@ -65,7 +89,20 @@ export function isPreview(v: unknown): v is GuestImportValidateResponse {
       v.templateVersion !== 3) ||
     !object(v.summary) ||
     !Array.isArray(v.rows) ||
-    v.rows.length > 500
+    v.rows.length > 500 ||
+    !(
+      Array.isArray(v.unresolvedMessageTemplates) &&
+      v.unresolvedMessageTemplates.every(
+        (g) =>
+          object(g) &&
+          text(g.rawName) &&
+          text(g.reason) &&
+          unresolvedReasons.has(g.reason) &&
+          Array.isArray(g.rowNumbers) &&
+          g.rowNumbers.every(count) &&
+          (g.suggestion === undefined || templateRef(g.suggestion)),
+      )
+    )
   )
     return false;
   const s = v.summary;

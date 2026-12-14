@@ -284,6 +284,8 @@ async function createInvitation(
 function materializeRoute(path: string, invitationId: string): string {
   return path
     .replace(":invitationId", invitationId)
+    .replace(":id", invitationId)
+    .replace(":side", "GROOM")
     .replace(":track", "default");
 }
 
@@ -355,7 +357,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(82);
+    expect(routes).toHaveLength(88);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -418,6 +420,8 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/invitations/:invitationId/public-url",
       "GET /api/admin/message-template",
       "GET /api/admin/message-template/export.xlsx",
+      "GET /api/admin/message-template/export/summary",
+      "GET /api/admin/message-templates",
       "GET /api/admin/messages",
       "GET /api/admin/reception/actions/:operationId",
       "GET /api/admin/reception/households/:id",
@@ -438,6 +442,7 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/staff",
       "PATCH /api/admin/invitations/:invitationId",
       "PATCH /api/admin/invitees/:inviteeId",
+      "PATCH /api/admin/message-templates/:id",
       "PATCH /api/admin/messages/:messageId",
       "PATCH /api/admin/staff/:staffId",
       "POST /api/admin/auth/activity",
@@ -461,6 +466,8 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/:invitationId/regenerate-token",
       "POST /api/admin/invitations/bulk-archive",
       "POST /api/admin/invitations/bulk-delete",
+      "POST /api/admin/invitations/message-template",
+      "POST /api/admin/message-templates",
       "POST /api/admin/messages/bulk-delete",
       "POST /api/admin/reception/arrivals",
       "POST /api/admin/reception/corrections",
@@ -476,6 +483,7 @@ describe("admin read HTTP integration", () => {
       "PUT /api/admin/invitations/:invitationId/events",
       "PUT /api/admin/invitations/:invitationId/rsvp",
       "PUT /api/admin/message-template",
+      "PUT /api/admin/message-templates/side-defaults/:side",
       "PUT /api/admin/rsvp-policy",
     ]);
 
@@ -531,6 +539,7 @@ describe("admin read HTTP integration", () => {
       "DELETE /api/admin/messages/:messageId",
       "PATCH /api/admin/invitations/:invitationId",
       "PATCH /api/admin/invitees/:inviteeId",
+      "PATCH /api/admin/message-templates/:id",
       "PATCH /api/admin/messages/:messageId",
       "PATCH /api/admin/staff/:staffId",
       "POST /api/admin/auth/activity",
@@ -553,6 +562,8 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/:invitationId/regenerate-token",
       "POST /api/admin/invitations/bulk-archive",
       "POST /api/admin/invitations/bulk-delete",
+      "POST /api/admin/invitations/message-template",
+      "POST /api/admin/message-templates",
       "POST /api/admin/messages/bulk-delete",
       "POST /api/admin/reception/arrivals",
       "POST /api/admin/reception/corrections",
@@ -568,6 +579,7 @@ describe("admin read HTTP integration", () => {
       "PUT /api/admin/invitations/:invitationId/events",
       "PUT /api/admin/invitations/:invitationId/rsvp",
       "PUT /api/admin/message-template",
+      "PUT /api/admin/message-templates/side-defaults/:side",
       "PUT /api/admin/rsvp-policy",
     ]);
 
@@ -682,14 +694,11 @@ describe("admin read HTTP integration", () => {
       });
     expect(forcedArchive.statusCode).toBe(403);
     expect(forcedArchive.json().error.code).toBe("FORBIDDEN");
-    const forcedActivity = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: forcedHeaders,
-        method: "POST",
-        url: "/api/admin/auth/activity",
-      });
+    const forcedActivity = await app.getHttpAdapter().getInstance().inject({
+      headers: forcedHeaders,
+      method: "POST",
+      url: "/api/admin/auth/activity",
+    });
     expect(forcedActivity.statusCode).toBe(200);
   });
 

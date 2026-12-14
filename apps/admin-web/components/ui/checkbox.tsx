@@ -7,26 +7,54 @@ import { CheckIcon, MinusIcon } from "lucide-react";
 
 function Checkbox({
   className,
+  formless,
   ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+}: React.ComponentProps<typeof CheckboxPrimitive.Root> & {
+  /** Outside any form: skip Radix's hidden input, which it server-renders for every checkbox until hydration. */
+  formless?: boolean;
+}) {
+  if (formless) {
+    const { checked, defaultChecked, disabled, onCheckedChange, ...rest } =
+      props;
+    return (
+      <CheckboxPrimitive.unstable_Provider
+        checked={checked}
+        defaultChecked={defaultChecked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+      >
+        <CheckboxPrimitive.unstable_Trigger
+          data-slot="checkbox"
+          className={cn(checkboxClassName, className)}
+          {...rest}
+        >
+          {indicator}
+        </CheckboxPrimitive.unstable_Trigger>
+      </CheckboxPrimitive.unstable_Provider>
+    );
+  }
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
-      className={cn(
-        "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/80 transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-muted-foreground/80 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary group-has-[:focus-visible]/field-label:data-[state=indeterminate]:border-primary dark:data-checked:bg-primary",
-        className,
-      )}
+      className={cn(checkboxClassName, className)}
       {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
-      >
-        <CheckIcon className="in-data-[state=indeterminate]:hidden" />
-        <MinusIcon className="hidden in-data-[state=indeterminate]:block" />
-      </CheckboxPrimitive.Indicator>
+      {indicator}
     </CheckboxPrimitive.Root>
   );
 }
+
+const checkboxClassName =
+  "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/80 transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-muted-foreground/80 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary group-has-[:focus-visible]/field-label:data-[state=indeterminate]:border-primary dark:data-checked:bg-primary";
+
+const indicator = (
+  <CheckboxPrimitive.Indicator
+    data-slot="checkbox-indicator"
+    className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+  >
+    <CheckIcon className="in-data-[state=indeterminate]:hidden" />
+    <MinusIcon className="hidden in-data-[state=indeterminate]:block" />
+  </CheckboxPrimitive.Indicator>
+);
 
 export { Checkbox };

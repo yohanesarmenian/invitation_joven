@@ -2,7 +2,7 @@ import { formatWib } from "../src/forms/wib-date-time";
 import type { ReactNode } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import type { ImportState, ImportAction } from "../src/imports/state";
-import { sideLabels } from "../src/invitations/side";
+import { ImportResolved } from "./import-message-templates";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardTitle } from "./ui/card";
@@ -165,7 +165,11 @@ export function ImportPreview({
                     ? (
                         {
                           VALID: "Siap",
-                          VALID_WITH_WARNINGS: "Periksa duplikat",
+                          VALID_WITH_WARNINGS: row.warnings.some(
+                            (i) => i.code === "POSSIBLE_DUPLICATE",
+                          )
+                            ? "Periksa duplikat"
+                            : "Periksa peringatan",
                           ERROR: "Perlu diperbaiki",
                         } as const
                       )[row.status]
@@ -188,11 +192,7 @@ export function ImportPreview({
                     <strong>Acara untuk seluruh undangan</strong> ·{" "}
                     {row.parsed.eligibleEventNames?.join(" dan ")}
                   </p>
-                  {row.parsed.side && (
-                    <p>
-                      <strong>Pihak</strong> · {sideLabels[row.parsed.side]}
-                    </p>
-                  )}
+                  <ImportResolved parsed={row.parsed} />
                   {(row.parsed.allowPlusOne ||
                     row.parsed.maxAdditionalChildren > 0) && (
                     <p>
@@ -249,6 +249,9 @@ export function ImportPreview({
                       </dd>
                     </div>
                   </dl>
+                  <div className="flex flex-col gap-1">
+                    <ImportResolved parsed={row.parsed} />
+                  </div>
                   <Collapsible>
                     {disclosure(
                       <>
@@ -336,6 +339,12 @@ export function ImportPreview({
                       sebelumnya.
                     </p>
                   )}
+                  {simple &&
+                    row.warnings
+                      .filter((i) => i.code !== "POSSIBLE_DUPLICATE")
+                      .map((issue, index) => (
+                        <p key={index}>{issue.message}</p>
+                      ))}
                   <Field orientation="horizontal">
                     <Checkbox
                       id={`import-acknowledge-${row.rowNumber}`}

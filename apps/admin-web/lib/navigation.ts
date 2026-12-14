@@ -62,6 +62,10 @@ export function isCurrentSection(pathname: string, href: string) {
 export type Crumb = { label: string; href?: string };
 
 const leaves: Record<string, string> = { import: "Impor", new: "Buat" };
+/** Sections whose /<id> page is an editor rather than a detail view. */
+const idLeaves: Record<string, string> = {
+  "/settings/message-template": "Ubah",
+};
 
 /** Group (text) / section / sub-pages; only ancestors of the current page carry a link. */
 export function breadcrumbTrail(pathname: string): Crumb[] {
@@ -80,7 +84,7 @@ export function breadcrumbTrail(pathname: string): Crumb[] {
     .filter(Boolean);
   if (first) {
     trail.push({
-      label: leaves[first] ?? "Detail",
+      label: leaves[first] ?? idLeaves[section.href] ?? "Detail",
       href: `${section.href}/${first}`,
     });
     if (second === "edit") trail.push({ label: "Ubah" });

@@ -254,13 +254,25 @@ describe("admin message template HTTP integration", () => {
       [plain, bride, formula].map(publicUrl),
     );
     expect(rows).toEqual([
-      ["Nama", "Sisi", "Link undangan", "Pesan"],
-      ["Budi", "", budi, `Halo Budi 😊\n\n${budi}`],
-      ["Bapak Andi", "Wanita", andi, `Halo Bapak Andi 😊\n\n${andi}`],
-      ['=HYPERLINK("x")', "Bersama", zed, `Halo =HYPERLINK("x") 😊\n\n${zed}`],
+      ["Nama", "Pihak", "Templat", "Link undangan", "Pesan"],
+      ["Budi", "", "Templat umum", budi, `Halo Budi 😊\n\n${budi}`],
+      [
+        "Bapak Andi",
+        "Wanita",
+        "Templat umum",
+        andi,
+        `Halo Bapak Andi 😊\n\n${andi}`,
+      ],
+      [
+        '=HYPERLINK("x")',
+        "Bersama",
+        "Templat umum",
+        zed,
+        `Halo =HYPERLINK("x") 😊\n\n${zed}`,
+      ],
     ]);
     expect(sheet.getCell("A4").type).toBe(ExcelJS.ValueType.String);
-    expect(sheet.getCell("D2").alignment).toMatchObject({ wrapText: true });
+    expect(sheet.getCell("E2").alignment).toMatchObject({ wrapText: true });
     for (const cell of ["B2", "B4"]) {
       expect(sheet.getCell(cell).dataValidation).toMatchObject({
         type: "list",

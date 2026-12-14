@@ -278,6 +278,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/message-template/export/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminMessageTemplateController_exportSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List named message templates and side defaults */
+        get: operations["AdminMessageTemplatesController_list"];
+        put?: never;
+        /** Create a named message template */
+        post: operations["AdminMessageTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/message-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit, archive, or restore a message template */
+        patch: operations["AdminMessageTemplatesController_update"];
+        trace?: never;
+    };
+    "/api/admin/message-templates/side-defaults/{side}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear the default template of a side */
+        put: operations["AdminMessageTemplatesController_setSideDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/invitations": {
         parameters: {
             query?: never;
@@ -290,6 +358,23 @@ export interface paths {
         put?: never;
         /** Create admin invitation */
         post: operations["AdminMutationController_createInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/invitations/message-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign, replace, or clear the message template of invitations */
+        post: operations["AdminMutationController_assignMessageTemplate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1413,13 +1498,19 @@ export interface components {
             createdInviteeCount: number;
             warningCount: number;
         };
+        AdminActivityMessageTemplateDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Current template name. */
+            name: string;
+        };
         AdminActivityItemDto: {
             /** Format: uuid */
             id: string;
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED";
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED";
             actor: components["schemas"]["AdminActivityActorDto"];
             /**
              * @description Role the actor held when the change was made; the current role is on actor.
@@ -1429,7 +1520,8 @@ export interface components {
             /** Format: uuid */
             invitationId: string | null;
             importBatch: components["schemas"]["AdminActivityImportBatchDto"] | null;
-            /** @description Names of the invitation fields an update changed. */
+            messageTemplate: components["schemas"]["AdminActivityMessageTemplateDto"] | null;
+            /** @description Names of the invitation or message template fields an update changed. */
             changedFields: string[];
             /** @description How many rows a bulk delete removed; null for other actions. */
             deletedCount: number | null;
@@ -1578,6 +1670,88 @@ export interface components {
         MessageTemplateDto: {
             template: string;
         };
+        MessageExportSummaryDto: {
+            count: number;
+        };
+        GeneralMessageTemplateDto: {
+            template: string;
+        };
+        MessageTemplateItemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description null = every side.
+             * @enum {string|null}
+             */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
+            body: string;
+            version: number;
+            /** Format: date-time */
+            archivedAt: string | null;
+            /** @description Invitations of any status assigned to this template. */
+            assignedCount: number;
+            isDefaultFor: ("GROOM" | "BRIDE" | "SHARED")[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MessageTemplateSideDefaultsDto: {
+            /** Format: uuid */
+            GROOM: string | null;
+            /** Format: uuid */
+            BRIDE: string | null;
+            /** Format: uuid */
+            SHARED: string | null;
+        };
+        MessageTemplateLibraryDto: {
+            general: components["schemas"]["GeneralMessageTemplateDto"];
+            templates: components["schemas"]["MessageTemplateItemDto"][];
+            sideDefaults: components["schemas"]["MessageTemplateSideDefaultsDto"];
+        };
+        CreateMessageTemplateRequestDto: {
+            name: string;
+            /** @enum {string|null} */
+            side?: "GROOM" | "BRIDE" | "SHARED" | null;
+            body: string;
+        };
+        UpdateMessageTemplateRequestDto: {
+            expectedVersion: number;
+            name?: string;
+            /** @enum {string|null} */
+            side?: "GROOM" | "BRIDE" | "SHARED" | null;
+            body?: string;
+            /** @description An archived template accepts only archived: false. */
+            archived?: boolean;
+        };
+        UpdateMessageTemplateResponseDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description null = every side.
+             * @enum {string|null}
+             */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
+            body: string;
+            version: number;
+            /** Format: date-time */
+            archivedAt: string | null;
+            /** @description Invitations of any status assigned to this template. */
+            assignedCount: number;
+            isDefaultFor: ("GROOM" | "BRIDE" | "SHARED")[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Sides whose default this request removed (archiving). */
+            clearedDefaultSides: ("GROOM" | "BRIDE" | "SHARED")[];
+        };
+        SetMessageTemplateSideDefaultRequestDto: {
+            /** Format: uuid */
+            messageTemplateId: string | null;
+        };
         CreateAdminInvitationInviteeDto: {
             fullName: string;
             /** @enum {string} */
@@ -1594,9 +1768,22 @@ export interface components {
             notes: string | null;
             /** @enum {string|null} */
             side?: "GROOM" | "BRIDE" | "SHARED" | null;
+            /**
+             * Format: uuid
+             * @description OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.
+             */
+            messageTemplateId?: string | null;
             /** @description One or two active wedding sessions. */
             eventIds: string[];
             invitees: components["schemas"]["CreateAdminInvitationInviteeDto"][];
+        };
+        InvitationMessageTemplateSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string|null} */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
+            archived: boolean;
         };
         AdminInviteeDetailDto: {
             /** Format: uuid */
@@ -1655,6 +1842,8 @@ export interface components {
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
             side: "GROOM" | "BRIDE" | "SHARED" | null;
+            /** @description Omitted for INVITATION_MANAGER. */
+            messageTemplate?: components["schemas"]["InvitationMessageTemplateSummaryDto"] | null;
             allowPlusOne: boolean;
             maxAdditionalChildren: number;
             /** Format: date-time */
@@ -1693,6 +1882,23 @@ export interface components {
             publicUrl: string;
             publicTokenVersion: number;
         };
+        AssignMessageTemplateInvitationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            expectedUpdatedAt: string;
+        };
+        AssignMessageTemplateRequestDto: {
+            invitations: components["schemas"]["AssignMessageTemplateInvitationDto"][];
+            /**
+             * Format: uuid
+             * @description null clears the assignment.
+             */
+            messageTemplateId: string | null;
+        };
+        AssignMessageTemplateResponseDto: {
+            updatedCount: number;
+        };
         UpdateAdminInvitationRequestDto: {
             /** Format: date-time */
             expectedUpdatedAt: string;
@@ -1705,6 +1911,11 @@ export interface components {
             notes?: string | null;
             /** @enum {string|null} */
             side?: "GROOM" | "BRIDE" | "SHARED" | null;
+            /**
+             * Format: uuid
+             * @description OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.
+             */
+            messageTemplateId?: string | null;
         };
         AdminInvitationDetailResponseDto: {
             publicInvitationOrigin?: string | null;
@@ -1938,6 +2149,8 @@ export interface components {
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
             side: "GROOM" | "BRIDE" | "SHARED" | null;
+            /** @description Omitted for INVITATION_MANAGER. */
+            messageTemplate?: components["schemas"]["InvitationMessageTemplateSummaryDto"] | null;
             /**
              * @description Omitted for INVITATION_MANAGER.
              * @enum {string}
@@ -2174,7 +2387,7 @@ export interface components {
             column: string | null;
             field: string | null;
             /** @enum {string} */
-            code: "REQUIRED_FIELD" | "INVALID_VALUE" | "INVALID_JSON" | "INVALID_DATE" | "UNKNOWN_EVENT" | "INACTIVE_EVENT" | "INVALID_INVITEE" | "POSSIBLE_DUPLICATE";
+            code: "REQUIRED_FIELD" | "INVALID_VALUE" | "INVALID_JSON" | "INVALID_DATE" | "UNKNOWN_EVENT" | "INACTIVE_EVENT" | "INVALID_INVITEE" | "POSSIBLE_DUPLICATE" | "UNRESOLVED_MESSAGE_TEMPLATE" | "MESSAGE_TEMPLATE_IGNORED";
             message: string;
         };
         GuestImportParsedInviteeDto: {
@@ -2182,6 +2395,11 @@ export interface components {
             /** @enum {string} */
             category: "ADULT" | "CHILD";
             label: string | null;
+        };
+        GuestImportMessageTemplateRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         GuestImportParsedRowDto: {
             displayName: string;
@@ -2195,10 +2413,17 @@ export interface components {
             eligibleEventSlugs: string[];
             eligibleEventNames?: string[];
             /**
-             * @description Present only when the row sets a side.
+             * @description Present only when the row's Pihak or the import's defaultSide sets a side.
              * @enum {string}
              */
             side?: "GROOM" | "BRIDE" | "SHARED";
+            /** @description Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports. */
+            messageTemplate?: components["schemas"]["GuestImportMessageTemplateRefDto"] | null;
+            /**
+             * @description Which rule picked messageTemplate; null when nothing did. Omitted for INVITATION_MANAGER imports.
+             * @enum {string|null}
+             */
+            messageTemplateSource?: "ROW" | "MAPPING" | "IMPORT_DEFAULT" | "SIDE_DEFAULT" | null;
         };
         GuestImportPreviewRowDto: {
             rowNumber: number;
@@ -2207,6 +2432,14 @@ export interface components {
             errors: components["schemas"]["GuestImportIssueDto"][];
             warnings: components["schemas"]["GuestImportIssueDto"][];
             parsed?: components["schemas"]["GuestImportParsedRowDto"];
+        };
+        GuestImportUnresolvedMessageTemplateDto: {
+            /** @description Name as typed in the first row that used it. */
+            rawName: string;
+            /** @enum {string} */
+            reason: "NOT_FOUND" | "RENAMED" | "AMBIGUOUS" | "ARCHIVED" | "INCOMPATIBLE";
+            rowNumbers: number[];
+            suggestion?: components["schemas"]["GuestImportMessageTemplateRefDto"];
         };
         GuestImportValidateResponseDto: {
             /** @enum {number} */
@@ -2217,6 +2450,8 @@ export interface components {
             expiresAt: string;
             summary: components["schemas"]["GuestImportPreviewSummaryDto"];
             rows: components["schemas"]["GuestImportPreviewRowDto"][];
+            /** @description Template names that did not resolve, grouped by name and reason, for the mapping UI. */
+            unresolvedMessageTemplates: components["schemas"]["GuestImportUnresolvedMessageTemplateDto"][];
         };
         GuestImportCommitRequestDto: {
             /** Format: uuid */
@@ -3764,7 +3999,11 @@ export interface operations {
     };
     AdminMessageTemplateController_export: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Message template id, or UNASSIGNED. */
+                messageTemplate?: string;
+                side?: "GROOM" | "BRIDE" | "SHARED" | "UNASSIGNED";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3777,6 +4016,14 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
                 };
             };
             401: {
@@ -3797,6 +4044,273 @@ export interface operations {
             };
         };
     };
+    AdminMessageTemplateController_exportSummary: {
+        parameters: {
+            query?: {
+                /** @description Message template id, or UNASSIGNED. */
+                messageTemplate?: string;
+                side?: "GROOM" | "BRIDE" | "SHARED" | "UNASSIGNED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageExportSummaryDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMessageTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateLibraryDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMessageTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMessageTemplateRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateItemDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMessageTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMessageTemplateRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateMessageTemplateResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMessageTemplatesController_setSideDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                side: "GROOM" | "BRIDE" | "SHARED";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMessageTemplateSideDefaultRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateSideDefaultsDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
     AdminReadController_listInvitations: {
         parameters: {
             query?: {
@@ -3807,6 +4321,8 @@ export interface operations {
                 status?: string;
                 rsvpStatus?: string;
                 side?: string;
+                /** @description Message template id, or UNASSIGNED. OWNER only; INVITATION_MANAGER gets 403. */
+                messageTemplate?: string;
                 search?: string;
                 sortBy?: string;
                 sortOrder?: string;
@@ -3883,6 +4399,69 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_assignMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignMessageTemplateRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignMessageTemplateResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5349,8 +5928,20 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
+                    /**
+                     * Format: uuid
+                     * @description OWNER only. Template for households whose row names none, when compatible with their side.
+                     */
+                    defaultMessageTemplateId?: string;
+                    /**
+                     * @description Side for rows whose Pihak is empty.
+                     * @enum {string}
+                     */
+                    defaultSide?: "GROOM" | "BRIDE" | "SHARED";
                     /** Format: binary */
                     file: string;
+                    /** @description OWNER only. JSON object mapping a Templat Pesan name in the file to a template id, or null for "no template". */
+                    messageTemplateMappings?: string;
                 };
             };
         };

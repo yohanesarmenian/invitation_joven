@@ -9,6 +9,7 @@ vi.mock("../src/invitations/server-invitations", () => ({
   getInvitations: read,
   getEvents: read,
   getInvitationDetail: read,
+  getMessageTemplateOptions: async () => [],
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/invitations",

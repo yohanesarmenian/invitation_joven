@@ -1,7 +1,8 @@
 // Isolated test server for the locked auth and implemented admin operations.
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { mockInvitations } from "./mock-invitations";
+import { assignedSides, mockInvitations } from "./mock-invitations";
+import { mockMessageTemplates } from "./mock-message-templates";
 import { mockMessages } from "./mock-messages";
 import { mockRsvps } from "./mock-rsvps";
 import { mockImports } from "./mock-imports";
@@ -38,6 +39,8 @@ createServer(async (request, response) => {
       return { role: "CHECKIN_STAFF", mustChangePassword: false };
     if (email === "staff-change@example.com")
       return { role: "CHECKIN_STAFF", mustChangePassword: true };
+    if (email.startsWith("msgtpl-manager"))
+      return { role: "INVITATION_MANAGER", mustChangePassword: false };
     if (email === "owner-change@example.com")
       return { role: "OWNER", mustChangePassword: true };
     if (email === "invitation-manager@example.com")
@@ -161,6 +164,8 @@ createServer(async (request, response) => {
       )) as typeof response.end;
   }
   if (await mockImports(request, response, session)) return;
+  if (await mockMessageTemplates(request, response, session, assignedSides))
+    return;
   if (await mockMessages(request, response, session)) {
     if (session?.email.startsWith("message-ended") && cookie)
       sessions.delete(cookie);

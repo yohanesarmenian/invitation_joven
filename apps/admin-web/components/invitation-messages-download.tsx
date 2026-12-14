@@ -1,21 +1,100 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { sessionEnded } from "../src/auth/session-expiry";
+import {
+  loadMessageTemplates,
+  templateFilterOptions,
+  templateOption,
+  type TemplateOption,
+} from "../src/invitations/message-templates";
+import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
+import { FormSelect, type SelectOption } from "./form-select";
 import { Button } from "./ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
+import { Field, FieldLabel } from "./ui/field";
 
-export function InvitationMessagesDownload() {
+const sideOptions: SelectOption[] = [
+  ...Object.entries(sideLabels),
+  ["UNASSIGNED", unassignedSideLabel],
+];
+type Count = number | "loading" | "failed";
+
+/** The export and its summary take the same query, so the count shown is what the file holds. */
+export const exportQuery = (side: string, messageTemplate: string) => {
+  const query = new URLSearchParams();
+  if (side) query.set("side", side);
+  if (messageTemplate) query.set("messageTemplate", messageTemplate);
+  const text = query.toString();
+  return text ? `?${text}` : "";
+};
+
+/** Opens with the list's current Pihak and Templat filters. */
+export function InvitationMessagesDownload({
+  side: listSide = "",
+  messageTemplate: listTemplate = "",
+}: {
+  side?: string;
+  messageTemplate?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [side, setSide] = useState("");
+  const [template, setTemplate] = useState("");
+  const [templates, setTemplates] = useState<TemplateOption[]>();
+  const [summary, setSummary] = useState<{ query: string; count: Count }>();
   const [busy, setBusy] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const query = exportQuery(side, template);
+  const count: Count = summary?.query === query ? summary.count : "loading";
+
+  useEffect(() => {
+    if (!open || templates) return;
+    const request = new AbortController();
+    void loadMessageTemplates(request.signal).then((read) => {
+      if (request.signal.aborted) return;
+      // Without the library the template filter still offers "Belum ada templat".
+      setTemplates(
+        read.kind === "loaded" ? read.data.templates.map(templateOption) : [],
+      );
+    });
+    return () => request.abort();
+  }, [open, templates]);
+
+  useEffect(() => {
+    if (!open) return;
+    const request = new AbortController();
+    const setCount = (value: Count) => setSummary({ query, count: value });
+    fetch(`/api/admin/message-template/export/summary${query}`, {
+      cache: "no-store",
+      redirect: "error",
+      signal: request.signal,
+    })
+      .then(async (response) => {
+        if (response.status === 401) return sessionEnded();
+        const body: unknown = response.ok ? await response.json() : null;
+        const value = (body as { count?: unknown } | null)?.count;
+        if (request.signal.aborted) return;
+        setCount(
+          Number.isSafeInteger(value) && (value as number) >= 0
+            ? (value as number)
+            : "failed",
+        );
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setCount("failed");
+      });
+    return () => request.abort();
+  }, [open, query]);
 
   async function download() {
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/message-template/export.xlsx", {
-        cache: "no-store",
-        redirect: "error",
-      });
+      const response = await fetch(
+        `/api/admin/message-template/export.xlsx${query}`,
+        { cache: "no-store", redirect: "error" },
+      );
       if (response.status === 401) {
         sessionEnded();
         return;
@@ -36,6 +115,7 @@ export function InvitationMessagesDownload() {
       anchor.download = "daftar-undangan.xlsx";
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setOpen(false);
     } catch {
       toast.error("Daftar undangan belum dapat diunduh. Coba lagi.");
     } finally {
@@ -44,9 +124,93 @@ export function InvitationMessagesDownload() {
   }
 
   return (
-    <Button variant="secondary" disabled={busy} onClick={() => void download()}>
-      <Download aria-hidden="true" />
-      {busy ? "Menyiapkan…" : "Unduh daftar (Excel)"}
-    </Button>
+    <>
+      <Button
+        ref={opener}
+        variant="secondary"
+        onClick={() => {
+          setSide(listSide);
+          setTemplate(listTemplate);
+          setOpen(true);
+        }}
+      >
+        <Download aria-hidden="true" />
+        Unduh daftar (Excel)
+      </Button>
+      <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+        <DialogContent
+          aria-describedby="messages-download-description"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus();
+          }}
+        >
+          <DialogTitle>Unduh daftar pesan</DialogTitle>
+          <p
+            id="messages-download-description"
+            className="mb-4 text-sm text-muted-foreground"
+          >
+            Excel berisi pesan WhatsApp tiap undangan, diisi dengan templat
+            masing-masing.
+          </p>
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel htmlFor="messages-download-side">Pihak</FieldLabel>
+              <FormSelect
+                id="messages-download-side"
+                value={side}
+                emptyLabel="Semua pihak"
+                options={sideOptions}
+                onValueChange={setSide}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="messages-download-template">
+                Templat
+              </FieldLabel>
+              <FormSelect
+                id="messages-download-template"
+                value={template}
+                disabled={!templates}
+                emptyLabel="Semua templat"
+                options={templateFilterOptions(templates ?? [], template)}
+                onValueChange={setTemplate}
+              />
+            </Field>
+            <p
+              role="status"
+              data-testid="messages-download-count"
+              className="text-sm"
+            >
+              {count === "loading"
+                ? "Menghitung undangan…"
+                : count === "failed"
+                  ? "Jumlah undangan belum dapat dihitung. Unduhan tetap bisa dicoba."
+                  : count === 0
+                    ? "Tidak ada undangan yang cocok dengan pilihan ini."
+                    : `${count.toLocaleString("id-ID")} undangan aktif akan diunduh.`}
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              disabled={busy || count === 0 || count === "loading"}
+              onClick={() => void download()}
+            >
+              <Download aria-hidden="true" />
+              {busy ? "Menyiapkan…" : "Unduh"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
