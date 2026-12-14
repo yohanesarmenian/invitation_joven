@@ -1472,7 +1472,7 @@ for (const width of [375, 768, 1280]) {
           cells.map((cell) => cell.getBoundingClientRect().height),
         ))
         expect(height).toBeLessThanOrEqual(40);
-      // The owner's selection column adds about 50 nodes on a page with archived rows.
+      // The owner's selection column adds a checkbox for each row.
       expect(
         await page.evaluate(() => document.querySelectorAll("*").length),
       ).toBeLessThan(950);
@@ -1480,7 +1480,7 @@ for (const width of [375, 768, 1280]) {
   });
 }
 
-test("owner selects only archived invitations and a new page or search clears the selection", async ({
+test("owner selects one invitation status at a time and a new page or search clears the selection", async ({
   page,
 }) => {
   await login(page);
@@ -1488,20 +1488,31 @@ test("owner selects only archived invitations and a new page or search clears th
   const table = page.getByRole("region", { name: "Tabel undangan" });
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(25);
-  // Page 1 alternates active and archived rows; only the 12 archived ones are selectable.
   await expect(rows.filter({ has: page.getByRole("checkbox") })).toHaveCount(
-    12,
+    25,
   );
-  for (const name of ["Household 01", "Household 03"])
-    await expect(
-      page.getByRole("checkbox", { name: `Pilih ${name}` }),
-    ).toHaveCount(0);
   const selectAll = page.getByRole("checkbox", {
-    name: "Pilih semua di halaman ini",
+    name: /^Pilih semua undangan .* di halaman ini$/,
   });
   const bar = page.getByRole("region", { name: "Pilihan undangan" });
   const second = page.getByRole("checkbox", { name: "Pilih Household 02" });
+  const first = page.getByRole("checkbox", { name: "Pilih Household 01" });
+  await expect(selectAll).toHaveAccessibleName(
+    "Pilih semua undangan aktif di halaman ini",
+  );
+  await selectAll.check();
+  await expect(bar).toContainText("13 dipilih");
+  await expect(first).toBeChecked();
+  await expect(second).toBeDisabled();
+  await expect(bar.getByRole("button", { name: "Arsipkan…" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: /Hapus/ })).toHaveCount(0);
+  await selectAll.uncheck();
   await second.check();
+  await expect(first).toBeDisabled();
+  await expect(selectAll).toHaveAccessibleName(
+    "Pilih semua undangan yang diarsipkan di halaman ini",
+  );
+  await expect(bar.getByRole("button", { name: /Arsipkan/ })).toHaveCount(0);
   await expect(selectAll).toHaveAttribute("data-state", "indeterminate");
   await expect(bar).toContainText("1 dipilih");
   await selectAll.click();

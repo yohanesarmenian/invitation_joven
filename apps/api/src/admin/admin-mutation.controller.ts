@@ -45,6 +45,8 @@ import {
   AdminRsvpDetailResponseDto,
 } from "./dto/admin-read.dto.js";
 import {
+  AdminBulkArchiveRequestDto,
+  AdminBulkArchiveResponseDto,
   AdminBulkDeleteRequestDto,
   AdminBulkDeleteResponseDto,
   AdminInviteeMutationDto,
@@ -117,6 +119,28 @@ export class AdminMutationController {
     return isInvitationManager(request)
       ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }
       : detail;
+  }
+
+  @Post("bulk-archive")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Archive active invitations, all or nothing",
+  })
+  @ApiBody({ type: AdminBulkArchiveRequestDto })
+  @ApiOkResponse({ type: AdminBulkArchiveResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  async bulkArchiveInvitations(
+    @Body() body: AdminBulkArchiveRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AdminBulkArchiveResponseDto> {
+    return this.adminMutationService.bulkArchiveInvitations(
+      body,
+      adminActor(request),
+    );
   }
 
   @Post("bulk-delete")

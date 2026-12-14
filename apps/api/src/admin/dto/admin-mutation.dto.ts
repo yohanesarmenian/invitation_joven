@@ -126,10 +126,10 @@ export class ArchiveAdminInvitationResponseDto {
   invitation: ArchiveAdminInvitationSummaryDto;
 }
 
-export class AdminBulkDeleteRequestDto {
+class AdminBulkSelectionDto {
   @ApiProperty({
     description:
-      "Rows to delete in one all-or-nothing batch, at most one list page.",
+      "Rows to process in one all-or-nothing batch, at most one list page.",
     items: { format: "uuid", type: "string" },
     minItems: 1,
     maxItems: MAX_PAGE_SIZE,
@@ -137,6 +137,14 @@ export class AdminBulkDeleteRequestDto {
     uniqueItems: true,
   })
   ids: string[];
+}
+
+export class AdminBulkDeleteRequestDto extends AdminBulkSelectionDto {}
+export class AdminBulkArchiveRequestDto extends AdminBulkSelectionDto {}
+
+export class AdminBulkArchiveResponseDto {
+  @ApiProperty({ minimum: 1, type: Number })
+  archivedCount: number;
 }
 
 export class AdminBulkDeleteResponseDto {

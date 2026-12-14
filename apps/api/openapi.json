@@ -1786,6 +1786,88 @@
         ]
       }
     },
+    "/api/admin/invitations/bulk-archive": {
+      "post": {
+        "operationId": "AdminMutationController_bulkArchiveInvitations",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBulkArchiveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBulkArchiveResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Archive active invitations, all or nothing",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/invitations/bulk-delete": {
       "post": {
         "operationId": "AdminMutationController_bulkDeleteInvitations",
@@ -6885,7 +6967,7 @@
         "properties": {
           "ids": {
             "type": "array",
-            "description": "Rows to delete in one all-or-nothing batch, at most one list page.",
+            "description": "Rows to process in one all-or-nothing batch, at most one list page.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -7400,6 +7482,37 @@
         },
         "required": [
           "invitation"
+        ]
+      },
+      "AdminBulkArchiveRequestDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "Rows to process in one all-or-nothing batch, at most one list page.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "AdminBulkArchiveResponseDto": {
+        "type": "object",
+        "properties": {
+          "archivedCount": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "archivedCount"
         ]
       },
       "ArchiveAdminInvitationSummaryDto": {

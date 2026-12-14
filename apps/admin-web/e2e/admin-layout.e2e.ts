@@ -159,9 +159,8 @@ for (const width of [320, 375, 412, 768, 1280]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    // Page 1 mixes active and archived rows, so the owner gets a selection column before
-    // the content columns; an active row like this one leaves its cell empty.
-    await expect(row.getByRole("checkbox")).toHaveCount(0);
+    // The first pick restricts subsequent selections to the same status.
+    await expect(row.getByRole("checkbox")).toBeEnabled();
     await expect(row.getByRole("cell").filter({ visible: true })).toHaveCount(
       1 + contentColumns(width),
     );
@@ -170,11 +169,12 @@ for (const width of [320, 375, 412, 768, 1280]) {
       has: page.getByRole("link", { name: "Household 02", exact: true }),
     });
     const selectAll = page.getByRole("checkbox", {
-      name: "Pilih semua di halaman ini",
+      name: /^Pilih semua undangan .* di halaman ini$/,
     });
     await archived
       .getByRole("checkbox", { name: "Pilih Household 02" })
       .check();
+    await expect(row.getByRole("checkbox")).toBeDisabled();
     await expect(selectAll).toHaveAttribute("data-state", "indeterminate");
     await expect(
       page.getByRole("region", { name: "Pilihan undangan" }),
@@ -359,7 +359,7 @@ test("invitation form legends sit inside their bordered boxes", async ({
 });
 
 for (const width of [320, 375, 412, 768, 1280]) {
-  test(`invitation table without archived rows has no selection column at ${width}px`, async ({
+  test(`owner can select active invitations for archiving at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -367,12 +367,26 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page.goto("/invitations?status=ACTIVE");
     const table = page.getByRole("region", { name: "Tabel undangan" });
     await expect(table.locator("tbody tr")).toHaveCount(14);
-    await expect(table.getByRole("checkbox")).toHaveCount(0);
+    await expect(table.getByRole("checkbox")).toHaveCount(15);
+    await table
+      .getByRole("checkbox", { name: "Pilih semua di halaman ini" })
+      .check();
+    const bar = page.getByRole("region", { name: "Pilihan undangan" });
+    await expect(bar).toContainText("14 dipilih");
+    await expect(bar.getByRole("button", { name: /Hapus/ })).toHaveCount(0);
+    await bar.getByRole("button", { name: "Arsipkan…" }).click();
+    const dialog = page.getByRole("alertdialog", {
+      name: "Arsipkan 14 undangan?",
+    });
+    await expect(dialog.getByRole("button", { name: "Batal" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(bar).toContainText("14 dipilih");
     const row = table.getByRole("row").filter({
       has: page.getByRole("link", { name: "Household 01", exact: true }),
     });
     await expect(row.getByRole("cell").filter({ visible: true })).toHaveCount(
-      contentColumns(width),
+      1 + contentColumns(width),
     );
     await expect
       .poll(

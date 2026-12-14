@@ -1034,6 +1034,14 @@ Archive is **idempotent**. If the invitation is already `ARCHIVED`: return `200`
 
 Archiving continues to disable the existing public flows exactly as the public-domain doctrine already requires.
 
+### Archive a selection of invitations
+
+`POST /api/admin/invitations/bulk-archive` requires an OWNER session, the exact admin origin and a valid CSRF token.
+
+Send `{ "ids": ["<uuid>", "<uuid>"] }` with 1–100 distinct invitation IDs. The admin table limits selection to one page. The server locks the requested rows in ID order and requires every invitation to be active. It applies the same changes as a single archive and records one `INVITATION_ARCHIVED` activity per invitation in the same transaction. A successful batch returns `200` with `{ "archivedCount": 2 }` for two invitations.
+
+Invalid input returns `400`, a missing invitation returns `404`, and an already archived or locked invitation returns `409`. Any failure rolls back the entire batch. Refresh the list after an uncertain response before confirming again.
+
 ### Copy invitation URL
 
 `GET /api/admin/invitations/{invitationId}/public-url`
