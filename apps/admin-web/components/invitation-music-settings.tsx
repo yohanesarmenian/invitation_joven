@@ -2,6 +2,7 @@
 
 import { latestCsrf } from "../src/auth/csrf";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { UploadIcon } from "lucide-react";
 import {
   FORBIDDEN,
   SAVE_AFTER_SIGN_IN,
@@ -23,9 +24,19 @@ import {
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { Card } from "./ui/card";
-import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./ui/field";
+import { FormActions } from "./ui/form-actions";
+import { PageError } from "./page-error";
+import { LoadingState } from "./skeletons";
+import { Skeleton } from "./ui/skeleton";
+import { Slider } from "./ui/slider";
 
 type Draft = Pick<Settings, "enabled" | "volume" | "track">;
 type Feedback = { type: "error"; text: string };
@@ -64,6 +75,7 @@ export function InvitationMusicSettings({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(!initial);
   const [requiresReload, setRequiresReload] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
   const saving = useRef(false);
@@ -93,11 +105,9 @@ export function InvitationMusicSettings({
         if (fileInput.current) fileInput.current.value = "";
       })
       .catch(() => {
-        if (!signal?.aborted)
-          setFeedback({
-            type: "error",
-            text: "Belum dapat memuat pengaturan musik. Coba lagi.",
-          });
+        if (signal?.aborted) return;
+        setFeedback(null);
+        setLoadFailed(true);
       })
       .finally(() => {
         if (!signal?.aborted) setBusy(false);
@@ -126,6 +136,15 @@ export function InvitationMusicSettings({
     },
     [upload],
   );
+
+  function reload() {
+    if (busy) return;
+    setBusy(true);
+    setLoadFailed(false);
+    setPreviewFailed(false);
+    audioRef.current?.pause();
+    read();
+  }
 
   function selectFile(file?: File) {
     audioRef.current?.pause();
@@ -255,35 +274,36 @@ export function InvitationMusicSettings({
   return (
     <Card
       lang="id"
-      className="flex max-w-2xl flex-col gap-4 [&>button]:self-start"
+      className="flex flex-col gap-4 [&>button]:self-start"
       aria-label="Pengaturan musik"
     >
-      <p>
-        Atur musik untuk semua undangan. Tamu dapat mematikannya setelah membuka
-        amplop.
-      </p>
       {feedback && (
         <ActionFeedback tone={feedback.type}>{feedback.text}</ActionFeedback>
       )}
-      {busy && !draft && <p role="status">Memuat pengaturan…</p>}
-      {(requiresReload || (!draft && !busy)) && (
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            setPreviewFailed(false);
-            audioRef.current?.pause();
-            read();
-          }}
-        >
-          Muat ulang pengaturan
-        </Button>
+      {busy && !draft && (
+        <LoadingState label="Memuat pengaturan…">
+          <Skeleton className="h-72 w-full max-w-md" />
+        </LoadingState>
+      )}
+      {loadFailed ? (
+        <PageError title="Belum dapat memuat pengaturan musik" retry={reload}>
+          Periksa koneksi Anda, lalu coba lagi.
+        </PageError>
+      ) : (
+        requiresReload && (
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={busy}
+            onClick={reload}
+          >
+            Muat ulang pengaturan
+          </Button>
+        )
       )}
       {draft && (
         <form onSubmit={save} aria-busy={busy}>
-          <FieldSet disabled={busy} className="min-w-0 gap-3">
+          <FieldSet disabled={busy} className="max-w-md min-w-0 gap-3">
             <FieldLegend>Pengaturan untuk semua undangan</FieldLegend>
             <Field orientation="horizontal">
               <Checkbox
@@ -315,39 +335,88 @@ export function InvitationMusicSettings({
                 }}
               />
             </Field>
-            <Label className="grid grid-cols-1 gap-1.5">
-              Unggah MP3
-              <input
-                type="file"
-                accept=".mp3,audio/mpeg"
-                ref={fileInput}
-                aria-describedby="invitation-music-upload-hint"
-                onChange={(event) => selectFile(event.currentTarget.files?.[0])}
-              />
-            </Label>
-            <p id="invitation-music-upload-hint">
-              Maksimal 5 MB. Berkas baru menggantikan MP3 yang tersimpan saat
-              pengaturan disimpan.
-            </p>
-            <Label htmlFor="invitation-music-volume">Volume awal</Label>
-            <div className="flex items-center gap-3">
-              <input
-                id="invitation-music-volume"
-                type="range"
-                className="min-h-11 min-w-0 flex-1 accent-primary"
-                min={0}
-                max={100}
-                value={draft.volume}
-                aria-valuetext={`${draft.volume}%`}
-                onChange={(event) => {
-                  const volume = event.currentTarget.valueAsNumber;
-                  playback.current?.setVolume(volume);
-                  setDraft({ ...draft, volume });
+            <Field>
+              <FieldLabel htmlFor="invitation-music-upload">
+                Unggah MP3 (opsional)
+              </FieldLabel>
+              <div
+                // Drops on the frame pick the file instead of opening it in the tab.
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (!busy) selectFile(event.dataTransfer.files[0]);
                 }}
-              />
-              <span aria-hidden="true">{draft.volume}%</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
+                className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center"
+              >
+                <UploadIcon
+                  aria-hidden="true"
+                  className="size-6 text-muted-foreground"
+                />
+                {/* The native input keeps the label and keyboard; the button below only mirrors it. */}
+                <input
+                  id="invitation-music-upload"
+                  type="file"
+                  accept=".mp3,audio/mpeg"
+                  ref={fileInput}
+                  className="peer sr-only"
+                  aria-describedby="invitation-music-upload-hint"
+                  onChange={(event) =>
+                    selectFile(event.currentTarget.files?.[0])
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onClick={() => fileInput.current?.click()}
+                  className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
+                >
+                  {upload ? "Ganti berkas" : "Pilih berkas"}
+                </Button>
+                <p className="max-w-full min-w-0 text-sm break-all">
+                  {upload ? (
+                    <strong>{upload.file.name}</strong>
+                  ) : stored?.uploadedId ? (
+                    "Ada MP3 tersimpan"
+                  ) : (
+                    "Belum ada berkas dipilih"
+                  )}
+                </p>
+              </div>
+              <FieldDescription id="invitation-music-upload-hint">
+                Maksimal 5 MB. Berkas baru menggantikan MP3 yang tersimpan saat
+                pengaturan disimpan.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel id="invitation-music-volume-label">
+                Volume awal
+              </FieldLabel>
+              <div className="flex min-h-11 items-center gap-3">
+                <Slider
+                  aria-labelledby="invitation-music-volume-label"
+                  // Radix ignores the fieldset, so the busy lock is passed on.
+                  disabled={busy}
+                  aria-valuetext={`${draft.volume}%`}
+                  className="min-w-0 flex-1"
+                  min={0}
+                  max={100}
+                  value={[draft.volume]}
+                  onValueChange={([volume = draft.volume]) => {
+                    playback.current?.setVolume(volume);
+                    setDraft({ ...draft, volume });
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="w-10 text-right text-sm tabular-nums"
+                >
+                  {draft.volume}%
+                </span>
+              </div>
+            </Field>
+            <FormActions>
               <Button
                 variant="secondary"
                 type="button"
@@ -365,14 +434,16 @@ export function InvitationMusicSettings({
               >
                 {busy ? "Menyimpan…" : "Simpan pengaturan"}
               </Button>
-            </div>
+            </FormActions>
             {draft.track === "uploaded" && !previewSource && (
-              <p>Pilih berkas MP3 untuk memakai musik sendiri.</p>
+              <p className="text-sm text-muted-foreground">
+                Pilih berkas MP3 untuk memakai musik sendiri.
+              </p>
             )}
             {previewFailed && (
-              <p role="alert">
+              <ActionFeedback tone="error">
                 Belum dapat memutar pratinjau. Periksa berkas, lalu coba lagi.
-              </p>
+              </ActionFeedback>
             )}
             {/* Preview starts only through the explicit preview control. */}
             <audio

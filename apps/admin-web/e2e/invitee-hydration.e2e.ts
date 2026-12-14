@@ -58,7 +58,7 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     await expect(
       page.getByRole("form", { name: "Ubah tamu", exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("Nama lengkap (wajib)")).toHaveValue(
+    await expect(page.getByLabel("Nama lengkap", { exact: true })).toHaveValue(
       "Sample guest",
     );
   } finally {

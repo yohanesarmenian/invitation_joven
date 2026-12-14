@@ -56,7 +56,8 @@ export function MaterialBadge({
     >
       <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
       {label}
-      <span className="sr-only">: {short}</span>
+      {/* The state word stays visible: touch users never see the title. */}
+      <span className="text-muted-foreground">· {short}</span>
     </Badge>
   );
 }

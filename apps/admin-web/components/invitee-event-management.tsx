@@ -49,7 +49,8 @@ import {
   FieldLabel,
   FieldSet,
 } from "./ui/field";
-import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
+import { FormActions } from "./ui/form-actions";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
@@ -516,7 +517,10 @@ export function InviteeEventManagement({
         <p role="status" aria-live="polite">
           {pending === "events" ? "Menyimpan pilihan acara…" : ""}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <FormActions>
+          <Button asChild variant="secondary">
+            <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
+          </Button>
           <Button
             disabled={locked || pending !== null || overLimit}
             onClick={saveEvents}
@@ -524,13 +528,7 @@ export function InviteeEventManagement({
           >
             {pending === "events" ? "Menyimpan…" : "Simpan pilihan acara"}
           </Button>
-          <a
-            className="self-center text-sm underline underline-offset-4"
-            href={reloadDetail(invitation.id)}
-          >
-            Muat ulang detail terbaru
-          </a>
-        </div>
+        </FormActions>
       </Card>
       {dialog && (
         <Dialog
@@ -568,7 +566,7 @@ export function InviteeEventManagement({
               <FieldSet disabled={pending === "invitee" || locked}>
                 <Field data-invalid={Boolean(errors.fullName) || undefined}>
                   <FieldLabel htmlFor="invitee-fullName">
-                    Nama lengkap (wajib)
+                    Nama lengkap
                   </FieldLabel>
                   <Input
                     id="invitee-fullName"
@@ -597,7 +595,9 @@ export function InviteeEventManagement({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="invitee-label">Label</FieldLabel>
+                  <FieldLabel htmlFor="invitee-label">
+                    Label (opsional)
+                  </FieldLabel>
                   <Input
                     id="invitee-label"
                     value={dialog.fields.label}
@@ -608,14 +608,7 @@ export function InviteeEventManagement({
               <p role="status" aria-live="polite">
                 {pending === "invitee" ? "Menyimpan data tamu…" : ""}
               </p>
-              <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
-                <Button disabled={locked || pending !== null} type="submit">
-                  {pending === "invitee"
-                    ? "Menyimpan…"
-                    : dialog.mode === "create"
-                      ? "Tambah tamu"
-                      : "Simpan tamu"}
-                </Button>
+              <DialogFooter>
                 <Button
                   variant="secondary"
                   disabled={pending !== null}
@@ -624,7 +617,14 @@ export function InviteeEventManagement({
                 >
                   Batal
                 </Button>
-              </div>
+                <Button disabled={locked || pending !== null} type="submit">
+                  {pending === "invitee"
+                    ? "Menyimpan…"
+                    : dialog.mode === "create"
+                      ? "Tambah tamu"
+                      : "Simpan perubahan"}
+                </Button>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>

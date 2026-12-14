@@ -173,7 +173,7 @@ it("names an archived invitation in its row while the Status column is hidden", 
   );
   const [archivedRow, activeRow] =
     html.match(/<th [^>]*scope="row"[\s\S]*?<\/th>/g) ?? [];
-  expect(archivedRow).toMatch(/class="xl:hidden"> · Diarsipkan</);
+  expect(archivedRow).toMatch(/class="xl:hidden">Diarsipkan · </);
   expect(activeRow).not.toContain("Diarsipkan");
 });
 
@@ -246,8 +246,8 @@ it("retains filtered totals and query parameters in both pagination links", () =
   );
   expect(html).toContain("26–26 dari 51 undangan");
   for (const [page, label] of [
-    [1, "Sebelumnya"],
-    [3, "Berikutnya"],
+    [1, "Halaman sebelumnya"],
+    [3, "Halaman berikutnya"],
   ] as const) {
     const link = html
       .split("<a ")
@@ -256,7 +256,7 @@ it("retains filtered totals and query parameters in both pagination links", () =
           `href="/invitations?page=${page}&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc&amp;status=ARCHIVED&amp;rsvpStatus=PENDING&amp;search=Sample+%26+family"`,
         ),
       );
-    // Icon-only links: the name is the aria-label, the chevron is decorative.
+    // The aria-label names the link. Phones show only the decorative chevron.
     expect(link?.split("</a>")[0]).toContain(`aria-label="${label}"`);
     expect(link?.split("</a>")[0]).toMatch(/<svg[^>]*aria-hidden="true"/);
   }
@@ -325,7 +325,7 @@ it("late backend 401 redirects; 403 remains bounded", async () => {
     renderToStaticMarkup(
       await InvitationResults({ query, owner: true, csrfToken: "test-csrf" }),
     ),
-  ).toContain("Akses undangan tidak tersedia");
+  ).toContain("Akses tidak tersedia");
 });
 it("maps detail fields and excludes sensitive values", () => {
   const html = renderToStaticMarkup(
@@ -373,16 +373,18 @@ it("leads with the edit action and reserves danger styling for destructive actio
   expect(html.indexOf("Ubah undangan")).toBeLessThan(
     html.indexOf("Tamu dan acara yang dapat dihadiri"),
   );
-  // Archiving is reversible, so it is a neutral action; only delete reads as danger.
-  expect(html).toMatch(/data-variant="secondary"[^>]*>Arsipkan undangan/);
+  // Archive opens a destructive confirmation, so its opener is outlined danger.
+  expect(html).toMatch(
+    /data-variant="destructive-outline"[^>]*>Arsipkan undangan/,
+  );
   expect(html).toMatch(
     /data-variant="destructive-outline"[^>]*>Ganti tautan undangan/,
   );
 });
 it.each([
   ["not-found", "Undangan tidak ditemukan"],
-  ["forbidden", "Akses undangan tidak tersedia"],
-  ["unavailable", "Undangan belum dapat dimuat"],
+  ["forbidden", "Akses tidak tersedia"],
+  ["unavailable", "Belum dapat memuat undangan"],
 ] as const)("renders bounded detail read state %s", async (kind, copy) => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   read.mockResolvedValue({ kind });
@@ -394,7 +396,7 @@ it.each([
     }),
   );
   expect(html).toContain(copy);
-  expect(html).toMatch(/<h1[^>]*>Detail undangan<\/h1>/);
+  expect(html).toMatch(/<h1[^>]*>Detail Undangan<\/h1>/);
   expect(html).not.toContain("Private backend diagnostic");
   expect(html).not.toContain("publicUrl");
   expect(html).not.toContain("qrPayload");
@@ -414,7 +416,7 @@ it("titles a loaded detail page with the invitation name", async () => {
   expect(html.match(/<h1[^>]*>([^<]*)<\/h1>/g)).toEqual([
     expect.stringContaining(`>${detail.invitation.displayName}</h1>`),
   ]);
-  expect(html).not.toContain("Detail undangan");
+  expect(html).not.toContain("Detail Undangan");
 });
 it("renders the shadcn table, pagination and empty state", () => {
   const html = renderToStaticMarkup(
@@ -433,12 +435,12 @@ it("renders the shadcn table, pagination and empty state", () => {
   )?.[0];
   expect(nav).toContain('data-slot="pagination"');
   for (const [page, label] of [
-    [1, "Sebelumnya"],
-    [3, "Berikutnya"],
+    [1, "Halaman sebelumnya"],
+    [3, "Halaman berikutnya"],
   ] as const)
     expect(nav).toMatch(
       new RegExp(
-        String.raw`<a (?=[^>]*href="/invitations\?page=${page}&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc")(?=[^>]*data-slot="pagination-link")(?=[^>]*aria-label="${label}")`,
+        String.raw`<a (?=[^>]*href="/invitations\?page=${page}&amp;pageSize=25&amp;sortBy=createdAt&amp;sortOrder=desc")(?=[^>]*aria-label="${label}")`,
       ),
     );
 

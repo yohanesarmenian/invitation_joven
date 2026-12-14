@@ -6,7 +6,7 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { EventContentWorkspace } from "../../../components/event-content-workspace";
 import { eventSelection } from "../../../src/events/selection";
-export const metadata = { title: "Materi acara" };
+export const metadata = { title: "Materi Acara" };
 
 export default async function EventContentPage({
   searchParams,
@@ -23,8 +23,8 @@ export default async function EventContentPage({
   return (
     <>
       <PageHeader
-        title="Materi acara"
-        description="Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu. Semua waktu menggunakan WIB."
+        title="Materi Acara"
+        description="Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu. Waktu dalam WIB."
       />
       <EventContentWorkspace
         csrfToken={session.auth.csrfToken}

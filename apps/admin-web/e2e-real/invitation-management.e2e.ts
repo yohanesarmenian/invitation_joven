@@ -576,7 +576,9 @@ test("applied eligibility controls follow the real query through delayed navigat
       rows: [ab],
       total: 2,
     });
-    await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
+    await page
+      .getByRole("link", { name: "Halaman berikutnya", exact: true })
+      .click();
     await expectApplied({
       mode: "includes",
       selected: [eventA],
@@ -811,7 +813,7 @@ test("streamed invitation detail reaches the current fragment without remounting
       page.locator("[data-invitation-detail] tbody tr").first(),
       "Ubah",
     );
-    const draft = page.getByLabel("Nama lengkap (wajib)");
+    const draft = page.getByLabel("Nama lengkap", { exact: true });
     await draft.fill("Unsaved guest name");
     await page.setViewportSize({ width: 375, height: 800 });
     await expect(draft).toBeFocused();
@@ -870,7 +872,7 @@ test("Ucapan search reaches messages beyond the loaded page", async ({
     // Invitation name: all 13 match, so paging follows the filtered set.
     await search.fill(household.name);
     await expect(page.getByText("1–10 dari 13 ucapan")).toBeVisible();
-    await page.getByRole("link", { name: "Berikutnya" }).click();
+    await page.getByRole("link", { name: "Halaman berikutnya" }).click();
     await expect(page.getByText("11–13 dari 13 ucapan")).toBeVisible();
     await expect(rows).toHaveCount(3);
     await chooseOption(page, "Status moderasi", "Tersembunyi");

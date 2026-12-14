@@ -3,6 +3,7 @@ import { useSyncExternalStore, useRef, useState, type FormEvent } from "react";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 import { changeOwnPassword } from "../src/auth/browser-client";
 import { accountHome } from "../src/auth/navigation";
+import { ActionFeedback } from "./action-feedback";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Checkbox } from "./ui/checkbox";
@@ -108,6 +109,9 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
             onChange={(event) => setNewPassword(event.target.value)}
             disabled={pending || !hydrated}
           />
+          <FieldDescription id="password-requirements">
+            Gunakan 15–128 karakter, termasuk spasi.
+          </FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="confirm-password">
@@ -132,15 +136,8 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
           />
           <FieldLabel htmlFor="show-password">Tampilkan kata sandi</FieldLabel>
         </Field>
-        <FieldDescription id="password-requirements">
-          Gunakan 15–128 karakter, termasuk spasi.
-        </FieldDescription>
         <div aria-live="polite" aria-atomic="true">
-          {message && (
-            <p className="my-2 text-destructive" role="alert">
-              {message}
-            </p>
-          )}
+          {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
           {pending && <p role="status">Mengubah kata sandi…</p>}
         </div>
         <noscript>

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-// Server-side report reads. Only "reports-server*" sessions get data; other
-// specs keep stubbing the browser calls with page.route.
+// Report reads. Only "reports-server*" and list-owner sessions get data; other
+// specs (owner@example.com) keep stubbing the browser calls with page.route.
 const now = "2026-12-09T03:00:00.000Z";
 const events = [
   { id: "event-1", name: "Sakramen Pernikahan", isActive: true },
@@ -91,7 +91,15 @@ export async function mockReports(
 ) {
   const path = request.url?.split("?")[0] ?? "";
   if (request.method !== "GET" || !(path in reports)) return false;
-  if (!session?.email.startsWith("reports-server")) {
+  // The import page reads only the RSVP policy for its deadline hint.
+  const manager =
+    session?.email === "invitation-manager@example.com" &&
+    path === "/api/admin/rsvp-policy";
+  if (
+    !manager &&
+    !session?.email.startsWith("reports-server") &&
+    session?.email !== "list-owner@example.com"
+  ) {
     response.statusCode = 503;
     response.end(
       JSON.stringify({

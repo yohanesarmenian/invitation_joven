@@ -12,7 +12,7 @@ import {
 import { started } from "../../../../src/started";
 import Loading from "./loading";
 
-export const metadata = { title: "Detail undangan" };
+export const metadata = { title: "Detail Undangan" };
 
 export default async function InvitationDetailPage({
   params,

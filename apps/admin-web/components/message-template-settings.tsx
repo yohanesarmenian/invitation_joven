@@ -21,8 +21,12 @@ import {
   MAX_MESSAGE_TEMPLATE_LENGTH,
 } from "../src/invitations/message-template";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { FormActions } from "./ui/form-actions";
 import { Label } from "./ui/label";
+import { PageError } from "./page-error";
+import { CardsSkeleton } from "./skeletons";
+import { cn } from "cn";
 import { Textarea } from "./ui/textarea";
 
 const endpoint = "/api/admin/message-template";
@@ -58,10 +62,8 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
         setDraft(template);
         setError(null);
       })
-      .catch(() => {
-        if (!signal?.aborted)
-          setError("Belum dapat memuat templat pesan. Coba lagi.");
-      })
+      // A failed read leaves `stored` null, which renders the read error.
+      .catch(() => {})
       .finally(() => {
         if (!signal?.aborted) setBusy(false);
       });
@@ -134,54 +136,54 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
       {error && <ActionFeedback tone="error">{error}</ActionFeedback>}
       {stored === null ? (
         busy ? (
-          <p role="status">Memuat templat pesan…</p>
+          <CardsSkeleton label="Memuat templat pesan…" cards={[100]} />
         ) : (
-          <Button
-            variant="secondary"
-            className="self-start"
-            onClick={() => {
+          <PageError
+            title="Belum dapat memuat templat pesan"
+            retry={() => {
               setBusy(true);
               read();
             }}
           >
-            Muat ulang templat
-          </Button>
+            Periksa koneksi Anda, lalu coba lagi.
+          </PageError>
         )
       ) : (
         <form
           onSubmit={save}
           aria-busy={busy}
-          className="grid min-w-0 grid-cols-1 gap-4 min-[1100px]:grid-cols-2"
+          className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start"
         >
           <Card
             aria-labelledby="message-template-heading"
             className="flex min-w-0 flex-col gap-3"
           >
-            <div className="flex flex-col gap-1">
-              <h2
-                id="message-template-heading"
-                className="text-base font-semibold"
-              >
-                Templat
-              </h2>
-              <p className="text-sm text-muted-foreground">
+            <CardHeader>
+              <CardTitle asChild>
+                <h2 id="message-template-heading" className="text-base">
+                  Templat
+                </h2>
+              </CardTitle>
+              <CardDescription>
                 Dipakai untuk Salin pesan, Kirim WhatsApp, dan daftar undangan
                 yang diunduh.
-              </p>
-            </div>
+              </CardDescription>
+            </CardHeader>
             <Label htmlFor="message-template" className="sr-only">
               Templat pesan
             </Label>
             <Textarea
               id="message-template"
-              rows={18}
+              rows={10}
+              className="md:min-h-100"
               value={draft}
               readOnly={busy}
               aria-invalid={tooLong || undefined}
               aria-describedby="message-template-placeholders message-template-count"
               onChange={(event) => setDraft(event.target.value)}
             />
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {/* The counter reads first, right under the textarea it counts. */}
+            <div className="flex flex-col gap-1 text-sm text-muted-foreground">
               <p id="message-template-placeholders">
                 Penanda yang diisi otomatis:{" "}
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
@@ -195,7 +197,10 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
               </p>
               <p
                 id="message-template-count"
-                className={tooLong ? "font-medium text-destructive" : undefined}
+                className={cn(
+                  "order-first self-end tabular-nums",
+                  tooLong && "font-medium text-destructive",
+                )}
               >
                 {draft.length.toLocaleString("id-ID")}/
                 {MAX_MESSAGE_TEMPLATE_LENGTH.toLocaleString("id-ID")}
@@ -207,13 +212,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 tautan undangan.
               </ActionFeedback>
             )}
-            <div className="flex flex-wrap items-center gap-2 max-[600px]:flex-col max-[600px]:items-stretch">
-              <Button
-                type="submit"
-                disabled={busy || !changed || tooLong || !draft.trim()}
-              >
-                {busy ? "Menyimpan…" : "Simpan templat"}
-              </Button>
+            <FormActions>
               {changed && (
                 <Button
                   type="button"
@@ -221,26 +220,29 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                   disabled={busy}
                   onClick={() => setDraft(stored)}
                 >
-                  Batalkan perubahan
+                  Batal
                 </Button>
               )}
-            </div>
+              <Button
+                type="submit"
+                disabled={busy || !changed || tooLong || !draft.trim()}
+              >
+                {busy ? "Menyimpan…" : "Simpan templat"}
+              </Button>
+            </FormActions>
           </Card>
           <Card
             aria-labelledby="message-preview-heading"
             className="flex min-w-0 flex-col gap-3"
           >
-            <div className="flex flex-col gap-1">
-              <h2
-                id="message-preview-heading"
-                className="text-base font-semibold"
-              >
-                Pratinjau
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Contoh untuk {sample.name}.
-              </p>
-            </div>
+            <CardHeader>
+              <CardTitle asChild>
+                <h2 id="message-preview-heading" className="text-base">
+                  Pratinjau
+                </h2>
+              </CardTitle>
+              <CardDescription>Contoh untuk {sample.name}.</CardDescription>
+            </CardHeader>
             <div className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap">
               {fillMessageTemplate(draft, sample)}
             </div>

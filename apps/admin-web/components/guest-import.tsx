@@ -19,7 +19,7 @@ import { fileProblem, importTemplate } from "../src/imports/template";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ImportPreview, settingsGrid } from "./import-preview";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
+import { Card, CardTitle } from "./ui/card";
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import {
   Accordion,
@@ -194,9 +194,9 @@ export function GuestImport({
           state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
         }
       >
-        <h2 id="template-title" className="text-base font-semibold">
-          1. Siapkan berkas
-        </h2>
+        <CardTitle asChild className="text-base">
+          <h2 id="template-title">1. Siapkan berkas</h2>
+        </CardTitle>
         {eventSlugs?.length === 0 && (
           <p>
             Aktifkan minimal satu acara di <Link href="/events">Acara</Link>{" "}
@@ -237,13 +237,13 @@ export function GuestImport({
             Unduh CSV sederhana
           </Button>
         </div>
-        <div aria-live="polite" className="text-sm text-destructive">
-          {downloadError}
-        </div>
+        {downloadError && (
+          <ActionFeedback tone="error">{downloadError}</ActionFeedback>
+        )}
         <p>
-          Isi satu baris per orang. Tulis nama di undangan untuk memulai
+          Isi satu baris per orang. Isi kolom “Nama di undangan” untuk memulai
           undangan baru. Untuk menambahkan orang ke undangan di atasnya,
-          kosongkan kolom Nama di undangan dan Sesi.
+          kosongkan kolom “Nama di undangan” dan “Sesi”.
         </p>
         <Accordion type="multiple" className="border-y">
           <AccordionItem value="contoh">
@@ -287,8 +287,8 @@ export function GuestImport({
               <p>
                 Pilihan acara: {sessionOptions.join(", ") || "Belum tersedia"}
                 {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika
-                hanya ada satu acara, kolom Sesi boleh kosong. Untuk memilih dua
-                acara tertentu, gunakan kolom Sesi dan Sesi kedua.
+                hanya ada satu acara, kolom “Sesi” boleh kosong. Untuk memilih
+                dua acara tertentu, gunakan kolom “Sesi” dan “Sesi kedua”.
               </p>
               <p>
                 Kategori kosong berarti dewasa. Tulis Anak untuk anak yang
@@ -333,8 +333,8 @@ export function GuestImport({
               <p>
                 Pertahankan nama kolom templat. Isi allowPlusOne dengan true
                 atau false, dan maxAdditionalChildren dengan bilangan bulat nol
-                atau lebih. Batas waktu opsional menggunakan teks YYYY-MM-DD
-                HH:mm dalam WIB.
+                atau lebih. Batas waktu opsional menggunakan format YYYY-MM-DD
+                HH:mm. Waktu dalam WIB.
               </p>
               <p>
                 Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
@@ -372,16 +372,22 @@ export function GuestImport({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-        <p className="text-sm text-muted-foreground">
-          <strong>RSVP mengikuti pengaturan pernikahan.</strong> Tanggal yang
-          diminta dalam undangan Jo &amp; Venta adalah 25 Desember 2026.{" "}
-          {deadlineHint}
-        </p>
+        <section aria-labelledby="rsvp-dates-title" className="text-sm">
+          <h3 id="rsvp-dates-title" className="font-medium">
+            RSVP mengikuti pengaturan pernikahan
+          </h3>
+          <dl className="mt-2 grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6 [&_dt]:text-muted-foreground">
+            <dt>Tanggal di undangan</dt>
+            <dd>25 Desember 2026, tanggal yang diminta kepada tamu.</dd>
+            <dt>Batas teknis di sistem</dt>
+            <dd>{deadlineHint}</dd>
+          </dl>
+        </section>
       </Card>
       <Card aria-labelledby="file-title" className="flex flex-col gap-4">
-        <h2 id="file-title" className="text-base font-semibold">
-          2. Pilih dan periksa berkas
-        </h2>
+        <CardTitle asChild className="text-base">
+          <h2 id="file-title">2. Pilih dan periksa berkas</h2>
+        </CardTitle>
         <Field>
           <FieldLabel htmlFor="import-file">Berkas CSV/XLSX</FieldLabel>
           <div
@@ -525,23 +531,23 @@ export function GuestImport({
           </ActionFeedback>
         )}
         {expired && state.stage === "PREVIEW_READY" && (
-          <p role="alert" className="text-destructive">
+          <ActionFeedback tone="error">
             Pratinjau sudah kedaluwarsa. Periksa kembali berkas.
-          </p>
+          </ActionFeedback>
         )}
         {state.stage === "COMMIT_UNCERTAIN" && (
           <Card
             aria-labelledby="uncertain-title"
             className="flex flex-col gap-4"
           >
-            <h2 id="uncertain-title" className="text-base font-semibold">
-              Hasil impor belum terkonfirmasi
-            </h2>
-            <p role="alert">
+            <CardTitle asChild className="text-base">
+              <h2 id="uncertain-title">Hasil impor belum terkonfirmasi</h2>
+            </CardTitle>
+            <ActionFeedback tone="warning" role="alert">
               Impor mungkin sudah selesai. Pilihan awal Anda tersimpan di
               halaman ini dan tidak dapat diubah. Periksa hasil sebelum memulai
               impor lain.
-            </p>
+            </ActionFeedback>
             <p>
               Pemeriksaan mengirim ulang permintaan yang sama. Jika sudah
               selesai, server akan mengembalikan bukti impor. Jika belum,
@@ -559,9 +565,9 @@ export function GuestImport({
         )}
         {state.stage === "SUCCESS" && state.receipt && (
           <Card aria-labelledby="success-title" className="flex flex-col gap-4">
-            <h2 id="success-title" className="text-base font-semibold">
-              Impor selesai
-            </h2>
+            <CardTitle asChild className="text-base">
+              <h2 id="success-title">Impor selesai</h2>
+            </CardTitle>
             <ActionFeedback tone="success">
               Undangan berhasil diimpor dan sudah dikonfirmasi oleh server.
             </ActionFeedback>
@@ -627,13 +633,14 @@ export function GuestImport({
         <ConfirmationDialog
           id="confirm-import-title"
           describedBy="confirm-import-description"
-          heading="Konfirmasi impor undangan"
+          heading="Impor undangan?"
           confirmLabel={
             state.preview?.templateVersion === 3
               ? `Buat ${state.selected.length} undangan`
-              : "Konfirmasi impor"
+              : "Impor undangan"
           }
           pending={state.stage === "COMMITTING"}
+          pendingLabel="Mengimpor…"
           confirmDisabled={!canCommit}
           onCancel={closeConfirmation}
           onConfirm={() => void commit(false)}
@@ -651,9 +658,6 @@ export function GuestImport({
             yang sudah ada tidak digabung atau diperbarui. Jika satu baris
             bermasalah, seluruh impor dibatalkan.
           </p>
-          {state.stage === "COMMITTING" && (
-            <p role="status">Mengonfirmasi impor…</p>
-          )}
         </ConfirmationDialog>
       )}
     </div>

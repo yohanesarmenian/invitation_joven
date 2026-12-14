@@ -21,9 +21,9 @@ test("real DTO fields, exact navigation and backend event order", async ({
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   for (const [label, value] of [
-    ["Undangan aktif", "7"],
-    ["Sudah dibuka", "5"],
-    ["Belum dibuka", "2"],
+    ["Undangan aktif", "16"],
+    ["Sudah dibuka", "12"],
+    ["Belum dibuka", "4"],
     ["Diarsipkan", "2"],
   ])
     await expect(
@@ -113,9 +113,15 @@ for (const [email, title] of [
       page.getByRole("heading", { name: title!, exact: true }),
     ).toBeVisible();
     await expect(page.locator("dd")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Coba lagi" })).toHaveAttribute(
-      "href",
-      "/",
+    // Access denied leads to the role's home; only temporary failures retry.
+    const forbidden = title === "Akses tidak tersedia";
+    await expect(
+      page.getByRole("link", {
+        name: forbidden ? "Buka halaman utama" : "Coba lagi",
+      }),
+    ).toHaveAttribute("href", "/");
+    await expect(page.getByRole("link", { name: "Coba lagi" })).toHaveCount(
+      forbidden ? 0 : 1,
     );
     await expect(page.getByText("Private backend diagnostic")).toHaveCount(0);
   });

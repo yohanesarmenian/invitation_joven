@@ -197,7 +197,11 @@ export function DeleteAdminRecord({
 
   return (
     <div
-      className={menuLabel ? undefined : "mt-2 grid justify-items-start gap-2"}
+      className={
+        menuLabel
+          ? undefined
+          : "grid justify-items-start gap-2 max-sm:justify-items-stretch"
+      }
     >
       {menuLabel ? (
         <RowActions label={menuLabel}>

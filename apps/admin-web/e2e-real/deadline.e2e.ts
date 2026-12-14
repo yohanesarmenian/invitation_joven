@@ -1,5 +1,11 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
+import {
+  clearWibDateTime,
+  expectWibDateTime,
+  setWibDateTime,
+  wibDateTimeField,
+} from "../e2e/helpers/wib-date-time";
 import { runnerOrigins } from "./origins";
 let fixture: Awaited<ReturnType<typeof createWorkflowFixture>>;
 let invitationId: string;
@@ -55,15 +61,10 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(new URL("/", runnerOrigins().admin).href);
   const path = `/invitations/${invitationId}/edit`;
-  const input = page.getByLabel("Batas waktu RSVP", { exact: true });
-  const clear = page.getByRole("button", {
-    name: "Kosongkan batas waktu RSVP",
-  });
+  const DEADLINE = "Batas waktu RSVP";
+  const deadline = wibDateTimeField(page, DEADLINE);
   const save = page.getByRole("button", {
     name: "Simpan perubahan",
-    exact: true,
-  });
-  const children = page.getByLabel("Jumlah maksimal anak tambahan (wajib)", {
     exact: true,
   });
   const notes = page.getByLabel("Catatan internal", { exact: true });
@@ -71,6 +72,12 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
     fixture.prisma.invitation.findUniqueOrThrow({
       where: { id: invitationId },
     });
+  const disabledUntilHydrated = async (value: string) => {
+    await expect(deadline.date).toBeVisible();
+    await expect(deadline.date).toHaveText(value);
+    for (const control of [deadline.date, deadline.time, deadline.clear])
+      await expect(control).toBeDisabled();
+  };
   let writes = 0;
   page.on("request", (request) => {
     if (
@@ -80,85 +87,49 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
     )
       writes++;
   });
-  await editBeforeHydration(page, path, async () => {
-    await expect(input).toBeVisible();
-    await expect(input).toBeEditable();
-    await expect(clear).toBeDisabled();
-  });
-  await expect(input).toHaveValue("2027-06-01T18:30");
+  await editBeforeHydration(page, path, () =>
+    disabledUntilHydrated("1 Jun 2027"),
+  );
+  await expectWibDateTime(page, DEADLINE, "2027-06-01T18:30");
+  await expect(deadline.date).toBeEnabled();
   const beforeInvalid = await saved();
-  await clear.click();
-  await expect(input).toHaveValue("");
-  await children.focus();
-  await expect(children).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(input).toBeFocused();
-  await page.keyboard.press("1");
-  await notes.fill("Keep local notes through native validation");
-  expect(
-    await input.evaluate(
-      (element: HTMLInputElement) =>
-        element.validity.badInput && element.value === "",
-    ),
-  ).toBe(true);
-  await expect(input).toHaveAttribute("aria-invalid", "false");
+  // A time without a date is incomplete.
+  await clearWibDateTime(page, DEADLINE);
+  await expectWibDateTime(page, DEADLINE, "");
+  await deadline.time.fill("1");
+  await notes.fill("Keep local notes through validation");
   await save.click();
   await expect(page.locator("#deadline-error")).toBeVisible();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  await expect(input).toBeFocused();
-  await expect(notes).toHaveValue("Keep local notes through native validation");
+  await expect(deadline.date).toHaveAttribute("aria-invalid", "true");
+  await expect(deadline.date).toBeFocused();
+  await expect(notes).toHaveValue("Keep local notes through validation");
   await expect(page).toHaveURL(new RegExp(`${path}$`));
   expect(writes).toBe(0);
   expect(await saved()).toEqual(beforeInvalid);
-  await input.fill("2027-06-01T18:30:45");
-  await page
-    .getByRole("button", { name: "Simpan perubahan", exact: true })
-    .click();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  expect(writes).toBe(0);
-  expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
-  await expect(input).toBeFocused();
-  await input.fill("2027-06-01T18:30");
-  // Tab from the preceding field so Backspace clears the first date segment.
-  await children.press("Tab");
-  await expect(input).toBeFocused();
-  await page.keyboard.press("Backspace");
-  expect(
-    await input.evaluate(
-      (element: HTMLInputElement) =>
-        element.validity.badInput && element.value === "",
-    ),
-  ).toBe(true);
-  await page
-    .getByRole("button", { name: "Simpan perubahan", exact: true })
-    .click();
-  await expect(input).toBeFocused();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
+  // Seconds are not a valid minute.
+  await setWibDateTime(page, DEADLINE, "2027-06-01T18:30");
+  await deadline.time.fill("18.30.45");
+  await save.click();
+  await expect(deadline.date).toHaveAttribute("aria-invalid", "true");
+  await expect(deadline.date).toBeFocused();
   expect(writes).toBe(0);
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
   await page.reload();
-  await expect(input).toHaveValue("2027-06-01T18:30");
-  await page
-    .getByLabel("Catatan internal", { exact: true })
-    .fill("Preserve canonical precision");
-  await page
-    .getByRole("button", { name: "Simpan perubahan", exact: true })
-    .click();
+  await expectWibDateTime(page, DEADLINE, "2027-06-01T18:30");
+  await notes.fill("Preserve canonical precision");
+  await save.click();
   await expect(page).toHaveURL(
     new RegExp(`/invitations/${invitationId}\\?updated=1`),
   );
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
   await page.goto(path);
-  await expect(input).toHaveValue("2027-06-01T18:30");
-  await clear.click();
-  await input.fill("2027-06-02T00:15");
+  await expectWibDateTime(page, DEADLINE, "2027-06-01T18:30");
+  await setWibDateTime(page, DEADLINE, "2027-06-02T00:15");
   const before = writes;
-  await page
-    .getByRole("button", { name: "Simpan perubahan", exact: true })
-    .evaluate((button: HTMLButtonElement) => {
-      button.click();
-      button.click();
-    });
+  await save.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
   await expect(page).toHaveURL(
     new RegExp(`/invitations/${invitationId}\\?updated=1`),
   );
@@ -179,15 +150,11 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
       });
     },
   );
-  await editBeforeHydration(page, path, async () => {
-    await expect(input).toHaveValue("2027-06-02T00:15");
-    await input.fill("2027-06-03T00:45");
-    await expect(input).toHaveValue("2027-06-03T00:45");
-  });
-  await expect(input).toHaveValue("2027-06-03T00:45");
-  await page
-    .getByLabel("Catatan internal", { exact: true })
-    .fill("Unrelated draft edit after hydration");
+  await editBeforeHydration(page, path, () =>
+    disabledUntilHydrated("2 Jun 2027"),
+  );
+  await setWibDateTime(page, DEADLINE, "2027-06-03T00:45");
+  await notes.fill("Unrelated draft edit after hydration");
   const rejected = page.waitForResponse(
     (response) => response.request().method() === "PATCH",
   );
@@ -198,7 +165,7 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await expect(
     page.getByRole("form", { name: "Ubah undangan" }).getByRole("alert"),
   ).toContainText("Perubahan ditolak.");
-  await expect(input).toHaveValue("2027-06-03T00:45");
+  await expectWibDateTime(page, DEADLINE, "2027-06-03T00:45");
   expect(response.request().postDataJSON()).toMatchObject({
     rsvpDeadlineAt: "2027-06-02T17:45:00.000Z",
   });
@@ -206,7 +173,7 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect(await saved()).toEqual(beforeRejection);
   await page.unroute(`**/api/admin/invitations/${invitationId}`);
   const beforeCorrection = writes;
-  await input.fill("2027-06-03T01:00");
+  await deadline.time.fill("01.00");
   await save.click();
   await expect(page).toHaveURL(
     new RegExp(`/invitations/${invitationId}\\?updated=1`),
@@ -216,37 +183,14 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect(corrected.rsvpDeadlineAt?.toISOString()).toBe(
     "2027-06-02T18:00:00.000Z",
   );
-  await editBeforeHydration(page, path, async () => {
-    // Wait for the HTML to finish parsing while hydration scripts are held.
-    await expect
-      .poll(() => page.evaluate(() => document.readyState))
-      .toBe("interactive");
-    await expect(input).toHaveValue("2027-06-03T01:00");
-    // Tab from the preceding field enters the first native date segment.
-    // Parsing can finish while the streamed input still has a hidden ancestor.
-    await expect(children).toBeVisible();
-    await children.focus();
-    await expect(children).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(input).toBeFocused();
-    await page.keyboard.press("Backspace");
-    expect(
-      await input.evaluate(
-        (element: HTMLInputElement) =>
-          element.validity.badInput && element.value === "",
-      ),
-    ).toBe(true);
-  });
+  await page.goto(path);
+  await expectWibDateTime(page, DEADLINE, "2027-06-03T01:00");
+  // A date without a time is incomplete.
   const beforePartial = writes;
-  expect(
-    await input.evaluate((element: HTMLInputElement) => ({
-      value: element.value,
-      badInput: element.validity.badInput,
-    })),
-  ).toEqual({ value: "", badInput: true });
+  await deadline.time.fill("");
   await save.click();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  await expect(input).toBeFocused();
+  await expect(deadline.date).toHaveAttribute("aria-invalid", "true");
+  await expect(deadline.date).toBeFocused();
   expect(writes).toBe(beforePartial);
   expect(await saved()).toEqual(corrected);
   const readBack = await page.request.get(
@@ -260,8 +204,8 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
     },
   });
   const beforeClear = writes;
-  await clear.click();
-  await expect(input).toHaveValue("");
+  await clearWibDateTime(page, DEADLINE);
+  await expectWibDateTime(page, DEADLINE, "");
   const clearing = page.waitForResponse(
     (response) => response.request().method() === "PATCH",
   );
@@ -277,5 +221,5 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect((await saved()).rsvpDeadlineAt).toBeNull();
   expect(writes - beforeClear).toBe(1);
   await page.goto(path);
-  await expect(input).toHaveValue("");
+  await expectWibDateTime(page, DEADLINE, "");
 });

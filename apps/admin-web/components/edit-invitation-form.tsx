@@ -8,9 +8,7 @@ import { sessionEnded } from "../src/auth/session-expiry";
 import { useDraftProtection } from "../src/auth/draft-protection";
 import type { FormErrors } from "../src/invitations/form-state";
 import { updateInvitation } from "../src/invitations/lifecycle";
-import { useHydrated } from "../src/invitations/use-hydrated";
 import {
-  readWibMinuteAtSave,
   wibMinuteError,
   wibMinuteTimestamp,
   type WibMinuteEdit,
@@ -18,6 +16,8 @@ import {
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { Button } from "./ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { FormActions } from "./ui/form-actions";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Checkbox } from "./ui/checkbox";
@@ -26,7 +26,6 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-  FieldLegend,
   FieldSet,
 } from "./ui/field";
 import { FormSelect } from "./form-select";
@@ -78,7 +77,6 @@ export function EditInvitationForm({
   csrfToken: string;
   invitation: Invitation;
 }) {
-  const hydrated = useHydrated();
   const expectedUpdatedAt = useRef(invitation.updatedAt);
   const token = useRef(csrfToken);
   const busy = useRef(false);
@@ -113,18 +111,12 @@ export function EditInvitationForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
-    const currentDeadline = readWibMinuteAtSave(
-      event.currentTarget.querySelector<HTMLInputElement>("#deadline"),
-      invitation.rsvpDeadlineAt,
-      deadlineEdit,
-    );
-    setDeadlineEdit(currentDeadline);
     const prepared = prepare(
       fields,
       expectedUpdatedAt.current,
-      wibMinuteTimestamp(invitation.rsvpDeadlineAt, currentDeadline, null),
+      wibMinuteTimestamp(invitation.rsvpDeadlineAt, deadlineEdit, null),
     );
-    if (currentDeadline?.kind === "invalid")
+    if (deadlineEdit?.kind === "invalid")
       prepared.errors.deadline = wibMinuteError;
     setErrors(prepared.errors);
     setConflict(false);
@@ -206,108 +198,116 @@ export function EditInvitationForm({
           </Button>
         )}
       </div>
-      <FieldSet
-        disabled={pending}
-        className="min-w-0 rounded-lg border bg-card p-4 sm:p-6"
+      <Card
+        aria-labelledby="edit-invitation-title"
+        className="flex flex-col gap-4"
       >
-        <FieldLegend>Data undangan yang dapat diubah</FieldLegend>
-        <FieldDescription>
-          Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
-          memeriksa perubahan sebelum menyimpan.
-        </FieldDescription>
-        <div className="grid grid-cols-1 gap-x-[18px] gap-y-2.5 md:grid-cols-2">
-          <Field data-invalid={Boolean(errors.displayName) || undefined}>
-            <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
-            <Input
-              id="displayName"
-              required
-              value={fields.displayName}
-              onChange={(event) => field("displayName", event.target.value)}
-              {...errorProps("displayName")}
+        <CardHeader>
+          <CardTitle asChild className="text-base">
+            <h2 id="edit-invitation-title">Data undangan yang dapat diubah</h2>
+          </CardTitle>
+          <CardDescription>
+            Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
+            memeriksa perubahan sebelum menyimpan.
+          </CardDescription>
+        </CardHeader>
+        <FieldSet disabled={pending} aria-labelledby="edit-invitation-title">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 md:grid-cols-2">
+            <Field data-invalid={Boolean(errors.displayName) || undefined}>
+              <FieldLabel htmlFor="displayName">Nama undangan</FieldLabel>
+              <Input
+                id="displayName"
+                required
+                value={fields.displayName}
+                onChange={(event) => field("displayName", event.target.value)}
+                {...errorProps("displayName")}
+              />
+              {error("displayName")}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
+              <Input
+                id="greetingName"
+                value={fields.greetingName}
+                onChange={(event) => field("greetingName", event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="side">Pihak</FieldLabel>
+              <FormSelect
+                id="side"
+                options={Object.entries(sideLabels)}
+                emptyLabel="Belum ditentukan"
+                value={fields.side}
+                onValueChange={(side) =>
+                  field("side", side as EditFields["side"])
+                }
+              />
+            </Field>
+            <Field data-invalid={Boolean(errors.children) || undefined}>
+              <FieldLabel htmlFor="additionalChildren">
+                Jumlah maksimal anak tambahan
+              </FieldLabel>
+              {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
+              <Input
+                id="additionalChildren"
+                min={0}
+                required
+                step={1}
+                type="number"
+                value={fields.children}
+                onChange={(event) => field("children", event.target.value)}
+                {...errorProps("children")}
+              />
+              {error("children")}
+            </Field>
+            <WibDateTimeField
+              id="deadline"
+              label="Batas waktu RSVP"
+              clearLabel="Kosongkan batas waktu RSVP"
+              original={invitation.rsvpDeadlineAt}
+              edit={deadlineEdit}
+              onEdit={setDeadlineEdit}
+              error={errors.deadline}
+              help="Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum."
             />
-            {error("displayName")}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
-            <Input
-              id="greetingName"
-              value={fields.greetingName}
-              onChange={(event) => field("greetingName", event.target.value)}
+          </div>
+          <Field orientation="horizontal">
+            <Checkbox
+              checked={fields.allowPlusOne}
+              id="allowPlusOne"
+              onCheckedChange={(value) => field("allowPlusOne", value === true)}
             />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="side">Pihak</FieldLabel>
-            <FormSelect
-              id="side"
-              options={Object.entries(sideLabels)}
-              emptyLabel="Belum ditentukan"
-              value={fields.side}
-              onValueChange={(side) =>
-                field("side", side as EditFields["side"])
-              }
-            />
-          </Field>
-          <Field data-invalid={Boolean(errors.children) || undefined}>
-            <FieldLabel htmlFor="additionalChildren">
-              Jumlah maksimal anak tambahan (wajib)
+            <FieldLabel htmlFor="allowPlusOne">
+              Izinkan satu pendamping
             </FieldLabel>
-            {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
-            <Input
-              id="additionalChildren"
-              min={0}
-              required
-              step={1}
-              type="number"
-              value={fields.children}
-              onChange={(event) => field("children", event.target.value)}
-              {...errorProps("children")}
-            />
-            {error("children")}
           </Field>
-          <WibDateTimeField
-            id="deadline"
-            label="Batas waktu RSVP"
-            clearLabel="Kosongkan batas waktu RSVP"
-            clearDisabled={!hydrated}
-            original={invitation.rsvpDeadlineAt}
-            edit={deadlineEdit}
-            onEdit={setDeadlineEdit}
-            help="Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum."
-          />
-        </div>
-        <Field orientation="horizontal">
-          <Checkbox
-            checked={fields.allowPlusOne}
-            id="allowPlusOne"
-            onCheckedChange={(value) => field("allowPlusOne", value === true)}
-          />
-          <FieldLabel htmlFor="allowPlusOne">
-            Izinkan satu pendamping
-          </FieldLabel>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
-          <Textarea
-            aria-describedby="notes-help"
-            id="notes"
-            rows={4}
-            value={fields.notes}
-            onChange={(event) => field("notes", event.target.value)}
-          />
-          <FieldDescription id="notes-help">
-            Tidak ditampilkan kepada tamu.
-          </FieldDescription>
-        </Field>
-      </FieldSet>
-      <p role="status" aria-live="polite">
-        {pending ? "Menyimpan undangan…" : ""}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={pending} type="submit">
-          {pending ? "Menyimpan…" : "Simpan perubahan"}
-        </Button>
-        <a href={`/invitations/${invitation.id}`}>Batal</a>
-      </div>
+          <Field>
+            <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
+            <Textarea
+              aria-describedby="notes-help"
+              id="notes"
+              rows={4}
+              value={fields.notes}
+              onChange={(event) => field("notes", event.target.value)}
+            />
+            <FieldDescription id="notes-help">
+              Tidak ditampilkan kepada tamu.
+            </FieldDescription>
+          </Field>
+        </FieldSet>
+        <p role="status" aria-live="polite" className="sr-only">
+          {pending ? "Menyimpan undangan…" : ""}
+        </p>
+        <FormActions>
+          <Button asChild variant="secondary">
+            <a href={`/invitations/${invitation.id}`}>Batal</a>
+          </Button>
+          <Button disabled={pending} type="submit">
+            {pending ? "Menyimpan…" : "Simpan perubahan"}
+          </Button>
+        </FormActions>
+      </Card>
     </form>
   );
 }

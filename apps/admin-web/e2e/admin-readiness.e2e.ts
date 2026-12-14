@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { setWibDateTime, wibDateTimeField } from "./helpers/wib-date-time";
+
+const DEADLINE = "Batas waktu RSVP (WIB)";
 
 async function login(page: Page) {
   await page.goto("/login");
@@ -47,13 +50,7 @@ for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
         exact: true,
       })
       .click();
-    const date = page.getByLabel("Tanggal batas RSVP (WIB)", { exact: true });
-    const time = page.getByLabel("Jam batas RSVP (WIB)", { exact: true });
-    await expect(date).toHaveAttribute("type", "date");
-    await expect(time).toHaveAttribute("type", "time");
-    await expect(time).toHaveAttribute("step", "60");
-    await date.fill("2027-01-02");
-    await time.fill("00:30");
+    await setWibDateTime(page, DEADLINE, "2027-01-02T00:30");
     await expect(
       page.getByRole("region", { name: "Periksa undangan" }),
     ).toContainText("2 Jan 2027, 00.30 WIB");
@@ -83,8 +80,7 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
       exact: true,
     })
     .click();
-  const date = page.getByLabel("Tanggal batas RSVP (WIB)", { exact: true });
-  const time = page.getByLabel("Jam batas RSVP (WIB)", { exact: true });
+  const { date, time } = wibDateTimeField(page, DEADLINE);
   let posts = 0;
   let payload: Record<string, unknown> | undefined;
   await page.route("**/api/admin/invitations", async (route) => {
@@ -94,18 +90,23 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
       await route.fulfill({ status: 503, json: {} });
     } else await route.continue();
   });
-  await date.fill("2027-01-02");
+  await setWibDateTime(page, DEADLINE, "2027-01-02T00:30");
+  await time.fill("");
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(date).toBeFocused();
   await expect(page.locator("#deadline-error")).toBeVisible();
   expect(posts).toBe(0);
-  await time.fill("00:30");
-  await time.focus();
-  await expect(time).toHaveCSS("outline-style", "solid");
-  // Native time controls have separate hour/minute/period keyboard segments.
-  for (let segment = 0; segment < 4; segment++) {
+  await date.focus();
+  await page.keyboard.press("Tab");
+  await expect(time).toBeFocused();
+  await expect(
+    time.locator("xpath=ancestor::*[@data-slot='input-group'][1]"),
+  ).toHaveCSS("outline-style", "solid");
+  await page.keyboard.type("0030");
+  // Time, then its clear button, then the next field.
+  for (let step = 0; step < 4; step++) {
     await page.keyboard.press("Tab");
     if (
       await page
@@ -147,9 +148,7 @@ for (const zoom of [1.25, 2]) {
             exact: true,
           })
           .click();
-        await page
-          .getByLabel("Jam batas RSVP (WIB)", { exact: true })
-          .scrollIntoViewIfNeeded();
+        await wibDateTimeField(page, DEADLINE).time.scrollIntoViewIfNeeded();
       } else
         await expect(
           page.getByRole("heading", { name: "Dashboard", exact: true }),

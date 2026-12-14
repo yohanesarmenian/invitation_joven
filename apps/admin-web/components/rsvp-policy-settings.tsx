@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
-  readWibMinuteAtSave,
-  readWibMinuteEdit,
-  toWibMinute,
+  formatWib,
+  wibMinuteError,
   wibMinuteTimestamp,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
@@ -20,11 +19,11 @@ import { sessionEnded } from "../src/auth/session-expiry";
 import { useDraftProtection } from "../src/auth/draft-protection";
 import { currentSession } from "../src/auth/browser-client";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
-import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import { FormActions } from "./ui/form-actions";
+import { WibDateTimeField } from "./wib-date-time-field";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
@@ -33,12 +32,6 @@ const saveFailures: Record<string, string> = {
     "Tidak dapat menyimpan karena batas waktunya tidak valid. Periksa lagi isiannya.",
   FORBIDDEN,
 };
-
-const wib = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Jakarta",
-});
 
 export function RsvpPolicySettings({
   csrfToken,
@@ -61,8 +54,6 @@ export function RsvpPolicySettings({
       finalEdit !== undefined ||
       (!!policy && late !== policy.allowLateEdits),
   );
-  const initialInput = useRef<HTMLInputElement>(null);
-  const finalInput = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
   const lateId = useId();
   // A ref, not a flag: StrictMode re-runs the effect and must skip it again.
@@ -92,25 +83,19 @@ export function RsvpPolicySettings({
     };
   }, [reload]);
 
+  // Field text appears only after a save attempt, like the shared notice.
+  const timeError = (edit?: WibMinuteEdit) =>
+    feedback === wibMinuteError && edit?.kind === "invalid"
+      ? wibMinuteError
+      : undefined;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!policy || locked.current) return;
-    const initial = readWibMinuteAtSave(
-      initialInput.current,
-      policy.initialDeadlineAt,
-      initialEdit,
-    );
-    const final = late
-      ? readWibMinuteAtSave(
-          finalInput.current,
-          policy.finalEditDeadlineAt,
-          finalEdit,
-        )
-      : undefined;
+    const initial = initialEdit;
+    const final = late ? finalEdit : undefined;
     if (initial?.kind === "invalid" || final?.kind === "invalid") {
-      setFeedback(
-        "Isi tanggal dan waktu lengkap dalam WIB, atau kosongkan batas waktunya.",
-      );
+      setFeedback(wibMinuteError);
       return;
     }
     const initialDeadlineAt = wibMinuteTimestamp(
@@ -198,27 +183,15 @@ export function RsvpPolicySettings({
           <form onSubmit={(event) => void submit(event)} noValidate>
             <FieldSet disabled={pending}>
               <FieldLegend className="sr-only">Batas waktu RSVP</FieldLegend>
-              <Label>
-                Batas waktu umum (WIB)
-                <Input
-                  type="datetime-local"
-                  step={60}
-                  ref={initialInput}
-                  value={
-                    initialEdit?.input ?? toWibMinute(policy.initialDeadlineAt)
-                  }
-                  onChange={(event) =>
-                    setInitialEdit(readWibMinuteEdit(event.currentTarget))
-                  }
-                />
-              </Label>{" "}
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => setInitialEdit({ kind: "clear", input: "" })}
-              >
-                Kosongkan batas waktu umum
-              </Button>
+              <WibDateTimeField
+                key={`initial-${policy.version}`}
+                label="Batas waktu umum (WIB)"
+                clearLabel="Kosongkan batas waktu umum"
+                original={policy.initialDeadlineAt}
+                edit={initialEdit}
+                onEdit={setInitialEdit}
+                error={timeError(initialEdit)}
+              />
               <Field orientation="horizontal">
                 <Checkbox
                   checked={late}
@@ -232,28 +205,15 @@ export function RsvpPolicySettings({
               </Field>
               {late && (
                 <>
-                  <Label>
-                    Batas waktu perubahan RSVP (WIB)
-                    <Input
-                      type="datetime-local"
-                      step={60}
-                      ref={finalInput}
-                      value={
-                        finalEdit?.input ??
-                        toWibMinute(policy.finalEditDeadlineAt)
-                      }
-                      onChange={(event) =>
-                        setFinalEdit(readWibMinuteEdit(event.currentTarget))
-                      }
-                    />
-                  </Label>{" "}
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => setFinalEdit({ kind: "clear", input: "" })}
-                  >
-                    Kosongkan batas waktu perubahan
-                  </Button>
+                  <WibDateTimeField
+                    key={`final-${policy.version}`}
+                    label="Batas waktu perubahan RSVP (WIB)"
+                    clearLabel="Kosongkan batas waktu perubahan"
+                    original={policy.finalEditDeadlineAt}
+                    edit={finalEdit}
+                    onEdit={setFinalEdit}
+                    error={timeError(finalEdit)}
+                  />
                   <p>
                     Kosongkan agar tamu yang sudah menjawab dapat mengubah RSVP
                     tanpa batas waktu. Jika batas waktu khusus suatu undangan
@@ -262,32 +222,36 @@ export function RsvpPolicySettings({
                   </p>
                 </>
               )}
-              <Button type="submit">
-                {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
-              </Button>
+              <FormActions>
+                <Button type="submit">
+                  {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}
+                </Button>
+              </FormActions>
             </FieldSet>
           </form>
-          <h3>
+          <h3 className="text-sm font-semibold">
             Undangan aktif dengan batas waktu khusus (
             {policy.activeExceptionCount})
           </h3>
           {policy.activeExceptions.length ? (
-            <ul>
+            <ul className="text-sm">
               {policy.activeExceptions.map((invitation) => (
                 <li key={invitation.id}>
                   <Link href={`/invitations/${invitation.id}/edit`}>
                     {invitation.displayName}
                   </Link>
                   {" · "}
-                  {wib.format(new Date(invitation.rsvpDeadlineAt))} WIB
+                  {formatWib(invitation.rsvpDeadlineAt)}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>Semua undangan aktif mengikuti batas waktu umum.</p>
+            <p className="text-sm text-muted-foreground">
+              Semua undangan aktif mengikuti batas waktu umum.
+            </p>
           )}
           {policy.activeExceptionCount > policy.activeExceptions.length && (
-            <p>
+            <p className="text-sm text-muted-foreground">
               Menampilkan {policy.activeExceptions.length} undangan pertama.{" "}
               <Link href="/invitations">Lihat undangan</Link>
             </p>
@@ -300,6 +264,7 @@ export function RsvpPolicySettings({
       <Button
         variant="secondary"
         type="button"
+        className="self-start"
         disabled={pending}
         onClick={() => {
           setPolicy(undefined);

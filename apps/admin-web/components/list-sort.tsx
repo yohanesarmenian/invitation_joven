@@ -2,8 +2,8 @@ import { FormSelect } from "./form-select";
 const dateOptions = [
   ["createdAt:desc", "Terbaru"],
   ["createdAt:asc", "Terlama"],
-  ["updatedAt:desc", "Baru diubah"],
-  ["updatedAt:asc", "Lama diubah"],
+  ["updatedAt:desc", "Terakhir diubah"],
+  ["updatedAt:asc", "Paling lama diubah"],
 ] as const;
 const invitationOptions = [
   ["displayName:asc", "Nama A–Z"],
@@ -37,7 +37,7 @@ export function ListSort({
     <FormSelect
       id="sort"
       aria-label="Urutkan"
-      className="ml-auto w-auto sm:min-w-40"
+      className="w-auto sm:ml-auto sm:min-w-40"
       value={value}
       disabled={disabled}
       onValueChange={onChange}

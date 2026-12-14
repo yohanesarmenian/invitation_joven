@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
 import { cn } from "../../lib/utils";
+import { actionRow } from "./form-actions";
 
 // Trimmed shadcn AlertDialog: no animations, sized and coloured like the former native confirm <dialog>.
 function AlertDialog(
@@ -47,6 +48,19 @@ function AlertDialogTitle({
   );
 }
 
+function AlertDialogFooter({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-dialog-footer"
+      className={cn(actionRow, "-mx-6 mt-6 border-t px-6 pt-4", className)}
+      {...props}
+    />
+  );
+}
+
 const AlertDialogDescription = AlertDialogPrimitive.Description;
 const AlertDialogCancel = AlertDialogPrimitive.Cancel;
 
@@ -55,5 +69,6 @@ export {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogTitle,
 };

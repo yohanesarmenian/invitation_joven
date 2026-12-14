@@ -342,7 +342,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       );
     await pickEvent(fixture.event.name);
     await page.getByLabel("Nama acara").fill(receptionName);
-    await page.getByRole("button", { name: "Simpan acara" }).click();
+    await page.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(
       page
         .locator("[data-sonner-toast]")
@@ -356,7 +356,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       .fill(ceremonySlug);
     await page.getByLabel("Nama tempat").fill("Synthetic ceremony venue");
     await page
-      .getByLabel("Alamat", { exact: true })
+      .getByLabel("Alamat (opsional)", { exact: true })
       .fill("Synthetic ceremony address");
     await page.getByRole("button", { name: "Simpan acara" }).click();
     await expect(
@@ -445,7 +445,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     ).toBeVisible();
     await expect(sessionPicker.getByText("Lokasi belum diisi")).toBeVisible();
     await expect(
-      sessionPicker.getByText(/2 Januari 2027.*10\.00.*12\.00 WIB/),
+      sessionPicker.getByText(/2 Jan 2027.*10\.00.*12\.00 WIB/),
     ).toBeVisible();
     await expect(ceremonyOption).toBeEnabled();
     await ceremonyOption.focus();
