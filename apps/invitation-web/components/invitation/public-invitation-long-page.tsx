@@ -94,7 +94,7 @@ const BRIDE = {
 const GROOM = {
   name: "Yohanes Armenian Putra",
   nickname: "Jo",
-  parents: ["Mr. Eddy Frist Simamora", "Mrs. Entin Kartini"],
+  parents: ["Mr. Eddy Frist Hamonangan Simamora", "Mrs. Entin Kartini"],
 } as const;
 
 const dressCodeSwatches = [
@@ -241,7 +241,7 @@ function CoupleProfile({
       <p className="couple-family-names">
         {parents[0]}
         <br />
-        {role === "Bride" ? "& " : ""}
+        {"& "}
         {parents[1]}
       </p>
     </div>
