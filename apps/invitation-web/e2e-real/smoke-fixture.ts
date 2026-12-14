@@ -45,9 +45,13 @@ export type SmokeFixtureState = {
 };
 
 export type SmokeFixtureRead = {
+  firstOpenedAt: string | null;
   firstOpenedAtPresent: boolean;
+  lastOpenedAt: string | null;
   lastOpenedAtPresent: boolean;
   openCount: number;
+  // The admin edit-conflict token; guest opens must never move it.
+  updatedAt: string;
 };
 
 /**

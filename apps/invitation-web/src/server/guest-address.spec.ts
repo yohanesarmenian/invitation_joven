@@ -81,4 +81,20 @@ describe("guest address forwarding", () => {
     );
     expect(seen).toEqual(Array(9).fill(["162.158.1.2", "203.0.113.9"]));
   });
+
+  it("never records an open for a calendar download, even with a forged marker", async () => {
+    const marks: (string | null)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: Request | URL | string, init?: RequestInit) => {
+        marks.push(new Request(input, init).headers.get("x-invitation-open"));
+        return new Response(null, { status: 404 });
+      }),
+    );
+    incoming.headers = new Headers({ "x-invitation-open": "1" });
+    await calendarRoute(new Request("http://web.test"), {
+      params: Promise.resolve({ publicCredential: link, eventId: asset }),
+    });
+    expect(marks).toEqual([null]);
+  });
 });

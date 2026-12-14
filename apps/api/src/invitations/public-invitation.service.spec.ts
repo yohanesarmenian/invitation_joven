@@ -16,7 +16,7 @@ describe("PublicInvitationService", () => {
       } as unknown as CredentialService;
       const service = new PublicInvitationService(prisma, credentialHasher);
 
-      await expect(service.retrievePublicInvitation(credential)).rejects.toBeInstanceOf(
+      await expect(service.retrievePublicInvitation(credential, true)).rejects.toBeInstanceOf(
         InvitationNotAvailableError,
       );
 
@@ -33,7 +33,7 @@ describe("PublicInvitationService", () => {
     );
 
     try {
-      await service.retrievePublicInvitation(rawCredential);
+      await service.retrievePublicInvitation(rawCredential, true);
     } catch (error) {
       expect(error).toMatchObject({
         code: "INVITATION_NOT_AVAILABLE",

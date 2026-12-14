@@ -324,6 +324,29 @@ describe("public invitation retrieval", () => {
     );
   });
 
+  it("asks the API to record an open only for a marked guest view", async () => {
+    const requests: Request[] = [];
+    const fetch = async (request: Request): Promise<Response> => {
+      requests.push(request);
+
+      return Response.json(publicInvitationResponse);
+    };
+
+    await retrievePublicInvitation(MIXED_CASE_CREDENTIAL, {
+      env: VALID_ENV,
+      fetch,
+    });
+    await retrievePublicInvitation(MIXED_CASE_CREDENTIAL, {
+      env: VALID_ENV,
+      fetch,
+      recordOpen: true,
+    });
+
+    expect(
+      requests.map((request) => request.headers.get("x-invitation-open")),
+    ).toEqual([null, "1"]);
+  });
+
   it("uses no-store fetch semantics for open-count safety", async () => {
     const requests: Request[] = [];
     const fetch = async (request: Request): Promise<Response> => {
