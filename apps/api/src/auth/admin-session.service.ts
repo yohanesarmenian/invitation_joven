@@ -8,8 +8,7 @@ import { ADMIN_AUTH_CLOCK, type AdminAuthClock } from "./login-throttle.service.
 import { AdminSessionTokenService } from "./session-token.service.js";
 
 const ABSOLUTE_SESSION_MS = 12 * 60 * 60 * 1000;
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const LAST_SEEN_UPDATE_THRESHOLD_MS = 5 * 60 * 1000;
+const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 const CLEANUP_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type AuthenticatedAdminContext = {
@@ -26,6 +25,7 @@ export type AuthenticatedAdminContext = {
     id: string;
     csrfTokenHash: string | null;
     expiresAt: Date;
+    idleExpiresAt: Date;
   };
 };
 
@@ -97,19 +97,7 @@ export class AdminSessionService {
       unauthenticated();
     }
 
-    if (
-      now.getTime() - effectiveActivity.getTime() >=
-      LAST_SEEN_UPDATE_THRESHOLD_MS
-    ) {
-      await this.prisma.adminSession.updateMany({
-        data: { lastSeenAt: now },
-        where: {
-          id: session.id,
-          revokedAt: null,
-        },
-      });
-    }
-
+    // Reads never count as activity: SSR, prefetch and polling must not keep an unattended tab alive.
     return {
       rawSessionTokenBytes,
       csrfToken: this.tokenService.deriveCsrfToken(rawSessionTokenBytes),
@@ -118,8 +106,42 @@ export class AdminSessionService {
         id: session.id,
         csrfTokenHash: session.csrfTokenHash,
         expiresAt: session.expiresAt,
+        idleExpiresAt: this.idleExpiresAt(effectiveActivity),
       },
     };
+  }
+
+  idleExpiresAt(lastActivity: Date): Date {
+    return new Date(lastActivity.getTime() + IDLE_TIMEOUT_MS);
+  }
+
+  /**
+   * Records genuine user activity for an already authenticated session. The
+   * write re-checks every validity condition so a session revoked, expired,
+   * idled out or disabled after `authenticate` can never be revived.
+   */
+  async recordActivity(context: AuthenticatedAdminContext): Promise<void> {
+    const now = this.currentTime();
+    const idleCutoff = new Date(now.getTime() - IDLE_TIMEOUT_MS);
+    const { count } = await this.prisma.adminSession.updateMany({
+      data: { lastSeenAt: now },
+      where: {
+        id: context.session.id,
+        revokedAt: null,
+        expiresAt: { gt: now },
+        adminUser: { is: { status: AdminUserStatusEnum.ACTIVE } },
+        OR: [
+          { lastSeenAt: { gt: idleCutoff } },
+          { lastSeenAt: null, createdAt: { gt: idleCutoff } },
+        ],
+      },
+    });
+
+    if (count === 0) {
+      unauthenticated();
+    }
+
+    context.session.idleExpiresAt = this.idleExpiresAt(now);
   }
 
   assertOwner(context: AuthenticatedAdminContext): void {

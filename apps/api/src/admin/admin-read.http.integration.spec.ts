@@ -355,7 +355,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(81);
+    expect(routes).toHaveLength(82);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -440,6 +440,7 @@ describe("admin read HTTP integration", () => {
       "PATCH /api/admin/invitees/:inviteeId",
       "PATCH /api/admin/messages/:messageId",
       "PATCH /api/admin/staff/:staffId",
+      "POST /api/admin/auth/activity",
       "POST /api/admin/auth/change-password",
       "POST /api/admin/auth/login",
       "POST /api/admin/auth/logout",
@@ -532,6 +533,7 @@ describe("admin read HTTP integration", () => {
       "PATCH /api/admin/invitees/:inviteeId",
       "PATCH /api/admin/messages/:messageId",
       "PATCH /api/admin/staff/:staffId",
+      "POST /api/admin/auth/activity",
       "POST /api/admin/auth/change-password",
       "POST /api/admin/auth/logout",
       "POST /api/admin/checkin/confirm",
@@ -664,6 +666,31 @@ describe("admin read HTTP integration", () => {
         expect(response.json().error.code).toBe("FORBIDDEN");
       }
     }
+    const forcedHeaders = {
+      cookie: forcedOwner.cookie,
+      origin: ADMIN_ORIGIN,
+      "x-csrf-token": forcedOwner.csrfToken,
+    };
+    const forcedArchive = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: forcedHeaders,
+        method: "POST",
+        payload: { ids: [randomUUID()] },
+        url: "/api/admin/invitations/bulk-archive",
+      });
+    expect(forcedArchive.statusCode).toBe(403);
+    expect(forcedArchive.json().error.code).toBe("FORBIDDEN");
+    const forcedActivity = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: forcedHeaders,
+        method: "POST",
+        url: "/api/admin/auth/activity",
+      });
+    expect(forcedActivity.statusCode).toBe(200);
   });
 
   it("returns dashboard and event catalog read projections", async () => {

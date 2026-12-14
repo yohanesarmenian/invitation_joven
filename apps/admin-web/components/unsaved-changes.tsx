@@ -8,11 +8,14 @@ type UnsavedChanges = {
   register: (isDirty: () => boolean) => () => void;
   /** Runs `proceed` now, or after the admin confirms discarding a draft. */
   guard: (proceed: () => void) => void;
+  /** True while any registered editor holds unsaved work. */
+  isDirty: () => boolean;
 };
 
 const Context = createContext<UnsavedChanges>({
   register: () => () => {},
   guard: (proceed) => proceed(),
+  isDirty: () => false,
 });
 
 export const useUnsavedChanges = () => useContext(Context);
@@ -25,6 +28,7 @@ export function UnsavedChangesProvider({
   const checks = useRef(new Set<() => boolean>());
   const [pending, setPending] = useState<(() => void) | null>(null);
   const [value] = useState<UnsavedChanges>(() => ({
+    isDirty: () => [...checks.current].some((isDirty) => isDirty()),
     register: (isDirty) => {
       checks.current.add(isDirty);
       return () => checks.current.delete(isDirty);

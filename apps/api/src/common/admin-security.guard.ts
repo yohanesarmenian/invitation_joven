@@ -28,6 +28,7 @@ const LOGIN_ROUTE = "/api/admin/auth/login";
 const PASSWORD_CHANGE_ALLOWED_ROUTES = new Set([
   "GET /api/admin/auth/me",
   "POST /api/admin/auth/logout",
+  "POST /api/admin/auth/activity",
   "POST /api/admin/auth/change-password",
 ]);
 

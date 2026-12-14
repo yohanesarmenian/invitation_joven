@@ -3,7 +3,7 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { Button } from "./ui/button";
 
 export function InvitationMessagesDownload() {
@@ -17,7 +17,7 @@ export function InvitationMessagesDownload() {
         redirect: "error",
       });
       if (response.status === 401) {
-        window.location.replace(SESSION_ENDED_PATH);
+        sessionEnded();
         return;
       }
       if (

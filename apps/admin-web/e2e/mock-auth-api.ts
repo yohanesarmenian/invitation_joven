@@ -8,6 +8,7 @@ import { mockImports } from "./mock-imports";
 import { mockStaff } from "./mock-staff";
 import { mockEvents } from "./mock-events";
 import { mockReports } from "./mock-reports";
+import { mockSession, sessionTimes } from "./mock-session";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 type TestSession = {
   email: string;
@@ -51,7 +52,7 @@ createServer(async (request, response) => {
         mustChangePassword: session.mustChangePassword,
         role: session.role,
       },
-      session: { expiresAt: new Date(Date.now() + 43_200_000).toISOString() },
+      session: sessionTimes(session),
       csrfToken: session.csrf,
     };
   }
@@ -115,6 +116,16 @@ createServer(async (request, response) => {
     .find((value) => value.startsWith("admin_session="))
     ?.slice("admin_session=".length);
   const session = cookie ? sessions.get(cookie) : undefined;
+  if (
+    mockSession(
+      request,
+      response,
+      session,
+      () => cookie && sessions.delete(cookie),
+      safeAuth,
+    )
+  )
+    return;
   if (await mockStaff(request, response, session)) return;
   if (await mockEvents(request, response, session)) return;
   if (await mockReports(request, response, session)) return;

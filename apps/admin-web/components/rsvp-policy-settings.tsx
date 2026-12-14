@@ -15,7 +15,9 @@ import {
   saveRsvpPolicy,
   type RsvpPolicy,
 } from "../src/reports/client";
-import { FORBIDDEN, SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { FORBIDDEN, SAVE_AFTER_SIGN_IN } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
+import { useDraftProtection } from "../src/auth/draft-protection";
 import { currentSession } from "../src/auth/browser-client";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -54,6 +56,11 @@ export function RsvpPolicySettings({
   const [pending, setPending] = useState(false);
   const [reload, setReload] = useState(0);
   const [csrf, setCsrf] = useState(csrfToken);
+  useDraftProtection(
+    initialEdit !== undefined ||
+      finalEdit !== undefined ||
+      (!!policy && late !== policy.allowLateEdits),
+  );
   const initialInput = useRef<HTMLInputElement>(null);
   const finalInput = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
@@ -73,7 +80,7 @@ export function RsvpPolicySettings({
         setInitialEdit(undefined);
         setFinalEdit(undefined);
       } else if (result.code === "UNAUTHENTICATED") {
-        window.location.replace(SESSION_ENDED_PATH);
+        sessionEnded();
       } else {
         setFeedback(
           "Belum dapat memuat pengaturan RSVP. Muat ulang pengaturan.",
@@ -135,13 +142,19 @@ export function RsvpPolicySettings({
       csrf,
     );
     if (result.kind === "error" && result.code === "UNAUTHENTICATED") {
-      window.location.replace(SESSION_ENDED_PATH);
+      locked.current = false;
+      setPending(false);
+      setFeedback(SAVE_AFTER_SIGN_IN);
+      sessionEnded();
       return;
     }
     if (result.kind === "error" && result.code === "CSRF_INVALID") {
       const session = await currentSession();
       if (session.kind === "unauthenticated") {
-        window.location.replace(SESSION_ENDED_PATH);
+        locked.current = false;
+        setPending(false);
+        setFeedback(SAVE_AFTER_SIGN_IN);
+        sessionEnded();
         return;
       }
       if (session.kind === "authenticated") {

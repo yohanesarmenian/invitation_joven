@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type AdminStaff,
@@ -62,7 +63,7 @@ async function run<T>(
   }
 }
 const unsafe = (csrf: string) => ({
-  headers: { "X-CSRF-Token": csrf },
+  headers: { "X-CSRF-Token": latestCsrf(csrf) },
   signal: AbortSignal.timeout(20_000),
 });
 export const listStaff = (

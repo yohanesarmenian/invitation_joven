@@ -1,6 +1,18 @@
 "use client";
 
+import { latestCsrf } from "../src/auth/csrf";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  FORBIDDEN,
+  SAVE_AFTER_SIGN_IN,
+  SAVE_AGAIN,
+} from "../src/auth/auth-state";
+import { useDraftProtection } from "../src/auth/draft-protection";
+import {
+  authFailure,
+  recoverCsrf,
+  sessionEnded,
+} from "../src/auth/session-expiry";
 import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import {
@@ -36,6 +48,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const saving = useRef(false);
+  useDraftProtection(stored !== null && draft !== stored);
 
   function read(signal?: AbortSignal) {
     void fetchTemplate(signal)
@@ -71,14 +84,24 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
+          "X-CSRF-Token": latestCsrf(csrfToken),
         },
         body: JSON.stringify({ template: draft }),
         cache: "no-store",
         redirect: "error",
       });
-      if (response.status === 401 || response.status === 403) {
-        setError("Masuk lagi sebagai pemilik untuk melanjutkan.");
+      const denied = await authFailure(response);
+      if (denied) {
+        // Nothing was saved; the draft stays on the page.
+        if (denied === "session-ended") sessionEnded();
+        if (denied === "csrf") recoverCsrf();
+        setError(
+          denied === "session-ended"
+            ? SAVE_AFTER_SIGN_IN
+            : denied === "csrf"
+              ? SAVE_AGAIN
+              : FORBIDDEN,
+        );
         return;
       }
       if (response.status === 400) {

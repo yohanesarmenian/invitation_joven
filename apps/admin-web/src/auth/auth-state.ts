@@ -6,6 +6,15 @@ import type {
 export const SESSION_ENDED = "Anda perlu masuk lagi.";
 export const SESSION_ENDED_PATH = "/login?session=ended";
 export const AUTH_UNAVAILABLE = "Belum dapat memeriksa akun Anda. Coba lagi.";
+export const SESSION_EXPIRED =
+  "Sesi Anda telah berakhir. Masuk kembali untuk melanjutkan pekerjaan.";
+/** A save was refused because the session ended; the draft is still on the page. */
+export const SAVE_AFTER_SIGN_IN =
+  "Perubahan belum tersimpan karena Anda perlu masuk lagi. Masuk kembali, lalu simpan lagi.";
+/** A stale CSRF token was refused; nothing was saved and the page has the new token. */
+export const SAVE_AGAIN = "Halaman diperbarui. Simpan sekali lagi.";
+export const CONNECTION_LOST = "Koneksi internet terputus.";
+export const UNSAVED_KEPT = "Perubahan Anda belum tersimpan.";
 export const FORBIDDEN =
   "Anda tidak memiliki akses untuk melakukan tindakan ini.";
 export type SessionResult =
@@ -29,6 +38,7 @@ export function readAuth(value: unknown): AdminAuthResponse | null {
       value.user.role !== "INVITATION_MANAGER") ||
     typeof value.user.mustChangePassword !== "boolean" ||
     typeof value.session.expiresAt !== "string" ||
+    typeof value.session.idleExpiresAt !== "string" ||
     typeof value.csrfToken !== "string"
   )
     return null;
@@ -39,7 +49,10 @@ export function readAuth(value: unknown): AdminAuthResponse | null {
       mustChangePassword: value.user.mustChangePassword,
       role: value.user.role,
     },
-    session: { expiresAt: value.session.expiresAt },
+    session: {
+      expiresAt: value.session.expiresAt,
+      idleExpiresAt: value.session.idleExpiresAt,
+    },
     csrfToken: value.csrfToken,
   };
 }

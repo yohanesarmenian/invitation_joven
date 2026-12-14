@@ -13,7 +13,7 @@ import {
   type CateringSnapshot,
   type FreezeCatering,
 } from "../src/reports/client";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { currentSession } from "../src/auth/browser-client";
 import { ActionFeedback } from "./action-feedback";
 import { InfoTip } from "./info-tip";
@@ -220,13 +220,17 @@ export function CateringReports({
     const result = await freezeCatering(request, csrf);
     let refreshed = false;
     if (result.kind === "rejected" && result.code === "UNAUTHENTICATED") {
-      window.location.replace(SESSION_ENDED_PATH);
+      locking.current = false;
+      setBusy(false);
+      sessionEnded();
       return;
     }
     if (result.kind === "rejected" && result.code === "CSRF_INVALID") {
       const session = await currentSession();
       if (session.kind === "unauthenticated") {
-        window.location.replace(SESSION_ENDED_PATH);
+        locking.current = false;
+        setBusy(false);
+        sessionEnded();
         return;
       }
       if (session.kind === "authenticated") {

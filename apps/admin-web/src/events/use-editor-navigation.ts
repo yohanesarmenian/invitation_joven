@@ -79,11 +79,17 @@ export function useEditorNavigation(
       else guard(leave);
     };
     const unregister = register(() => getState().dirty);
+    // A confirmed sign-out or account change has already cleared the drafts; never hold the old page open.
+    const signedOut = () => {
+      leaving = true;
+    };
+    window.addEventListener("admin:session-ended", signedOut);
     window.addEventListener("beforeunload", warn);
     window.addEventListener("popstate", protectBack);
     document.addEventListener("click", protectLink, true);
     return () => {
       unregister();
+      window.removeEventListener("admin:session-ended", signedOut);
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener("popstate", protectBack);
       document.removeEventListener("click", protectLink, true);

@@ -8,7 +8,7 @@ import type {
   AdminStaffProvisionResponse,
 } from "@wedding-invitation/api-client/src/index";
 import * as api from "../src/staff/client";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { FormSelect } from "./form-select";
@@ -120,7 +120,7 @@ export function StaffManagement({
       setLoading(false);
       if (result.kind === "ok") setData(result.data);
       else if (result.kind === "error" && result.code === "UNAUTHENTICATED")
-        router.replace(SESSION_ENDED_PATH);
+        sessionEnded();
       else {
         setData(null);
         setTone("error");
@@ -184,7 +184,7 @@ export function StaffManagement({
       if (result.csrfToken) setCsrf(result.csrfToken);
       if (result.code === "UNAUTHENTICATED") {
         setCredential(null);
-        router.replace(SESSION_ENDED_PATH);
+        sessionEnded();
         return;
       }
       setMessage(

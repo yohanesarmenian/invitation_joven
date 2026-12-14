@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
@@ -153,7 +153,7 @@ export function InvitationRowSharing({
         context?.kind === "session-ended"
       ) {
         setPrepared(undefined);
-        window.location.replace(SESSION_ENDED_PATH);
+        sessionEnded();
         return;
       }
       if (

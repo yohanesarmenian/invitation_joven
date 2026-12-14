@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type ValidateGuestImportRequest,
@@ -123,7 +124,7 @@ export async function validateImport(
       {
         body: descriptor,
         bodySerializer: () => formData,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
         signal: AbortSignal.timeout(60_000),
       },
     );
@@ -153,7 +154,7 @@ export async function commitImport(
       "/api/admin/imports/guest/commit",
       {
         body,
-        headers: { "X-CSRF-Token": csrfToken },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
         signal: AbortSignal.timeout(60_000),
       },
     );

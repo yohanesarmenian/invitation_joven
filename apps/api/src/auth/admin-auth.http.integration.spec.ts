@@ -237,6 +237,9 @@ describe("admin auth HTTP integration", () => {
         expiresAt: new Date(
           currentTime.getTime() + 12 * 60 * 60 * 1000,
         ).toISOString(),
+        idleExpiresAt: new Date(
+          currentTime.getTime() + 60 * 60 * 1000,
+        ).toISOString(),
       },
       user: {
         email: OWNER_EMAIL,
@@ -384,7 +387,11 @@ describe("admin auth HTTP integration", () => {
     expect(loginResponse.headers["cache-control"]).toBe("no-store");
     expect(response.headers["cache-control"]).toBe("no-store");
     expect(response.json()).toEqual(loginResponse.json());
-    expect(session.lastSeenAt).toEqual(currentTime);
+    expect(response.json().session.idleExpiresAt).toBe(
+      new Date(session.createdAt.getTime() + 60 * 60 * 1000).toISOString(),
+    );
+    // Reads never count as activity.
+    expect(session.lastSeenAt).toBeNull();
     expect(session.expiresAt.toISOString()).toBe(
       loginResponse.json().session.expiresAt,
     );
@@ -437,6 +444,16 @@ describe("admin auth HTTP integration", () => {
       method: "GET",
       url: "/api/admin/auth/me",
     });
+    // Typing on the forced password page must keep the idle window alive.
+    const activity = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie, origin: ADMIN_ORIGIN, "x-csrf-token": csrfToken },
+        method: "POST",
+        url: "/api/admin/auth/activity",
+      });
+    expect(activity.statusCode).toBe(200);
     const changePassword = await app.getHttpAdapter().getInstance().inject({
       headers: {
         cookie,
@@ -583,11 +600,11 @@ describe("admin auth HTTP integration", () => {
     }
   });
 
-  it("does not update lastSeenAt before the threshold", async () => {
+  it("never updates lastSeenAt from reads, so an unattended tab idles out", async () => {
     await createOwner();
     const loginResponse = await login(app);
     const cookie = getCookieHeader(getSetCookie(loginResponse));
-    currentTime = new Date(currentTime.getTime() + 4 * 60 * 1000);
+    currentTime = new Date(currentTime.getTime() + 59 * 60 * 1000);
 
     const response = await app.getHttpAdapter().getInstance().inject({
       headers: { cookie },
@@ -598,6 +615,192 @@ describe("admin auth HTTP integration", () => {
 
     expect(response.statusCode).toBe(200);
     expect(session.lastSeenAt).toBeNull();
+
+    currentTime = new Date(currentTime.getTime() + 60 * 1000);
+    const idle = await app.getHttpAdapter().getInstance().inject({
+      headers: { cookie },
+      method: "GET",
+      url: "/api/admin/auth/me",
+    });
+    expect(idle.statusCode).toBe(401);
+  });
+
+  describe("session activity", () => {
+    const MINUTE = 60 * 1000;
+    const activity = (cookie: string, csrfToken: string, headers = {}) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: {
+            cookie,
+            origin: ADMIN_ORIGIN,
+            "x-csrf-token": csrfToken,
+            ...headers,
+          },
+          method: "POST",
+          url: "/api/admin/auth/activity",
+        });
+    const me = (cookie: string) =>
+      app.getHttpAdapter().getInstance().inject({
+        headers: { cookie },
+        method: "GET",
+        url: "/api/admin/auth/me",
+      });
+    const advance = (minutes: number) => {
+      currentTime = new Date(currentTime.getTime() + minutes * MINUTE);
+    };
+
+    it("keeps a session valid after 40 inactive minutes and ends it at exactly 60", async () => {
+      const owner = await createOwner();
+      const tokens = await createSession(owner.id);
+      const cookie = `admin_session=${tokens.sessionToken}`;
+
+      advance(40);
+      expect((await me(cookie)).statusCode).toBe(200);
+      advance(19);
+      expect((await me(cookie)).statusCode).toBe(200);
+      currentTime = new Date(currentTime.getTime() + MINUTE - 1);
+      expect((await me(cookie)).statusCode).toBe(200);
+      currentTime = new Date(currentTime.getTime() + 1);
+      expect((await me(cookie)).statusCode).toBe(401);
+    });
+
+    it("moves only the idle deadline, records the exact time and never the absolute expiry", async () => {
+      const owner = await createOwner();
+      const tokens = await createSession(owner.id);
+      const cookie = `admin_session=${tokens.sessionToken}`;
+      const before = await prisma.adminSession.findFirstOrThrow();
+
+      advance(50);
+      const response = await activity(cookie, tokens.csrfToken);
+      const after = await prisma.adminSession.findFirstOrThrow();
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      expect(after.lastSeenAt).toEqual(currentTime);
+      expect(after.expiresAt).toEqual(before.expiresAt);
+      expect(response.json().session).toEqual({
+        expiresAt: before.expiresAt.toISOString(),
+        idleExpiresAt: new Date(
+          currentTime.getTime() + 60 * MINUTE,
+        ).toISOString(),
+      });
+      expect(JSON.stringify(response.json())).not.toContain(
+        tokens.sessionToken,
+      );
+
+      // A user active for more than 60 minutes stays signed in.
+      advance(59);
+      expect((await me(cookie)).statusCode).toBe(200);
+    });
+
+    it("ends the session at 12 hours even with continuous activity", async () => {
+      await createOwner();
+      const loginResponse = await login(app);
+      const cookie = getCookieHeader(getSetCookie(loginResponse));
+      const csrfToken = loginResponse.json().csrfToken as string;
+
+      for (let minute = 0; minute < 12 * 60 - 30; minute += 30) {
+        advance(30);
+        expect((await activity(cookie, csrfToken)).statusCode).toBe(200);
+      }
+      advance(29);
+      expect((await me(cookie)).statusCode).toBe(200);
+      advance(1);
+      expect((await activity(cookie, csrfToken)).statusCode).toBe(401);
+      expect((await me(cookie)).statusCode).toBe(401);
+    });
+
+    it("rejects activity without a valid CSRF token or admin origin", async () => {
+      const owner = await createOwner();
+      const tokens = await createSession(owner.id);
+      const cookie = `admin_session=${tokens.sessionToken}`;
+
+      const missingCsrf = await activity(cookie, "");
+      const wrongCsrf = await activity(cookie, "x".repeat(43));
+      const wrongOrigin = await activity(cookie, tokens.csrfToken, {
+        origin: "https://evil.example",
+      });
+
+      for (const response of [missingCsrf, wrongCsrf, wrongOrigin])
+        expect(response.statusCode).toBe(403);
+      expect(
+        (await prisma.adminSession.findFirstOrThrow()).lastSeenAt,
+      ).toBeNull();
+    });
+
+    it("cannot revive revoked, expired, idle-expired or disabled sessions", async () => {
+      const owner = await createOwner();
+      const revoked = await createSession(owner.id, { revokedAt: currentTime });
+      const expired = await createSession(owner.id, {
+        expiresAt: new Date(currentTime.getTime() - 1),
+      });
+      const idle = await createSession(owner.id, {
+        createdAt: new Date(currentTime.getTime() - 60 * MINUTE),
+      });
+      const staleSeen = await createSession(owner.id, {
+        createdAt: new Date(currentTime.getTime() - 2 * 60 * MINUTE),
+        lastSeenAt: new Date(currentTime.getTime() - 60 * MINUTE),
+      });
+
+      for (const tokens of [revoked, expired, idle, staleSeen]) {
+        const response = await activity(
+          `admin_session=${tokens.sessionToken}`,
+          tokens.csrfToken,
+        );
+        expect(response.statusCode).toBe(401);
+      }
+
+      const disabled = await createSession(owner.id);
+      await prisma.adminUser.update({
+        data: { status: AdminUserStatus.DISABLED },
+        where: { id: owner.id },
+      });
+      const disabledResponse = await activity(
+        `admin_session=${disabled.sessionToken}`,
+        disabled.csrfToken,
+      );
+      expect(disabledResponse.statusCode).toBe(401);
+      expect(
+        await prisma.adminSession.count({
+          where: { lastSeenAt: { gte: new Date(currentTime.getTime() - 1) } },
+        }),
+      ).toBe(0);
+    });
+
+    it("does not revive a session revoked after it was authenticated", async () => {
+      const owner = await createOwner();
+      const tokens = await createSession(owner.id);
+      const sessions = app.get(AdminSessionService);
+      const context = await sessions.authenticate(
+        `admin_session=${tokens.sessionToken}`,
+      );
+
+      await sessions.revokeSessionsForUser(owner.id);
+      await expect(sessions.recordActivity(context)).rejects.toMatchObject({
+        status: 401,
+      });
+
+      const disabledOwner = await createSession(owner.id);
+      const disabledContext = await sessions.authenticate(
+        `admin_session=${disabledOwner.sessionToken}`,
+      );
+      await prisma.adminUser.update({
+        data: { status: AdminUserStatus.DISABLED },
+        where: { id: owner.id },
+      });
+      await expect(
+        sessions.recordActivity(disabledContext),
+      ).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(
+        (await prisma.adminSession.findMany()).every(
+          (row) => row.lastSeenAt === null,
+        ),
+      ).toBe(true);
+    });
   });
 
   it("maps missing, malformed, unknown, revoked, expired, idle-expired, and disabled sessions to UNAUTHENTICATED", async () => {
@@ -608,7 +811,7 @@ describe("admin auth HTTP integration", () => {
       expiresAt: new Date(currentTime.getTime() - 1),
     });
     const idle = await createSession(owner.id, {
-      createdAt: new Date(currentTime.getTime() - 30 * 60 * 1000),
+      createdAt: new Date(currentTime.getTime() - 60 * 60 * 1000),
     });
     const disabled = await createSession(owner.id);
     await prisma.adminUser.update({

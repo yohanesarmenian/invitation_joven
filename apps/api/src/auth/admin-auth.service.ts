@@ -27,6 +27,7 @@ export type AdminAuthResult = {
     };
     session: {
       expiresAt: string;
+      idleExpiresAt: string;
     };
     csrfToken: string;
   };
@@ -124,6 +125,7 @@ export class AdminAuthService {
         csrfToken: tokens.csrfToken,
         session: {
           expiresAt: expiresAt.toISOString(),
+          idleExpiresAt: this.sessionService.idleExpiresAt(now).toISOString(),
         },
         user: {
           email: user.email,

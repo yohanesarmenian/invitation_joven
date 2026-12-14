@@ -4,7 +4,8 @@ import type {
   AdminInvitationDetailResponse,
   UpdateAdminInvitationRequest,
 } from "@wedding-invitation/api-client/src/index";
-import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
+import { sessionEnded } from "../src/auth/session-expiry";
+import { useDraftProtection } from "../src/auth/draft-protection";
 import type { FormErrors } from "../src/invitations/form-state";
 import { updateInvitation } from "../src/invitations/lifecycle";
 import { useHydrated } from "../src/invitations/use-hydrated";
@@ -83,19 +84,24 @@ export function EditInvitationForm({
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLDivElement>(null);
-  const [fields, setFields] = useState<EditFields>({
+  const [initialFields] = useState<EditFields>(() => ({
     displayName: invitation.displayName,
     greetingName: invitation.greetingName ?? "",
     allowPlusOne: invitation.allowPlusOne,
     children: String(invitation.maxAdditionalChildren),
     notes: invitation.notes ?? "",
     side: invitation.side ?? "",
-  });
+  }));
+  const [fields, setFields] = useState(initialFields);
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [conflict, setConflict] = useState(false);
   const [deadlineEdit, setDeadlineEdit] = useState<WibMinuteEdit>();
+  const release = useDraftProtection(
+    deadlineEdit !== undefined ||
+      JSON.stringify(fields) !== JSON.stringify(initialFields),
+  );
 
   function field<K extends keyof EditFields>(key: K, value: EditFields[K]) {
     setFields((current) => ({ ...current, [key]: value }));
@@ -140,13 +146,14 @@ export function EditInvitationForm({
     );
     // Success keeps the form locked until the detail page replaces it.
     if (result.kind === "updated") {
+      release();
       window.location.replace(`/invitations/${invitation.id}?updated=1`);
       return;
     }
     setPending(false);
     busy.current = false;
     if (result.kind === "session-ended") {
-      window.location.replace(SESSION_ENDED_PATH);
+      sessionEnded();
       return;
     }
     if (result.kind === "csrf") {

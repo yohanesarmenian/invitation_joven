@@ -1,4 +1,5 @@
 "use client";
+import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
   type ApiComponents,
@@ -21,7 +22,7 @@ const client = () =>
     redirect: "error",
   });
 const options = (csrfToken: string) => ({
-  headers: { "X-CSRF-Token": csrfToken },
+  headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
   signal: AbortSignal.timeout(30_000),
 });
 async function run<T>(

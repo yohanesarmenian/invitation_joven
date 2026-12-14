@@ -47,8 +47,9 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
   await expect(
     page.getByText("Data ini baru diubah di tempat lain."),
   ).toBeVisible();
-  // The mock session is still valid, so login bounces onward; assert the redirect itself.
-  const ended = page.waitForRequest(/\/login\?session=ended/);
   await save.click();
-  await ended;
+  await expect(
+    page.getByRole("alertdialog", { name: "Masuk kembali" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/reports$/);
 });
