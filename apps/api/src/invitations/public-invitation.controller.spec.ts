@@ -98,12 +98,14 @@ describe("PublicInvitationController", () => {
       .inject({
         method: "GET",
         url: `/api/public/invitations/${credential}`,
+        headers: { "x-invitation-open": "1" },
       });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(responseBody);
     expect(service.retrievePublicInvitation).toHaveBeenCalledExactlyOnceWith(
       credential,
+      true,
     );
   });
 
@@ -135,6 +137,7 @@ describe("PublicInvitationController", () => {
     });
     expect(service.retrievePublicInvitation).toHaveBeenCalledExactlyOnceWith(
       "bad",
+      false,
     );
   });
 

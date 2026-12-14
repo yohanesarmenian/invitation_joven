@@ -226,7 +226,12 @@ async function setup(prisma: PrismaService, statePath: string): Promise<void> {
 async function read(prisma: PrismaService): Promise<void> {
   const invitation = await prisma.invitation.findUnique({
     where: { id: SMOKE_INVITATION_ID },
-    select: { firstOpenedAt: true, lastOpenedAt: true, openCount: true },
+    select: {
+      firstOpenedAt: true,
+      lastOpenedAt: true,
+      openCount: true,
+      updatedAt: true,
+    },
   });
 
   if (invitation === null) {
@@ -235,9 +240,12 @@ async function read(prisma: PrismaService): Promise<void> {
 
   process.stdout.write(
     `${JSON.stringify({
+      firstOpenedAt: invitation.firstOpenedAt?.toISOString() ?? null,
       firstOpenedAtPresent: invitation.firstOpenedAt !== null,
+      lastOpenedAt: invitation.lastOpenedAt?.toISOString() ?? null,
       lastOpenedAtPresent: invitation.lastOpenedAt !== null,
       openCount: invitation.openCount,
+      updatedAt: invitation.updatedAt.toISOString(),
     })}\n`,
   );
 }

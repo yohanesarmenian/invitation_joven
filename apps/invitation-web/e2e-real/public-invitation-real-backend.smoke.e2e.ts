@@ -111,6 +111,7 @@ test("real backend: one retrieval per server render, client stages stay local", 
 }) => {
   const state = readSmokeState();
   const expectedOpenCount = state.beforeOpenCount + 1;
+  const { updatedAt } = runFixtureCli<SmokeFixtureRead>("read");
 
   await page.goto(`/i/${state.publicCredential}`);
 
@@ -128,6 +129,7 @@ test("real backend: one retrieval per server render, client stages stay local", 
   expect(afterRender.openCount).toBe(expectedOpenCount);
   expect(afterRender.firstOpenedAtPresent).toBe(true);
   expect(afterRender.lastOpenedAtPresent).toBe(true);
+  expect(afterRender.updatedAt).toBe(updatedAt);
 
   await openButton.click();
   await page
@@ -176,6 +178,86 @@ test("real backend: one retrieval per server render, client stages stay local", 
   expect(visibleText).not.toContain(state.publicCredential);
 });
 
+test("real backend: only guest page views record an open", async ({
+  page,
+  request,
+}) => {
+  const state = readSmokeState();
+  const path = `/i/${state.publicCredential}`;
+  const read = () => runFixtureCli<SmokeFixtureRead>("read");
+  // Works from a fresh fixture (no opens yet) or after earlier tests opened it.
+  const before = read();
+  const forged = { "x-invitation-open": "1" };
+  const whatsApp = "WhatsApp/2.23.20.0 A";
+
+  // Each of these still gets a normal response, but none is a guest view, and
+  // a visitor-supplied marker must not turn any of them into one.
+  const nonViews = [
+    request.head(path, { headers: forged }),
+    request.get(path, { headers: { ...forged, "user-agent": whatsApp } }),
+    request.get(path, {
+      headers: { ...forged, "user-agent": "facebookexternalhit/1.1" },
+    }),
+    request.get(path, {
+      headers: { ...forged, "user-agent": "TelegramBot (like TwitterBot)" },
+    }),
+    request.get(path, {
+      headers: { ...forged, "sec-purpose": "prefetch;prerender" },
+    }),
+    request.get(`${path}/calendar/${state.eventId}`, { headers: forged }),
+    // Next renders this as a full document; the proxy must still judge it.
+    request.get(path, {
+      headers: {
+        ...forged,
+        "next-router-prefetch": "1",
+        "user-agent": whatsApp,
+      },
+    }),
+  ];
+  for (const response of await Promise.all(nonViews)) {
+    expect(response.status()).toBe(200);
+  }
+
+  // A real Next router prefetch is answered with an RSC payload and never runs
+  // the page body, so it cannot record even with a forged marker.
+  const prefetch = await request.get(path, {
+    headers: { ...forged, rsc: "1", "next-router-prefetch": "1" },
+  });
+  expect(prefetch.status()).toBe(200);
+  expect(prefetch.headers()["content-type"]).toContain("text/x-component");
+
+  expect(read()).toEqual(before);
+
+  // First browser visit: one open. A first-ever open sets both timestamps in
+  // the same statement; an existing history keeps its first open.
+  await page.goto(path);
+  await expect(
+    page.getByRole("button", { name: "Buka undangan" }),
+  ).toBeVisible();
+  const first = read();
+  expect(first.openCount).toBe(before.openCount + 1);
+  expect(first.lastOpenedAt).not.toBeNull();
+  expect(first.firstOpenedAt).toBe(before.firstOpenedAt ?? first.lastOpenedAt);
+  expect(Date.parse(first.lastOpenedAt!)).toBeGreaterThan(
+    Date.parse(before.lastOpenedAt ?? "1970-01-01T00:00:00Z"),
+  );
+  expect(first.updatedAt).toBe(before.updatedAt);
+
+  // Repeat visit: the count and last open move, first open and the admin
+  // edit-conflict token do not.
+  await page.goto(path);
+  await expect(
+    page.getByRole("button", { name: "Buka undangan" }),
+  ).toBeVisible();
+  const second = read();
+  expect(second.openCount).toBe(before.openCount + 2);
+  expect(second.firstOpenedAt).toBe(first.firstOpenedAt);
+  expect(Date.parse(second.lastOpenedAt!)).toBeGreaterThan(
+    Date.parse(first.lastOpenedAt!),
+  );
+  expect(second.updatedAt).toBe(before.updatedAt);
+});
+
 // ---------------------------------------------------------------------------
 test("real backend: guests accept, reopen, edit and decline without digital attendance", async ({
   page,
@@ -185,8 +267,11 @@ test("real backend: guests accept, reopen, edit and decline without digital atte
   try {
     await page.setViewportSize({ width: 320, height: 720 });
     await openInvitation(page, state.publicCredential);
+    const opened = runFixtureCli<SmokeFixtureRead>("read").openCount;
     await acceptInBrowser(page);
     await expect(page.getByText(ARRIVAL, { exact: true })).toBeVisible();
+    // The RSVP server action re-renders the page; that is not a new open.
+    expect(runFixtureCli<SmokeFixtureRead>("read").openCount).toBe(opened);
     await expect(
       page.locator(".guest-checkin-pass, .checkin-code"),
     ).toHaveCount(0);
