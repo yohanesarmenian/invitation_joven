@@ -29,6 +29,76 @@ function countPosts(page: Page, path: string) {
   return posts;
 }
 
+test("OWNER archives a page of active invitations in one confirmed request and keeps the other page", async ({
+  page,
+}) => {
+  const fixture = await createWorkflowFixture();
+  const code = randomUUID().slice(0, 8);
+  try {
+    const items = [];
+    for (const n of [1, 2, 3, 4])
+      items.push(
+        await fixture.household(`Archive ${code} ${n}`, { pending: true }),
+      );
+    const posts = countPosts(page, "/api/admin/invitations/bulk-archive");
+    const deletes = countPosts(page, "/api/admin/invitations/bulk-delete");
+    await signIn(page, fixture.owner.email, fixture.password);
+    await page.goto(
+      `/invitations?search=${code}&status=ACTIVE&pageSize=2&page=2`,
+    );
+    const results = page.getByRole("region", { name: "Tabel undangan" });
+    await expect(results.locator("tbody tr")).toHaveCount(2);
+    const chosen = [];
+    for (const item of items)
+      if (await rowNamed(results, item.name).count()) chosen.push(item.id);
+    expect(chosen).toHaveLength(2);
+    await results
+      .getByRole("checkbox", { name: "Pilih semua di halaman ini" })
+      .check();
+    const bar = page.getByRole("region", { name: "Pilihan undangan" });
+    const open = bar.getByRole("button", { name: "Arsipkan…" });
+    await open.click();
+    const dialog = page.getByRole("alertdialog", {
+      name: "Arsipkan 2 undangan?",
+    });
+    await expect(dialog).toContainText("Riwayatnya tetap tersedia");
+    await dialog.getByRole("button", { name: "Batal" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(posts).toHaveLength(0);
+    await open.click();
+    await dialog
+      .getByRole("button", { name: "Arsipkan 2 undangan" })
+      .dblclick();
+    await expect(toast(page, "2 undangan diarsipkan.")).toBeVisible();
+    await expect(page).toHaveURL(/[?&]page=1(&|$)/);
+    const params = new URL(page.url()).searchParams;
+    expect(params.get("status")).toBe("ACTIVE");
+    expect(params.get("search")).toBe(code);
+    expect(params.get("pageSize")).toBe("2");
+    await expect(bar).toHaveCount(0);
+    expect(posts).toHaveLength(1);
+    expect(JSON.parse(posts[0]!).ids.sort()).toEqual(chosen.sort());
+    expect(deletes).toHaveLength(0);
+    for (const item of items) {
+      const row = await fixture.prisma.invitation.findUniqueOrThrow({
+        where: { id: item.id },
+      });
+      expect(row.status).toBe(chosen.includes(item.id) ? "ARCHIVED" : "ACTIVE");
+    }
+    await page.goto(`/invitations?search=${code}&status=ARCHIVED`);
+    await expect(results.locator("tbody tr")).toHaveCount(2);
+    await results
+      .getByRole("checkbox", { name: "Pilih semua di halaman ini" })
+      .check();
+    await expect(
+      bar.getByRole("button", { name: "Hapus permanen…" }),
+    ).toBeVisible();
+    await expect(open).toHaveCount(0);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test("OWNER deletes one invitation from its row menu and archived ones in bulk", async ({
   page,
 }) => {
@@ -86,14 +156,13 @@ test("OWNER deletes one invitation from its row menu and archived ones in bulk",
     await expect(page).toHaveURL(`${origins.admin}/invitations?search=${code}`);
     expect(await exists(single.id)).toBe(0);
 
-    // Only archived rows are selectable.
-    await expect(
-      rowNamed(results, active.name).getByRole("checkbox"),
-    ).toHaveCount(0);
+    const activeBox = rowNamed(results, active.name).getByRole("checkbox");
+    await expect(activeBox).toBeEnabled();
     for (const item of archived.slice(0, 2))
       await results
         .getByRole("checkbox", { name: `Pilih ${item.name}`, exact: true })
         .check();
+    await expect(activeBox).toBeDisabled();
     const bar = page.getByRole("region", { name: "Pilihan undangan" });
     await expect(bar).toContainText("2 dipilih");
     const open = () =>

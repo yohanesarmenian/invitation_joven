@@ -23,6 +23,7 @@ const noun = { invitation: "undangan", message: "ucapan" };
 
 const Selection = createContext<{
   eligible: string[];
+  allLabel: string;
   selected: string[];
   setSelected: (ids: string[]) => void;
   disabled: boolean;
@@ -30,17 +31,19 @@ const Selection = createContext<{
 
 function useSelection() {
   const context = useContext(Selection);
-  if (!context) throw new Error("Bulk selection controls need <BulkDelete>.");
+  if (!context) throw new Error("Bulk selection controls need <BulkActions>.");
   return context;
 }
 
 /**
- * Selection and permanent delete for one list page. Key it by the page URL:
+ * Selection and bulk actions for one list page. Key it by the page URL:
  * a new page, filter, or sort starts with nothing selected.
  */
-export function BulkDelete({
+export function BulkActions({
   kind,
-  eligibleIds,
+  deleteIds,
+  archiveIds = [],
+  activeOnly = false,
   rowCount,
   page,
   previousHref,
@@ -48,11 +51,12 @@ export function BulkDelete({
   children,
 }: {
   kind: Kind;
-  /** Rows that may be selected: archived invitations, or every Ucapan. */
-  eligibleIds: string[];
+  deleteIds: string[];
+  archiveIds?: string[];
+  activeOnly?: boolean;
   rowCount: number;
   page: number;
-  /** The previous page with the same filters, for when a delete empties this page. */
+  /** Preserve filters when the action empties this page. */
   previousHref: string;
   csrfToken: string;
   children: ReactNode;
@@ -61,8 +65,19 @@ export function BulkDelete({
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
   const [picked, setSelected] = useState<string[]>([]);
-  // A refresh can drop rows; only ids still on the page count.
-  const selected = picked.filter((id) => eligibleIds.includes(id));
+  // The first pick locks the action. A mixed page defaults to selecting active rows.
+  const archiving =
+    kind === "invitation" &&
+    archiveIds.length > 0 &&
+    (!picked.length || archiveIds.includes(picked[0]!));
+  const eligible = archiving ? archiveIds : deleteIds;
+  const selected = picked.filter((id) => eligible.includes(id));
+  const allLabel =
+    archiveIds.length && deleteIds.length
+      ? archiving
+        ? "Pilih semua undangan aktif di halaman ini"
+        : "Pilih semua undangan yang diarsipkan di halaman ini"
+      : "Pilih semua di halaman ini";
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [csrf, setCsrf] = useState(csrfToken);
@@ -85,7 +100,7 @@ export function BulkDelete({
     );
   }
 
-  async function remove() {
+  async function submit() {
     if (request.current || !count || isSignoutPending()) return;
     request.current = true;
     setPending(true);
@@ -100,14 +115,22 @@ export function BulkDelete({
         headers: { "X-CSRF-Token": csrf },
         signal: AbortSignal.timeout(20_000),
       };
-      const { data, response, error } =
-        kind === "invitation"
+      const { data, response, error } = archiving
+        ? await client.POST("/api/admin/invitations/bulk-archive", options)
+        : kind === "invitation"
           ? await client.POST("/api/admin/invitations/bulk-delete", options)
           : await client.POST("/api/admin/messages/bulk-delete", options);
-      if (data) {
-        toast.success(`${data.deletedCount} ${noun[kind]} dihapus.`);
+      if (
+        data &&
+        (archiving
+          ? "archivedCount" in data && data.archivedCount === count
+          : "deletedCount" in data && data.deletedCount === count)
+      ) {
+        if ("archivedCount" in data)
+          toast.success(`${data.archivedCount} undangan diarsipkan.`);
+        else toast.success(`${data.deletedCount} ${noun[kind]} dihapus.`);
         setSelected([]);
-        if (data.deletedCount >= rowCount && page > 1)
+        if ((!archiving || activeOnly) && count === rowCount && page > 1)
           router.replace(previousHref);
         else router.refresh();
         return;
@@ -126,40 +149,52 @@ export function BulkDelete({
         if (session.kind === "authenticated") {
           setCsrf(session.auth.csrfToken);
           warn(
-            "Halaman diperbarui. Periksa pilihan, lalu konfirmasi penghapusan sekali lagi.",
+            archiving
+              ? "Halaman diperbarui. Periksa pilihan, lalu konfirmasi pengarsipan sekali lagi."
+              : "Halaman diperbarui. Periksa pilihan, lalu konfirmasi penghapusan sekali lagi.",
             false,
           );
           return;
         }
       }
       if (response.status === 403) {
-        warn("Hanya pemilik yang dapat menghapus data ini.", false);
+        warn(
+          archiving
+            ? "Hanya pemilik yang dapat mengarsipkan undangan."
+            : "Hanya pemilik yang dapat menghapus data ini.",
+          false,
+        );
         return;
       }
       if (response.status === 404 || response.status === 409) {
         warn(
-          kind === "invitation"
-            ? "Tidak ada undangan yang dihapus. Sebagian pilihan sudah berubah, sedang diperbarui, atau belum diarsipkan. Muat ulang halaman, lalu pilih lagi."
-            : "Tidak ada ucapan yang dihapus. Sebagian pilihan sudah tidak tersedia. Muat ulang halaman, lalu pilih lagi.",
+          archiving
+            ? "Tidak ada undangan yang diarsipkan. Sebagian pilihan sudah berubah atau sedang diperbarui. Muat ulang halaman, lalu pilih lagi."
+            : kind === "invitation"
+              ? "Tidak ada undangan yang dihapus. Sebagian pilihan sudah berubah, sedang diperbarui, atau belum diarsipkan. Muat ulang halaman, lalu pilih lagi."
+              : "Tidak ada ucapan yang dihapus. Sebagian pilihan sudah tidak tersedia. Muat ulang halaman, lalu pilih lagi.",
         );
         return;
       }
     } catch {
-      // A transport failure does not establish whether the delete committed.
+      // A transport failure does not establish whether the action committed.
     } finally {
       request.current = false;
       setPending(false);
       setConfirming(false);
     }
     warn(
-      "Hasil penghapusan belum terkonfirmasi. Muat ulang halaman sebelum mencoba lagi.",
+      archiving
+        ? "Hasil pengarsipan belum terkonfirmasi. Muat ulang halaman sebelum mencoba lagi."
+        : "Hasil penghapusan belum terkonfirmasi. Muat ulang halaman sebelum mencoba lagi.",
     );
   }
 
   return (
     <Selection.Provider
       value={{
-        eligible: eligibleIds,
+        eligible,
+        allLabel,
         selected,
         setSelected,
         disabled: !hydrated || signingOut || pending,
@@ -173,15 +208,15 @@ export function BulkDelete({
           className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-md"
         >
           <p aria-hidden="true" className="text-sm font-medium tabular-nums">
-            {count} dipilih
+            {count} dipilih{archiving ? " untuk diarsipkan" : ""}
           </p>
           <Button
             type="button"
-            variant="destructive"
+            variant={archiving ? "default" : "destructive"}
             disabled={!hydrated || signingOut || pending}
             onClick={() => setConfirming(true)}
           >
-            Hapus permanen…
+            {archiving ? "Arsipkan…" : "Hapus permanen…"}
           </Button>
         </div>
       )}
@@ -193,7 +228,27 @@ export function BulkDelete({
           {count > 0 ? `${count} dipilih` : ""}
         </p>
       )}
-      {confirming && count > 0 && (
+      {confirming && count > 0 && archiving && (
+        <ConfirmationDialog
+          id="bulk-archive-title"
+          describedBy="bulk-archive-description"
+          heading={`Arsipkan ${what}?`}
+          confirmLabel={`Arsipkan ${what}`}
+          destructive
+          mutedDestructive
+          pending={pending}
+          pendingLabel="Mengarsipkan…"
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => void submit()}
+        >
+          <p>
+            Undangan yang diarsipkan tidak bisa diaktifkan kembali. Tamu tidak
+            akan bisa membuka undangan, menjawab RSVP, atau meninggalkan ucapan.
+            Riwayatnya tetap tersedia di Admin.
+          </p>
+        </ConfirmationDialog>
+      )}
+      {confirming && count > 0 && !archiving && (
         <ConfirmationDialog
           id={`bulk-delete-${kind}-title`}
           describedBy={`bulk-delete-${kind}-description`}
@@ -204,7 +259,7 @@ export function BulkDelete({
           pending={pending}
           pendingLabel="Menghapus…"
           onCancel={() => setConfirming(false)}
-          onConfirm={() => void remove()}
+          onConfirm={() => void submit()}
         >
           <p>
             <strong>{what}</strong> yang dipilih akan dihapus permanen. Tindakan
@@ -223,12 +278,14 @@ export function BulkDelete({
 
 /** Tri-state header checkbox for every selectable row on this page. */
 export function SelectAllRows() {
-  const { eligible, selected, setSelected, disabled } = useSelection();
+  const { eligible, allLabel, selected, setSelected, disabled } =
+    useSelection();
   if (!eligible.length) return null;
   const all = selected.length === eligible.length;
   return (
     <Checkbox
-      aria-label="Pilih semua di halaman ini"
+      aria-label={allLabel}
+      title={allLabel}
       checked={all ? true : selected.length ? "indeterminate" : false}
       disabled={disabled}
       onCheckedChange={() => setSelected(all ? [] : eligible)}
@@ -237,13 +294,13 @@ export function SelectAllRows() {
 }
 
 export function SelectRow({ id, name }: { id: string; name: string }) {
-  const { selected, setSelected, disabled } = useSelection();
+  const { eligible, selected, setSelected, disabled } = useSelection();
   const checked = selected.includes(id);
   return (
     <Checkbox
       aria-label={`Pilih ${name}`}
       checked={checked}
-      disabled={disabled}
+      disabled={disabled || (selected.length > 0 && !eligible.includes(id))}
       onCheckedChange={() =>
         setSelected(
           checked ? selected.filter((item) => item !== id) : [...selected, id],

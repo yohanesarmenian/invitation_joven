@@ -3,7 +3,7 @@ import type { AdminGuestMessageListResponse } from "@wedding-invitation/api-clie
 import { SessionEndedRedirect } from "./session-ended-redirect";
 import { getGuestMessages } from "../src/messages/server-messages";
 import { messageListHref, type MessageQuery } from "../src/messages/query";
-import { BulkDelete, SelectAllRows, SelectRow } from "./bulk-delete";
+import { BulkActions, SelectAllRows, SelectRow } from "./bulk-actions";
 import { ListFooter } from "./list-footer";
 import { InfoTip } from "./info-tip";
 import { MessageStatusBadge } from "./status-badge";
@@ -156,10 +156,10 @@ export function MessageList({
           </EmptyContent>
         </Empty>
       ) : (
-        <BulkDelete
+        <BulkActions
           key={refreshHref}
           kind="message"
-          eligibleIds={items.map((item) => item.id)}
+          deleteIds={items.map((item) => item.id)}
           rowCount={items.length}
           page={page.number}
           previousHref={messageListHref(query, page.number - 1)}
@@ -309,7 +309,7 @@ export function MessageList({
               ))}
             </TableBody>
           </Table>
-        </BulkDelete>
+        </BulkActions>
       )}
       {data.items.length > 0 && (
         <ListFooter

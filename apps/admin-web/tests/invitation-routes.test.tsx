@@ -73,7 +73,7 @@ it("keeps one semantic table and one detail link per invitation for responsive r
   );
   expect(html.match(/<table\b/g)).toHaveLength(1);
   expect(html.match(/<tbody\b/g)).toHaveLength(1);
-  expect(html.match(/scope="col"/g)).toHaveLength(7);
+  expect(html.match(/scope="col"/g)).toHaveLength(8);
   expect(html.match(/scope="row"/g)).toHaveLength(list.items.length);
   expect(html).toMatch(/<table data-slot="table" [^>]*role="table"/);
   expect(html).toContain('aria-label="Tabel undangan"');
@@ -178,15 +178,20 @@ it("names an archived invitation in its row while the Status column is hidden", 
 });
 
 it.each([
-  { owner: true, statuses: ["ARCHIVED", "ACTIVE"], selectable: [true, false] },
-  { owner: true, statuses: ["ACTIVE", "ACTIVE"], selectable: [false, false] },
+  { owner: true, statuses: ["ARCHIVED", "ACTIVE"], selectable: [true, true] },
+  { owner: true, statuses: ["ACTIVE", "ACTIVE"], selectable: [true, true] },
+  {
+    owner: false,
+    statuses: ["ACTIVE", "ARCHIVED"],
+    selectable: [false, false],
+  },
   {
     owner: false,
     statuses: ["ARCHIVED", "ARCHIVED"],
     selectable: [false, false],
   },
 ] as const)(
-  "offers selection only on the owner's archived rows (owner $owner, $statuses)",
+  "offers selection on active and archived rows for owners only (owner $owner, $statuses)",
   ({ owner, statuses, selectable }) => {
     const items = statuses.map((status, index) => ({
       ...list.items[0]!,
@@ -212,7 +217,11 @@ it.each([
       /<th [^>]*scope="col"[^>]*>([\s\S]*?)<\/th>/,
     )![1];
     if (selectable.some(Boolean))
-      expect(firstHeader).toContain('aria-label="Pilih semua di halaman ini"');
+      expect(firstHeader).toContain(
+        statuses[0] !== statuses[1]
+          ? 'aria-label="Pilih semua undangan aktif di halaman ini"'
+          : 'aria-label="Pilih semua di halaman ini"',
+      );
     else expect(firstHeader).toBe("Undangan");
   },
 );

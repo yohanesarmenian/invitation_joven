@@ -6,7 +6,7 @@ import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
 import { getInvitations } from "../src/invitations/server-invitations";
 import { listHref, type InvitationQuery } from "../src/invitations/query";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
-import { BulkDelete, SelectAllRows, SelectRow } from "./bulk-delete";
+import { BulkActions, SelectAllRows, SelectRow } from "./bulk-actions";
 import { InvitationRowMenu } from "./invitation-row-menu";
 import { InvitationFilters } from "./invitation-filters";
 import { Button } from "./ui/button";
@@ -143,11 +143,13 @@ export function InvitationList({
   csrfToken: string;
 }) {
   const { items, page } = data;
-  // Only archived invitations can be deleted in bulk, by the owner.
+  const activeIds = owner
+    ? items.filter((item) => item.status === "ACTIVE").map((item) => item.id)
+    : [];
   const archivedIds = owner
     ? items.filter((item) => item.status === "ARCHIVED").map((item) => item.id)
     : [];
-  const selectable = archivedIds.length > 0;
+  const selectable = activeIds.length + archivedIds.length > 0;
   const filtered = Boolean(
     query.search ||
     query.status ||
@@ -203,10 +205,16 @@ export function InvitationList({
           </EmptyContent>
         </Empty>
       ) : (
-        <BulkDelete
-          key={listHref(query, query.page)}
+        <BulkActions
+          key={JSON.stringify([
+            listHref(query, query.page),
+            activeIds,
+            archivedIds,
+          ])}
           kind="invitation"
-          eligibleIds={archivedIds}
+          deleteIds={archivedIds}
+          archiveIds={activeIds}
+          activeOnly={query.status === "ACTIVE"}
           rowCount={items.length}
           page={page.number}
           previousHref={listHref(query, page.number - 1)}
@@ -305,9 +313,7 @@ export function InvitationList({
                   <TableRow key={item.id} role="row">
                     {selectable && (
                       <TableCell role="cell" className="pr-0 sm:pr-0">
-                        {item.status === "ARCHIVED" && (
-                          <SelectRow id={item.id} name={item.displayName} />
-                        )}
+                        <SelectRow id={item.id} name={item.displayName} />
                       </TableCell>
                     )}
                     <TableHead
@@ -434,7 +440,7 @@ export function InvitationList({
               })}
             </TableBody>
           </Table>
-        </BulkDelete>
+        </BulkActions>
       )}
       {items.length > 0 && (
         <ListFooter

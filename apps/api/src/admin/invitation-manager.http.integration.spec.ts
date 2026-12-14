@@ -320,6 +320,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       ["DELETE", `/api/admin/invitees/${inviteeId}`, undefined],
       ["PATCH", `/api/admin/messages/${randomUUID()}`, { isHidden: true }],
       ["DELETE", `/api/admin/messages/${randomUUID()}`, undefined],
+      ["POST", "/api/admin/invitations/bulk-archive", { ids: [id] }],
       ["POST", "/api/admin/invitations/bulk-delete", { ids: [id] }],
       ["POST", "/api/admin/messages/bulk-delete", { ids: [randomUUID()] }],
       ["POST", "/api/admin/staff", { email: "x@example.com" }],
