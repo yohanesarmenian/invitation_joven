@@ -562,9 +562,9 @@ function GallerySection() {
       </div>
       <InvitationGallery />
       <div className="gallery-scripture">
-        <blockquote lang="en">
-          <p>We love because he first loved us.</p>
-          <cite>1 John 4:19</cite>
+        <blockquote lang="id">
+          <p>Kita mengasihi, karena Allah lebih dahulu mengasihi kita.</p>
+          <cite>1 Yohanes 4:19</cite>
         </blockquote>
       </div>
     </section>
