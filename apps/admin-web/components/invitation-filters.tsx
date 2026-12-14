@@ -18,7 +18,13 @@ import { StatusTabs } from "./status-tabs";
 import { ToolbarSearch } from "./toolbar-search";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 type EventOption = { id: string; name: string; isActive: boolean };
@@ -237,7 +243,7 @@ export function InvitationFilters({
                       options={eventOptions(current.eventId)}
                     />
                   </Field>
-                  <Field>
+                  <Field data-invalid={Boolean(eventError) || undefined}>
                     <FieldLabel htmlFor="secondEventId">
                       Acara kedua (opsional)
                     </FieldLabel>
@@ -250,19 +256,13 @@ export function InvitationFilters({
                         eventError ? "event-filter-error" : undefined
                       }
                     />
+                    <FieldError id="event-filter-error">
+                      {eventError}
+                    </FieldError>
                   </Field>
                 </>
               )}
             </FieldSet>
-            {eventError && (
-              <p
-                id="event-filter-error"
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {eventError}
-              </p>
-            )}
           </PopoverContent>
         </Popover>
         {filtered && (
@@ -293,13 +293,7 @@ export function InvitationFilters({
           }}
         />
       </ListToolbar>
-      <p
-        id="search-error"
-        className="text-sm text-destructive empty:hidden"
-        role={searchError ? "alert" : undefined}
-      >
-        {searchError}
-      </p>
+      <FieldError id="search-error">{searchError}</FieldError>
       <p className="sr-only" role="status">
         {pending ? "Memuat undangan…" : ""}
       </p>

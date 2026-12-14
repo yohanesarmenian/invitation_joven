@@ -95,7 +95,7 @@ test("the invitation list downloads the Excel list the API builds", async ({
   await login(page, "xlsx-owner@example.com");
   await page.goto("/invitations");
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download daftar (Excel)" }).click();
+  await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("daftar-undangan.xlsx");
   // The mock serves fixed bytes; the API tests cover the workbook itself.

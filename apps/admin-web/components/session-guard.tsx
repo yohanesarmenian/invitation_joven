@@ -150,7 +150,8 @@ export function SessionGuard({ auth }: { auth: AdminAuthResponse }) {
         if (result.kind === "unavailable") setOffline(true);
         return;
       }
-      setOffline(false);
+      // A reply sent before the connection dropped must not hide the offline banner.
+      if (navigator.onLine) setOffline(false);
       // Another account signed in from another tab: never keep this page's data on screen.
       if (!adopt(result.auth)) {
         expire(); // cover the page while leaving
@@ -171,7 +172,7 @@ export function SessionGuard({ auth }: { auth: AdminAuthResponse }) {
         if (started !== signIns) return; // sent with the previous sign-in's cookie
         if (result.kind === "ok") {
           if (!adopt(result.auth)) return void check(); // another account: check() leaves
-          setOffline(false);
+          if (navigator.onLine) setOffline(false);
           tabs?.postMessage({
             type: "activity",
             sentAt: live.lastSentAt,

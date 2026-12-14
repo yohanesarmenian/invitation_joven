@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
 import { cn } from "../../lib/utils";
+import { actionRow } from "./form-actions";
 
 // shadcn Sheet without animations or the icon close button (callers render their own close control).
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -56,6 +57,21 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** Sticky action row at the bottom of a scrolling sheet form. */
+function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-footer"
+      className={cn(
+        actionRow,
+        "sticky bottom-0 mt-auto border-t bg-background p-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function SheetTitle({
   className,
   ...props
@@ -87,6 +103,7 @@ export {
   SheetClose,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,

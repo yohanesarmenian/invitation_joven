@@ -7,6 +7,7 @@ import { PasswordChangeForm } from "../../../components/password-change-form";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { getServerSession } from "../../../src/auth/server-session";
+import { Button } from "../../../components/ui/button";
 import {
   Card,
   CardContent,
@@ -15,7 +16,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 
-export const metadata = { title: "Ubah kata sandi" };
+export const metadata = { title: "Ubah Kata Sandi" };
 
 export default async function PasswordPage() {
   const session = await getServerSession();
@@ -36,7 +37,7 @@ export default async function PasswordPage() {
           </p>
           <CardTitle asChild>
             <h1 id="password-title" className="text-2xl">
-              Ubah kata sandi
+              Ubah Kata Sandi
             </h1>
           </CardTitle>
         </CardHeader>
@@ -47,12 +48,11 @@ export default async function PasswordPage() {
           {session.auth.user.mustChangePassword ? (
             <LogoutButton csrfToken={session.auth.csrfToken} />
           ) : (
-            <Link
-              className="text-sm underline-offset-4 hover:underline"
-              href={accountHome(session.auth.user.role)}
-            >
-              Kembali ke ruang kerja
-            </Link>
+            <Button asChild variant="ghost">
+              <Link href={accountHome(session.auth.user.role)}>
+                Kembali ke ruang kerja
+              </Link>
+            </Button>
           )}
         </CardFooter>
       </Card>

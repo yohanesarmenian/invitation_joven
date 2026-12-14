@@ -8,18 +8,17 @@ import {
 } from "../src/invitations/create-workflow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
-import { FieldDescription } from "./ui/field";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
 
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
   const [tone, setTone] = useState<"info" | "warning">("info");
   if (!safeInvitationUrl(publicUrl))
     return (
-      <p role="alert">
+      <ActionFeedback tone="error">
         Tautan belum dapat diverifikasi. Buka detail undangan dan muat tautan
         terbaru sebelum membagikannya.
-      </p>
+      </ActionFeedback>
     );
   async function copy() {
     try {
@@ -36,22 +35,24 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   return (
     <div
       data-testid="invitation-share"
-      className="my-6 grid min-w-0 gap-4 rounded-md bg-muted p-4 sm:p-[22px]"
+      className="my-6 grid min-w-0 gap-4 rounded-md bg-muted p-4 sm:p-5"
     >
-      <Label htmlFor="created-public-url">Tautan undangan</Label>
-      <Input
-        id="created-public-url"
-        readOnly
-        value={publicUrl}
-        onFocus={(event) => event.currentTarget.select()}
-        autoComplete="off"
-        spellCheck={false}
-        className="max-w-full min-w-0"
-      />
-      <FieldDescription>
-        Siapa pun yang memiliki tautan ini dapat membuka undangan ini. Bagikan
-        hanya kepada tamu yang dituju.
-      </FieldDescription>
+      <Field>
+        <FieldLabel htmlFor="created-public-url">Tautan undangan</FieldLabel>
+        <Input
+          id="created-public-url"
+          readOnly
+          value={publicUrl}
+          onFocus={(event) => event.currentTarget.select()}
+          autoComplete="off"
+          spellCheck={false}
+          className="max-w-full min-w-0"
+        />
+        <FieldDescription>
+          Siapa pun yang memiliki tautan ini dapat membuka undangan ini. Bagikan
+          hanya kepada tamu yang dituju.
+        </FieldDescription>
+      </Field>
       <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
         <Button type="button" onClick={copy}>
           Salin tautan

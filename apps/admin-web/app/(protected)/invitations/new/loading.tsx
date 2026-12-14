@@ -7,7 +7,7 @@ export default function Loading() {
   return (
     <CardsSkeleton
       label="Memuat acara pernikahan…"
-      header={<PageHeaderSkeleton eyebrow description />}
+      header={<PageHeaderSkeleton description />}
       cards={[96]}
     />
   );

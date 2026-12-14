@@ -127,9 +127,11 @@ test("RSVP detail renders saved responses without legacy check-in metadata", asy
   await expect(
     page.getByRole("rowheader", { name: "Anak tambahan", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("row", { name: /Reception Ya 4/ })).toBeVisible();
   await expect(
-    page.getByRole("row", { name: /Ceremony Tidak 0/ }),
+    page.getByRole("row", { name: /Reception Hadir 4/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("row", { name: /Ceremony Tidak hadir 0/ }),
   ).toBeVisible();
   await expect(page.getByText("Vegetarian")).toBeVisible();
   await expect(
@@ -168,9 +170,7 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
   await expect(sheet.getByText("Catatan tamu (hanya baca)")).toBeVisible();
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
   await expect(page.getByText("Masukkan alasan perubahan.")).toBeVisible();
-  await page
-    .getByLabel("Alasan perubahan (wajib)")
-    .fill("Guest called the owner");
+  await page.getByLabel("Alasan perubahan").fill("Guest called the owner");
   await page.getByLabel("Tidak hadir").check();
   await checkConfirmationKeyboard(
     page,
@@ -228,14 +228,14 @@ test("OWNER override stale conflict preserves form values and requires reload", 
   await login(page, "rsvp-conflict@example.com");
   await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
   await page.getByRole("button", { name: "Ubah RSVP" }).click();
-  await page.getByLabel("Alasan perubahan (wajib)").fill("Stale operator note");
+  await page.getByLabel("Alasan perubahan").fill("Stale operator note");
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
   await page
     .getByRole("alertdialog", { name: "Ubah RSVP" })
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
   await expect(page.getByText("RSVP ini telah berubah.")).toBeVisible();
-  await expect(page.getByLabel("Alasan perubahan (wajib)")).toHaveValue(
+  await expect(page.getByLabel("Alasan perubahan")).toHaveValue(
     "Stale operator note",
   );
   await expect(
@@ -261,7 +261,7 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
   await login(page, "rsvp-csrf@example.com");
   await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
   await page.getByRole("button", { name: "Ubah RSVP" }).click();
-  await page.getByLabel("Alasan perubahan (wajib)").fill("Refresh token only");
+  await page.getByLabel("Alasan perubahan").fill("Refresh token only");
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
   await page
     .getByRole("alertdialog", { name: "Ubah RSVP" })
@@ -285,7 +285,7 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
   await login(page, "rsvp-uncertain@example.com");
   await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
   await page.getByRole("button", { name: "Ubah RSVP" }).click();
-  await page.getByLabel("Alasan perubahan (wajib)").fill("Uncertain note");
+  await page.getByLabel("Alasan perubahan").fill("Uncertain note");
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
   await page
     .getByRole("alertdialog", { name: "Ubah RSVP" })
@@ -299,9 +299,9 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
 });
 
 for (const [email, title] of [
-  ["rsvp-error@example.com", "RSVP belum dapat dimuat"],
-  ["rsvp-forbidden@example.com", "Akses RSVP tidak tersedia"],
-  ["rsvp-malformed@example.com", "RSVP belum dapat dimuat"],
+  ["rsvp-error@example.com", "Belum dapat memuat RSVP"],
+  ["rsvp-forbidden@example.com", "Akses tidak tersedia"],
+  ["rsvp-malformed@example.com", "Belum dapat memuat RSVP"],
 ])
   test(`bounded RSVP read failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -362,22 +362,32 @@ test("status tabs wrap on phones instead of scrolling sideways", async ({
       await expect(
         tabs.getByRole("link", { name: /^Belum menjawab/ }),
       ).toHaveText(/\d/);
-      const fit = await tabs.evaluate((nav) => {
+      const measure = (nav: HTMLElement) => {
         const links = [...nav.querySelectorAll("a")];
+        // Phones stretch the tabs to fill each row; measure their natural width.
+        for (const a of links) a.style.flexGrow = "0";
+        const widest = Math.max(
+          ...links.map((a) => a.getBoundingClientRect().width),
+        );
+        for (const a of links) a.style.flexGrow = "";
         return {
+          width: nav.clientWidth,
           scrolls: nav.scrollWidth > nav.clientWidth,
           right: nav.getBoundingClientRect().right,
           // Linux CI fonts render ~3% wider: the widest tab keeps 16px spare.
-          spare:
-            nav.clientWidth -
-            Math.max(...links.map((a) => a.getBoundingClientRect().width)),
+          spare: nav.clientWidth - widest,
           inside: links.every(
             (a) =>
               a.getBoundingClientRect().right <=
               nav.getBoundingClientRect().right,
           ),
         };
-      });
+      };
+      // A swap back into the hidden streaming copy measures 0; re-measure until laid out.
+      let fit = { width: 0, scrolls: true, right: 0, spare: 0, inside: false };
+      await expect
+        .poll(async () => (fit = await tabs.evaluate(measure)).width)
+        .toBeGreaterThan(0);
       expect(fit.scrolls, `${path} at ${width}`).toBe(false);
       expect(fit.inside, `${path} at ${width}`).toBe(true);
       expect(fit.right).toBeLessThanOrEqual(width);

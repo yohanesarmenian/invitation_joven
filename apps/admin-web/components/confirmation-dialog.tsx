@@ -5,6 +5,7 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
@@ -92,7 +93,7 @@ export function ConfirmationDialog({
         <AlertDialogDescription asChild id={describedBy}>
           <div className="space-y-2">{children}</div>
         </AlertDialogDescription>
-        <div className="-mx-6 mt-6 flex flex-col gap-2 border-t px-6 pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+        <AlertDialogFooter>
           <AlertDialogCancel asChild>
             <Button
               variant="secondary"
@@ -118,7 +119,7 @@ export function ConfirmationDialog({
           >
             {pending ? pendingLabel : confirmLabel}
           </Button>
-        </div>
+        </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );

@@ -1,3 +1,4 @@
+import { formatWib } from "../forms/wib-date-time";
 import "server-only";
 import { cookies } from "next/headers";
 import {
@@ -153,15 +154,9 @@ export async function getImportDeadlineHint(): Promise<string> {
       nullableDate(data.initialDeadlineAt) &&
       nullableDate(data.finalEditDeadlineAt)
     ) {
-      const format = (value: string) =>
-        new Intl.DateTimeFormat("id-ID", {
-          timeZone: "Asia/Jakarta",
-          dateStyle: "long",
-          timeStyle: "short",
-        }).format(new Date(value)) + " WIB";
       if (data.initialDeadlineAt === null)
         return "Belum ada batas teknis RSVP yang ditetapkan.";
-      const first = format(data.initialDeadlineAt);
+      const first = formatWib(data.initialDeadlineAt);
       if (
         data.allowLateEdits &&
         data.finalEditDeadlineAt !== data.initialDeadlineAt
@@ -171,7 +166,7 @@ export async function getImportDeadlineHint(): Promise<string> {
           first +
           ". Perubahan " +
           (data.finalEditDeadlineAt
-            ? "sampai " + format(data.finalEditDeadlineAt)
+            ? "sampai " + formatWib(data.finalEditDeadlineAt)
             : "tanpa batas akhir") +
           "."
         );

@@ -4,6 +4,7 @@ import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture"
 import type { FreezeCatering } from "../src/reports/client";
 import { runnerOrigins } from "./origins";
 import { chooseOption } from "../e2e/helpers/choose-option";
+import { setWibDateTime, wibDateTimeField } from "../e2e/helpers/wib-date-time";
 
 const origins = runnerOrigins();
 let cleanup: (() => Promise<void>) | undefined;
@@ -345,7 +346,17 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/reports");
     await page.getByRole("tab", { name: "RSVP", exact: true }).click();
-    await page.getByLabel("Batas waktu umum (WIB)").fill("2026-01-02T00:30");
+    await setWibDateTime(page, "Batas waktu umum (WIB)", "2026-01-02T00:30");
+    // An invalid time is explained on the field itself after Save.
+    const initialDeadline = wibDateTimeField(page, "Batas waktu umum (WIB)");
+    await initialDeadline.time.fill("25.99");
+    await page.getByRole("button", { name: "Simpan pengaturan RSVP" }).click();
+    await expect(initialDeadline.group).toContainText(
+      "Pilih tanggal dan isi jam dalam WIB, misalnya 19.30.",
+    );
+    await expect(initialDeadline.time).toHaveAttribute("aria-invalid", "true");
+    await initialDeadline.time.fill("00.30");
+    await initialDeadline.time.blur();
     await page
       .getByRole("checkbox", {
         name: "Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas waktu umum",
@@ -471,7 +482,8 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       .getByRole("button", { name: "Muat ulang laporan katering", exact: true })
       .click();
     await page.getByRole("button", { name: "Perubahan", exact: true }).click();
-    const changes = page.getByRole("table", {
+    // Phones get one card per change instead of the table.
+    const changes = page.getByRole("list", {
       name: "Perubahan per undangan dan acara",
     });
     await expect(changes).toContainText("Hadir → Tidak hadir");

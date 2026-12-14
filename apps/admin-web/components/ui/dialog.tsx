@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { cn } from "../../lib/utils";
+import { actionRow } from "./form-actions";
 
 // Trimmed shadcn Dialog: no animations or close icon, sized and coloured like AlertDialog.
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -45,4 +46,14 @@ function DialogTitle({
   );
 }
 
-export { Dialog, DialogContent, DialogTitle };
+function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(actionRow, "-mx-6 mt-6 border-t px-6 pt-4", className)}
+      {...props}
+    />
+  );
+}
+
+export { Dialog, DialogContent, DialogFooter, DialogTitle };

@@ -1,8 +1,9 @@
 "use client";
+import { formatWib } from "../src/forms/wib-date-time";
 import { toast } from "sonner";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   cateringComparison,
   cateringLive,
@@ -16,7 +17,9 @@ import {
 import { sessionEnded } from "../src/auth/session-expiry";
 import { currentSession } from "../src/auth/browser-client";
 import { ActionFeedback } from "./action-feedback";
+import { cn } from "../lib/utils";
 import { InfoTip } from "./info-tip";
+import { PageError } from "./page-error";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { Card, CardTitle } from "./ui/card";
@@ -32,21 +35,120 @@ import {
   TableRow,
 } from "./ui/table";
 
-const wib = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Jakarta",
-});
-const stamp = (value: string) => wib.format(new Date(value)) + " WIB";
-
 // Column headers stay on one line; row headers (names) may wrap.
 const reportTable = "wrap-normal [&_tbody_th]:whitespace-normal";
+// Count tables: numbers right-aligned under right-aligned headers, so digits line up.
+const countTable = `${reportTable} [&_td]:text-right [&_td]:tabular-nums [&_thead_th:not(:first-child)]:text-right`;
 
-const liveColumns = [
-  ["Perkiraan", "Perkiraan jumlah tamu dari RSVP."],
-  ["Penyesuaian", "Riwayat penyesuaian kapasitas di lokasi."],
-  ["Total", "Perkiraan setelah penyesuaian kapasitas."],
-] as const;
+type EventRow = { id: string; name: string };
+type Column<Row> = {
+  label: string;
+  tip?: string;
+  value: (row: Row, index: number) => ReactNode;
+};
+
+const liveColumns: Column<CateringLive["totals"]["events"][number]>[] = [
+  {
+    label: "Perkiraan",
+    tip: "Perkiraan jumlah tamu dari RSVP.",
+    value: (event) => event.rsvpExpected,
+  },
+  {
+    label: "Penyesuaian",
+    tip: "Riwayat penyesuaian kapasitas di lokasi.",
+    value: (event) => event.capacityAdjustment,
+  },
+  {
+    label: "Total",
+    tip: "Perkiraan setelah penyesuaian kapasitas.",
+    value: (event) => event.expected,
+  },
+];
+
+function ColumnLabel({ label, tip }: { label: string; tip?: string }) {
+  if (!tip) return label;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {label}
+      <InfoTip label={`Tentang kolom ${label}`} text={tip} />
+    </span>
+  );
+}
+
+/** Counts per event: a table from `sm` up, one card per event on phones. The last column is the headline figure. */
+function EventCounts<Row extends EventRow>({
+  caption,
+  rows,
+  columns,
+}: {
+  caption: string;
+  rows: Row[];
+  columns: Column<Row>[];
+}) {
+  return (
+    <>
+      <ul aria-label={caption} className="flex flex-col gap-3 sm:hidden">
+        {rows.map((row, index) => (
+          <li key={row.id} className="rounded-lg border p-3">
+            <h3 className="font-medium">{row.name}</h3>
+            <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+              {columns.map((column, at) => {
+                const headline = at === columns.length - 1;
+                const ruled = headline && columns.length > 1 && "border-t pt-1";
+                return (
+                  <Fragment key={column.label}>
+                    <dt
+                      className={cn(
+                        headline ? "font-medium" : "text-muted-foreground",
+                        ruled,
+                      )}
+                    >
+                      <ColumnLabel {...column} />
+                    </dt>
+                    <dd
+                      className={cn(
+                        "text-right tabular-nums",
+                        headline && "text-base font-semibold",
+                        ruled,
+                      )}
+                    >
+                      {column.value(row, index)}
+                    </dd>
+                  </Fragment>
+                );
+              })}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <Table className={countTable} containerClassName="max-sm:hidden">
+        <TableCaption>{caption}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Acara</TableHead>
+            {columns.map((column) => (
+              <TableHead scope="col" key={column.label}>
+                <ColumnLabel {...column} />
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row, index) => (
+            <TableRow key={row.id}>
+              <TableHead scope="row">{row.name}</TableHead>
+              {columns.map((column) => (
+                <TableCell key={column.label}>
+                  {column.value(row, index)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </>
+  );
+}
 
 const viewLabels = {
   LIVE: "Data terkini",
@@ -67,7 +169,7 @@ const reportLabels: Record<string, string> = {
   RESTORED: "Undangan dipulihkan dari arsip",
   RSVP_STATUS_CHANGED: "Status RSVP berubah",
   SESSION_PARTICIPATION_CHANGED: "Keikutsertaan dalam acara berubah",
-  INVITEE_COUNT_CHANGED: "Jumlah tamu terdaftar berubah",
+  INVITEE_COUNT_CHANGED: "Jumlah tamu diundang berubah",
   EXPECTED_INCREASED: "Perkiraan jumlah tamu bertambah",
   EXPECTED_DECREASED: "Perkiraan jumlah tamu berkurang",
   CAPACITY_ADJUSTMENT_CHANGED: "Penyesuaian kapasitas berubah",
@@ -89,19 +191,36 @@ function reportLabel(code: string): string {
   return reportLabels[code] ?? code;
 }
 
+const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+
 function statusText(status: string | null) {
   return status === null ? "Di luar cakupan" : reportLabel(status);
 }
 
 function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
+  const stats = [
+    ["Undangan", data.households],
+    ["Tamu diundang", data.namedInvitees],
+    ["Hadir", data.accepted],
+    ["Tidak hadir", data.declined],
+    ["Belum menjawab", data.pending],
+  ] as const;
   return (
-    <p>
-      {data.households} undangan · {data.namedInvitees} tamu terdaftar ·{" "}
-      {data.accepted} hadir · {data.declined} tidak hadir · {data.pending} belum
-      menjawab
-    </p>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-8">
+      {stats.map(([label, value]) => (
+        // The number reads first; the label stays first in the DOM, as dl needs.
+        <div key={label} className="flex flex-col-reverse">
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
+
+// A confirmed rejection; every other notice is a recoverable or uncertain outcome.
+const saveFailed =
+  "Belum dapat menyimpan versi resmi. Tinjau daftar versi terbaru, lalu coba lagi.";
 
 function exportLinks(version: number) {
   const path = `/api/admin/reports/catering/snapshots/${version}/export?kind=`;
@@ -126,6 +245,87 @@ function exportLinks(version: number) {
   );
 }
 
+type ChangeRow = CateringComparison["changes"][number];
+
+/** Per-invitation changes: a table from `sm` up, one card per row on phones. */
+function ChangeRows({
+  rows,
+  eventName,
+}: {
+  rows: ChangeRow[];
+  eventName: (id: string) => string | undefined;
+}) {
+  const caption = "Perubahan per undangan dan acara";
+  const columns: [string, (row: ChangeRow) => ReactNode][] = [
+    ["Acara", (row) => eventName(row.eventId)],
+    [
+      "Status RSVP",
+      (row) =>
+        `${statusText(row.previousStatus)} → ${statusText(row.currentStatus)}`,
+    ],
+    [
+      "Perkiraan",
+      (row) =>
+        `${row.frozenExpected} → ${row.currentExpected} (${signed(row.netChange)})`,
+    ],
+    [
+      "Perubahan dan bukti",
+      (row) =>
+        `${row.changes.map(reportLabel).join(", ")}. ${row.evidence.map(reportLabel).join(", ")}.`,
+    ],
+  ];
+  const key = (row: ChangeRow) => row.invitationId + "/" + row.eventId;
+  const link = (row: ChangeRow) => (
+    <Link href={`/invitations/${row.invitationId}`}>
+      Lihat undangan {row.invitationId.slice(0, 8)}
+    </Link>
+  );
+  return (
+    <>
+      <ul aria-label={caption} className="flex flex-col gap-3 sm:hidden">
+        {rows.map((row) => (
+          <li key={key(row)} className="rounded-lg border p-3 text-sm">
+            <h3 className="font-medium underline-offset-4 [&_a]:underline">
+              {link(row)}
+            </h3>
+            <dl className="mt-2 flex flex-col gap-2">
+              {columns.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd>{value(row)}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <Table className={reportTable} containerClassName="max-sm:hidden">
+        <TableCaption>{caption}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Undangan</TableHead>
+            {columns.map(([label]) => (
+              <TableHead scope="col" key={label}>
+                {label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={key(row)}>
+              <TableHead scope="row">{link(row)}</TableHead>
+              {columns.map(([label, value]) => (
+                <TableCell key={label}>{value(row)}</TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </>
+  );
+}
+
 export function CateringReports({
   csrfToken,
   initial,
@@ -145,7 +345,7 @@ export function CateringReports({
   const [comparison, setComparison] = useState<CateringComparison>();
   const [view, setView] = useState<"LIVE" | "FROZEN" | "CHANGES">("LIVE");
   const [feedback, setFeedback] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   const [compareError, setCompareError] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -177,11 +377,7 @@ export function CateringReports({
         setSnapshots(history.data);
         setVersion((value) => value || history.data[0]?.version || 0);
       } else setSnapshots(undefined);
-      setError(
-        current.kind === "ok" && history.kind === "ok"
-          ? ""
-          : "Belum dapat memuat laporan katering. Coba lagi.",
-      );
+      setError(current.kind !== "ok" || history.kind !== "ok");
     });
     return () => {
       active = false;
@@ -247,7 +443,7 @@ export function CateringReports({
       setView("FROZEN");
       setFeedback("");
       toast.success(
-        `Laporan katering V${result.data.version} disimpan pada ${stamp(result.data.capturedAt)}.`,
+        `Laporan katering V${result.data.version} disimpan pada ${formatWib(result.data.capturedAt)}.`,
       );
     } else if (result.kind === "version-conflict") {
       setUncertain(undefined);
@@ -265,9 +461,7 @@ export function CateringReports({
           : "Versi resmi mungkin sudah tersimpan. Periksa hasil penyimpanan sebelum membuat versi baru.",
       );
     } else {
-      setFeedback(
-        "Belum dapat menyimpan versi resmi. Tinjau daftar versi terbaru, lalu coba lagi.",
-      );
+      setFeedback(saveFailed);
     }
   }
 
@@ -292,9 +486,10 @@ export function CateringReports({
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Segmented control: the pressed view is raised, not a second primary button. */}
+          {/* Segmented control: the pressed view is raised, not a second primary button.
+              Phones get three equal columns; long labels wrap inside their segment. */}
           <div
-            className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1"
+            className="grid w-full grid-cols-3 gap-1 rounded-lg bg-muted p-1 sm:inline-flex sm:w-fit"
             role="group"
             aria-label="Tampilan laporan katering"
           >
@@ -304,23 +499,34 @@ export function CateringReports({
                 type="button"
                 key={viewLabels[item]}
                 aria-pressed={view === item}
-                className="aria-pressed:bg-background aria-pressed:shadow-sm"
+                className="h-auto min-h-9 px-1.5 leading-tight whitespace-normal wrap-break-word aria-pressed:bg-background aria-pressed:shadow-sm sm:px-3"
                 onClick={() => setView(item)}
               >
                 {viewLabels[item]}
               </Button>
             ))}
           </div>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            Muat ulang laporan katering
-          </Button>
+          {!error && (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setRefresh((value) => value + 1)}
+            >
+              Muat ulang laporan katering
+            </Button>
+          )}
         </div>
-        <ActionFeedback tone="error">{error}</ActionFeedback>
-        {feedback && <p role="status">{feedback}</p>}
+        {error && (
+          <PageError
+            title="Belum dapat memuat laporan katering"
+            retry={() => setRefresh((value) => value + 1)}
+          >
+            Periksa koneksi Anda, lalu coba lagi.
+          </PageError>
+        )}
+        <ActionFeedback tone={feedback === saveFailed ? "error" : "warning"}>
+          {feedback}
+        </ActionFeedback>
         {conflictVersion !== undefined && (
           <Button
             variant="secondary"
@@ -379,37 +585,13 @@ export function CateringReports({
             {liveMatches && (
               <>
                 <HouseholdTotals data={live.totals} />
-                <Table className={reportTable}>
-                  <TableCaption>Jumlah tamu terkini per acara</TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Acara</TableHead>
-                      {liveColumns.map(([label, text]) => (
-                        <TableHead scope="col" key={label}>
-                          <span className="inline-flex items-center gap-1">
-                            {label}
-                            <InfoTip
-                              label={`Tentang kolom ${label}`}
-                              text={text}
-                            />
-                          </span>
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {live.totals.events.map((event) => (
-                      <TableRow key={event.id}>
-                        <TableHead scope="row">{event.name}</TableHead>
-                        <TableCell>{event.rsvpExpected}</TableCell>
-                        <TableCell>{event.capacityAdjustment}</TableCell>
-                        <TableCell>{event.expected}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <EventCounts
+                  caption="Jumlah tamu terkini per acara"
+                  rows={live.totals.events}
+                  columns={liveColumns}
+                />
                 <p className="text-sm text-muted-foreground">
-                  Diperbarui pada {stamp(live.generatedAt)} ·{" "}
+                  Diperbarui pada {formatWib(live.generatedAt)} ·{" "}
                   {archived
                     ? "Termasuk undangan yang diarsipkan"
                     : "Hanya undangan aktif"}{" "}
@@ -424,7 +606,7 @@ export function CateringReports({
                 </p>
                 <Button
                   type="button"
-                  className="self-start"
+                  className="w-full sm:w-auto sm:self-start"
                   disabled={
                     !snapshots ||
                     !live.totals.events.length ||
@@ -451,21 +633,24 @@ export function CateringReports({
                 placeholder="Belum ada versi tersimpan"
                 options={(snapshots ?? []).map((snapshot) => [
                   String(snapshot.version),
-                  `V${snapshot.version} · ${stamp(snapshot.capturedAt)}`,
+                  `V${snapshot.version} · ${formatWib(snapshot.capturedAt)}`,
                 ])}
                 onValueChange={(next) => setVersion(Number(next))}
               />
             </Field>
             {compareError && (
-              <ActionFeedback tone="error">
-                Belum dapat memuat perbandingan. Coba lagi.
-              </ActionFeedback>
+              <PageError
+                title="Belum dapat memuat perbandingan"
+                retry={() => setRefresh((value) => value + 1)}
+              >
+                Periksa koneksi Anda, lalu coba lagi.
+              </PageError>
             )}
             {selected && (
               <>
                 <p>
                   V{version} tersimpan pada{" "}
-                  {stamp(selected.snapshot.capturedAt)} ·{" "}
+                  {formatWib(selected.snapshot.capturedAt)} ·{" "}
                   {selected.snapshot.includeArchived
                     ? "Termasuk undangan yang diarsipkan"
                     : "Hanya undangan aktif"}{" "}
@@ -476,94 +661,53 @@ export function CateringReports({
                   <HouseholdTotals data={selected.frozen} />
                 ) : (
                   <p>
-                    Perbandingan diperbarui pada {stamp(selected.generatedAt)}.
+                    Perbandingan diperbarui pada{" "}
+                    {formatWib(selected.generatedAt)}.
                   </p>
                 )}
-                <Table className={reportTable}>
-                  <TableCaption>
-                    {view === "FROZEN"
+                <EventCounts
+                  caption={
+                    view === "FROZEN"
                       ? "Jumlah tamu pada versi resmi"
-                      : "Perkiraan tamu per acara saat disimpan dan saat ini"}
-                  </TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Acara</TableHead>
-                      <TableHead scope="col">Saat disimpan</TableHead>
-                      {view === "CHANGES" && (
-                        <>
-                          <TableHead scope="col">Saat ini</TableHead>
-                          <TableHead scope="col">Selisih</TableHead>
-                        </>
-                      )}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {selected.frozen.events.map((event, index) => (
-                      <TableRow key={event.id}>
-                        <TableHead scope="row">{event.name}</TableHead>
-                        <TableCell>{event.expected}</TableCell>
-                        {view === "CHANGES" && (
-                          <>
-                            <TableCell>
-                              {selected.live.events[index]?.expected}
-                            </TableCell>
-                            <TableCell>
-                              {(selected.live.events[index]?.expected ?? 0) -
-                                event.expected}
-                            </TableCell>
-                          </>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                      : "Perkiraan tamu per acara saat disimpan dan saat ini"
+                  }
+                  rows={selected.frozen.events}
+                  columns={[
+                    {
+                      label: "Saat disimpan",
+                      value: (event) => event.expected,
+                    },
+                    ...(view === "CHANGES"
+                      ? [
+                          {
+                            label: "Saat ini",
+                            value: (_: EventRow, index: number) =>
+                              selected.live.events[index]?.expected,
+                          },
+                          {
+                            label: "Selisih",
+                            value: (
+                              event: { expected: number },
+                              index: number,
+                            ) =>
+                              signed(
+                                (selected.live.events[index]?.expected ?? 0) -
+                                  event.expected,
+                              ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
                 {view === "CHANGES" &&
                   (selected.changes.length ? (
-                    <Table className={reportTable}>
-                      <TableCaption>
-                        Perubahan per undangan dan acara
-                      </TableCaption>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead scope="col">Undangan</TableHead>
-                          <TableHead scope="col">Acara</TableHead>
-                          <TableHead scope="col">Status RSVP</TableHead>
-                          <TableHead scope="col">Perkiraan</TableHead>
-                          <TableHead scope="col">Perubahan dan bukti</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {selected.changes.map((row) => (
-                          <TableRow key={row.invitationId + "/" + row.eventId}>
-                            <TableHead scope="row">
-                              <Link href={`/invitations/${row.invitationId}`}>
-                                Lihat undangan {row.invitationId.slice(0, 8)}
-                              </Link>
-                            </TableHead>
-                            <TableCell>
-                              {
-                                selected.frozen.events.find(
-                                  (event) => event.id === row.eventId,
-                                )?.name
-                              }
-                            </TableCell>
-                            <TableCell>
-                              {statusText(row.previousStatus)} →{" "}
-                              {statusText(row.currentStatus)}
-                            </TableCell>
-                            <TableCell>
-                              {row.frozenExpected} → {row.currentExpected} (
-                              {row.netChange > 0 ? "+" : ""}
-                              {row.netChange})
-                            </TableCell>
-                            <TableCell>
-                              {row.changes.map(reportLabel).join(", ")}.{" "}
-                              {row.evidence.map(reportLabel).join(", ")}.
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <ChangeRows
+                      rows={selected.changes}
+                      eventName={(id) =>
+                        selected.frozen.events.find((event) => event.id === id)
+                          ?.name
+                      }
+                    />
                   ) : (
                     <p>Belum ada perubahan untuk filter yang disimpan.</p>
                   ))}

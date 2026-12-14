@@ -17,7 +17,7 @@ import { ListSkeleton } from "../../../components/skeletons";
 import { RsvpFilters } from "../../../components/rsvp-filters";
 import { RsvpReadError, RsvpResults } from "../../../components/rsvp-list";
 import { Button } from "../../../components/ui/button";
-import { Alert } from "../../../components/ui/alert";
+import { PageError } from "../../../components/page-error";
 
 export const metadata = { title: "RSVP" };
 
@@ -58,27 +58,25 @@ export default async function RsvpsPage({
     <>
       <PageHeader
         title="RSVP"
+        description="Pantau jawaban tamu untuk setiap undangan."
         actions={
           <Button asChild variant="secondary">
             <Link
               href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
               prefetch={false}
             >
-              Lihat undangan yang belum dijawab
+              Tinjau yang belum menjawab
             </Link>
           </Button>
         }
       />
       {!query ? (
-        <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-base font-semibold">
-            Pencarian atau filter tidak valid
-          </h2>
-          <p>Alamat ini memuat parameter yang tidak didukung.</p>
-          <Link href="/rsvps" prefetch={false}>
-            Atur ulang pencarian dan filter
-          </Link>
-        </Alert>
+        <PageError
+          title="Pencarian atau filter tidak valid"
+          link={{ href: "/rsvps", label: "Atur ulang pencarian dan filter" }}
+        >
+          Alamat ini memuat parameter yang tidak didukung.
+        </PageError>
       ) : (
         <RsvpPageContent query={query} reads={reads!} />
       )}

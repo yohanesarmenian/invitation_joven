@@ -131,7 +131,7 @@ test("sidebar moves between the dashboard and event editors without a document l
   page.on("request", (request) => {
     if (request.resourceType() === "document") documents.push(request.url());
   });
-  for (const name of ["Acara", "Materi acara", "Dashboard"]) {
+  for (const name of ["Acara", "Materi Acara", "Dashboard"]) {
     await sidebarLink(page, name).click();
     await expect(heading(page, name)).toBeVisible();
   }

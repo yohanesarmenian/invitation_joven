@@ -4,5 +4,9 @@ import {
 } from "../../../components/skeletons";
 
 export default function Loading() {
-  return <InvitationListSkeleton header={<PageHeaderSkeleton actions={2} />} />;
+  return (
+    <InvitationListSkeleton
+      header={<PageHeaderSkeleton description actions={2} />}
+    />
+  );
 }

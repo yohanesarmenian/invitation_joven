@@ -1,10 +1,11 @@
+import { formatWib } from "../src/forms/wib-date-time";
 import type { ReactNode } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import type { ImportState, ImportAction } from "../src/imports/state";
 import { sideLabels } from "../src/invitations/side";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
+import { Card, CardTitle } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
 import {
   Collapsible,
@@ -28,12 +29,6 @@ export const disclosure = (label: ReactNode) => (
     </Button>
   </CollapsibleTrigger>
 );
-
-const previewTime = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 export function ImportPreview({
   state,
@@ -67,13 +62,13 @@ export function ImportPreview({
       }
     }
   }
-  const blankDeadline = "Mengikuti batas waktu RSVP bawaan";
+  const blankDeadline = "Mengikuti batas waktu umum";
   const editable = state.stage === "PREVIEW_READY";
   return (
     <section aria-labelledby="preview-title" className="flex flex-col gap-4">
-      <h2 id="preview-title" className="text-base font-semibold">
-        Pratinjau undangan
-      </h2>
+      <CardTitle asChild className="text-base">
+        <h2 id="preview-title">Pratinjau undangan</h2>
+      </CardTitle>
       <p>
         {simple
           ? "Periksa tamu dan acara setiap undangan. Semua undangan terpilih mengikuti batas waktu umum."
@@ -108,7 +103,7 @@ export function ImportPreview({
           </div>
           {workbook && (
             <div>
-              <dt>Tamu terdaftar pada baris valid</dt>
+              <dt>Tamu diundang pada baris valid</dt>
               <dd>{namedGuests}</dd>
             </div>
           )}
@@ -136,9 +131,7 @@ export function ImportPreview({
       )}
       <p>
         Pratinjau berlaku hingga:{" "}
-        <time dateTime={preview.expiresAt}>
-          {previewTime.format(new Date(preview.expiresAt))} WIB
-        </time>
+        <time dateTime={preview.expiresAt}>{formatWib(preview.expiresAt)}</time>
         .
       </p>
       <ol

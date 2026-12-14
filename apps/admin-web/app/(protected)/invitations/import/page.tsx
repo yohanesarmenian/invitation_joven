@@ -12,7 +12,7 @@ import { GuestImport } from "../../../../components/guest-import";
 import { InvitationReadError } from "../../../../components/invitation-list";
 import { CardsSkeleton } from "../../../../components/skeletons";
 import { started } from "../../../../src/started";
-export const metadata = { title: "Impor undangan" };
+export const metadata = { title: "Impor Undangan" };
 
 type ImportReads = Promise<
   [
@@ -61,7 +61,7 @@ export default async function ImportPage() {
   return (
     <>
       <PageHeader
-        title="Impor undangan"
+        title="Impor Undangan"
         description="Siapkan daftar, periksa tamu dan acara setiap undangan, lalu buat undangannya."
       />
       <Suspense

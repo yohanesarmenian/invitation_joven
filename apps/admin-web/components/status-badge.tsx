@@ -3,10 +3,26 @@ import { Archive, CircleCheck, CircleX, Clock, EyeOff } from "lucide-react";
 import { Badge } from "./ui/badge";
 
 // Status is never colour alone: each badge carries an icon (decorative) plus the glossary label.
-const rsvp = {
-  ACCEPTED: { variant: "success", Icon: CircleCheck, label: "Hadir" },
-  DECLINED: { variant: "muted", Icon: CircleX, label: "Tidak hadir" },
-  PENDING: { variant: "warning", Icon: Clock, label: "Belum menjawab" },
+// `color` is the badge's text token, reused by the dashboard RSVP bar so a status keeps one colour.
+export const rsvp = {
+  ACCEPTED: {
+    variant: "success",
+    Icon: CircleCheck,
+    label: "Hadir",
+    color: "var(--success-foreground)",
+  },
+  DECLINED: {
+    variant: "muted",
+    Icon: CircleX,
+    label: "Tidak hadir",
+    color: "var(--muted-foreground)",
+  },
+  PENDING: {
+    variant: "warning",
+    Icon: Clock,
+    label: "Belum menjawab",
+    color: "var(--warning-foreground)",
+  },
 } as const;
 
 export function RsvpStatusBadge({
@@ -17,9 +33,25 @@ export function RsvpStatusBadge({
   const { variant, Icon, label } = rsvp[status];
   return (
     <Badge variant={variant} data-rsvp-status={status}>
-      <Icon aria-hidden="true" className="size-3" />
+      {/* Below 375px the label alone carries the status, so names keep room to stay on one line. */}
+      <Icon aria-hidden="true" className="size-3 max-[375px]:hidden" />
       {label}
     </Badge>
+  );
+}
+
+/** One "Aktif" look for invitations, staff and events. */
+export function ActiveBadge({ active }: { active: boolean }) {
+  return active ? (
+    // The dot is a pseudo-element: no extra node per list row.
+    <Badge
+      variant="outline"
+      className="before:size-1.5 before:rounded-full before:bg-success-foreground before:content-['']"
+    >
+      Aktif
+    </Badge>
+  ) : (
+    <Badge variant="muted">Nonaktif</Badge>
   );
 }
 
@@ -29,13 +61,7 @@ export function InvitationStatusBadge({
   status: "ACTIVE" | "ARCHIVED";
 }) {
   return status === "ACTIVE" ? (
-    // The dot is a pseudo-element: no extra node per list row.
-    <Badge
-      variant="outline"
-      className="before:size-1.5 before:rounded-full before:bg-success-foreground before:content-['']"
-    >
-      Aktif
-    </Badge>
+    <ActiveBadge active />
   ) : (
     <Badge variant="muted">
       <Archive aria-hidden="true" className="size-3" />

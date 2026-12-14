@@ -17,10 +17,10 @@ it("numbers the session picker as the first step when several sessions exist", (
     <CreateInvitationForm events={events} csrfToken="c" />,
   );
   expect(steps(html)).toEqual([
-    "01 / Acara",
-    "02 / Tamu",
-    "03 / Undangan",
-    "04 / Periksa",
+    "1. Acara",
+    "2. Tamu",
+    "3. Undangan",
+    "4. Periksa",
   ]);
 });
 
@@ -28,7 +28,7 @@ it("keeps three steps when the single session is included automatically", () => 
   const html = renderToStaticMarkup(
     <CreateInvitationForm events={events.slice(0, 1)} csrfToken="c" />,
   );
-  expect(steps(html)).toEqual(["01 / Tamu", "02 / Undangan", "03 / Periksa"]);
+  expect(steps(html)).toEqual(["1. Tamu", "2. Undangan", "3. Periksa"]);
 });
 
 it("marks unfilled review values as placeholders, not data", () => {

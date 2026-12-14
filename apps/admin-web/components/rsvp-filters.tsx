@@ -13,6 +13,7 @@ import {
   type RsvpQuery,
 } from "../src/rsvps/query";
 import { Button } from "./ui/button";
+import { FieldError } from "./ui/field";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
 import { FormSelect, type SelectOption } from "./form-select";
 import { ListToolbar } from "./list-toolbar";
@@ -95,7 +96,7 @@ export function RsvpFilters({
         <FormSelect
           id="eventId"
           aria-label="Acara"
-          className="w-auto min-w-36"
+          className="w-auto sm:min-w-36"
           disabled={!hydrated}
           value={shown.eventId ?? ""}
           onValueChange={(eventId) => apply({ eventId })}
@@ -114,7 +115,7 @@ export function RsvpFilters({
         <FormSelect
           id="side"
           aria-label="Pihak"
-          className="w-auto min-w-36"
+          className="w-auto sm:min-w-36"
           disabled={!hydrated}
           value={shown.side ?? ""}
           onValueChange={(side) => apply({ side })}
@@ -148,13 +149,7 @@ export function RsvpFilters({
           }}
         />
       </ListToolbar>
-      <p
-        id="search-error"
-        className="text-sm text-destructive empty:hidden"
-        role={error ? "alert" : undefined}
-      >
-        {error}
-      </p>
+      <FieldError id="search-error">{error}</FieldError>
       <p className="sr-only" role="status">
         {pending ? "Memuat RSVP…" : ""}
       </p>

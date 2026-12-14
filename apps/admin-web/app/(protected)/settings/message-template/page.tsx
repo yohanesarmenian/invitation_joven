@@ -6,7 +6,7 @@ import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { MessageTemplateSettings } from "../../../../components/message-template-settings";
 
-export const metadata = { title: "Templat pesan" };
+export const metadata = { title: "Templat Pesan" };
 
 export default async function MessageTemplatePage() {
   const session = await getServerSession();
@@ -21,7 +21,7 @@ export default async function MessageTemplatePage() {
   return (
     <>
       <PageHeader
-        title="Templat pesan"
+        title="Templat Pesan"
         description="Satu pesan untuk semua undangan. Nama dan tautan terisi otomatis untuk tiap undangan."
       />
       <MessageTemplateSettings csrfToken={session.auth.csrfToken} />

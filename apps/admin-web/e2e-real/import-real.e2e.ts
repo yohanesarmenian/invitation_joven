@@ -158,14 +158,14 @@ async function openImport(page: Page) {
   await login(page);
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("heading", { name: "Impor undangan", exact: true }),
+    page.getByRole("heading", { name: "Impor Undangan", exact: true }),
   ).toBeVisible();
 }
 
 async function confirmImport(page: Page) {
   await page.getByRole("button", { name: "Periksa impor" }).click();
   await page
-    .getByRole("button", { name: "Konfirmasi impor", exact: true })
+    .getByRole("button", { name: "Impor undangan", exact: true })
     .click();
 }
 

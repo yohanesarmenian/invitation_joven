@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "../../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
-import Link from "next/link";
 import { Suspense } from "react";
 import { getServerSession } from "../../../src/auth/server-session";
 import { accountHome } from "../../../src/auth/navigation";
@@ -12,7 +11,7 @@ import {
 } from "../../../src/messages/query";
 import { MessageFilters } from "../../../components/message-filters";
 import { MessageResults } from "../../../components/message-list";
-import { Alert } from "../../../components/ui/alert";
+import { PageError } from "../../../components/page-error";
 import { SuccessToast } from "../../../components/success-toast";
 import { ListSkeleton } from "../../../components/skeletons";
 import { getGuestMessages } from "../../../src/messages/server-messages";
@@ -42,13 +41,12 @@ export default async function MessagesPage({
       />
       {params.deleted === "1" && <SuccessToast message="Ucapan dihapus." />}
       {!query ? (
-        <Alert variant="error" className="flex flex-col items-start gap-2">
-          <h2 className="text-base font-semibold">Filter ucapan tidak valid</h2>
-          <p>Alamat ini memuat parameter yang tidak didukung.</p>
-          <Link href="/messages" prefetch={false}>
-            Atur ulang filter ucapan
-          </Link>
-        </Alert>
+        <PageError
+          title="Filter ucapan tidak valid"
+          link={{ href: "/messages", label: "Atur ulang filter ucapan" }}
+        >
+          Alamat ini memuat parameter yang tidak didukung.
+        </PageError>
       ) : (
         <>
           <MessageFilters query={query} />

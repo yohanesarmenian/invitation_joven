@@ -14,9 +14,9 @@ import {
 } from "../src/invitations/lifecycle";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
 import { Alert } from "./ui/alert";
-import { FieldDescription } from "./ui/field";
+import { Field, FieldDescription, FieldLabel } from "./ui/field";
+import { FormActions } from "./ui/form-actions";
 import {
   Card,
   CardContent,
@@ -55,11 +55,12 @@ export function ArchiveInvitationDialog({
       confirmLabel="Arsipkan undangan"
       destructive
       describedBy="archive-desc"
-      heading="Arsipkan undangan"
+      heading="Arsipkan undangan?"
       id="archive-title"
       onCancel={onCancel}
       onConfirm={onConfirm}
       pending={pending}
+      pendingLabel="Mengarsipkan…"
     >
       <p>
         Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan
@@ -220,15 +221,7 @@ export function InvitationActions({
         <div ref={notice} tabIndex={-1}>
           {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         </div>
-        <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
-          <Button
-            variant="secondary"
-            disabled={!active || pending !== null}
-            onClick={() => viewPublicUrl()}
-            type="button"
-          >
-            {pending === "public-url" ? "Memuat…" : "Lihat tautan undangan"}
-          </Button>
+        <FormActions>
           <Button
             variant="destructive-outline"
             disabled={!active || pending !== null}
@@ -240,30 +233,29 @@ export function InvitationActions({
           <Button
             variant="secondary"
             disabled={!active || pending !== null}
-            onClick={() => setDialog("archive")}
+            onClick={() => viewPublicUrl()}
             type="button"
           >
-            Arsipkan undangan
+            {pending === "public-url" ? "Memuat…" : "Lihat tautan undangan"}
           </Button>
-        </div>
-        <DeleteAdminRecord
-          kind="invitation"
-          id={invitationId}
-          name={invitationName}
-          csrfToken={csrf}
-          disabled={pending !== null}
-        />
+        </FormActions>
         {publicUrl && (
           <div className="flex flex-col items-start gap-2 max-sm:items-stretch">
-            <Label htmlFor="publicUrl">Tautan undangan saat ini</Label>
-            <Textarea
-              id="publicUrl"
-              readOnly
-              rows={3}
-              value={publicUrl}
-              className="min-h-22 w-full wrap-anywhere"
-            />
-            <FieldDescription>Versi token saat ini: {version}</FieldDescription>
+            <Field>
+              <FieldLabel htmlFor="publicUrl">
+                Tautan undangan saat ini
+              </FieldLabel>
+              <Textarea
+                id="publicUrl"
+                readOnly
+                rows={3}
+                value={publicUrl}
+                className="min-h-22 wrap-anywhere"
+              />
+              <FieldDescription>
+                Versi tautan saat ini: {version}
+              </FieldDescription>
+            </Field>
             <Button
               variant="secondary"
               disabled={pending !== null}
@@ -285,6 +277,24 @@ export function InvitationActions({
             {pending === "recover" ? "Memuat ulang…" : "Muat ulang tautan"}
           </Button>
         )}
+        {/* Archive and delete sit apart from the link actions. */}
+        <div className="flex flex-wrap items-start gap-2 border-t pt-4 max-sm:flex-col max-sm:items-stretch">
+          <Button
+            variant="destructive-outline"
+            disabled={!active || pending !== null}
+            onClick={() => setDialog("archive")}
+            type="button"
+          >
+            Arsipkan undangan
+          </Button>
+          <DeleteAdminRecord
+            kind="invitation"
+            id={invitationId}
+            name={invitationName}
+            csrfToken={csrf}
+            disabled={pending !== null}
+          />
+        </div>
         {dialog === "archive" && (
           <ArchiveInvitationDialog
             onCancel={() => setDialog(null)}
@@ -297,11 +307,12 @@ export function InvitationActions({
             confirmLabel="Ganti tautan undangan"
             destructive
             describedBy="regenerate-desc"
-            heading="Ganti tautan undangan"
+            heading="Ganti tautan undangan?"
             id="regenerate-title"
             onCancel={() => setDialog(null)}
             onConfirm={confirmRegenerate}
             pending={pending === "regenerate"}
+            pendingLabel="Mengganti…"
           >
             <p>
               Setelah tautan baru dibuat, tautan lama langsung berhenti

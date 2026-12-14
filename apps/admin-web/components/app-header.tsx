@@ -30,7 +30,8 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
     () => false,
   );
   const trail = breadcrumbTrail(pathname);
-  // Below md only one crumb shows: the parent as a back link, or the page itself at the top level.
+  // Below md only one crumb shows: the parent as a back link, or at the top level the group
+  // ("Tamu"), since the leaf would repeat the h1 right under it.
   const back = trail.findLastIndex((crumb) => crumb.href);
   return (
     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4">
@@ -55,7 +56,7 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
         <BreadcrumbList className="flex-nowrap">
           {trail.map((crumb, index) => {
             const last = index === trail.length - 1;
-            const mobile = back === -1 ? last : index === back;
+            const mobile = back === -1 ? index === 0 : index === back;
             return (
               <Fragment key={crumb.label}>
                 {index > 0 && (

@@ -1,6 +1,5 @@
 import { SessionUnavailable } from "../../../../../components/session-unavailable";
 import { PageHeader } from "../../../../../components/page-header";
-import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../../src/auth/server-session";
@@ -8,7 +7,7 @@ import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
 import { getInvitationDetail } from "../../../../../src/invitations/server-invitations";
 import { InvitationReadError } from "../../../../../components/invitation-list";
 import { EditInvitationForm } from "../../../../../components/edit-invitation-form";
-import { Alert } from "../../../../../components/ui/alert";
+import { PageError } from "../../../../../components/page-error";
 import { CardsSkeleton } from "../../../../../components/skeletons";
 import { started } from "../../../../../src/started";
 
@@ -25,13 +24,12 @@ async function EditContent({
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (result.kind === "not-found")
     return (
-      <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-base font-semibold">Undangan tidak ditemukan</h2>
-        <p>Undangan ini tidak ditemukan.</p>
-        <Link href="/invitations" prefetch={false}>
-          Kembali ke undangan
-        </Link>
-      </Alert>
+      <PageError
+        title="Undangan tidak ditemukan"
+        link={{ href: "/invitations", label: "Kembali ke undangan" }}
+      >
+        Undangan ini tidak ditemukan.
+      </PageError>
     );
   if (result.kind !== "ready")
     return (
@@ -42,13 +40,12 @@ async function EditContent({
     );
   if (result.data.invitation.status === "ARCHIVED")
     return (
-      <Alert variant="error" className="flex flex-col items-start gap-2">
-        <h2 className="text-base font-semibold">Undangan diarsipkan</h2>
-        <p>Undangan yang diarsipkan tidak dapat diubah.</p>
-        <Link href={`/invitations/${id}`} prefetch={false}>
-          Kembali ke detail
-        </Link>
-      </Alert>
+      <PageError
+        title="Undangan diarsipkan"
+        link={{ href: `/invitations/${id}`, label: "Kembali ke detail" }}
+      >
+        Undangan yang diarsipkan tidak dapat diubah.
+      </PageError>
     );
   return (
     <EditInvitationForm
@@ -59,7 +56,7 @@ async function EditContent({
   );
 }
 
-export const metadata = { title: "Ubah undangan" };
+export const metadata = { title: "Ubah Undangan" };
 
 export default async function EditInvitationPage({
   params,
@@ -75,7 +72,7 @@ export default async function EditInvitationPage({
   return (
     <>
       <PageHeader
-        title="Ubah undangan"
+        title="Ubah Undangan"
         description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
       />
       <Suspense

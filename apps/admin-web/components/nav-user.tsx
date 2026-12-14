@@ -71,7 +71,7 @@ export function NavUser({
                     onClick={() => setOpenMobile(false)}
                   >
                     <KeyRound aria-hidden="true" />
-                    Ubah kata sandi
+                    Ubah Kata Sandi
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem

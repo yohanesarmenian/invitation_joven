@@ -1,6 +1,7 @@
 import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { chooseOption } from "./helpers/choose-option";
+import { setWibDateTime } from "./helpers/wib-date-time";
 import {
   chooseRowAction,
   openRowMenu,
@@ -27,9 +28,7 @@ async function form(page: Page, email = "create-owner@example.com") {
   await page
     .getByLabel("Nama undangan", { exact: true })
     .fill("  New sample household  ");
-  await page
-    .getByLabel("Nama lengkap (wajib)", { exact: true })
-    .fill("Sample guest");
+  await page.getByLabel("Nama lengkap", { exact: true }).fill("Sample guest");
   await expect(
     page.getByRole("region", { name: "Acara pernikahan" }),
   ).toContainText("disertakan secara otomatis");
@@ -92,7 +91,9 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
     page.getByRole("combobox", { name: "Per halaman", exact: true }),
   ).toHaveText("2 / halaman");
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
-  await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Halaman berikutnya", exact: true })
+    .click();
   await expect(page).toHaveURL(/page=2/);
   expect(new URL(page.url()).searchParams.get("status")).toBe("ACTIVE");
   expect(new URL(page.url()).searchParams.get("rsvpStatus")).toBe("PENDING");
@@ -435,9 +436,9 @@ test("valid beyond-final page preserves truthful totals and recovery", async ({
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
 });
 for (const [email, title] of [
-  ["list-error@example.com", "Undangan belum dapat dimuat"],
-  ["list-forbidden@example.com", "Akses undangan tidak tersedia"],
-  ["list-malformed@example.com", "Undangan belum dapat dimuat"],
+  ["list-error@example.com", "Belum dapat memuat undangan"],
+  ["list-forbidden@example.com", "Akses tidak tersedia"],
+  ["list-malformed@example.com", "Belum dapat memuat undangan"],
 ])
   test(`bounded list/event failure ${email}`, async ({ page }) => {
     await login(page, email);
@@ -463,6 +464,8 @@ test("no active events blocks creation", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Acara pernikahan tidak tersedia" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kelola acara" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Buat undangan", exact: true }),
   ).toHaveCount(0);
@@ -492,7 +495,7 @@ test("multiple active sessions require explicit selection before create", async 
   await expect(ceremony).not.toBeChecked();
   await expect(sessions.getByRole("checkbox")).toHaveCount(2);
   await page
-    .getByLabel("Nama lengkap (wajib)", { exact: true })
+    .getByLabel("Nama lengkap", { exact: true })
     .fill("Synthetic guest");
   const create = page.getByRole("button", {
     name: "Buat undangan",
@@ -534,9 +537,7 @@ test("create form payload is unchanged by Checkbox migration", async ({
 }) => {
   await login(page, "payload-owner@example.com");
   await page.goto("/invitations/new");
-  await page
-    .getByLabel("Nama lengkap (wajib)", { exact: true })
-    .fill("Payload guest");
+  await page.getByLabel("Nama lengkap", { exact: true }).fill("Payload guest");
   await page
     .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
       exact: true,
@@ -673,10 +674,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await page
     .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("2");
-  await page
-    .getByLabel("Tanggal batas RSVP (WIB)", { exact: true })
-    .fill("2026-12-25");
-  await page.getByLabel("Jam batas RSVP (WIB)", { exact: true }).fill("23:59");
+  await setWibDateTime(page, "Batas waktu RSVP (WIB)", "2026-12-25T23:59");
   await page.getByLabel("Catatan internal").fill(" private note ");
   await page.getByLabel("Izinkan satu pendamping").check();
   await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
@@ -821,9 +819,9 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     await route.fulfill({ response: await route.fetch() });
   });
   await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
-  await page.getByLabel("Nama lengkap (wajib)").fill("Sample guest");
+  await page.getByLabel("Nama lengkap", { exact: true }).fill("Sample guest");
   await chooseOption(page, "Kategori", "Dewasa");
-  await page.getByLabel("Label").fill("  duplicate  ");
+  await page.getByLabel("Label (opsional)").fill("  duplicate  ");
   await page
     .getByRole("button", { name: "Tambah tamu", exact: true })
     .last()
@@ -868,10 +866,10 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     });
   });
   await chooseRowAction(sampleRow, "Ubah");
-  await page.getByLabel("Nama lengkap (wajib)").fill("Edited guest");
+  await page.getByLabel("Nama lengkap", { exact: true }).fill("Edited guest");
   await chooseOption(page, "Kategori", "Anak");
-  await page.getByLabel("Label").fill("Child");
-  await page.getByRole("button", { name: "Simpan tamu" }).click();
+  await page.getByLabel("Label (opsional)").fill("Child");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
   // The conflict notice must sit inside the open form, not behind its backdrop.
   await expect(
     page
@@ -879,7 +877,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
       .getByRole("alert")
       .filter({ hasText: "Data tamu ini telah berubah" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Nama lengkap (wajib)")).toHaveValue(
+  await expect(page.getByLabel("Nama lengkap", { exact: true })).toHaveValue(
     "Edited guest",
   );
   expect(patchPayload).toEqual({
@@ -889,7 +887,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     label: "Child",
   });
   await page.unroute("**/api/admin/invitees/*");
-  await page.getByRole("button", { name: "Simpan tamu" }).click();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(page).toHaveURL(/inviteeUpdated=1/);
   await expect(page.locator("[data-sonner-toast]")).toContainText(
     "Data tamu diperbarui.",
@@ -1052,12 +1050,12 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await page.getByRole("link", { name: "Ubah undangan" }).click();
   await expect(
-    page.getByRole("heading", { name: "Ubah undangan", exact: true }),
+    page.getByRole("heading", { name: "Ubah Undangan", exact: true }),
   ).toBeVisible();
   await page
     .getByLabel("Nama undangan", { exact: true })
     .fill("Edited household");
-  await page.getByLabel("Jumlah maksimal anak tambahan (wajib)").fill("2");
+  await page.getByLabel("Jumlah maksimal anak tambahan").fill("2");
   await page.getByLabel("Izinkan satu pendamping").check();
   let patchBody: unknown;
   await page.route("**/api/admin/invitations/*", async (route) => {
@@ -1335,7 +1333,7 @@ test("list and dynamic create fit all required widths; keyboard controls work", 
       await page.goto(path);
       await expect(
         page.getByRole("heading", {
-          name: path.endsWith("new") ? "Buat undangan" : "Undangan",
+          name: path.endsWith("new") ? "Buat Undangan" : "Undangan",
           exact: true,
           level: 1,
         }),
@@ -1527,19 +1525,25 @@ test("owner selects one invitation status at a time and a new page or search cle
   await expect(bar).toHaveCount(0);
 
   await second.check();
-  await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Halaman berikutnya", exact: true })
+    .click();
   await expect(page).toHaveURL(/page=2/);
   await expect(rows).toHaveCount(2);
   await expect(bar).toHaveCount(0);
   // Coming back to page 1 shows the same rows, now unselected.
-  await page.getByRole("link", { name: "Sebelumnya", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Halaman sebelumnya", exact: true })
+    .click();
   await expect(page).not.toHaveURL(/page=2/);
   await expect(rows).toHaveCount(25);
   await expect(second).not.toBeChecked();
   await expect(bar).toHaveCount(0);
 
   // Household 26 is still on page 1 of the search results, unselected.
-  await page.getByRole("link", { name: "Berikutnya", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Halaman berikutnya", exact: true })
+    .click();
   await page.getByRole("checkbox", { name: "Pilih Household 26" }).check();
   await expect(bar).toContainText("1 dipilih");
   const search = page.getByRole("searchbox");

@@ -10,7 +10,10 @@ export async function checkConfirmationKeyboard(
   open: () => Promise<void> = () => trigger.click(),
 ) {
   await open();
-  const dialog = page.getByRole("alertdialog", { name, exact: true });
+  // Most headings ask the question ("Ubah RSVP?") and the confirm button repeats it without "?".
+  const dialog = page.getByRole("alertdialog", {
+    name: new RegExp(`^${name}\\??$`),
+  });
   const cancel = dialog.getByRole("button", { name: "Batal", exact: true });
   await expect(cancel).toBeFocused();
   // A stale link or script must not move focus onto the underlying workspace.

@@ -2,13 +2,18 @@ import { openDetailTab } from "./helpers/detail-tab";
 import { expect, test, type Page } from "@playwright/test";
 import { rowMenuTrigger } from "./helpers/row-menu";
 
-async function login(page: Page, email = "create-owner@example.com") {
+async function signIn(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page
     .getByLabel("Kata sandi", { exact: true })
     .fill("synthetic test password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login$/);
+}
+
+async function login(page: Page, email = "create-owner@example.com") {
+  await signIn(page, email);
   await expect(
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
@@ -88,9 +93,9 @@ for (const width of [320, 375, 412, 768, 1280]) {
         "Ucapan",
         "Laporan",
         "Acara",
-        "Materi acara",
+        "Materi Acara",
         "Musik",
-        "Templat pesan",
+        "Templat Pesan",
         "Staf",
       ]) {
         await expect(
@@ -124,12 +129,12 @@ for (const width of [320, 375, 412, 768, 1280]) {
     ).toBeInViewport();
     await page.goto("/invitations");
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
-    // From 375 the sort shares the side-filter row (the loading skeleton reserves two
-    // toolbar rows); at 320 the three controls cannot fit and wrap.
+    // From 412 the sort shares the side-filter row; below that the 16px phone controls
+    // cannot fit three across, so the sort takes its own full-width row.
     const top = async (name: string) =>
       (await page.getByRole("combobox", { name }).boundingBox())?.y;
     // A missing box gives NaN, never 0.
-    if (width >= 375)
+    if (width >= 412)
       await expect
         .poll(
           async () =>
@@ -337,25 +342,16 @@ async function expectLegendsInside(page: Page) {
   ).toEqual([]);
 }
 
-test("invitation form legends sit inside their bordered boxes", async ({
-  page,
-}) => {
+test("form legends sit inside their bordered boxes", async ({ page }) => {
   await login(page, "list-owner@example.com");
+  await page.goto(
+    "/event-content?eventId=11111111-1111-4111-8111-111111111111",
+  );
+  await expectLegendsInside(page);
+  // The invitation form's legends are screen-reader only (the numbered steps show them); they must still name each group.
   await page.goto("/invitations/new");
-  // The event legend is screen-reader only (the "01 / Acara" step labels it); the deadline legend sits in the details section.
-  await page
-    .getByRole("button", {
-      name: "Sapaan, pendamping, anak, dan batas waktu RSVP",
-    })
-    .click();
-  await expectLegendsInside(page);
-  await page.goto("/invitations");
-  await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("link", { name: "Ubah undangan" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Ubah undangan", exact: true }),
-  ).toBeVisible();
-  await expectLegendsInside(page);
+  for (const name of ["Acara", "Data tamu", "Pengaturan undangan opsional"])
+    await expect(page.getByRole("group", { name, exact: true })).toBeVisible();
 });
 
 for (const width of [320, 375, 412, 768, 1280]) {
@@ -442,14 +438,18 @@ const sweepRoutes = [
   "/invitations/new",
   "/invitations/import",
   "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+  "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit",
   "/rsvps",
+  "/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
   "/messages",
   "/reports",
   "/events",
   "/event-content",
+  "/event-content?eventId=11111111-1111-4111-8111-111111111111",
   "/settings/music",
   "/settings/message-template",
   "/settings/staff",
+  "/settings/activity",
   "/account/password",
 ];
 
@@ -468,6 +468,10 @@ for (const width of [320, 375, 412, 768, 1280]) {
       await page.goto(route);
       await expect(page.locator("main h1").first()).toBeVisible();
       await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
+      // Date fields stay dimmed until hydration; axe would read that faded text as low contrast.
+      await expect(
+        page.locator('[data-slot="field"][data-disabled]'),
+      ).toHaveCount(0);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -513,9 +517,129 @@ test("detail tabs fit 320px with room for wider Linux fonts", async ({
   // Measured straight after a resize: the phone sizes must apply at once, not animate in.
   await page.setViewportSize({ width: 320, height: 900 });
   // Linux renders the labels a few px wider than Windows, so keep spare room inside the column.
-  const { width, column } = await tabs.evaluate((node) => ({
-    width: node.scrollWidth,
-    column: node.parentElement!.clientWidth,
-  }));
+  // Phones stretch the tablist to the column, so measure what its labels need.
+  const { width, column } = await tabs.evaluate((node: HTMLElement) => {
+    node.style.width = "min-content";
+    const width = node.offsetWidth;
+    node.style.width = "";
+    return { width, column: node.parentElement!.clientWidth };
+  });
   expect(width).toBeLessThanOrEqual(column - 16);
 });
+
+// Every role lands on screens that read as one product: a Title Case h1, the breadcrumb on shell pages, no error.
+const roleViews: { email?: string; routes: string[] }[] = [
+  { routes: ["/login"] },
+  // Its own email keeps this sweep's mock state apart; the reports-server prefix unlocks report data.
+  { email: "reports-server-route-sweep@example.com", routes: sweepRoutes },
+  { email: "staff@example.com", routes: ["/checkin"] },
+  { email: "guest-manager@example.com", routes: ["/reception"] },
+  {
+    email: "invitation-manager@example.com",
+    routes: [
+      "/invitations",
+      "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+    ],
+  },
+];
+// Pages outside the admin shell carry no breadcrumb.
+const shellless = ["/login", "/checkin", "/reception", "/account/password"];
+// Indonesian joining words stay lowercase inside a title.
+const joiners = new Set(["dan", "di", "ke", "dari", "untuk", "atau", "&"]);
+
+for (const width of [320, 1280]) {
+  test(`every role sees a titled, located, error-free page at ${width}px`, async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    for (const { email, routes } of roleViews) {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+      });
+      const page = await context.newPage();
+      if (email) await signIn(page, email);
+      for (const route of routes) {
+        const at = `${email ?? "anonymous"} ${route} at ${width}px`;
+        await page.goto(route);
+        await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(
+          0,
+        );
+        const heading = page.getByRole("heading", { level: 1 });
+        await expect(heading, at).toHaveCount(1);
+        const title = (await heading.innerText()).trim();
+        expect(
+          title
+            .split(/\s+/)
+            .filter((word, index) => !(index > 0 && joiners.has(word)))
+            .filter((word) => /^\p{Ll}/u.test(word)),
+          `${at} h1 "${title}"`,
+        ).toEqual([]);
+        const breadcrumb = page.getByRole("navigation", {
+          name: "Lokasi halaman",
+        });
+        if (shellless.includes(route))
+          await expect(breadcrumb, at).toHaveCount(0);
+        else await expect(breadcrumb, at).toBeVisible();
+        await expect(
+          page.locator('[data-slot="alert"][data-variant="error"]:visible'),
+          at,
+        ).toHaveCount(0);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          `${at} overflows`,
+        ).toBe(true);
+      }
+      await context.close();
+    }
+  });
+}
+
+for (const width of [375, 1280]) {
+  test(`activity reads as actor, action, time and target at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page);
+    await page.goto("/settings/activity");
+    const rows = page
+      .getByRole("region", { name: "Tabel aktivitas" })
+      .locator("tbody tr");
+    const row = (action: string) => rows.filter({ hasText: action });
+    await expect(
+      row("Menghapus 3 ucapan")
+        .getByText("Ucapan tamu", { exact: true })
+        .filter({ visible: true }),
+    ).toHaveCount(1);
+    // The ID stays as a reference; the visible target leads with words.
+    const archived = row("Mengarsipkan undangan");
+    await expect(
+      archived
+        .getByRole("link", { name: "Buka undangan" })
+        .filter({ visible: true }),
+    ).toHaveAttribute(
+      "href",
+      "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+    );
+    await expect(
+      archived.getByText("Admin undangan").filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      archived.getByText("9 Des 2026, 15.45 WIB").filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      row("Menghapus undangan")
+        .getByText("Undangan sudah dihapus")
+        .filter({ visible: true }),
+    ).toBeVisible();
+    await expect(row("Mengimpor undangan")).toContainText(
+      "22 undangan, 51 tamu",
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+}

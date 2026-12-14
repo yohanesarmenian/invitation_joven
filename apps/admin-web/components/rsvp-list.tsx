@@ -1,4 +1,6 @@
+import { formatWib } from "../src/forms/wib-date-time";
 import { ListFooter } from "./list-footer";
+import { ReadError } from "./page-error";
 import { InfoTip } from "./info-tip";
 import Link from "next/link";
 import type { AdminRsvpListResponse } from "@wedding-invitation/api-client/src/index";
@@ -23,44 +25,13 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "./ui/empty";
-import { Alert } from "./ui/alert";
 
-export function RsvpReadError({
-  forbidden,
-  href,
-}: {
-  forbidden?: boolean;
-  href: string;
-}) {
-  return (
-    <Alert variant="error" className="flex flex-col items-start gap-2">
-      <h2 className="text-base font-semibold">
-        {forbidden ? "Akses RSVP tidak tersedia" : "RSVP belum dapat dimuat"}
-      </h2>
-      <p>
-        {forbidden
-          ? "Akun Anda tidak memiliki akses ke informasi ini."
-          : "Coba lagi. Belum ada perubahan yang disimpan."}
-      </p>
-      <Button asChild variant="secondary">
-        <a href={href}>Coba lagi</a>
-      </Button>
-    </Alert>
-  );
+export function RsvpReadError(props: { forbidden?: boolean; href: string }) {
+  return <ReadError subject="RSVP" {...props} />;
 }
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 function DateValue({ value }: { value: string }) {
-  return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>;
+  return <time dateTime={value}>{formatWib(value)}</time>;
 }
 
 export function RsvpList({

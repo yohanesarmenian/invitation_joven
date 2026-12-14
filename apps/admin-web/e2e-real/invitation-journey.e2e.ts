@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
+import { setWibDateTime } from "../e2e/helpers/wib-date-time";
 
 const origins = runnerOrigins();
 const publicOrigin = origins.invitation;
@@ -122,7 +123,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
               : "OTHER_ROUTE",
           routeStatus: routeResponse?.status() ?? null,
           createHeading: await page
-            .getByRole("heading", { name: "Buat undangan", exact: true })
+            .getByRole("heading", { name: "Buat Undangan", exact: true })
             .isVisible(),
           eventUnavailable: await page
             .getByRole("heading", {
@@ -132,7 +133,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
             .isVisible(),
           readUnavailable: await page
             .getByRole("heading", {
-              name: /^(Undangan belum dapat dimuat|Akses undangan tidak tersedia)$/,
+              name: /^(Belum dapat memuat undangan|Akses tidak tersedia)$/,
             })
             .isVisible(),
           loading: await page
@@ -155,12 +156,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     await page
       .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
       .fill("1");
-    await page
-      .getByLabel("Tanggal batas RSVP (WIB)", { exact: true })
-      .fill("2027-12-01");
-    await page
-      .getByLabel("Jam batas RSVP (WIB)", { exact: true })
-      .fill("00:30");
+    await setWibDateTime(page, "Batas waktu RSVP (WIB)", "2027-12-01T00:30");
     const response = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
