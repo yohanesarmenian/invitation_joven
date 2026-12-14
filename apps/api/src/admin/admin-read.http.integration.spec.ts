@@ -355,7 +355,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(80);
+    expect(routes).toHaveLength(81);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -458,6 +458,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/:invitationId/archive",
       "POST /api/admin/invitations/:invitationId/invitees",
       "POST /api/admin/invitations/:invitationId/regenerate-token",
+      "POST /api/admin/invitations/bulk-archive",
       "POST /api/admin/invitations/bulk-delete",
       "POST /api/admin/messages/bulk-delete",
       "POST /api/admin/reception/arrivals",
@@ -548,6 +549,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/:invitationId/archive",
       "POST /api/admin/invitations/:invitationId/invitees",
       "POST /api/admin/invitations/:invitationId/regenerate-token",
+      "POST /api/admin/invitations/bulk-archive",
       "POST /api/admin/invitations/bulk-delete",
       "POST /api/admin/messages/bulk-delete",
       "POST /api/admin/reception/arrivals",
