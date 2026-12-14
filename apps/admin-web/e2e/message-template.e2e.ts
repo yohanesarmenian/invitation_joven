@@ -209,6 +209,10 @@ test("the template library creates, duplicates, archives and sets side defaults"
     `/invitations?messageTemplate=${mockTemplateIds.family}`,
   );
   await page.getByRole("button", { name: "Batal" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Buang perubahan?" })
+    .getByRole("button", { name: "Buang perubahan" })
+    .click();
 
   // Archive explains that assignments stay put.
   await chooseRowAction(row("Teman Kantor"), "Arsipkan");
@@ -270,6 +274,73 @@ test("a template changed elsewhere reloads before it can be saved", async ({
       .filter({ hasText: "Perubahan templat disimpan." }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/settings\/message-template$/);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("cancelling a changed template asks first and keeps the draft unless it is discarded", async ({
+  page,
+}) => {
+  await login(page, "msgtpl-cancel@example.com");
+  const library = /\/settings\/message-template$/;
+  const rows = page.getByTestId("message-template-row");
+  const name = page.getByLabel("Nama templat");
+  const body = page.getByLabel("Isi pesan");
+  const batal = page.getByRole("button", { name: "Batal", exact: true });
+  const discard = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+
+  // An untouched form leaves at once.
+  await page.goto("/settings/message-template/new");
+  await batal.click();
+  await expect(page).toHaveURL(library);
+  await expect(discard).toHaveCount(0);
+
+  // Create: keep editing and Escape both keep every value.
+  await page.goto("/settings/message-template/new");
+  await name.fill("Draf Batal");
+  await body.fill("Halo [Nama]: [LINK UNDANGAN]");
+  await batal.click();
+  await expect(discard).toHaveAccessibleDescription(
+    "Perubahan yang belum disimpan akan hilang.",
+  );
+  await discard.getByRole("button", { name: "Lanjut mengedit" }).click();
+  await expect(discard).toHaveCount(0);
+  await expect(batal).toBeFocused();
+  await expect(name).toHaveValue("Draf Batal");
+  await expect(body).toHaveValue("Halo [Nama]: [LINK UNDANGAN]");
+  await batal.press("Enter");
+  const keepEditing = discard.getByRole("button", { name: "Lanjut mengedit" });
+  await expect(keepEditing).toBeFocused();
+  await expect(keepEditing).not.toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Escape");
+  await expect(discard).toHaveCount(0);
+  await expect(page).toHaveURL(/\/settings\/message-template\/new$/);
+  await expect(name).toHaveValue("Draf Batal");
+
+  // Kept drafts still hold the refresh and tab-close warning.
+  const warnsOnLeave = () =>
+    page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  expect(await warnsOnLeave()).toBe(true);
+
+  // Discarding returns to the library and saves nothing.
+  await batal.click();
+  await discard.getByRole("button", { name: "Buang perubahan" }).click();
+  await expect(page).toHaveURL(library);
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.filter({ hasText: "Draf Batal" })).toHaveCount(0);
+
+  // Edit: discarding leaves the saved text alone.
+  await page.goto(`/settings/message-template/${mockTemplateIds.family}`);
+  const savedBody = await body.inputValue();
+  await body.fill("Teks yang dibuang [LINK UNDANGAN]");
+  await batal.click();
+  await discard.getByRole("button", { name: "Buang perubahan" }).click();
+  await expect(page).toHaveURL(library);
+  await page.goto(`/settings/message-template/${mockTemplateIds.family}`);
+  await expect(body).toHaveValue(savedBody);
 });
 
 test("sharing uses the assigned template and a one-time override that is never saved", async ({
@@ -568,5 +639,64 @@ test("the export dialog starts from the list's side and template filters", async
   );
   await expect(dialog.getByTestId("messages-download-count")).toHaveText(
     "1 undangan aktif akan diunduh.",
+  );
+});
+
+test("the filter popover fits every screen width and scrolls when the screen is short", async ({
+  page,
+}) => {
+  await login(page, "msgtpl-filter-fit@example.com");
+  await page.goto("/invitations");
+  const trigger = page.getByRole("button", {
+    name: "Filter lainnya",
+    exact: true,
+  });
+  const popover = page.locator("[data-slot=popover-content]");
+  // Measure the settled panel, not a frame of its zoom-in.
+  const settled = () =>
+    popover.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    );
+  for (const width of [320, 375, 412, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await trigger.click();
+    await expect(
+      popover.getByRole("combobox", { name: "Templat pesan" }),
+    ).toBeInViewport({ ratio: 1 });
+    await settled();
+    const box = await popover.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        sideways: el.scrollWidth > el.clientWidth,
+      };
+    });
+    expect(box.left, `${width}px`).toBeGreaterThanOrEqual(16);
+    expect(box.right, `${width}px`).toBeLessThanOrEqual(width - 16);
+    expect(box.sideways, `${width}px`).toBe(false);
+    // Phones get the room that is left; wider screens keep the 20rem panel.
+    expect(box.width).toBe(Math.min(320, width - 32));
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+  }
+
+  // A short phone screen scrolls the panel instead of pushing filters off screen.
+  await page.setViewportSize({ width: 320, height: 480 });
+  await trigger.click();
+  await settled();
+  const fit = await popover.evaluate((el) => ({
+    bottom: el.getBoundingClientRect().bottom,
+    scrolls: el.scrollHeight > el.clientHeight,
+  }));
+  expect(fit.bottom).toBeLessThanOrEqual(480);
+  expect(fit.scrolls).toBe(true);
+  const last = popover.getByRole("combobox", { name: "Kriteria acara" });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await chooseOption(page, "Templat pesan", "Teman Kantor");
+  await expect(page).toHaveURL(
+    new RegExp(`messageTemplate=${mockTemplateIds.friends}`),
   );
 });

@@ -200,7 +200,7 @@ export function InvitationFilters({
           <PopoverContent
             align="start"
             collisionPadding={16}
-            className="max-h-(--radix-popover-content-available-height) w-80 gap-4 overflow-y-auto p-4"
+            className="max-h-(--radix-popover-content-available-height) w-80 max-w-(--radix-popover-content-available-width) gap-4 overflow-y-auto p-4"
           >
             <Field>
               <FieldLabel htmlFor="status">Status undangan</FieldLabel>

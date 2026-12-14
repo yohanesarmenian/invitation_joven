@@ -22,6 +22,7 @@ import {
 } from "../src/invitations/message-templates";
 import { isSide } from "../src/invitations/side";
 import { ActionFeedback } from "./action-feedback";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import { FormSelect } from "./form-select";
 import { cn } from "cn";
 import { Button } from "./ui/button";
@@ -105,6 +106,8 @@ export function MessageTemplateForm({
   );
   const [problem, setProblem] = useState<Problem>();
   const [busy, setBusy] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [discarded, setDiscarded] = useState(false);
   const saving = useRef(false);
 
   const trimmed = name.trim();
@@ -121,7 +124,7 @@ export function MessageTemplateForm({
     (side || null) !== saved.side ||
     body !== saved.body;
   const changed = !base || edited;
-  const release = useDraftProtection(edited);
+  const release = useDraftProtection(edited && !discarded);
 
   async function reloadLatest() {
     if (!base) return;
@@ -342,7 +345,7 @@ export function MessageTemplateForm({
               type="button"
               variant="secondary"
               disabled={busy}
-              onClick={onCancel}
+              onClick={() => (edited ? setConfirmingCancel(true) : onCancel())}
             >
               Batal
             </Button>
@@ -351,6 +354,26 @@ export function MessageTemplateForm({
             {busy ? "Menyimpan…" : base ? "Simpan perubahan" : "Simpan templat"}
           </Button>
         </FormActions>
+        {confirmingCancel && onCancel && (
+          <ConfirmationDialog
+            id="discard-template-title"
+            describedBy="discard-template-description"
+            heading="Buang perubahan?"
+            cancelLabel="Lanjut mengedit"
+            confirmLabel="Buang perubahan"
+            destructive
+            mutedDestructive
+            pending={false}
+            onCancel={() => setConfirmingCancel(false)}
+            onConfirm={() => {
+              setDiscarded(true);
+              setConfirmingCancel(false);
+              onCancel();
+            }}
+          >
+            <p>Perubahan yang belum disimpan akan hilang.</p>
+          </ConfirmationDialog>
+        )}
       </div>
       <section
         aria-labelledby="message-template-preview-heading"

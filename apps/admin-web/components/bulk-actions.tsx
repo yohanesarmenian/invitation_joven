@@ -292,6 +292,7 @@ export function SelectAllRows() {
   const all = selected.length === eligible.length;
   return (
     <Checkbox
+      formless
       aria-label={allLabel}
       title={allLabel}
       checked={all ? true : selected.length ? "indeterminate" : false}
@@ -306,6 +307,7 @@ export function SelectRow({ id, name }: { id: string; name: string }) {
   const checked = selected.includes(id);
   return (
     <Checkbox
+      formless
       aria-label={`Pilih ${name}`}
       checked={checked}
       disabled={disabled || (selected.length > 0 && !eligible.includes(id))}
