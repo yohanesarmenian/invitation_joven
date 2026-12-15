@@ -33,7 +33,7 @@ describe("Reception role and projection boundaries", () => {
   it("sends accounts without an admin area to the holding page and never accepts an arbitrary role", () => {
     expect(accountHome(["GUEST_MANAGER"])).toBe("/checkin");
     expect(accountHome(["CHECKIN_STAFF"])).toBe("/checkin");
-    expect(accountHome(["INVITATION_SENDER"])).toBe("/checkin");
+    expect(accountHome(["INVITATION_SENDER"])).toBe("/pengiriman");
     expect(accountHome(["INVITATION_MANAGER", "INVITATION_SENDER"])).toBe(
       "/invitations",
     );
@@ -66,12 +66,9 @@ describe("Reception role and projection boundaries", () => {
     ).rejects.toThrow("redirect:/checkin");
     await expect(ReceptionPage()).resolves.not.toBeNull();
   });
-  it("keeps sender-only accounts out of the shell and admin areas out of the holding page", async () => {
+  it("keeps admin areas, sender-only accounts included, out of the holding page", async () => {
     session.mockResolvedValue(signedIn(["INVITATION_SENDER"]));
-    await expect(
-      ProtectedLayout({ children: <p>OWNER private data</p> }),
-    ).rejects.toThrow("redirect:/checkin");
-    await expect(ReceptionPage()).resolves.not.toBeNull();
+    await expect(ReceptionPage()).rejects.toThrow("redirect:/pengiriman");
     session.mockResolvedValue(
       signedIn(["INVITATION_MANAGER", "INVITATION_SENDER"]),
     );

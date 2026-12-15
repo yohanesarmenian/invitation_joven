@@ -5,7 +5,7 @@ type StaffDto = AdminStaffListResponse["items"][number];
 
 type Role = StaffDto["roles"][number];
 type Staff = Map<string, StaffDto>;
-const assignableRoles: Role[] = ["INVITATION_MANAGER"];
+const assignableRoles: Role[] = ["INVITATION_MANAGER", "INVITATION_SENDER"];
 // Only this password passes the ownership confirmation, like the login mock.
 const ACTOR_PASSWORD = "synthetic test password";
 

@@ -123,7 +123,7 @@ export async function clientForRead() {
     headers: cookie ? { Cookie: `${name}=${cookie.value}` } : {},
   });
 }
-function result<T>(
+export function result<T>(
   status: number,
   data: unknown,
   guard: (value: unknown) => value is T,

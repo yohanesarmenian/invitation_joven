@@ -10,6 +10,7 @@ import { mockStaff } from "./mock-staff";
 import { mockEvents } from "./mock-events";
 import { mockReports } from "./mock-reports";
 import { mockSettings } from "./mock-settings";
+import { mockDistribution } from "./mock-distribution";
 import { mockSession, sessionTimes } from "./mock-session";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 type TestSession = {
@@ -69,7 +70,8 @@ createServer(async (request, response) => {
       return account(3, ["INVITATION_MANAGER"]);
     if (email === "guest-manager@example.com")
       return account(4, ["GUEST_MANAGER"]);
-    if (email === "sender@example.com")
+    // sender-<hook>@example.com: a sender whose queue scripts one failure (see mock-distribution).
+    if (email === "sender@example.com" || email.startsWith("sender-"))
       return account(6, ["INVITATION_SENDER"]);
     if (email === "manager-sender@example.com")
       return account(7, ["INVITATION_MANAGER", "INVITATION_SENDER"]);
@@ -164,6 +166,7 @@ createServer(async (request, response) => {
   if (await mockEvents(request, response, session)) return;
   if (await mockReports(request, response, session)) return;
   if (await mockSettings(request, response, session)) return;
+  if (await mockDistribution(request, response, session)) return;
   if (session?.role === "INVITATION_MANAGER") {
     // INVITATION_MANAGER responses omit RSVP, message, check-in, and open-tracking data.
     const hidden = new Set([

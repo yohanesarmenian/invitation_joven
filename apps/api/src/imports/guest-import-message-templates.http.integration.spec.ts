@@ -168,11 +168,11 @@ describe("guest import with message templates", () => {
     return book;
   }
 
-  /** Fills a downloaded workbook; `width` 7 or 8 imitates downloads made before Pihak or Templat Pesan existed. */
+  /** Fills a downloaded workbook; `width` 7, 8 or 9 imitates downloads made before Pihak, Templat Pesan or Nomor WhatsApp existed. */
   async function fill(
     book: ExcelJS.Workbook,
     lines: GuestLine[],
-    width = 9,
+    width = 10,
   ): Promise<Buffer> {
     const sheet = book.getWorksheet("Daftar tamu")!;
     // Guests start on row 2, as an admin would type them.
@@ -189,10 +189,9 @@ describe("guest import with message templates", () => {
         template,
       ].slice(0, width);
     });
-    if (width < 9) {
+    if (width < 10) sheet.spliceColumns(width + 1, 10 - width);
+    if (width < 9)
       book.removeWorksheet(book.getWorksheet("Pilihan templat")!.id);
-      sheet.spliceColumns(width + 1, 9 - width);
-    }
     return Buffer.from(await book.xlsx.writeBuffer());
   }
 
@@ -275,7 +274,7 @@ describe("guest import with message templates", () => {
     await prisma.$disconnect();
   });
 
-  it("imports workbooks downloaded before templates existed, older 7- and 8-column ones, and CSV", async () => {
+  it("imports workbooks downloaded before templates existed, older 7-, 8- and 9-column ones, and CSV", async () => {
     const fresh = await download();
     expect(fresh.worksheets.map((sheet) => sheet.name)).toEqual([
       "Daftar tamu",
@@ -296,7 +295,13 @@ describe("guest import with message templates", () => {
       8,
     );
 
-    for (const file of [seven, eight]) {
+    const nine = await fill(
+      await download(),
+      [["Sembilan Kolom", "Sembilan", "Wanita"]],
+      9,
+    );
+
+    for (const file of [seven, eight, nine]) {
       const response = await validate(file);
       expect(response.statusCode, response.body).toBe(201);
       expect(response.json().rows.map((row: PreviewRow) => row.status)).toEqual(
@@ -344,6 +349,7 @@ describe("guest import with message templates", () => {
 
     expect(await assignments()).toEqual({
       "Delapan Kolom": ["BRIDE", null],
+      "Sembilan Kolom": ["BRIDE", null],
       "Keluarga CSV": ["GROOM", "Pria Formal"],
       "Keluarga CSV Lama": [null, null],
       "Keluarga Kosong": [null, null],

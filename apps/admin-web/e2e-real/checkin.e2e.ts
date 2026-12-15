@@ -105,6 +105,7 @@ test("personal message reads the current link without recording an open and dete
     "Templat",
     "Link undangan",
     "Pesan",
+    "Nomor WhatsApp",
   ]);
   expect(rows).toContainEqual([
     household.name,
@@ -112,6 +113,7 @@ test("personal message reads the current link without recording an open and dete
     "Templat umum",
     link,
     `Halo ${household.name},\nBuka ${link} ya.`,
+    "",
   ]);
   expect(sheet.getCell("B2").dataValidation.formulae).toEqual([
     '"Pria,Wanita,Bersama"',

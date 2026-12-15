@@ -27,6 +27,7 @@ const codes = new Set([
   "POSSIBLE_DUPLICATE",
   "UNRESOLVED_MESSAGE_TEMPLATE",
   "MESSAGE_TEMPLATE_IGNORED",
+  "RECIPIENT_PHONE_REFORMATTED",
 ]);
 const templateRef = (v: unknown) => object(v) && uuid(v.id) && text(v.name);
 const templateSources = new Set([
@@ -55,6 +56,8 @@ function parsed(v: unknown) {
     (v.rsvpDeadlineAt === null || instant(v.rsvpDeadlineAt)) &&
     (v.rsvpDeadlineLocal === null) === (v.rsvpDeadlineAt === null) &&
     (v.side === undefined || isSide(v.side)) &&
+    (v.recipientPhone === undefined ||
+      (text(v.recipientPhone) && /^[1-9]\d{7,14}$/.test(v.recipientPhone))) &&
     // OWNER-only fields: absent for managers.
     (v.messageTemplate === undefined ||
       v.messageTemplate === null ||

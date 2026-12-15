@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import type { ImportState, ImportAction } from "../src/imports/state";
 import { ImportResolved } from "./import-message-templates";
+import { displayPhone } from "../src/invitations/phone";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardTitle } from "./ui/card";
@@ -192,6 +193,14 @@ export function ImportPreview({
                     <strong>Acara untuk seluruh undangan</strong> ·{" "}
                     {row.parsed.eligibleEventNames?.join(" dan ")}
                   </p>
+                  {row.parsed.recipientPhone && (
+                    <p>
+                      <strong>Nomor WhatsApp</strong> ·{" "}
+                      <span className="tabular-nums">
+                        {displayPhone(row.parsed.recipientPhone)}
+                      </span>
+                    </p>
+                  )}
                   <ImportResolved parsed={row.parsed} />
                   {(row.parsed.allowPlusOne ||
                     row.parsed.maxAdditionalChildren > 0) && (

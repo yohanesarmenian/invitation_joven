@@ -14,7 +14,10 @@ const events = ["Sakramen", "Resepsi"].map((name) => ({
   startsAt: null,
   venueName: null,
 }));
-function parse(data: string[][], headers = simpleHeaders.slice(0, 3)) {
+function parse(
+  data: (string | number)[][],
+  headers = simpleHeaders.slice(0, 3),
+) {
   return simpleGuestRows(
     [headers, ...data].map((cells, i) => ({
       cells,
@@ -144,5 +147,43 @@ describe("simple guest list", () => {
     const legacy = readSimpleSheet(book, events);
     expect(legacy[0]?.cells).toEqual(simpleHeaders.slice(0, 7));
     expect(legacy[1]?.cells).toHaveLength(7);
+  });
+  it("normalizes the Nomor WhatsApp column per household", () => {
+    const pad = ["", "", "", "", "", ""];
+    const rows = parse(
+      [
+        ["Keluarga Bima", "Bima", "Resepsi", ...pad, "0812-3456-7890"],
+        ["", "Sari", "", ...pad, "+62 812 3456 7890"],
+        ["Rina", "Rina", "Resepsi", ...pad, 81234567890],
+        ["Ayu", "Ayu", "Resepsi", ...pad, "12ab"],
+        ["Dodi", "Dodi", "Resepsi", ...pad, ""],
+        ["", "Eka", "", ...pad, "081299999999"],
+      ],
+      simpleHeaders,
+    );
+    expect(rows.map((r) => r.recipientPhone)).toEqual([
+      "6281234567890",
+      "6281234567890",
+      undefined,
+      undefined,
+    ]);
+    expect(rows[0]?.errors).toEqual([]);
+    expect(rows[1]?.warnings).toEqual([
+      expect.objectContaining({
+        code: "RECIPIENT_PHONE_REFORMATTED",
+        field: "recipientPhone",
+        rowNumber: 4,
+      }),
+    ]);
+    expect(rows[2]?.errors?.[0]).toMatchObject({
+      column: "Nomor WhatsApp",
+      message: "Gunakan format 08… atau +kode negara",
+      rowNumber: 5,
+    });
+    expect(rows[3]?.errors?.[0]).toMatchObject({
+      column: "Nomor WhatsApp",
+      rowNumber: 6,
+    });
+    expect(rows[3]?.errors?.[0]?.message).toContain("Baris tamu 7");
   });
 });
