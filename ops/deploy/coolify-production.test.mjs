@@ -326,6 +326,63 @@ test("first deployment requires manual dispatch and a matching production attest
   );
 });
 
+test("a stopped OVH clone may carry only the verified hash inherited before #172", async () => {
+  const f = unusedClone();
+  f.app.config_hash =
+    "751c6bcfe434bd55631dd3d09d87aaaf9f44127553719907ae4fd5bef3f8ade5";
+  const release = await planned(first, f);
+  assert.equal(release.plan.previousConfigurationHash, f.app.config_hash);
+  assert.deepEqual(release.plan.previousDeployments, []);
+  f.app.config_hash = null;
+  await assert.rejects(release.deploy(), /APPLIED_CONFIGURATION_HASH_MISMATCH/);
+  assert.ok(f.calls.every((c) => !c.method));
+  const same = unusedClone();
+  same.app.config_hash =
+    "751c6bcfe434bd55631dd3d09d87aaaf9f44127553719907ae4fd5bef3f8ade5";
+  const { deploy } = await planned(first, same);
+  assert.equal((await deploy()).status, "AWAITING_CUTOVER");
+});
+
+test("unused OVH diagnostics distinguish clone configuration failures without exposing values", async () => {
+  for (const [change, code] of [
+    [(f) => (f.app.config_hash = "0".repeat(64)), "OVH_CLONE_IDENTITY_FAILED"],
+    [
+      (f) => (f.storages.file_storages[0].resource_id = 24),
+      "OVH_STORAGE_IDENTITY_FAILED",
+    ],
+    [
+      (f) =>
+        (f.envs.find((row) => row.key === "DATABASE_URL").value =
+          "synthetic-secret"),
+      "OVH_DATABASE_SETTINGS_FAILED",
+    ],
+    [(f) => f.history.push(fixture().history[0]), "OVH_HISTORY_FAILED"],
+  ]) {
+    const f = unusedClone();
+    change(f);
+    const d = await diagnose(
+      f.api,
+      async () => {},
+      async () => {},
+      true,
+    );
+    assert.equal(d.status, "BLOCKED");
+    assert.equal(d.failure.code, code);
+    assert.doesNotMatch(JSON.stringify(d), /synthetic-secret/);
+    assert.ok(f.calls.every((c) => !c.method));
+  }
+  const d = await diagnose(
+    async () => {
+      throw Error("synthetic-secret");
+    },
+    async () => {},
+    async () => {},
+    true,
+  );
+  assert.equal(d.failure.code, "DIAGNOSTIC_SNAPSHOT_FAILED");
+  assert.doesNotMatch(JSON.stringify(d), /synthetic-secret/);
+});
+
 test("first deployment seals restore evidence and verifies only the new origin before cutover", async () => {
   const f = await planned(first, unusedClone());
   assert.deepEqual(f.plan.previousDeployments, []);
