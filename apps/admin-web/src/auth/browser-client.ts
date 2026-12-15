@@ -68,6 +68,11 @@ export async function changeOwnPassword(
       };
     if (response.status === 400 || response.status === 401)
       return { ok: false, message: "Periksa kedua kata sandi lalu coba lagi." };
+    if (response.status === 429)
+      return {
+        ok: false,
+        message: "Terlalu banyak percobaan kata sandi. Coba lagi nanti.",
+      };
     return { ok: false, message: "Kata sandi belum dapat diubah. Coba lagi." };
   } catch {
     return { ok: false, message: "Kata sandi belum dapat diubah. Coba lagi." };

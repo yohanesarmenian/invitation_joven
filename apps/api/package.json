@@ -12,6 +12,7 @@
     "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "test": "pnpm db:generate && vitest run --no-file-parallelism",
     "admin:bootstrap-owner": "tsx scripts/admin-bootstrap-owner.ts",
+    "admin:recover-owner-password": "tsx scripts/admin-recover-owner-password.ts",
     "openapi:generate": "tsx src/generate-openapi.ts",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",

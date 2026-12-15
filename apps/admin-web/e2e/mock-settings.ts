@@ -47,6 +47,9 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: {
         id: "dddddddd-dddd-4ddd-8ddd-000000000009",
         name: "Kerabat Lama",
@@ -67,6 +70,9 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: ["sideDefault"],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: {
         id: "dddddddd-dddd-4ddd-8ddd-000000000009",
         name: "Kerabat Lama",
@@ -87,11 +93,36 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: ["body", "name", "side"],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: {
         id: "dddddddd-dddd-4ddd-8ddd-000000000001",
         name: "Keluarga Pria",
         deleted: false,
       },
+    },
+    {
+      id: "eeeeeeee-eeee-4eee-8eee-000000000009",
+      occurredAt: "2026-12-11T02:00:00.000Z",
+      action: "OWNER_GRANTED",
+      actor: {
+        id: "eeeeeeee-eeee-4eee-8eee-0000000000a1",
+        email: "owner@example.com",
+        role: "OWNER",
+      },
+      actorRole: "OWNER",
+      invitationId: null,
+      importBatch: null,
+      changedFields: [],
+      deletedCount: null,
+      messageTemplate: null,
+      targetAdminUser: {
+        id: "eeeeeeee-eeee-4eee-8eee-0000000000a3",
+        email: "promoted-manager@example.com",
+      },
+      previousRoles: ["INVITATION_MANAGER", "INVITATION_SENDER"],
+      newRoles: ["OWNER"],
     },
     {
       id: "eeeeeeee-eeee-4eee-8eee-000000000004",
@@ -107,6 +138,9 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: 3,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: null,
     },
     {
@@ -123,6 +157,9 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: null,
     },
     {
@@ -139,6 +176,9 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: ["displayName", "rsvpDeadlineAt"],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: null,
     },
     {
@@ -161,6 +201,9 @@ const activity: AdminActivityListResponse = {
       },
       changedFields: [],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: null,
     },
     {
@@ -177,10 +220,13 @@ const activity: AdminActivityListResponse = {
       importBatch: null,
       changedFields: [],
       deletedCount: null,
+      targetAdminUser: null,
+      previousRoles: [],
+      newRoles: [],
       messageTemplate: null,
     },
   ],
-  page: { number: 1, pageSize: 80, totalItems: 8, totalPages: 1 },
+  page: { number: 1, pageSize: 80, totalItems: 9, totalPages: 1 },
 };
 
 function initialContent(eventId: string): Content {

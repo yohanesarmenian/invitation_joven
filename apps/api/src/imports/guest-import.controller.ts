@@ -24,7 +24,7 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import { adminActor } from "../admin/admin-activity.js";
-import { isInvitationManager } from "../admin/invitation-manager-view.js";
+import { usesManagerView } from "../admin/invitation-manager-view.js";
 import { AdminRoles } from "../auth/admin-roles.decorator.js";
 import { validationError } from "../auth/auth-errors.js";
 import type { RequestWithAdminContext } from "../common/admin-security.guard.js";
@@ -86,7 +86,7 @@ export class GuestImportController {
     return new StreamableFile(
       await this.guestImportService.downloadTemplate(
         layout === "simple",
-        !isInvitationManager(request),
+        !usesManagerView(request),
       ),
       {
         type: GUEST_WORKBOOK_MIME,
@@ -200,7 +200,7 @@ export class GuestImportController {
     return this.guestImportService.validatePreview({
       createdByAdminUserId: adminUserId,
       fields,
-      manager: isInvitationManager(request),
+      manager: usesManagerView(request),
       source: file,
     });
   }

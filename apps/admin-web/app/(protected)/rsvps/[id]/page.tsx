@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
+import { isOwner } from "../../../../src/auth/roles";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
@@ -22,8 +23,8 @@ export default async function RsvpDetailPage({
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  if (session.auth.user.role !== "OWNER")
-    redirect(accountHome(session.auth.user.role));
+  if (!isOwner(session.auth.user.roles))
+    redirect(accountHome(session.auth.user.roles));
   return (
     // The detail renders its own header so "Ubah RSVP" can sit in it.
     <Suspense fallback={<Loading />}>

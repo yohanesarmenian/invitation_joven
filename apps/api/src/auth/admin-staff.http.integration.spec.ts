@@ -46,7 +46,8 @@ async function createUserAndSession(input: {
   email: string;
   mustChangePassword?: boolean;
   password: string;
-  role: AdminRole;
+  primary?: boolean;
+  roles: AdminRole[];
   status?: AdminUserStatus;
 }) {
   const user = await prisma.adminUser.create({
@@ -54,7 +55,8 @@ async function createUserAndSession(input: {
       email: input.email,
       mustChangePassword: input.mustChangePassword ?? false,
       passwordHash: await passwordService.hashPassword(input.password),
-      role: input.role,
+      isPrimaryOwner: input.primary ?? false,
+      roles: input.roles,
       status: input.status ?? AdminUserStatus.ACTIVE,
     },
   });
@@ -76,16 +78,22 @@ async function createUserAndSession(input: {
   };
 }
 
-async function login(app: NestFastifyApplication, payload: {
-  email: string;
-  password: string;
-}) {
-  return app.getHttpAdapter().getInstance().inject({
-    headers: { origin: ADMIN_ORIGIN },
-    method: "POST",
-    payload,
-    url: "/api/admin/auth/login",
-  });
+async function login(
+  app: NestFastifyApplication,
+  payload: {
+    email: string;
+    password: string;
+  },
+) {
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      headers: { origin: ADMIN_ORIGIN },
+      method: "POST",
+      payload,
+      url: "/api/admin/auth/login",
+    });
 }
 
 function getSetCookie(response: { headers: Record<string, unknown> }): string {
@@ -98,12 +106,56 @@ function getSetCookie(response: { headers: Record<string, unknown> }): string {
   return String(value);
 }
 
-function getCookieHeader(response: { headers: Record<string, unknown> }): string {
+function getCookieHeader(response: {
+  headers: Record<string, unknown>;
+}): string {
   return getSetCookie(response).split(";")[0]!;
 }
 
 describe("admin staff HTTP integration", () => {
   let app: NestFastifyApplication;
+  type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+  const send = (
+    session: { cookie: string; csrfToken: string },
+    method: Method,
+    url: string,
+    payload?: object,
+  ) =>
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers:
+          method === "GET"
+            ? { cookie: session.cookie }
+            : {
+                cookie: session.cookie,
+                origin: ADMIN_ORIGIN,
+                "x-csrf-token": session.csrfToken,
+              },
+        method,
+        payload,
+        url,
+      });
+  const version = async (id: string) =>
+    (
+      await prisma.adminUser.findUniqueOrThrow({
+        select: { accessVersion: true },
+        where: { id },
+      })
+    ).accessVersion;
+  const me = (session: { cookie: string; csrfToken: string }) =>
+    send(session, "GET", "/api/admin/auth/me");
+  const primaryOwner = () =>
+    createUserAndSession({
+      email: OWNER_EMAIL,
+      password: OWNER_PASSWORD,
+      primary: true,
+      roles: [AdminRole.OWNER],
+    });
+  const account = (email: string, roles: AdminRole[], extra = {}) =>
+    createUserAndSession({ email, password: STAFF_PASSWORD, roles, ...extra });
 
   beforeAll(async () => {
     process.env.ADMIN_ORIGIN = ADMIN_ORIGIN;
@@ -131,216 +183,498 @@ describe("admin staff HTTP integration", () => {
     await prisma.$disconnect();
   });
 
-  it("lets OWNER provision, list, disable, reactivate, and reset CHECKIN_STAFF accounts", async () => {
-    const ownerSession = await createUserAndSession({
-      email: OWNER_EMAIL,
-      password: OWNER_PASSWORD,
-      role: AdminRole.OWNER,
-    });
-
-    const created = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "POST",
-      payload: { email: ` ${STAFF_EMAIL.toUpperCase()} ` },
-      url: "/api/admin/staff",
+  it("lets an owner provision, list, disable, reactivate, and reset staff", async () => {
+    const owner = await primaryOwner();
+    const created = await send(owner, "POST", "/api/admin/staff", {
+      email: ` ${STAFF_EMAIL.toUpperCase()} `,
     });
     const createdBody = created.json();
 
     expect(created.statusCode).toBe(201);
     expect(createdBody).toEqual({
       staff: {
+        accessVersion: 1,
         email: STAFF_EMAIL,
         id: expect.any(String),
+        isPrimaryOwner: false,
         mustChangePassword: true,
-        role: AdminRole.CHECKIN_STAFF,
+        roles: [AdminRole.INVITATION_MANAGER],
         status: AdminUserStatus.ACTIVE,
       },
       temporaryPassword: expect.any(String),
     });
     expect(JSON.stringify(createdBody)).not.toContain("passwordHash");
+    const staffId: string = createdBody.staff.id;
 
     const staffLogin = await login(app, {
       email: STAFF_EMAIL,
       password: createdBody.temporaryPassword,
     });
-
     expect(staffLogin.statusCode).toBe(200);
     expect(staffLogin.json().user).toMatchObject({
       mustChangePassword: true,
-      role: AdminRole.CHECKIN_STAFF,
+      roles: [AdminRole.INVITATION_MANAGER],
     });
-    const staffCookie = getCookieHeader(staffLogin);
-    const staffCsrfToken = staffLogin.json().csrfToken;
+    const staffSession = {
+      cookie: getCookieHeader(staffLogin),
+      csrfToken: staffLogin.json().csrfToken as string,
+    };
 
-    const duplicate = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
+    for (const payload of [
+      { email: STAFF_EMAIL },
+      { email: "forged@example.com", role: AdminRole.OWNER },
+      { email: "forged@example.com", roles: [AdminRole.OWNER] },
+      { email: "forged@example.com", roles: [AdminRole.INVITATION_SENDER] },
+      { email: "forged@example.com", roles: [AdminRole.GUEST_MANAGER] },
+      { email: "forged@example.com", roles: [] },
+      {
+        email: "forged@example.com",
+        roles: [AdminRole.INVITATION_MANAGER, AdminRole.INVITATION_MANAGER],
       },
-      method: "POST",
-      payload: { email: STAFF_EMAIL },
-      url: "/api/admin/staff",
-    });
-    const forgedOwnerRole = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "POST",
-      payload: { email: "forged-role@example.com", role: AdminRole.OWNER },
-      url: "/api/admin/staff",
-    });
-
-    expect(duplicate.statusCode).toBe(409);
-    expect(forgedOwnerRole.statusCode).toBe(400);
+    ]) {
+      const response = await send(owner, "POST", "/api/admin/staff", payload);
+      expect(response.statusCode, JSON.stringify(payload)).toBe(
+        payload.email === STAFF_EMAIL ? 409 : 400,
+      );
+    }
     await expect(
-      prisma.adminUser.findUnique({
-        where: { email: "forged-role@example.com" },
-      }),
+      prisma.adminUser.findUnique({ where: { email: "forged@example.com" } }),
     ).resolves.toBeNull();
 
-    const list = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: ownerSession.cookie },
-      method: "GET",
-      url: "/api/admin/staff",
-    });
-
+    const list = await send(owner, "GET", "/api/admin/staff");
     expect(list.statusCode).toBe(200);
     expect(list.json()).toEqual({
+      assignableRoles: [AdminRole.INVITATION_MANAGER],
       items: [
-        {
-          createdAt: expect.any(String),
+        expect.objectContaining({
+          email: OWNER_EMAIL,
+          isPrimaryOwner: true,
+          roles: [AdminRole.OWNER],
+        }),
+        expect.objectContaining({
           email: STAFF_EMAIL,
-          id: createdBody.staff.id,
+          id: staffId,
           lastLoginAt: expect.any(String),
-          mustChangePassword: true,
-          role: AdminRole.CHECKIN_STAFF,
-          status: AdminUserStatus.ACTIVE,
-        },
+          roles: [AdminRole.INVITATION_MANAGER],
+        }),
       ],
-      page: { number: 1, pageSize: 25, totalItems: 1, totalPages: 1 },
+      page: { number: 1, pageSize: 25, totalItems: 2, totalPages: 1 },
     });
+    const filtered = await send(
+      owner,
+      "GET",
+      "/api/admin/staff?role=OWNER&status=ACTIVE",
+    );
+    expect(
+      filtered.json().items.map((row: { email: string }) => row.email),
+    ).toEqual([OWNER_EMAIL]);
 
-    const disable = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "PATCH",
-      payload: { status: AdminUserStatus.DISABLED },
-      url: `/api/admin/staff/${createdBody.staff.id}`,
+    const stale = await send(owner, "PATCH", `/api/admin/staff/${staffId}`, {
+      expectedAccessVersion: 99,
+      status: AdminUserStatus.DISABLED,
     });
-    const disabledLogin = await login(app, {
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().error.code).toBe("STAFF_STALE");
+    expect((await me(staffSession)).statusCode).toBe(200);
+
+    const disable = await send(owner, "PATCH", `/api/admin/staff/${staffId}`, {
+      expectedAccessVersion: await version(staffId),
+      status: AdminUserStatus.DISABLED,
+    });
+    expect(disable.statusCode).toBe(200);
+    expect(disable.json().status).toBe(AdminUserStatus.DISABLED);
+    expect((await me(staffSession)).statusCode).toBe(401);
+    expect(
+      (
+        await login(app, {
+          email: STAFF_EMAIL,
+          password: createdBody.temporaryPassword,
+        })
+      ).statusCode,
+    ).toBe(401);
+
+    const reactivate = await send(
+      owner,
+      "PATCH",
+      `/api/admin/staff/${staffId}`,
+      {
+        expectedAccessVersion: await version(staffId),
+        status: AdminUserStatus.ACTIVE,
+      },
+    );
+    expect(reactivate.statusCode).toBe(200);
+    const relogin = await login(app, {
       email: STAFF_EMAIL,
       password: createdBody.temporaryPassword,
     });
-    const disabledOldSession = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: staffCookie },
-      method: "GET",
-      url: "/api/admin/auth/me",
-    });
-
-    expect(disable.statusCode).toBe(200);
-    expect(disable.json().status).toBe(AdminUserStatus.DISABLED);
-    expect(disabledOldSession.statusCode).toBe(401);
-    expect(disabledLogin.statusCode).toBe(401);
-
-    const reactivate = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "PATCH",
-      payload: { status: AdminUserStatus.ACTIVE },
-      url: `/api/admin/staff/${createdBody.staff.id}`,
-    });
-    const reset = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "POST",
-      url: `/api/admin/staff/${createdBody.staff.id}/reset-password`,
-    });
-
-    expect(reactivate.statusCode).toBe(200);
-    expect(reactivate.json().status).toBe(AdminUserStatus.ACTIVE);
+    const reset = await send(
+      owner,
+      "POST",
+      `/api/admin/staff/${staffId}/reset-password`,
+      { expectedAccessVersion: await version(staffId) },
+    );
     expect(reset.statusCode).toBe(200);
     expect(reset.json().staff.mustChangePassword).toBe(true);
     expect(reset.json().temporaryPassword).not.toBe(
       createdBody.temporaryPassword,
     );
+    expect(
+      (await me({ cookie: getCookieHeader(relogin), csrfToken: "" }))
+        .statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await login(app, {
+          email: STAFF_EMAIL,
+          password: reset.json().temporaryPassword,
+        })
+      ).statusCode,
+    ).toBe(200);
 
-    const oldPassword = await login(app, {
-      email: STAFF_EMAIL,
-      password: createdBody.temporaryPassword,
+    const activity = await prisma.adminActivityEvent.findMany({
+      orderBy: { occurredAt: "asc" },
+      select: { action: true, newRoles: true, targetAdminUserId: true },
     });
-    const newPassword = await login(app, {
-      email: STAFF_EMAIL,
-      password: reset.json().temporaryPassword,
+    expect(activity).toEqual([
+      {
+        action: "STAFF_CREATED",
+        newRoles: [AdminRole.INVITATION_MANAGER],
+        targetAdminUserId: staffId,
+      },
+      { action: "STAFF_DISABLED", newRoles: [], targetAdminUserId: staffId },
+      { action: "STAFF_ENABLED", newRoles: [], targetAdminUserId: staffId },
+      {
+        action: "STAFF_PASSWORD_RESET",
+        newRoles: [],
+        targetAdminUserId: staffId,
+      },
+    ]);
+    const feed = await send(owner, "GET", "/api/admin/activity");
+    expect(feed.statusCode).toBe(200);
+    expect(feed.body).not.toContain(createdBody.temporaryPassword);
+    expect(feed.body).not.toContain(reset.json().temporaryPassword);
+    expect(feed.json().items[0]).toMatchObject({
+      targetAdminUser: { email: STAFF_EMAIL, id: staffId },
     });
-    const resetOldSession = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: staffCookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": staffCsrfToken,
-      },
-      method: "POST",
-      payload: {
-        currentPassword: createdBody.temporaryPassword,
-        newPassword: "stale staff session password",
-      },
-      url: "/api/admin/auth/change-password",
-    });
-    const updateOwnerStatus = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "PATCH",
-      payload: { status: AdminUserStatus.DISABLED },
-      url: `/api/admin/staff/${ownerSession.user.id}`,
-    });
-    const resetOwnerPassword = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: ownerSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": ownerSession.csrfToken,
-      },
-      method: "POST",
-      url: `/api/admin/staff/${ownerSession.user.id}/reset-password`,
+  });
+
+  it("protects the primary owner and reserves ownership actions for it", async () => {
+    const primary = await primaryOwner();
+    const extra = await account("extra-owner@example.com", [AdminRole.OWNER]);
+    const staff = await account("staff@example.com", [
+      AdminRole.INVITATION_MANAGER,
+    ]);
+    const guarded = async (id: string) => ({
+      expectedAccessVersion: await version(id),
     });
 
-    expect(oldPassword.statusCode).toBe(401);
-    expect(newPassword.statusCode).toBe(200);
-    expect(resetOldSession.statusCode).toBe(401);
-    expect(updateOwnerStatus.statusCode).toBe(409);
-    expect(resetOwnerPassword.statusCode).toBe(409);
+    // Nobody administers the primary, itself included.
+    for (const actor of [primary, extra]) {
+      for (const [method, url, payload] of [
+        ["PATCH", "", { status: AdminUserStatus.DISABLED }],
+        ["PUT", "/roles", { roles: [AdminRole.INVITATION_MANAGER] }],
+        ["POST", "/reset-password", {}],
+      ] as const) {
+        const response = await send(
+          actor,
+          method,
+          `/api/admin/staff/${primary.user.id}${url}`,
+          {
+            ...payload,
+            ...(await guarded(primary.user.id)),
+            confirmationPassword: OWNER_PASSWORD,
+          },
+        );
+        expect(response.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+
+    // An additional owner cannot touch ownership or any owner account.
+    for (const [method, url, target, payload] of [
+      ["PUT", "/roles", staff.user.id, { roles: [AdminRole.OWNER] }],
+      [
+        "PUT",
+        "/roles",
+        extra.user.id,
+        { roles: [AdminRole.INVITATION_MANAGER] },
+      ],
+    ] as const) {
+      const response = await send(
+        extra,
+        method,
+        `/api/admin/staff/${target}${url}`,
+        { ...payload, ...(await guarded(target)) },
+      );
+      expect(response.statusCode).toBe(403);
+    }
+    const second = await account("second-owner@example.com", [AdminRole.OWNER]);
+    for (const [method, url, payload] of [
+      ["PATCH", "", { status: AdminUserStatus.DISABLED }],
+      ["POST", "/reset-password", {}],
+    ] as const) {
+      const response = await send(
+        extra,
+        method,
+        `/api/admin/staff/${second.user.id}${url}`,
+        { ...payload, ...(await guarded(second.user.id)) },
+      );
+      expect(response.statusCode).toBe(403);
+    }
+
+    // The primary must confirm its password; a wrong one is recoverable.
+    const promote = (confirmationPassword?: string) =>
+      guarded(staff.user.id).then((guard) =>
+        send(primary, "PUT", `/api/admin/staff/${staff.user.id}/roles`, {
+          ...guard,
+          confirmationPassword,
+          roles: [AdminRole.OWNER],
+        }),
+      );
+    expect((await promote()).statusCode).toBe(400);
+    const wrong = await promote("not the owner password at all");
+    expect(wrong.statusCode).toBe(422);
+    expect(wrong.json().error.code).toBe("REAUTH_FAILED");
+    expect((await me(primary)).statusCode).toBe(200);
+    await expect(
+      prisma.adminActivityEvent.count({ where: { action: "OWNER_GRANTED" } }),
+    ).resolves.toBe(0);
+
+    // A staff account that has not changed its first password is not eligible.
+    const fresh = await account(
+      "fresh@example.com",
+      [AdminRole.INVITATION_MANAGER],
+      {
+        mustChangePassword: true,
+      },
+    );
+    const ineligible = await send(
+      primary,
+      "PUT",
+      `/api/admin/staff/${fresh.user.id}/roles`,
+      {
+        ...(await guarded(fresh.user.id)),
+        confirmationPassword: OWNER_PASSWORD,
+        roles: [AdminRole.OWNER],
+      },
+    );
+    expect(ineligible.statusCode).toBe(409);
+
+    // Owner plus staff roles is never valid.
+    const mixed = await send(
+      primary,
+      "PUT",
+      `/api/admin/staff/${staff.user.id}/roles`,
+      {
+        ...(await guarded(staff.user.id)),
+        confirmationPassword: OWNER_PASSWORD,
+        roles: [AdminRole.OWNER, AdminRole.INVITATION_MANAGER],
+      },
+    );
+    expect(mixed.statusCode).toBe(400);
+
+    const granted = await promote(OWNER_PASSWORD);
+    expect(granted.statusCode, granted.body).toBe(200);
+    expect(granted.json().roles).toEqual([AdminRole.OWNER]);
+    // Promotion keeps the session and takes effect on the next request.
+    expect((await send(staff, "GET", "/api/admin/staff")).statusCode).toBe(200);
+
+    const revoked = await send(
+      primary,
+      "PUT",
+      `/api/admin/staff/${extra.user.id}/roles`,
+      {
+        ...(await guarded(extra.user.id)),
+        confirmationPassword: OWNER_PASSWORD,
+        roles: [AdminRole.INVITATION_MANAGER],
+      },
+    );
+    expect(revoked.statusCode).toBe(200);
+    expect((await me(extra)).statusCode).toBe(401);
+
+    const disabledOwner = await send(
+      primary,
+      "PATCH",
+      `/api/admin/staff/${second.user.id}`,
+      {
+        ...(await guarded(second.user.id)),
+        confirmationPassword: OWNER_PASSWORD,
+        status: AdminUserStatus.DISABLED,
+      },
+    );
+    expect(disabledOwner.statusCode).toBe(200);
+    expect((await me(second)).statusCode).toBe(401);
+
+    const events = await prisma.adminActivityEvent.findMany({
+      orderBy: { occurredAt: "asc" },
+      select: {
+        action: true,
+        actorAdminUserId: true,
+        newRoles: true,
+        previousRoles: true,
+        targetAdminUserId: true,
+      },
+    });
+    expect(events).toEqual([
+      {
+        action: "OWNER_GRANTED",
+        actorAdminUserId: primary.user.id,
+        newRoles: [AdminRole.OWNER],
+        previousRoles: [AdminRole.INVITATION_MANAGER],
+        targetAdminUserId: staff.user.id,
+      },
+      {
+        action: "OWNER_REVOKED",
+        actorAdminUserId: primary.user.id,
+        newRoles: [AdminRole.INVITATION_MANAGER],
+        previousRoles: [AdminRole.OWNER],
+        targetAdminUserId: extra.user.id,
+      },
+      {
+        action: "STAFF_DISABLED",
+        actorAdminUserId: primary.user.id,
+        newRoles: [],
+        previousRoles: [],
+        targetAdminUserId: second.user.id,
+      },
+    ]);
+    await expect(
+      prisma.adminUser.findMany({
+        select: { id: true },
+        where: { isPrimaryOwner: true },
+      }),
+    ).resolves.toEqual([{ id: primary.user.id }]);
+  });
+
+  it("applies ordinary role edits on the next request without logging the user out", async () => {
+    const owner = await account("second-owner@example.com", [AdminRole.OWNER]);
+    const legacy = await account("legacy@example.com", [
+      AdminRole.CHECKIN_STAFF,
+      AdminRole.GUEST_MANAGER,
+    ]);
+    expect(
+      (await send(legacy, "GET", "/api/admin/invitations")).statusCode,
+    ).toBe(403);
+
+    const replace = (roles: AdminRole[]) =>
+      version(legacy.user.id).then((expectedAccessVersion) =>
+        send(owner, "PUT", `/api/admin/staff/${legacy.user.id}/roles`, {
+          expectedAccessVersion,
+          roles,
+        }),
+      );
+    // Retired roles can be kept or removed, never newly granted.
+    expect((await replace([AdminRole.CHECKIN_STAFF])).statusCode).toBe(200);
+    expect(
+      (await replace([AdminRole.CHECKIN_STAFF, AdminRole.GUEST_MANAGER]))
+        .statusCode,
+    ).toBe(400);
+    const changed = await replace([AdminRole.INVITATION_MANAGER]);
+    expect(changed.statusCode).toBe(200);
+
+    expect((await me(legacy)).json().user.roles).toEqual([
+      AdminRole.INVITATION_MANAGER,
+    ]);
+    expect(
+      (await send(legacy, "GET", "/api/admin/invitations")).statusCode,
+    ).toBe(200);
+    expect((await send(legacy, "GET", "/api/admin/staff")).statusCode).toBe(
+      403,
+    );
+    const roleEvents = await prisma.adminActivityEvent.findMany({
+      orderBy: { occurredAt: "asc" },
+      select: { action: true, newRoles: true, previousRoles: true },
+    });
+    expect(roleEvents).toEqual([
+      {
+        action: "STAFF_ROLES_CHANGED",
+        newRoles: [AdminRole.CHECKIN_STAFF],
+        previousRoles: [AdminRole.CHECKIN_STAFF, AdminRole.GUEST_MANAGER],
+      },
+      {
+        action: "STAFF_ROLES_CHANGED",
+        newRoles: [AdminRole.INVITATION_MANAGER],
+        previousRoles: [AdminRole.CHECKIN_STAFF],
+      },
+    ]);
+  });
+
+  it("keeps sender-only accounts out of every admin data route", async () => {
+    const sender = await account("parent@example.com", [
+      AdminRole.INVITATION_SENDER,
+    ]);
+    const both = await account("both@example.com", [
+      AdminRole.INVITATION_MANAGER,
+      AdminRole.INVITATION_SENDER,
+    ]);
+    const routes = [
+      "/api/admin/dashboard",
+      "/api/admin/invitations",
+      "/api/admin/rsvps",
+      "/api/admin/messages",
+      "/api/admin/events",
+      "/api/admin/staff",
+      "/api/admin/activity",
+      "/api/admin/imports/guest/template",
+    ];
+
+    expect((await me(sender)).json().user).toMatchObject({
+      role: AdminRole.CHECKIN_STAFF,
+      roles: [AdminRole.INVITATION_SENDER],
+    });
+    for (const url of routes) {
+      const response = await send(sender, "GET", url);
+      expect(response.statusCode, url).toBe(403);
+      expect(response.body).not.toContain("displayName");
+    }
+    // IM + S keeps the manager view, nothing more.
+    expect((await send(both, "GET", "/api/admin/invitations")).statusCode).toBe(
+      200,
+    );
+    expect((await send(both, "GET", "/api/admin/staff")).statusCode).toBe(403);
+  });
+
+  it("serializes concurrent writes so a stale duplicate changes nothing", async () => {
+    const primary = await primaryOwner();
+    const staff = await account("staff@example.com", [
+      AdminRole.INVITATION_MANAGER,
+    ]);
+    const expectedAccessVersion = await version(staff.user.id);
+    const attempt = () =>
+      send(primary, "PUT", `/api/admin/staff/${staff.user.id}/roles`, {
+        confirmationPassword: OWNER_PASSWORD,
+        expectedAccessVersion,
+        roles: [AdminRole.OWNER],
+      });
+    const results = await Promise.all([attempt(), attempt(), attempt()]);
+
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 409, 409]);
+    await expect(
+      prisma.adminActivityEvent.count({ where: { action: "OWNER_GRANTED" } }),
+    ).resolves.toBe(1);
+    await expect(version(staff.user.id)).resolves.toBe(
+      expectedAccessVersion + 1,
+    );
+    await expect(
+      prisma.adminUser.count({ where: { isPrimaryOwner: true } }),
+    ).resolves.toBe(1);
   });
 
   it("keeps CHECKIN_STAFF out of OWNER-only admin routes", async () => {
     const staffSession = await createUserAndSession({
       email: STAFF_EMAIL,
       password: STAFF_PASSWORD,
-      role: AdminRole.CHECKIN_STAFF,
+      roles: [AdminRole.CHECKIN_STAFF],
     });
     const id = "11111111-1111-4111-8111-111111111111";
 
-    const me = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: staffSession.cookie },
-      method: "GET",
-      url: "/api/admin/auth/me",
-    });
+    const me = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: staffSession.cookie },
+        method: "GET",
+        url: "/api/admin/auth/me",
+      });
     const ownerOnlyRoutes = [
       ["GET", "/api/admin/dashboard"],
       ["GET", "/api/admin/events"],
@@ -368,6 +702,8 @@ describe("admin staff HTTP integration", () => {
       ["POST", "/api/admin/staff"],
       ["PATCH", `/api/admin/staff/${id}`],
       ["POST", `/api/admin/staff/${id}/reset-password`],
+      ["PUT", `/api/admin/staff/${id}/roles`],
+      ["GET", "/api/admin/activity"],
     ] as const;
     const before = {
       adminUsers: await prisma.adminUser.count(),
@@ -380,18 +716,21 @@ describe("admin staff HTTP integration", () => {
 
     for (const [method, url] of ownerOnlyRoutes) {
       const unsafe = !["GET", "HEAD", "OPTIONS"].includes(method);
-      const response = await app.getHttpAdapter().getInstance().inject({
-        headers: unsafe
-          ? {
-              cookie: staffSession.cookie,
-              origin: ADMIN_ORIGIN,
-              "x-csrf-token": staffSession.csrfToken,
-            }
-          : { cookie: staffSession.cookie },
-        method,
-        payload: unsafe ? {} : undefined,
-        url,
-      });
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: unsafe
+            ? {
+                cookie: staffSession.cookie,
+                origin: ADMIN_ORIGIN,
+                "x-csrf-token": staffSession.csrfToken,
+              }
+            : { cookie: staffSession.cookie },
+          method,
+          payload: unsafe ? {} : undefined,
+          url,
+        });
 
       expect(response.statusCode, `${method} ${url}`).toBe(403);
       expect(response.json()).toMatchObject({
@@ -411,32 +750,41 @@ describe("admin staff HTTP integration", () => {
       email: STAFF_EMAIL,
       mustChangePassword: true,
       password: STAFF_PASSWORD,
-      role: AdminRole.CHECKIN_STAFF,
+      roles: [AdminRole.CHECKIN_STAFF],
     });
 
-    const me = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: staffSession.cookie },
-      method: "GET",
-      url: "/api/admin/auth/me",
-    });
-    const dashboard = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: staffSession.cookie },
-      method: "GET",
-      url: "/api/admin/dashboard",
-    });
-    const changePassword = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: staffSession.cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": staffSession.csrfToken,
-      },
-      method: "POST",
-      payload: {
-        currentPassword: STAFF_PASSWORD,
-        newPassword: "staff replacement password",
-      },
-      url: "/api/admin/auth/change-password",
-    });
+    const me = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: staffSession.cookie },
+        method: "GET",
+        url: "/api/admin/auth/me",
+      });
+    const dashboard = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: staffSession.cookie },
+        method: "GET",
+        url: "/api/admin/dashboard",
+      });
+    const changePassword = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: staffSession.cookie,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": staffSession.csrfToken,
+        },
+        method: "POST",
+        payload: {
+          currentPassword: STAFF_PASSWORD,
+          newPassword: "staff replacement password",
+        },
+        url: "/api/admin/auth/change-password",
+      });
 
     expect(me.statusCode).toBe(200);
     expect(me.json().user.mustChangePassword).toBe(true);

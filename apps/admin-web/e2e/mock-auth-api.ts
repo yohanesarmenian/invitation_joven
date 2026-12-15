@@ -13,10 +13,14 @@ import { mockSettings } from "./mock-settings";
 import { mockSession, sessionTimes } from "./mock-session";
 import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
 type TestSession = {
+  id: string;
   email: string;
   csrf: string;
   rejected: boolean;
+  /** Legacy projection; the other mocks still gate on it. */
   role: AdminAuthResponse["user"]["role"];
+  roles: AdminAuthResponse["user"]["roles"];
+  isPrimaryOwner: boolean;
   mustChangePassword: boolean;
 };
 const sessions = new Map<string, TestSession>();
@@ -32,35 +36,55 @@ createServer(async (request, response) => {
       }),
     );
   }
-  function profile(
-    email: string,
-  ): Pick<TestSession, "role" | "mustChangePassword"> {
-    if (email === "staff@example.com")
-      return { role: "CHECKIN_STAFF", mustChangePassword: false };
+  type Profile = Omit<TestSession, "email" | "csrf" | "rejected">;
+  // One id per kind of account, as before, so session checks still tell accounts apart.
+  const account = (
+    n: number,
+    roles: Profile["roles"],
+    mustChangePassword = false,
+    isPrimaryOwner = false,
+  ): Profile => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    // The API projects role sets onto the legacy role; sender-only reads as CHECKIN_STAFF.
+    role: roles.includes("OWNER")
+      ? "OWNER"
+      : roles.includes("INVITATION_MANAGER")
+        ? "INVITATION_MANAGER"
+        : roles[0] === "INVITATION_SENDER"
+          ? "CHECKIN_STAFF"
+          : roles[0]!,
+    roles,
+    isPrimaryOwner,
+    mustChangePassword,
+  });
+  function profile(email: string): Profile {
+    if (email === "staff@example.com") return account(5, ["CHECKIN_STAFF"]);
     if (email === "staff-change@example.com")
-      return { role: "CHECKIN_STAFF", mustChangePassword: true };
+      return account(5, ["CHECKIN_STAFF"], true);
     if (email.startsWith("msgtpl-manager"))
-      return { role: "INVITATION_MANAGER", mustChangePassword: false };
+      return account(3, ["INVITATION_MANAGER"]);
     if (email === "owner-change@example.com")
-      return { role: "OWNER", mustChangePassword: true };
+      return account(1, ["OWNER"], true, true);
     if (email === "invitation-manager@example.com")
-      return { role: "INVITATION_MANAGER", mustChangePassword: false };
+      return account(3, ["INVITATION_MANAGER"]);
     if (email === "guest-manager@example.com")
-      return { role: "GUEST_MANAGER", mustChangePassword: false };
-    return { role: "OWNER", mustChangePassword: false };
+      return account(4, ["GUEST_MANAGER"]);
+    if (email === "sender@example.com")
+      return account(6, ["INVITATION_SENDER"]);
+    if (email === "manager-sender@example.com")
+      return account(7, ["INVITATION_MANAGER", "INVITATION_SENDER"]);
+    if (email.includes("additional-owner")) return account(2, ["OWNER"]);
+    return account(1, ["OWNER"], false, true);
   }
   function safeAuth(session: TestSession): AdminAuthResponse {
     return {
       user: {
-        id: {
-          OWNER: "synthetic-owner",
-          INVITATION_MANAGER: "synthetic-invitation-manager",
-          GUEST_MANAGER: "synthetic-guest-manager",
-          CHECKIN_STAFF: "synthetic-checkin-staff",
-        }[session.role],
+        id: session.id,
         email: session.email,
         mustChangePassword: session.mustChangePassword,
         role: session.role,
+        roles: session.roles,
+        isPrimaryOwner: session.isPrimaryOwner,
       },
       session: sessionTimes(session),
       csrfToken: session.csrf,

@@ -33,7 +33,7 @@ import { AdminRole } from "../generated/prisma/client.js";
 import { adminActor } from "./admin-activity.js";
 import {
   assertManagerInvitationBody,
-  isInvitationManager,
+  usesManagerView,
   managerInvitationDetail,
 } from "./invitation-manager-view.js";
 import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
@@ -89,13 +89,13 @@ export class AdminMutationController {
     @Body() body: CreateAdminInvitationRequestDto,
     @Req() request: RequestWithAdminContext,
   ): Promise<CreateAdminInvitationResponseDto> {
-    if (isInvitationManager(request)) assertManagerInvitationBody(body);
+    if (usesManagerView(request)) assertManagerInvitationBody(body);
     const created = await this.adminMutationService.createInvitation(
       body,
       adminActor(request),
     );
 
-    return isInvitationManager(request)
+    return usesManagerView(request)
       ? { ...created, invitation: managerInvitationDetail(created.invitation) }
       : created;
   }
@@ -138,14 +138,14 @@ export class AdminMutationController {
     @Body() body: UpdateAdminInvitationRequestDto,
     @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationDetailResponseDto> {
-    if (isInvitationManager(request)) assertManagerInvitationBody(body);
+    if (usesManagerView(request)) assertManagerInvitationBody(body);
     const detail = await this.adminMutationService.updateInvitation(
       invitationId,
       body,
       adminActor(request),
     );
 
-    return isInvitationManager(request)
+    return usesManagerView(request)
       ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }
       : detail;
   }

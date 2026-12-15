@@ -1,4 +1,5 @@
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
+import { isOwner } from "../../../src/auth/roles";
 import { PageHeader } from "../../../components/page-header";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export default async function InvitationsPage({
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  const owner = session.auth.user.role === "OWNER";
+  const owner = isOwner(session.auth.user.roles);
   if (
     query &&
     typeof params.search === "string" &&

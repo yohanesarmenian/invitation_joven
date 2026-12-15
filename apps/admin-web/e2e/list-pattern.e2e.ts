@@ -58,13 +58,17 @@ test("Staf shows an empty state, then a table row with a row menu", async ({
 }) => {
   // A dedicated owner: the mock keeps staff per owner login.
   await login(page, "staff-pattern-owner@example.com");
-  await page.goto("/settings/staff");
+  // Owners are always listed, so only a filter can empty the list.
+  await page.goto("/settings/staff?status=DISABLED");
   await expectEmptyPattern(page);
-  // The create form sits right above; the empty state adds no second CTA.
+  // The page action stays in the header; the empty state only offers to clear the filter.
   await expect(
     page.locator("[data-slot=empty]").getByRole("button"),
-  ).toHaveCount(0);
+  ).toHaveText(["Hapus filter"]);
   await expect(page.getByText(/check-in|buku tamu/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(page).toHaveURL("http://localhost:3001/settings/staff");
+  await page.getByRole("button", { name: "Tambah staf", exact: true }).click();
   await page.getByLabel("Email staf").fill("list-pattern@example.com");
   await page
     .getByRole("button", { name: "Buat akun staf", exact: true })

@@ -101,7 +101,7 @@ async function expectCheckinHoldingRoute(
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
     page.getByRole("heading", {
-      name: "Buku Tamu",
+      name: "Akses Belum Aktif",
       exact: true,
       level: 1,
     }),
@@ -158,6 +158,41 @@ test("CHECKIN_STAFF login routes only to the holding route without OWNER data", 
 }) => {
   await signIn(page, "staff@example.com");
   await expectCheckinHoldingRoute(page);
+});
+
+test("sender-only accounts wait on the neutral page and never reach owner or manager screens", async ({
+  page,
+}) => {
+  const adminRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (ownerApiPaths.some((ownerPath) => path.startsWith(ownerPath)))
+      adminRequests.push(path);
+  });
+  await signIn(page, "sender@example.com");
+  await expectCheckinHoldingRoute(page, "sender@example.com");
+  for (const path of ["/", "/invitations", "/settings/staff"]) {
+    await page.goto(path);
+    await expectCheckinHoldingRoute(page, "sender@example.com");
+  }
+  expect(adminRequests).toEqual([]);
+});
+
+test("an invitation manager who also sends invitations gets the manager workspace", async ({
+  page,
+}) => {
+  await signIn(page, "manager-sender@example.com");
+  await expect(page).toHaveURL("http://localhost:3001/invitations");
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  await expect(
+    nav.getByRole("link", { name: "Undangan", exact: true }),
+  ).toBeVisible();
+  for (const name of ["Dashboard", "RSVP", "Staf"])
+    await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+  for (const path of ["/", "/settings/staff", "/checkin"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("http://localhost:3001/invitations");
+  }
 });
 
 test("forced password-change sessions cannot bypass the password route", async ({

@@ -6,11 +6,14 @@ export const rowMenuTrigger = (row: Locator) =>
 
 export async function openRowMenu(row: Locator) {
   const trigger = rowMenuTrigger(row);
-  // Another row's menu may still be animating closed; the menu is labelled by its trigger.
-  const menu = row.page().getByRole("menu", {
-    name: (await trigger.getAttribute("aria-label"))!,
-    exact: true,
-  });
+  // A menu animating closed (this row's or another's) still looks visible, so match only an open menu.
+  const menu = row
+    .page()
+    .getByRole("menu", {
+      name: (await trigger.getAttribute("aria-label"))!,
+      exact: true,
+    })
+    .and(row.page().locator('[data-state="open"]'));
   // A click before hydration is lost under load, so retry until the menu opens.
   await expect(async () => {
     if (!(await menu.isVisible())) await trigger.click();

@@ -252,7 +252,8 @@ Public additions use eligible API events: countdown to the next future start, pe
 ## Out of Scope
 
 - Multi-tenant SaaS.
-- Role management beyond OWNER and the locked CHECKIN_STAFF role.
+- Custom roles and per-user permission builders. Predefined role sets, additional owners and the protected primary owner are in scope since 16 December 2026.
+- Primary ownership transfer.
 - Payment, registry, marketing automation, CMS, theme builder, AI.
 - Microservices and distributed infrastructure.
 - XLSX report export in MVP.

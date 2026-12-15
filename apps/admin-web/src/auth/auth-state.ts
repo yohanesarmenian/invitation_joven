@@ -2,6 +2,7 @@ import type {
   AdminAuthResponse,
   AdminLoginRequest,
 } from "@wedding-invitation/api-client/src/index";
+import { isAdminRole } from "./roles";
 
 export const SESSION_ENDED = "Anda perlu masuk lagi.";
 export const SESSION_ENDED_PATH = "/login?session=ended";
@@ -32,10 +33,11 @@ export function readAuth(value: unknown): AdminAuthResponse | null {
     !record(value.session) ||
     typeof value.user.id !== "string" ||
     typeof value.user.email !== "string" ||
-    (value.user.role !== "OWNER" &&
-      value.user.role !== "CHECKIN_STAFF" &&
-      value.user.role !== "GUEST_MANAGER" &&
-      value.user.role !== "INVITATION_MANAGER") ||
+    !isAdminRole(value.user.role) ||
+    !Array.isArray(value.user.roles) ||
+    value.user.roles.length === 0 ||
+    !value.user.roles.every(isAdminRole) ||
+    typeof value.user.isPrimaryOwner !== "boolean" ||
     typeof value.user.mustChangePassword !== "boolean" ||
     typeof value.session.expiresAt !== "string" ||
     typeof value.session.idleExpiresAt !== "string" ||
@@ -48,6 +50,8 @@ export function readAuth(value: unknown): AdminAuthResponse | null {
       email: value.user.email,
       mustChangePassword: value.user.mustChangePassword,
       role: value.user.role,
+      roles: [...value.user.roles],
+      isPrimaryOwner: value.user.isPrimaryOwner,
     },
     session: {
       expiresAt: value.session.expiresAt,

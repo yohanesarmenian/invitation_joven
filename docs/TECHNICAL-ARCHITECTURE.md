@@ -223,6 +223,8 @@ The empty-table check and OWNER creation must be **concurrency-safe**. Two simul
 
 ### OWNER count doctrine (D12)
 
+Superseded on 16 December 2026: multiple OWNER accounts are supported, with exactly one protected primary owner enforced by a partial unique index and CHECK constraints. See `API-CONTRACT.md` (multi-role section) and `ADMIN-OWNER-RECOVERY.md`. The text below is the original Phase 8 rule.
+
 The supported MVP deployment has **one effective OWNER**. The schema may structurally permit multiple OWNER rows, but Phase 8 provides no product workflow for creating additional OWNERs and the first-owner CLI refuses once any `AdminUser` exists. Phase 8 adds no admin-user creation UI, no role management, no additional-OWNER creation, and no `ADMIN`/`EDITOR`/`VIEWER` roles.
 
 Do not add a database singleton constraint. Do not add a role-management surface.

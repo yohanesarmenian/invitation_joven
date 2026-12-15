@@ -7,7 +7,7 @@ import { AdminAuthService } from "./admin-auth.service.js";
 import { AdminOriginService } from "./admin-origin.service.js";
 import { AdminStaffController } from "./admin-staff.controller.js";
 import { AdminStaffService } from "./admin-staff.service.js";
-import { AdminSessionGuard, OwnerGuard } from "./admin-session.guard.js";
+import { AdminSessionGuard } from "./admin-session.guard.js";
 import { AdminSessionService } from "./admin-session.service.js";
 import { AdminCookieService } from "./cookie.service.js";
 import { LoginThrottleService } from "./login-throttle.service.js";
@@ -32,7 +32,6 @@ import { AdminSessionTokenService } from "./session-token.service.js";
       useExisting: AdminSecurityGuard,
     },
     LoginThrottleService,
-    OwnerGuard,
   ],
   exports: [
     AdminCookieService,
@@ -43,7 +42,6 @@ import { AdminSessionTokenService } from "./session-token.service.js";
     AdminSessionTokenService,
     AdminSecurityGuard,
     LoginThrottleService,
-    OwnerGuard,
   ],
 })
 export class AuthModule {}

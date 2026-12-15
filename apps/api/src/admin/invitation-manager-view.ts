@@ -9,8 +9,9 @@ import type {
 // INVITATION_MANAGER sees only what creating, editing, and sharing an invitation needs:
 // no RSVP, guest-message, check-in, or open-tracking data. Built by whitelist so new fields stay hidden.
 
-export function isInvitationManager(request: RequestWithAdminContext): boolean {
-  return request.admin?.user.role === AdminRole.INVITATION_MANAGER;
+/** Every non-owner the route admits gets the manager projection, whatever other roles it holds. */
+export function usesManagerView(request: RequestWithAdminContext): boolean {
+  return !request.admin?.user.roles.includes(AdminRole.OWNER);
 }
 
 /** Filters and sorts that would reveal hidden data are rejected for managers. */

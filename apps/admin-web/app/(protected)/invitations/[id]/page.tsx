@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
+import { isOwner } from "../../../../src/auth/roles";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { Suspense } from "react";
 import { getServerSession } from "../../../../src/auth/server-session";
@@ -50,7 +51,7 @@ export default async function InvitationDetailPage({
       <Suspense fallback={<Loading />}>
         <DetailContent
           csrfToken={session.auth.csrfToken}
-          owner={session.auth.user.role === "OWNER"}
+          owner={isOwner(session.auth.user.roles)}
           id={id}
           read={read}
         />

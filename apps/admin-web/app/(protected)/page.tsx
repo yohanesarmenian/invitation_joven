@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "../../components/page-header";
 import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
+import { isOwner } from "../../src/auth/roles";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { getServerSession } from "../../src/auth/server-session";
 import { accountHome } from "../../src/auth/navigation";
@@ -26,8 +27,8 @@ export default async function DashboardPage() {
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  if (session.auth.user.role !== "OWNER")
-    redirect(accountHome(session.auth.user.role));
+  if (!isOwner(session.auth.user.roles))
+    redirect(accountHome(session.auth.user.roles));
   return (
     <>
       <PageHeader

@@ -194,7 +194,7 @@ export class CheckinController {
     return {
       email: user.email,
       id: user.id,
-      role: user.role,
+      role: user.legacyRole,
     };
   }
 

@@ -58,10 +58,28 @@ describe("safe auth shape", () => {
     expect(readAuth({ ...auth, privateMetadata: "not-for-client" })).toEqual(
       auth,
     ));
+  it("keeps the role set, primary flag and legacy role of a sender-only account", () => {
+    const sender = {
+      ...auth,
+      user: {
+        ...auth.user,
+        role: "CHECKIN_STAFF",
+        roles: ["INVITATION_SENDER"],
+        isPrimaryOwner: false,
+      },
+    };
+    expect(readAuth(sender)?.user).toEqual(sender.user);
+  });
   it.each([
     null,
     {},
     { ...auth, user: { ...auth.user, role: "GUEST" } },
+    { ...auth, user: { ...auth.user, roles: undefined } },
+    { ...auth, user: { ...auth.user, roles: [] } },
+    { ...auth, user: { ...auth.user, roles: ["OWNER", "GUEST"] } },
+    { ...auth, user: { ...auth.user, roles: "OWNER" } },
+    { ...auth, user: { ...auth.user, isPrimaryOwner: "true" } },
+    { ...auth, user: { ...auth.user, isPrimaryOwner: undefined } },
     { ...auth, user: { ...auth.user, id: 1 } },
     { ...auth, user: { ...auth.user, email: null } },
     { ...auth, session: {} },

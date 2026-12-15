@@ -6,6 +6,7 @@ import {
   HttpStatus,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from "@nestjs/common";
 
 export function validationError(): never {
@@ -72,5 +73,23 @@ export function conflict(message = "Conflict"): never {
     code: "CONFLICT",
     details: null,
     message,
+  });
+}
+
+/** Wrong confirmation password: recoverable, never ends the session. */
+export function reauthFailed(): never {
+  throw new UnprocessableEntityException({
+    code: "REAUTH_FAILED",
+    details: null,
+    message: "Password confirmation failed",
+  });
+}
+
+/** The account changed since the client read it; reload and retry. */
+export function staffStale(): never {
+  throw new ConflictException({
+    code: "STAFF_STALE",
+    details: null,
+    message: "Staff account changed; reload and retry",
   });
 }

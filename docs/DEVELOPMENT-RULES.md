@@ -64,6 +64,13 @@ Admin authentication rules (locked in Phase 8 Slice 8B0):
 - Keep login throttling in-process for the MVP, and document the single-API-instance constraint before any horizontal scaling.
 - Password reset, password change, and MFA are outside the Phase 8 auth foundation. Do not add them by assumption.
 
+Multi-role and ownership rules (16 December 2026, supersede the single-OWNER lines above and below):
+
+- Roles are a set (`admin_users.roles`). OWNER is exclusive. The database enforces valid sets, one primary owner, and a trigger that keeps the legacy `role` column in sync for rollback. Do not write `role` from new code.
+- Only the primary owner performs ownership actions, with password confirmation. Staff access writes take `pg_advisory_xact_lock(STAFF_ACCESS_LOCK_ID)`, check `expectedAccessVersion`, and write their activity row in the same transaction.
+- New assignable roles are added to `ASSIGNABLE_STAFF_ROLES` only when their UI ships. Do not add custom roles or a permission builder.
+- Owner password recovery stays an operator CLI. Do not add a network recovery route.
+
 Check-in staff and RBAC rules (locked in Phase 10B):
 
 - The non-OWNER admin roles are `CHECKIN_STAFF`, `GUEST_MANAGER`, and `INVITATION_MANAGER`. There is exactly one OWNER. Do not add `ADMIN`, `EDITOR`, `VIEWER`, or a role hierarchy by assumption.

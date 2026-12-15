@@ -96,6 +96,14 @@ Purpose: Stores admin login identity for OWNER and, starting in Phase 10, indivi
 - Sensitive fields: `password_hash`.
 - Deletion: not normally deleted; disable if needed.
 
+Multi-role additions (migration `20261216090000_admin_multi_role`, additive):
+
+- `roles admin_role[] NOT NULL`, CHECK `admin_roles_valid` (non-empty, no NULL, no duplicates, OWNER alone).
+- `is_primary_owner boolean NOT NULL DEFAULT false`, unique partial index (at most one), CHECK that the primary is `ACTIVE` with `roles = {OWNER}`. A trigger forbids clearing the flag; setting it stays possible only for the reviewed repair in `ADMIN-OWNER-RECOVERY.md`. The trigger checks these rules and the NOT NULL access columns first and raises a fixed message, because a CHECK failure makes Postgres log the whole failing row, `password_hash` included. The CHECKs stay as a backstop.
+- `access_version integer NOT NULL DEFAULT 1`, bumped by trigger when roles or status change or a temporary password is issued (a reset or the recovery CLI). A staff member changing their own password does not bump it, so an owner's open staff page stays valid. Login timestamps do not bump it either.
+- `role` stays, now defaulting to `CHECKIN_STAFF`, and is derived from `roles` by the trigger. Writers that set only `role` (previous images) get `roles = {role}`. Contraction is deferred until after 9 January 2027.
+- `admin_activity_events` adds `target_admin_user_id` (FK RESTRICT), `previous_roles` and `new_roles`, with CHECKs tying them to the access actions. Every other action, `MESSAGE_TEMPLATE_DELETED` included, must leave all three empty.
+
 Phase 8 Slice 8B0 additions (no schema change):
 
 - `email` is stored **normalized**: trimmed and lowercased before persistence. It is `TEXT`, not `citext`; normalization is an application-boundary rule and every supported `AdminUser` writer must apply the same one. Maximum 254 characters, syntactically valid.
