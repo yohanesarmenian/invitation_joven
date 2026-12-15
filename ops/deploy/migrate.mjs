@@ -4,7 +4,9 @@ import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export async function verifyRestoredDatabase(client, metadata) {
-  if (metadata?.database === "invitation_ci") return;
+  // The failure fixture must reach the deliberately invalid SQL migration.
+  if (["invitation_ci", "invitation_failure_qa"].includes(metadata?.database))
+    return;
   if (metadata?.database !== "invitation" || !metadata.name)
     throw Error("Missing production baseline.");
   const result = await client.query(`
