@@ -634,9 +634,22 @@ test("workflow chain keeps all production writes behind OWNER environment, lock 
   assert.equal(workflow.jobs.deploy.needs, "prepare");
   assert.equal(
     workflow.jobs.deploy.concurrency.group,
-    "coolify-production-i1ny5d0qigqbvbybbabmzo7l",
+    "coolify-production-yhxwggulcadgd6nm3j1eawol",
   );
   assert.equal(workflow.jobs.deploy.concurrency["cancel-in-progress"], false);
+  assert.equal(
+    workflow.on.workflow_dispatch.inputs.ovh_restore_receipt.required,
+    false,
+  );
+  for (const action of ["plan", "deploy"]) {
+    const step = workflow.jobs.deploy.steps.find((s) =>
+      s.run?.endsWith(" " + action),
+    );
+    assert.equal(
+      step.env.OVH_RESTORE_ATTESTATION,
+      "${{ vars.OVH_RESTORE_ATTESTATION }}",
+    );
+  }
   const prepare = JSON.stringify(workflow.jobs.prepare);
   assert.doesNotMatch(
     prepare,
