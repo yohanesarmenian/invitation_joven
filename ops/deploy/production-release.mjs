@@ -21,6 +21,21 @@ import {
   DeploymentError,
 } from "./coolify-production.mjs";
 
+export function restoreReceipt(env, event, sha) {
+  const requested = event.inputs?.ovh_restore_receipt;
+  if (!requested && !env.OVH_RESTORE_ATTESTATION) return undefined;
+  if (
+    env.GITHUB_EVENT_NAME !== "workflow_dispatch" ||
+    typeof requested !== "string" ||
+    !/^[0-9a-f]{64}$/.test(requested) ||
+    env.OVH_RESTORE_ATTESTATION !== sha + ":" + requested
+  )
+    throw new DeploymentError(
+      "Manual OVH restore attestation missing or mismatched. No write allowed.",
+    );
+  return requested;
+}
+
 const prepareStages = [
   "WORKFLOW_IDENTITY",
   "RELEASE_AUTHORITY",
@@ -135,10 +150,11 @@ async function executeRelease(
     );
     await appendFile(
       env.GITHUB_STEP_SUMMARY,
-      `## Release awaiting OWNER production approval\n\nSource: \`${manifest.sourceSha}\`\n\nCI: [${manifest.ciRunId}](https://github.com/${repository}/actions/runs/${manifest.ciRunId})\n\nPublisher: [${manifest.workflowRunId}](${manifest.workflowRunUrl})\n\nAll three registry digests and linux/amd64 runtime revisions verified. No Coolify credentials were used and no production writes were made.\n\nArtifact SHA-256: \`${artifactDigest}\`\n`,
+      `## Release awaiting OWNER production approval\n\n${event.inputs?.ovh_restore_receipt ? "First OVH start requested. Check the final restore receipt and frozen source before approving. Public cutover is a separate operator step.\n\n" : ""}Source: \`${manifest.sourceSha}\`\n\nCI: [${manifest.ciRunId}](https://github.com/${repository}/actions/runs/${manifest.ciRunId})\n\nPublisher: [${manifest.workflowRunId}](${manifest.workflowRunUrl})\n\nAll three registry digests and linux/amd64 runtime revisions verified. No Coolify credentials were used and no production writes were made.\n\nArtifact SHA-256: \`${artifactDigest}\`\n`,
     );
     return;
   }
+  const restore = restoreReceipt(env, event, manifest.sourceSha);
   const assertAuthority = async () => {
     await verifyProductionProtection(get, env.GITHUB_RUN_ID);
     const authority = await verifyRelease({
@@ -175,6 +191,7 @@ async function executeRelease(
   if (action === "plan") {
     const plan = await planDeployment({
       manifest,
+      restore,
       api,
       secret: env.COOLIFY_API_TOKEN,
       runId: env.GITHUB_RUN_ID,
@@ -221,6 +238,7 @@ async function executeRelease(
     const result = await deployProduction({
       plan,
       manifest,
+      restore,
       api,
       secret: env.COOLIFY_API_TOKEN,
       runId: env.GITHUB_RUN_ID,
@@ -229,6 +247,13 @@ async function executeRelease(
       onReceipt,
       externalHealth: () => checkPublicAvailability(),
     });
+    if (result.status === "AWAITING_CUTOVER") {
+      await appendFile(
+        env.GITHUB_STEP_SUMMARY,
+        "\n## OVH containers and migration verified\n\nPublic cutover pending. Verify the restored database and both origins directly before changing routes. Public traffic and business acceptance are unverified.\n",
+      );
+      return;
+    }
     await appendFile(
       env.GITHUB_STEP_SUMMARY,
       `\n## Production verification succeeded\n\nSource: \`${result.sourceSha}\`\n\nDeployment: \`${result.deploymentUuid}\`\n\nVerified the exact deployment source, matching applied configuration hashes and immutable image readback, successful migration log, Coolify healthy-container status, HTTPS pages and unauthenticated API rejection. Hidden configuration snapshots are not assumed available. No personal invitation URL or sensitive API/log content is published.\n\nGuest RSVP/business acceptance is separate; this workflow performs read-only availability checks.\n`,
