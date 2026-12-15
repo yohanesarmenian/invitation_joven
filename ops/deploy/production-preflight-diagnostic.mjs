@@ -14,6 +14,7 @@ import { parseDocument } from "yaml";
 import {
   appliedConfigurationHashPattern,
   canonical,
+  cloneFailureCode,
   protectedSeal,
   protectedState,
   readSnapshot,
@@ -467,10 +468,10 @@ export async function diagnose(
           checks: compareSnapshots(previous, snapshot, comparisonKey),
         });
       reads.push(read);
-    } catch {
+    } catch (error) {
       return incomplete(
         sample,
-        "DIAGNOSTIC_SNAPSHOT_FAILED",
+        (unused && cloneFailureCode(error)) || "DIAGNOSTIC_SNAPSHOT_FAILED",
         reads,
         comparisons,
       );
