@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { stringify, parse } from "yaml";
 import { releaseManifest } from "./image-release.mjs";
-import { execute } from "./production-release.mjs";
+import { diagnose } from "./production-preflight-diagnostic.mjs";
+import { execute, restoreReceipt } from "./production-release.mjs";
 import { repository, apps, imageKeys } from "./release-authority.mjs";
 import {
   target,
+  sourceImages,
   assertCompose,
   validateResource,
   coolifyClient,
@@ -207,7 +209,8 @@ async function planned(options = {}, f = fixture(options)) {
     secret,
     runId: 789,
     assertAuthority: async () => {},
-    inspect: async () => ({ revision: previous }),
+    inspect: async () => ({ revision: options.revision ?? previous }),
+    restore: options.restore,
   });
   const deploy = (overrides) =>
     deployProduction({
@@ -218,6 +221,7 @@ async function planned(options = {}, f = fixture(options)) {
       runId: 789,
       assertAuthority: async () => {},
       comparePrevious: async () => {},
+      restore: options.restore,
       onReceipt: async (r) => receipts.push(structuredClone(r)),
       externalHealth: async () => {},
       wait: async () => {},
@@ -226,6 +230,175 @@ async function planned(options = {}, f = fixture(options)) {
     });
   return { ...f, plan, receipts, deploy };
 }
+
+test("production accepts the OVH clone and rejects either legacy resource identifier", () => {
+  const { app } = fixture();
+  app.uuid = "yhxwggulcadgd6nm3j1eawol";
+  app.destination.server.uuid = "0y0todmdmphxqrqh8on3gfhq";
+  assert.doesNotThrow(() => validateResource(app));
+  assert.throws(
+    () => validateResource({ ...app, uuid: "i1ny5d0qigqbvbybbabmzo7l" }),
+    /Unexpected Coolify resource/,
+  );
+  app.destination.server.uuid = "3uv2zzczy8tmtbedsqvunkay";
+  assert.throws(() => validateResource(app), /Unexpected Coolify resource/);
+});
+
+const restore = "d".repeat(64);
+const first = { restore, revision: "7a41c9c44dc443f4c310be213535ca5f79e9c25a" };
+function unusedClone(options) {
+  const f = fileStorageApplicationFixture(options);
+  f.history.length = 0;
+  for (const app of apps)
+    f.envs.find((row) => row.key === imageKeys[app]).value = sourceImages[app];
+  f.app.status = "exited:unhealthy";
+  f.app.config_hash = null;
+  f.storages.persistent_storages[0].name =
+    target.applicationUuid + "_invitation-postgres-data";
+  f.envs.find((row) => row.key === "DATABASE_URL").value =
+    "postgresql://invitation_app:fixture@postgres:5432/invitation?schema=public";
+  for (const [key, value] of Object.entries({
+    MIGRATION_DATABASE_URL:
+      "postgresql://invitation_migrator:fixture@postgres:5432/invitation?schema=public",
+    POSTGRES_DB: "invitation",
+    POSTGRES_IMAGE:
+      "postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+  }))
+    f.envs.push({ key, value, is_preview: false });
+  const api = f.api;
+  f.api = async (path, init) => {
+    const result = await api(path, init);
+    if (init?.method === "POST") f.app.status = "running:healthy";
+    return result;
+  };
+  return f;
+}
+
+test("pre-maintenance OVH diagnostic reads an unused clone without accepting ordinary releases", async () => {
+  const f = unusedClone();
+  const result = await diagnose(
+    f.api,
+    async () => {},
+    async () => {},
+    true,
+  );
+  assert.equal(result.status, "OBSERVATIONS_CAPTURED");
+  assert.equal(result.reads.length, 4);
+  assert.equal(result.comparisons.length, 3);
+  assert.ok(
+    result.comparisons.every(
+      (pair) => pair.checks.protectedSealEqual && pair.checks.imagesEqual,
+    ),
+  );
+  assert.equal((await diagnose(f.api)).status, "BLOCKED");
+  f.history.push(fixture().history[0]);
+  assert.equal(
+    (
+      await diagnose(
+        f.api,
+        async () => {},
+        async () => {},
+        true,
+      )
+    ).status,
+    "BLOCKED",
+  );
+  assert.ok(f.calls.every((c) => !c.method));
+});
+
+test("first deployment requires manual dispatch and a matching production attestation bound to this release", () => {
+  const env = {
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    OVH_RESTORE_ATTESTATION: sha + ":" + restore,
+  };
+  const event = { inputs: { ovh_restore_receipt: restore } };
+  assert.equal(restoreReceipt(env, event, sha), restore);
+  assert.equal(restoreReceipt({}, {}, sha), undefined);
+  assert.throws(() =>
+    restoreReceipt({ ...env, GITHUB_EVENT_NAME: "workflow_run" }, event, sha),
+  );
+  assert.throws(() => restoreReceipt(env, event, previous));
+  assert.throws(() =>
+    restoreReceipt({ ...env, OVH_RESTORE_ATTESTATION: "" }, event, sha),
+  );
+  assert.throws(() =>
+    restoreReceipt(env, { inputs: { ovh_restore_receipt: "invalid" } }, sha),
+  );
+});
+
+test("first deployment seals restore evidence and verifies only the new origin before cutover", async () => {
+  const f = await planned(first, unusedClone());
+  assert.deepEqual(f.plan.previousDeployments, []);
+  assert.equal(f.plan.restore, restore);
+  assert.equal(f.plan.applicationId, "42");
+  await assert.rejects(f.deploy({ restore: undefined }), /integrity/);
+  assert.ok(f.calls.every((call) => !call.method));
+  const result = await f.deploy({
+    externalHealth: async () =>
+      assert.fail("public hostname still points to source"),
+  });
+  assert.equal(result.status, "AWAITING_CUTOVER");
+  assert.equal(result.externalAvailability, "PENDING_CUTOVER");
+  assert.deepEqual(
+    f.calls.filter((c) => c.method).map((c) => c.method),
+    ["PATCH", "POST"],
+  );
+});
+
+test("first deployment rejects history, live state, ambiguous storage, wrong DB and image drift before any write", async () => {
+  for (const change of [
+    (f) => f.history.push(fixture().history[0]),
+    (f) =>
+      (f.envs.find((row) => row.key === imageKeys.api).value =
+        previousImages.api),
+    (f) => (f.app.status = "running:healthy"),
+    (f) => (f.app.config_hash = "1".repeat(64)),
+    (f) => (f.storages.file_storages[0].resource.uuid = "different"),
+    (f) => (f.storages.persistent_storages[0].name = "other"),
+    (f) =>
+      (f.envs.find((row) => row.key === "POSTGRES_IMAGE").value =
+        "postgres:18"),
+    (f) =>
+      (f.envs.find((row) => row.key === "DATABASE_URL").value =
+        "postgresql://invitation_app:fixture@other/invitation"),
+    (f) =>
+      (f.envs.find((row) => row.key === "MIGRATION_DATABASE_URL").value +=
+        "&host=other"),
+  ]) {
+    const f = unusedClone();
+    change(f);
+    await assert.rejects(planned(first, f));
+    assert.ok(f.calls.every((call) => !call.method));
+  }
+  await assert.rejects(planned({ restore }, unusedClone()));
+  const f = await planned(first, unusedClone());
+  f.history.push(fixture().history[0]);
+  await assert.rejects(f.deploy());
+  assert.ok(f.calls.every((call) => !call.method));
+});
+
+test("first deployment cannot accept stale migration logs or a different application", async () => {
+  for (const options of [
+    { staleMigration: true },
+    { record: { application_id: 43 } },
+  ]) {
+    const f = await planned(first, unusedClone(options));
+    await assert.rejects(f.deploy());
+    assert.equal(f.calls.filter((c) => c.method === "POST").length, 1);
+  }
+});
+
+test("normal releases cannot initialize an unused OVH clone", async () => {
+  const f = fixture();
+  f.app.status = "exited:unhealthy";
+  f.app.config_hash = null;
+  f.history.length = 0;
+  await assert.rejects(
+    planned({}, f),
+    /deployment identity cannot be verified/,
+  );
+  assert.ok(f.calls.every((call) => !call.method));
+});
 
 test("production plan captures only immutable rollback refs and keyed integrity, never secrets or raw configuration", async () => {
   const f = await planned();
@@ -1013,8 +1186,8 @@ test("routine server status and storage timestamps do not masquerade as protecte
   assert.equal((await f.deploy()).status, "SUCCESS");
 });
 
-function fileStorageApplicationFixture() {
-  const f = fixture();
+function fileStorageApplicationFixture(options) {
+  const f = fixture(options);
   Object.assign(f.storages.file_storages[0], {
     content: "synthetic init script",
     resource_type: "App\\Models\\Application",

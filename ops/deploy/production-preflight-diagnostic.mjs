@@ -425,6 +425,7 @@ export async function diagnose(
   api,
   wait = sleep,
   revalidateAuthority = async () => {},
+  unused = false,
 ) {
   const comparisonKey = randomBytes(32);
   const reads = [];
@@ -457,7 +458,7 @@ export async function diagnose(
     let snapshot;
     let opening;
     try {
-      snapshot = await readSnapshot(api);
+      snapshot = await readSnapshot(api, { unused });
       opening = protectedState(snapshot);
       if (previous)
         comparisons.push({
@@ -511,6 +512,7 @@ export async function diagnosticResult(env, fetchImpl = fetch, wait = sleep) {
       diagnosticClient(env.COOLIFY_API_TOKEN, fetchImpl),
       wait,
       verifyAuthority,
+      env.UNUSED_OVH === "true",
     );
   } catch {
     return incomplete("INITIAL", "DIAGNOSTIC_SNAPSHOT_FAILED");
