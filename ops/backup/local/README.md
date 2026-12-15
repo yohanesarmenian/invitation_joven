@@ -30,7 +30,7 @@ Install this as an independent **Docker Compose Empty** Coolify Service on the e
    install -m 0444 request.py /opt/invitation-local-backup/client/request.py
    install -d -m 0700 /var/backups/invitation-scheduled
    install -m 0444 "$public_cert" /var/backups/invitation-scheduled/recipient.pem
-   /bin/bash /opt/invitation-local-backup/backup.sh i1ny5d0qigqbvbybbabmzo7l \
+   /bin/bash /opt/invitation-local-backup/backup.sh yhxwggulcadgd6nm3j1eawol \
      /var/backups/invitation-scheduled "$expected" /opt/invitation-local-backup/source.identity --check-source
    install -m 0644 invitation-local-backup.socket invitation-local-backup@.service /etc/systemd/system/
    systemd-analyze verify /etc/systemd/system/invitation-local-backup{.socket,@.service}

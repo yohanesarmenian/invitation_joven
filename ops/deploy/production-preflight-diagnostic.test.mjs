@@ -216,6 +216,8 @@ test("workflow requires a pinned master dispatch with OWNER environment and shar
     (step) =>
       step.run === "node ops/deploy/production-preflight-diagnostic.mjs",
   );
+  assert.equal(workflow.on.workflow_dispatch.inputs.unused_ovh.default, false);
+  assert.equal(diagnosticStep.env.UNUSED_OVH, "${{ inputs.unused_ovh }}");
   const maximumNetworkAndDelayMinutes = (10 * 30 + 24 * 20 + 120) / 60;
   assert.ok(diagnosticStep["timeout-minutes"] > maximumNetworkAndDelayMinutes);
   assert.ok(job["timeout-minutes"] >= diagnosticStep["timeout-minutes"] + 5);

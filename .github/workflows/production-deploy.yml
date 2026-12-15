@@ -7,6 +7,10 @@ on:
     branches: [master]
   workflow_dispatch:
     inputs:
+      ovh_restore_receipt:
+        description: "First OVH start only. SHA-256 of the sanitized final restore receipt. Leave empty for routine releases."
+        required: false
+        type: string
       release_run_id:
         description: Successful publisher run ID for current master; inspect any prior rollout before selecting
         required: true
@@ -64,7 +68,7 @@ jobs:
       name: production
       url: https://admin.heyjo.my.id
     concurrency:
-      group: coolify-production-i1ny5d0qigqbvbybbabmzo7l
+      group: coolify-production-yhxwggulcadgd6nm3j1eawol
       cancel-in-progress: false
     permissions:
       contents: read
@@ -90,6 +94,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_RUN_ID: ${{ needs.prepare.outputs.release_run_id }}
+          OVH_RESTORE_ATTESTATION: ${{ vars.OVH_RESTORE_ATTESTATION }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           PRODUCTION_DEPLOYMENT_ENABLED: ${{ vars.PRODUCTION_DEPLOYMENT_ENABLED }}
       - name: Preserve previous immutable references before any Coolify write
@@ -104,6 +109,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_RUN_ID: ${{ needs.prepare.outputs.release_run_id }}
+          OVH_RESTORE_ATTESTATION: ${{ vars.OVH_RESTORE_ATTESTATION }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           PRODUCTION_DEPLOYMENT_ENABLED: ${{ vars.PRODUCTION_DEPLOYMENT_ENABLED }}
       - name: Preserve sanitized outcome for rollback or partial-failure reconciliation

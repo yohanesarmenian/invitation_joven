@@ -333,7 +333,70 @@ export function validateResource(app) {
   return document;
 }
 
-export async function readSnapshot(api) {
+export const sourceImages = Object.freeze({
+  api: "ghcr.io/yohanesarmenian/invitation_joven/api@sha256:50b63ed30f9a303845081b3d7599d98514e78b703c3cdba02ff603e6d1fcf3dd",
+  "admin-web":
+    "ghcr.io/yohanesarmenian/invitation_joven/admin-web@sha256:721cf2e2eaf721fd334799e34991e5090eb891d85e2d00a28ad6e72f2c6a0e6e",
+  "invitation-web":
+    "ghcr.io/yohanesarmenian/invitation_joven/invitation-web@sha256:9596e3e1306c2a19b5640015ea3c491470145f76fa09dbbf4001ffecf09bc1c2",
+});
+const sourceRelease = "7a41c9c44dc443f4c310be213535ca5f79e9c25a";
+function initialOwner(app, storages, envs) {
+  const [file] = storages.file_storages;
+  const [volume] = storages.persistent_storages;
+  const id = String(file?.resource_id);
+  function value(key) {
+    const rows = envs.filter(
+      (row) => row.key === key && row.is_preview === false,
+    );
+    if (rows.length === 1 && !rows[0].is_shown_once) return rows[0].value;
+  }
+  function database(key, role) {
+    try {
+      const url = new URL(value(key));
+      return (
+        ["postgresql:", "postgres:"].includes(url.protocol) &&
+        url.hostname === "postgres" &&
+        ["", "5432"].includes(url.port) &&
+        url.pathname === "/invitation" &&
+        url.username === role &&
+        !!url.password &&
+        !url.hash &&
+        ["", "?schema=public"].includes(url.search)
+      );
+    } catch {
+      return false;
+    }
+  }
+  if (
+    target.applicationUuid !== "yhxwggulcadgd6nm3j1eawol" ||
+    target.serverUuid !== "0y0todmdmphxqrqh8on3gfhq" ||
+    app.status !== "exited:unhealthy" ||
+    app.config_hash != null ||
+    storages.file_storages.length !== 1 ||
+    !/^[1-9]\d*$/.test(id) ||
+    file.resource_type !== "App\\Models\\Application" ||
+    String(file.resource?.id) !== id ||
+    file.resource.uuid !== app.uuid ||
+    file.mount_path !== "/docker-entrypoint-initdb.d/010-roles.sh" ||
+    storages.persistent_storages.length !== 1 ||
+    volume.name !== app.uuid + "_invitation-postgres-data" ||
+    volume.mount_path !== "/var/lib/postgresql" ||
+    value("POSTGRES_DB") !== "invitation" ||
+    value("POSTGRES_IMAGE") !==
+      "postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328" ||
+    !database("DATABASE_URL", "invitation_app") ||
+    !database("MIGRATION_DATABASE_URL", "invitation_migrator")
+  )
+    throw new DeploymentError(
+      "Unused OVH application, storage or database identity could not be verified.",
+    );
+  return id;
+}
+export async function readSnapshot(
+  api,
+  { unused = false, expectedImages = sourceImages } = {},
+) {
   const base = `/applications/${target.applicationUuid}`;
   const response = await api("/version", { text: true });
   const version =
@@ -359,14 +422,28 @@ export async function readSnapshot(api) {
       "Installed Coolify configuration response is unsupported.",
     );
   const images = imagesFrom(envs);
-  const history = await readDeploymentHistory(api);
-  return { app, envs, storages, document, images, history };
+  const history = await readDeploymentHistory(api, unused);
+  if (unused && !isDeepStrictEqual(images, expectedImages))
+    throw new DeploymentError("Unexpected OVH image set.");
+  const initialId = unused ? initialOwner(app, storages, envs) : undefined;
+  return { app, envs, storages, document, images, history, initialId };
 }
 
-async function readDeploymentHistory(api) {
+async function readDeploymentHistory(api, unused) {
   const history = await api(
     "/deployments/applications/" + target.applicationUuid + "?skip=0&take=20",
   );
+  if (unused) {
+    if (
+      history?.count !== 0 ||
+      !Array.isArray(history.deployments) ||
+      history.deployments.length !== 0
+    )
+      throw new DeploymentError(
+        "First OVH deployment requires confirmed empty deployment history.",
+      );
+    return [];
+  }
   if (
     !Array.isArray(history?.deployments) ||
     !history.deployments.length ||
@@ -390,7 +467,9 @@ function protectedStorage(row, kind, snapshot) {
   const storage = Object.fromEntries(
     Object.entries(row).filter(([key]) => key !== "updated_at"),
   );
-  const owner = String(snapshot.history?.[0]?.application_id ?? "");
+  const owner = String(
+    snapshot.history?.[0]?.application_id ?? snapshot.initialId ?? "",
+  );
   if (
     kind === "file_storages" &&
     row.resource_type === "App\\Models\\Application" &&
@@ -644,10 +723,34 @@ export async function planDeployment({
   assertAuthority,
   inspect,
   loadInterruptedRelease,
+  restore,
 }) {
   await assertAuthority();
-  const snapshot = await readSnapshot(api);
+  if (restore !== undefined && !appliedConfigurationHashPattern.test(restore))
+    throw new DeploymentError("Invalid OVH restore attestation.");
+  const snapshot = await readSnapshot(api, { unused: !!restore });
   noActiveDeployment(snapshot);
+  if (restore) {
+    for (const app of apps) {
+      if (
+        (await inspect(snapshot.images[app], app)).revision !== sourceRelease ||
+        snapshot.images[app] === manifest.images[app].reference
+      )
+        throw new DeploymentError(
+          "OVH must be staged with the verified source release images.",
+        );
+    }
+    return sealedPlan({
+      manifest,
+      runId,
+      secret,
+      snapshot,
+      restore,
+      previousImages: snapshot.images,
+      previousSourceSha: sourceRelease,
+      protectedConfiguration: protectedSeal(snapshot, secret),
+    });
+  }
   if (snapshot.app.status !== "running:healthy")
     throw new DeploymentError(
       "Existing resource health is not verified. No automatic rollout allowed.",
@@ -765,14 +868,40 @@ export async function planDeployment({
     previousImages = prior.previousImages;
     interrupted = { sourceSha, deploymentUuid, runId: prior.runId };
   }
+  return sealedPlan({
+    manifest,
+    runId,
+    secret,
+    snapshot,
+    previousImages,
+    previousSourceSha,
+    protectedConfiguration,
+    interrupted,
+    reconciled,
+  });
+}
+function sealedPlan({
+  manifest,
+  runId,
+  secret,
+  snapshot,
+  previousImages,
+  previousSourceSha,
+  protectedConfiguration,
+  interrupted,
+  reconciled,
+  restore,
+}) {
   const plan = {
     schemaVersion: 1,
+    ...(restore && { restore }),
     applicationUuid: target.applicationUuid,
     serverUuid: target.serverUuid,
     sourceSha: manifest.sourceSha,
     releaseId: manifest.releaseId,
     runId: String(runId),
-    applicationId: String(snapshot.history[0].application_id),
+    applicationId:
+      snapshot.initialId ?? String(snapshot.history[0].application_id),
     previousImages,
     // Only the cloned commit's Compose ran; the sealed seal proved it unchanged.
     // The running images, and so the downgrade floor, are the approved source.
@@ -837,12 +966,15 @@ export async function deployProduction({
   comparePrevious,
   onReceipt = async () => {},
   externalHealth,
+  restore,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   maxPolls = 90,
 }) {
   const { seal: signature, ...unsigned } = plan;
   if (
     signature !== seal(unsigned, secret) ||
+    plan.restore !== restore ||
+    plan.serverUuid !== target.serverUuid ||
     plan.runId !== String(runId) ||
     plan.applicationUuid !== target.applicationUuid ||
     plan.sourceSha !== manifest.sourceSha ||
@@ -875,14 +1007,18 @@ export async function deployProduction({
   try {
     await assertAuthority();
     await comparePrevious(plan.previousSourceSha, plan.sourceSha);
-    const before = await readSnapshot(api);
+    const before = await readSnapshot(api, { unused: !!restore });
     noActiveDeployment(before);
     const preflightFailures = [
       [
         "PROTECTED_CONFIGURATION_MISMATCH",
         protectedSeal(before, secret) !== plan.protectedConfiguration,
       ],
-      ["APPLICATION_HEALTH_MISMATCH", before.app.status !== "running:healthy"],
+      [
+        "APPLICATION_HEALTH_MISMATCH",
+        before.app.status !==
+          (restore ? "exited:unhealthy" : "running:healthy"),
+      ],
       [
         "APPLIED_CONFIGURATION_HASH_MISMATCH",
         before.app.config_hash !== plan.previousConfigurationHash,
@@ -896,7 +1032,7 @@ export async function deployProduction({
       ],
       [
         "DEPLOYMENT_HISTORY_CHANGED",
-        before.history[0].deployment_uuid !== plan.previousDeployments[0],
+        before.history[0]?.deployment_uuid !== plan.previousDeployments[0],
       ],
     ]
       .filter(([, failed]) => failed)
@@ -973,12 +1109,15 @@ export async function deployProduction({
     }
     // Coolify bulk upsert is not transactional. Read back every
     // image and the protected configuration, even after a refused/lost response.
-    const updated = await readSnapshot(api);
+    const updated = await readSnapshot(api, {
+      unused: !!restore,
+      expectedImages: plan.nextImages,
+    });
     if (
       !isDeepStrictEqual(updated.images, plan.nextImages) ||
       protectedSeal(updated, secret) !== plan.protectedConfiguration ||
       updated.app.config_hash !== plan.previousConfigurationHash ||
-      updated.history[0].deployment_uuid !== plan.previousDeployments[0]
+      updated.history[0]?.deployment_uuid !== plan.previousDeployments[0]
     )
       throw new DeploymentError(
         "Image update is partial, conflicted, or changed protected configuration. No deploy requested.",
@@ -1080,12 +1219,17 @@ export async function deployProduction({
           final.app.config_hash === record.configuration_hash &&
           migrationSucceeded(migration.logs, record.created_at)
         ) {
-          await externalHealth();
+          if (!restore) await externalHealth();
           receipt.migration = "VERIFIED_FRESH_SUCCESS_AND_DEPENDENCY_GATE";
           receipt.containerHealth = "COOLIFY_RUNNING_HEALTHY";
           receipt.configurationHash = record.configuration_hash;
-          receipt.externalAvailability = "VERIFIED";
-          await save("VERIFIED", "SUCCESS");
+          if (restore) {
+            receipt.externalAvailability = "PENDING_CUTOVER";
+            await save("ORIGIN_VERIFIED", "AWAITING_CUTOVER");
+          } else {
+            receipt.externalAvailability = "VERIFIED";
+            await save("VERIFIED", "SUCCESS");
+          }
           return receipt;
         }
       }
