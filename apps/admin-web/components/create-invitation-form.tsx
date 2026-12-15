@@ -29,6 +29,10 @@ import { useDraftProtection } from "../src/auth/draft-protection";
 import { InvitationShareLink } from "./invitation-share-link";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import {
+  RECIPIENT_PHONE,
+  RECIPIENT_PHONE_ERROR,
+} from "../src/invitations/phone";
+import {
   WeddingSessionDetails,
   WeddingSessionOption,
 } from "./wedding-session-option";
@@ -270,7 +274,14 @@ export function CreateInvitationForm({
       feedback(
         "Halaman diperbarui. Undangan belum dibuat; pilih Buat undangan sekali lagi.",
       );
-    } else feedback(result.message);
+    } else {
+      if (result.kind === "rejected" && result.field === RECIPIENT_PHONE) {
+        setErrors({ recipientPhone: RECIPIENT_PHONE_ERROR });
+        feedback("Periksa kolom yang ditandai.");
+        return;
+      }
+      feedback(result.message);
+    }
   }
   const errorProps = (id: string) => ({
     "aria-invalid": Boolean(errors[id]),
@@ -671,6 +682,24 @@ export function CreateInvitationForm({
                     field("side", (side || null) as CreateFields["side"])
                   }
                 />
+              </Field>
+              <Field data-invalid={Boolean(errors.recipientPhone) || undefined}>
+                <FieldLabel htmlFor="recipientPhone">Nomor WhatsApp</FieldLabel>
+                <Input
+                  id="recipientPhone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  value={fields.recipientPhone ?? ""}
+                  onChange={(e) => field("recipientPhone", e.target.value)}
+                  {...errorProps("recipientPhone")}
+                  aria-describedby={`recipientPhone-help${errors.recipientPhone ? " recipientPhone-error" : ""}`}
+                />
+                <FieldDescription id="recipientPhone-help">
+                  Opsional. Untuk Pengiriman lewat WhatsApp, misalnya 0812… atau
+                  +65….
+                </FieldDescription>
+                {error("recipientPhone")}
               </Field>
               {templates && (
                 <InvitationTemplateField

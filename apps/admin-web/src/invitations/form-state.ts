@@ -68,6 +68,10 @@ export function prepareInvitation(
     body: {
       displayName: fields.displayName.trim(),
       greetingName: nullable(fields.greetingName),
+      // Blank stays absent so the create payload is unchanged for invitations without a number.
+      ...(nullable(fields.recipientPhone) && {
+        recipientPhone: nullable(fields.recipientPhone),
+      }),
       allowPlusOne: fields.allowPlusOne,
       maxAdditionalChildren,
       rsvpDeadlineAt,

@@ -3480,6 +3480,526 @@
         ]
       }
     },
+    "/api/admin/distribution": {
+      "get": {
+        "operationId": "DistributionController_list",
+        "parameters": [
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "side",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Message template id, or UNASSIGNED.",
+            "required": false,
+            "name": "messageTemplate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Assignee account id, UNASSIGNED, or ME.",
+            "required": false,
+            "name": "assignee",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "phone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "required": false,
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List active invitations with their WhatsApp sending state",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/summary": {
+      "get": {
+        "operationId": "DistributionController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionSummaryResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sending progress totals and per-sender counts",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/senders": {
+      "get": {
+        "operationId": "DistributionController_senders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionSendersResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active accounts that can be assigned invitations to send",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/assign": {
+      "post": {
+        "operationId": "DistributionController_assign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionAssignRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionAssignResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DISTRIBUTION_CHANGED with details.invitationIds when any row is missing, archived, or stale; CONFLICT when a row is busy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign or unassign up to 100 invitations, all or nothing",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/queue": {
+      "get": {
+        "operationId": "DistributionController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionQueueResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The caller's own sending queue",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/{invitationId}/prepared": {
+      "get": {
+        "operationId": "DistributionController_prepared",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionPreparedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The personal message, link, and number to send; never cache or log it",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/{invitationId}/opened": {
+      "post": {
+        "operationId": "DistributionController_opened",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark that WhatsApp was opened; status and version stay unchanged",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
+    "/api/admin/distribution/{invitationId}/status": {
+      "put": {
+        "operationId": "DistributionController_setStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionStatusRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DISTRIBUTION_CHANGED with details {status, version, sentAt, sentByEmail} on a stale expectedVersion; CONFLICT when archived or the transition is not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record SENT, SKIPPED, or back to PENDING",
+        "tags": [
+          "Admin distribution"
+        ]
+      }
+    },
     "/api/public/invitations/{publicCredential}": {
       "get": {
         "operationId": "PublicInvitationController_retrievePublicInvitation",
@@ -7394,7 +7914,11 @@
               "STAFF_PASSWORD_RESET",
               "OWNER_GRANTED",
               "OWNER_REVOKED",
-              "OWNER_PASSWORD_RECOVERED"
+              "OWNER_PASSWORD_RECOVERED",
+              "DISTRIBUTION_ASSIGNED",
+              "DISTRIBUTION_MARKED_SENT",
+              "DISTRIBUTION_SKIPPED",
+              "DISTRIBUTION_RESET"
             ]
           },
           "actor": {
@@ -8435,6 +8959,11 @@
             "type": "string",
             "nullable": true
           },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number in any common format (08…, +62…, +country code); stored as E.164 digits without \"+\". null or empty clears it.",
+            "nullable": true
+          },
           "allowPlusOne": {
             "type": "boolean"
           },
@@ -8715,6 +9244,11 @@
             "type": "string",
             "nullable": true
           },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number as E.164 digits without \"+\", or null.",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -8833,6 +9367,7 @@
           "id",
           "displayName",
           "greetingName",
+          "recipientPhone",
           "status",
           "side",
           "allowPlusOne",
@@ -8931,6 +9466,11 @@
           },
           "greetingName": {
             "type": "string",
+            "nullable": true
+          },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number in any common format (08…, +62…, +country code); stored as E.164 digits without \"+\". null or empty clears it.",
             "nullable": true
           },
           "allowPlusOne": {
@@ -9852,6 +10392,11 @@
             "type": "string",
             "nullable": true
           },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number as E.164 digits without \"+\", or null.",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -9926,6 +10471,7 @@
           "id",
           "displayName",
           "greetingName",
+          "recipientPhone",
           "status",
           "side",
           "inviteeCount",
@@ -9960,6 +10506,664 @@
           "overview",
           "items",
           "page"
+        ]
+      },
+      "DistributionAssigneeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "False once the account is disabled or no longer holds OWNER or INVITATION_SENDER; its rows stay assigned."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "eligible"
+        ]
+      },
+      "DistributionListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "messageTemplate": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationMessageTemplateSummaryDto"
+              }
+            ]
+          },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number as E.164 digits without \"+\", or null.",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SENT",
+              "SKIPPED"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "needsCheck": {
+            "type": "boolean"
+          },
+          "assignee": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionAssigneeDto"
+              }
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sentByEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "linkChangedAfterSend": {
+            "type": "boolean",
+            "description": "SENT, and the public link was rotated after the send."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "side",
+          "messageTemplate",
+          "recipientPhone",
+          "status",
+          "version",
+          "needsCheck",
+          "assignee",
+          "sentAt",
+          "sentByEmail",
+          "linkChangedAfterSend"
+        ]
+      },
+      "DistributionListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionListItemDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/AdminPageMetadataDto"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ]
+      },
+      "DistributionTotalsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sent": {
+            "type": "number",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "number",
+            "minimum": 0
+          },
+          "needsCheck": {
+            "type": "number",
+            "minimum": 0
+          },
+          "missingPhone": {
+            "type": "number",
+            "minimum": 0
+          },
+          "unassigned": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "total",
+          "pending",
+          "sent",
+          "skipped",
+          "needsCheck",
+          "missingPhone",
+          "unassigned"
+        ]
+      },
+      "DistributionAssigneeCountsDto": {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionAssigneeDto"
+              }
+            ]
+          },
+          "pending": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sent": {
+            "type": "number",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "assignee",
+          "pending",
+          "sent",
+          "skipped"
+        ]
+      },
+      "DistributionSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/DistributionTotalsDto"
+          },
+          "byAssignee": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionAssigneeCountsDto"
+            }
+          }
+        },
+        "required": [
+          "totals",
+          "byAssignee"
+        ]
+      },
+      "DistributionSenderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER",
+                "GUEST_MANAGER",
+                "CHECKIN_STAFF"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "roles"
+        ]
+      },
+      "DistributionSendersResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionSenderDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DistributionAssignInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "The row's version as last read; 0 when never assigned.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion"
+        ]
+      },
+      "DistributionAssignRequestDto": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionAssignInvitationDto"
+            }
+          },
+          "assigneeAdminUserId": {
+            "type": "string",
+            "description": "An ACTIVE OWNER or INVITATION_SENDER account; null unassigns.",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "invitations",
+          "assigneeAdminUserId"
+        ]
+      },
+      "DistributionAssignResponseDto": {
+        "type": "object",
+        "properties": {
+          "updatedCount": {
+            "type": "number",
+            "description": "Rows whose assignee changed; rows already on it are not written.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "updatedCount"
+        ]
+      },
+      "DistributionQueueItemDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hasPhone": {
+            "type": "boolean"
+          },
+          "needsCheck": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "invitationId",
+          "name",
+          "hasPhone",
+          "needsCheck",
+          "version"
+        ]
+      },
+      "DistributionSkippedItemDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "invitationId",
+          "name",
+          "version"
+        ]
+      },
+      "DistributionQueueCountsDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sent": {
+            "type": "number",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "pending",
+          "sent",
+          "skipped"
+        ]
+      },
+      "DistributionQueueResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "PENDING rows: needsCheck first, then display name, then id.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionQueueItemDto"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DistributionSkippedItemDto"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/DistributionQueueCountsDto"
+          }
+        },
+        "required": [
+          "items",
+          "skipped",
+          "counts"
+        ]
+      },
+      "DistributionOpenedDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "byEmail"
+        ]
+      },
+      "DistributionSentDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byEmail": {
+            "type": "string"
+          },
+          "linkVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "at",
+          "byEmail",
+          "linkVersion"
+        ]
+      },
+      "DistributionTemplateRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DistributionPreparedDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SENT",
+              "SKIPPED"
+            ]
+          },
+          "needsCheck": {
+            "type": "boolean"
+          },
+          "opened": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionOpenedDto"
+              }
+            ]
+          },
+          "sent": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionSentDto"
+              }
+            ]
+          },
+          "recipientName": {
+            "type": "string",
+            "description": "greetingName, else displayName."
+          },
+          "messageTemplate": {
+            "description": "null means the general template.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionTemplateRefDto"
+              }
+            ]
+          },
+          "linkVersion": {
+            "type": "number",
+            "description": "The invitation's current publicTokenVersion.",
+            "minimum": 1
+          },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number as E.164 digits without \"+\", or null.",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "Filled message. Contains the bearer link; never log it."
+          },
+          "publicUrl": {
+            "type": "string",
+            "description": "Bearer link; never log it."
+          }
+        },
+        "required": [
+          "invitationId",
+          "version",
+          "status",
+          "needsCheck",
+          "opened",
+          "sent",
+          "recipientName",
+          "messageTemplate",
+          "linkVersion",
+          "recipientPhone",
+          "message",
+          "publicUrl"
+        ]
+      },
+      "DistributionStatusRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SENT",
+              "SKIPPED"
+            ]
+          },
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 0
+          },
+          "operationId": {
+            "type": "string",
+            "description": "Client-generated per attempt; a retry reuses it and changes nothing twice.",
+            "format": "uuid"
+          },
+          "linkVersion": {
+            "type": "number",
+            "description": "Required for SENT, absent otherwise: the linkVersion of the prepared message that was sent (1..current).",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "status",
+          "expectedVersion",
+          "operationId"
+        ]
+      },
+      "DistributionStateDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SENT",
+              "SKIPPED"
+            ]
+          },
+          "needsCheck": {
+            "type": "boolean"
+          },
+          "opened": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionOpenedDto"
+              }
+            ]
+          },
+          "sent": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionSentDto"
+              }
+            ]
+          },
+          "recipientName": {
+            "type": "string",
+            "description": "greetingName, else displayName."
+          },
+          "messageTemplate": {
+            "description": "null means the general template.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DistributionTemplateRefDto"
+              }
+            ]
+          },
+          "linkVersion": {
+            "type": "number",
+            "description": "The invitation's current publicTokenVersion.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "invitationId",
+          "version",
+          "status",
+          "needsCheck",
+          "opened",
+          "sent",
+          "recipientName",
+          "messageTemplate",
+          "linkVersion"
         ]
       },
       "PublicInvitationEventDto": {
@@ -10805,7 +12009,8 @@
               "INVALID_INVITEE",
               "POSSIBLE_DUPLICATE",
               "UNRESOLVED_MESSAGE_TEMPLATE",
-              "MESSAGE_TEMPLATE_IGNORED"
+              "MESSAGE_TEMPLATE_IGNORED",
+              "RECIPIENT_PHONE_REFORMATTED"
             ]
           },
           "message": {
@@ -10911,6 +12116,10 @@
               "BRIDE",
               "SHARED"
             ]
+          },
+          "recipientPhone": {
+            "type": "string",
+            "description": "Present only when the row's Nomor WhatsApp is filled: E.164 digits without \"+\"."
           },
           "messageTemplate": {
             "description": "Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports.",

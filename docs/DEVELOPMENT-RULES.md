@@ -68,13 +68,14 @@ Multi-role and ownership rules (16 December 2026, supersede the single-OWNER lin
 
 - Roles are a set (`admin_users.roles`). OWNER is exclusive. The database enforces valid sets, one primary owner, and a trigger that keeps the legacy `role` column in sync for rollback. Do not write `role` from new code.
 - Only the primary owner performs ownership actions, with password confirmation. Staff access writes take `pg_advisory_xact_lock(STAFF_ACCESS_LOCK_ID)`, check `expectedAccessVersion`, and write their activity row in the same transaction.
-- New assignable roles are added to `ASSIGNABLE_STAFF_ROLES` only when their UI ships. Do not add custom roles or a permission builder.
+- New assignable roles are added to `ASSIGNABLE_STAFF_ROLES` only when their UI ships. It holds `INVITATION_MANAGER` and `INVITATION_SENDER`. Do not add custom roles or a permission builder.
 - Owner password recovery stays an operator CLI. Do not add a network recovery route.
 
 Check-in staff and RBAC rules (locked in Phase 10B):
 
-- The non-OWNER admin roles are `CHECKIN_STAFF`, `GUEST_MANAGER`, and `INVITATION_MANAGER`. There is exactly one OWNER. Do not add `ADMIN`, `EDITOR`, `VIEWER`, or a role hierarchy by assumption.
+- The non-OWNER admin roles are `CHECKIN_STAFF`, `GUEST_MANAGER`, `INVITATION_MANAGER`, and `INVITATION_SENDER`. There is exactly one primary OWNER. Do not add `ADMIN`, `EDITOR`, `VIEWER`, or a role hierarchy by assumption.
 - `INVITATION_MANAGER` may only list, view, create, and edit invitations, preview and commit imports, and copy the plain link (see `API-CONTRACT.md`). Its reads are built by whitelist and never include RSVP, guest-message, check-in, or open-tracking data. A new admin route stays OWNER-only unless it is added to that allowlist on purpose.
+- `INVITATION_SENDER` may only use the distribution sender routes (queue, prepared, opened, status) for invitations assigned to it; any other invitation answers `404`, as if missing. Sender-only accounts get no invitation, import, export, or public-url route. Phone numbers, rendered messages, and links never go into logs, activity rows, or error payloads.
 - Every successful invitation or import mutation writes one `admin_activity_events` row in the same transaction. Store actor, action, safe target IDs, counts, and changed field names only; never filenames, guest data, links, or credentials.
 - Import commit, invitation create, rename, and delete take the household-name lock first (`lockHouseholdNames`). Keep that lock order and keep its wait below the transaction timeout.
 - Staff accounts are individual authenticated identities. Do not reuse OWNER credentials, add anonymous scanner access, or add public staff registration.

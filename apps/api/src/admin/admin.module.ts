@@ -15,6 +15,8 @@ import { AdminMessageTemplatesController } from "./admin-message-templates.contr
 import { AdminMutationService } from "./admin-mutation.service.js";
 import { AdminReadController } from "./admin-read.controller.js";
 import { AdminReadService } from "./admin-read.service.js";
+import { DistributionController } from "./distribution.controller.js";
+import { DistributionService } from "./distribution.service.js";
 import { MessageTemplateService } from "./message-templates.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
 
@@ -28,12 +30,14 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
     AdminMessageTemplatesController,
     AdminMutationController,
     AdminReadController,
+    DistributionController,
   ],
   imports: [DatabaseModule, InvitationsModule, SecurityModule],
   providers: [
     EventManagementService,
     AdminMutationService,
     AdminReadService,
+    DistributionService,
     MessageTemplateService,
     PublicInvitationBaseUrlService,
   ],

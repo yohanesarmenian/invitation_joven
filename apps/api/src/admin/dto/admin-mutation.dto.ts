@@ -36,6 +36,14 @@ export class CreateAdminInvitationRequestDto {
   @ApiProperty({ nullable: true, type: String })
   greetingName: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      'WhatsApp number in any common format (08…, +62…, +country code); stored as E.164 digits without "+". null or empty clears it.',
+    nullable: true,
+    type: String,
+  })
+  recipientPhone?: string | null;
+
   @ApiProperty({ type: Boolean })
   allowPlusOne: boolean;
 
@@ -98,6 +106,14 @@ export class UpdateAdminInvitationRequestDto {
 
   @ApiPropertyOptional({ nullable: true, type: String })
   greetingName?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'WhatsApp number in any common format (08…, +62…, +country code); stored as E.164 digits without "+". null or empty clears it.',
+    nullable: true,
+    type: String,
+  })
+  recipientPhone?: string | null;
 
   @ApiPropertyOptional({ type: Boolean })
   allowPlusOne?: boolean;

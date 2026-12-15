@@ -19,16 +19,23 @@ export async function buildInvitationMessageWorkbook(
     name: string;
     side: AdminInvitationSide | null;
     publicUrl: string;
+    recipientPhone: string | null;
   }[],
 ) {
   const book = new ExcelJS.Workbook();
   const sheet = worksheet(
     book,
     "Daftar undangan",
-    ["Nama", "Pihak", "Templat", "Link undangan", "Pesan"],
-    [32, 14, 28, 56, 80],
+    ["Nama", "Pihak", "Templat", "Link undangan", "Pesan", "Nomor WhatsApp"],
+    [32, 14, 28, 56, 80, 20],
   );
-  for (const { messageTemplate, name, side, publicUrl } of invitations) {
+  for (const {
+    messageTemplate,
+    name,
+    side,
+    publicUrl,
+    recipientPhone,
+  } of invitations) {
     // Plain strings in "@"-formatted columns stay text, so a leading "=" is never a formula.
     const row = sheet.addRow([
       name,
@@ -43,6 +50,7 @@ export async function buildInvitationMessageWorkbook(
         name,
         link: publicUrl,
       }),
+      recipientPhone === null ? "" : `+${recipientPhone}`,
     ]);
     row.alignment = { vertical: "top" };
     row.getCell(5).alignment = { vertical: "top", wrapText: true };

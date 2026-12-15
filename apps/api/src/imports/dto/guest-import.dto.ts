@@ -21,6 +21,7 @@ export const guestImportIssueCodes = [
   "POSSIBLE_DUPLICATE",
   "UNRESOLVED_MESSAGE_TEMPLATE",
   "MESSAGE_TEMPLATE_IGNORED",
+  "RECIPIENT_PHONE_REFORMATTED",
 ] as const;
 
 export const guestImportMessageTemplateSources = [
@@ -131,6 +132,13 @@ export class GuestImportParsedRowDto {
     type: String,
   })
   side?: AdminInvitationSide;
+
+  @ApiPropertyOptional({
+    description:
+      'Present only when the row\'s Nomor WhatsApp is filled: E.164 digits without "+".',
+    type: String,
+  })
+  recipientPhone?: string;
 
   @ApiPropertyOptional({
     description:

@@ -439,6 +439,8 @@ const sweepRoutes = [
   "/invitations/import",
   "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
   "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit",
+  "/pengiriman",
+  "/pengiriman/antrean",
   "/rsvps",
   "/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
   "/messages",
@@ -534,8 +536,14 @@ const roleViews: { email?: string; routes: string[] }[] = [
   { email: "reports-server-route-sweep@example.com", routes: sweepRoutes },
   { email: "staff@example.com", routes: ["/checkin"] },
   { email: "guest-manager@example.com", routes: ["/reception"] },
-  { email: "sender@example.com", routes: ["/checkin"] },
-  { email: "manager-sender@example.com", routes: ["/invitations"] },
+  {
+    email: "sender@example.com",
+    routes: ["/pengiriman", "/pengiriman/antrean"],
+  },
+  {
+    email: "manager-sender@example.com",
+    routes: ["/invitations", "/pengiriman"],
+  },
   {
     email: "invitation-manager@example.com",
     routes: [

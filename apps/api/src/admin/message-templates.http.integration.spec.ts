@@ -715,6 +715,7 @@ describe("message template library HTTP integration", () => {
             : "Umum [nama] [Link Undangan]",
           { link, name },
         ),
+        "",
       ]);
     }
 

@@ -665,6 +665,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/distribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active invitations with their WhatsApp sending state */
+        get: operations["DistributionController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sending progress totals and per-sender counts */
+        get: operations["DistributionController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active accounts that can be assigned invitations to send */
+        get: operations["DistributionController_senders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign or unassign up to 100 invitations, all or nothing */
+        post: operations["DistributionController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own sending queue */
+        get: operations["DistributionController_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/{invitationId}/prepared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The personal message, link, and number to send; never cache or log it */
+        get: operations["DistributionController_prepared"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/{invitationId}/opened": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark that WhatsApp was opened; status and version stay unchanged */
+        post: operations["DistributionController_opened"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/distribution/{invitationId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record SENT, SKIPPED, or back to PENDING */
+        put: operations["DistributionController_setStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/invitations/{publicCredential}": {
         parameters: {
             query?: never;
@@ -1570,7 +1706,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED" | "STAFF_CREATED" | "STAFF_ROLES_CHANGED" | "STAFF_DISABLED" | "STAFF_ENABLED" | "STAFF_PASSWORD_RESET" | "OWNER_GRANTED" | "OWNER_REVOKED" | "OWNER_PASSWORD_RECOVERED";
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED" | "STAFF_CREATED" | "STAFF_ROLES_CHANGED" | "STAFF_DISABLED" | "STAFF_ENABLED" | "STAFF_PASSWORD_RESET" | "OWNER_GRANTED" | "OWNER_REVOKED" | "OWNER_PASSWORD_RECOVERED" | "DISTRIBUTION_ASSIGNED" | "DISTRIBUTION_MARKED_SENT" | "DISTRIBUTION_SKIPPED" | "DISTRIBUTION_RESET";
             actor: components["schemas"]["AdminActivityActorDto"];
             /**
              * @description Role the actor held when the change was made; the current role is on actor.
@@ -1829,6 +1965,8 @@ export interface components {
         CreateAdminInvitationRequestDto: {
             displayName: string;
             greetingName: string | null;
+            /** @description WhatsApp number in any common format (08…, +62…, +country code); stored as E.164 digits without "+". null or empty clears it. */
+            recipientPhone?: string | null;
             allowPlusOne: boolean;
             maxAdditionalChildren: number;
             /** Format: date-time */
@@ -1906,6 +2044,8 @@ export interface components {
             id: string;
             displayName: string;
             greetingName: string | null;
+            /** @description WhatsApp number as E.164 digits without "+", or null. */
+            recipientPhone: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
@@ -1972,6 +2112,8 @@ export interface components {
             expectedUpdatedAt: string;
             displayName?: string;
             greetingName?: string | null;
+            /** @description WhatsApp number in any common format (08…, +62…, +country code); stored as E.164 digits without "+". null or empty clears it. */
+            recipientPhone?: string | null;
             allowPlusOne?: boolean;
             maxAdditionalChildren?: number;
             /** Format: date-time */
@@ -2213,6 +2355,8 @@ export interface components {
             id: string;
             displayName: string;
             greetingName: string | null;
+            /** @description WhatsApp number as E.164 digits without "+", or null. */
+            recipientPhone: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
@@ -2246,6 +2390,174 @@ export interface components {
             overview: components["schemas"]["AdminInvitationOverviewDto"];
             items: components["schemas"]["AdminInvitationListItemDto"][];
             page: components["schemas"]["AdminPageMetadataDto"];
+        };
+        DistributionAssigneeDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            /** @description False once the account is disabled or no longer holds OWNER or INVITATION_SENDER; its rows stay assigned. */
+            eligible: boolean;
+        };
+        DistributionListItemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string|null} */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
+            messageTemplate: components["schemas"]["InvitationMessageTemplateSummaryDto"] | null;
+            /** @description WhatsApp number as E.164 digits without "+", or null. */
+            recipientPhone: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "SENT" | "SKIPPED";
+            version: number;
+            needsCheck: boolean;
+            assignee: components["schemas"]["DistributionAssigneeDto"] | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            sentByEmail: string | null;
+            /** @description SENT, and the public link was rotated after the send. */
+            linkChangedAfterSend: boolean;
+        };
+        DistributionListResponseDto: {
+            items: components["schemas"]["DistributionListItemDto"][];
+            page: components["schemas"]["AdminPageMetadataDto"];
+        };
+        DistributionTotalsDto: {
+            total: number;
+            pending: number;
+            sent: number;
+            skipped: number;
+            needsCheck: number;
+            missingPhone: number;
+            unassigned: number;
+        };
+        DistributionAssigneeCountsDto: {
+            assignee: components["schemas"]["DistributionAssigneeDto"] | null;
+            pending: number;
+            sent: number;
+            skipped: number;
+        };
+        DistributionSummaryResponseDto: {
+            totals: components["schemas"]["DistributionTotalsDto"];
+            byAssignee: components["schemas"]["DistributionAssigneeCountsDto"][];
+        };
+        DistributionSenderDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            roles: ("OWNER" | "INVITATION_MANAGER" | "INVITATION_SENDER" | "GUEST_MANAGER" | "CHECKIN_STAFF")[];
+        };
+        DistributionSendersResponseDto: {
+            items: components["schemas"]["DistributionSenderDto"][];
+        };
+        DistributionAssignInvitationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The row's version as last read; 0 when never assigned. */
+            expectedVersion: number;
+        };
+        DistributionAssignRequestDto: {
+            invitations: components["schemas"]["DistributionAssignInvitationDto"][];
+            /**
+             * Format: uuid
+             * @description An ACTIVE OWNER or INVITATION_SENDER account; null unassigns.
+             */
+            assigneeAdminUserId: string | null;
+        };
+        DistributionAssignResponseDto: {
+            /** @description Rows whose assignee changed; rows already on it are not written. */
+            updatedCount: number;
+        };
+        DistributionQueueItemDto: {
+            /** Format: uuid */
+            invitationId: string;
+            name: string;
+            hasPhone: boolean;
+            needsCheck: boolean;
+            version: number;
+        };
+        DistributionSkippedItemDto: {
+            /** Format: uuid */
+            invitationId: string;
+            name: string;
+            version: number;
+        };
+        DistributionQueueCountsDto: {
+            pending: number;
+            sent: number;
+            skipped: number;
+        };
+        DistributionQueueResponseDto: {
+            /** @description PENDING rows: needsCheck first, then display name, then id. */
+            items: components["schemas"]["DistributionQueueItemDto"][];
+            skipped: components["schemas"]["DistributionSkippedItemDto"][];
+            counts: components["schemas"]["DistributionQueueCountsDto"];
+        };
+        DistributionOpenedDto: {
+            /** Format: date-time */
+            at: string;
+            byEmail: string;
+        };
+        DistributionSentDto: {
+            /** Format: date-time */
+            at: string;
+            byEmail: string;
+            linkVersion: number;
+        };
+        DistributionTemplateRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        DistributionPreparedDto: {
+            /** Format: uuid */
+            invitationId: string;
+            version: number;
+            /** @enum {string} */
+            status: "PENDING" | "SENT" | "SKIPPED";
+            needsCheck: boolean;
+            opened: components["schemas"]["DistributionOpenedDto"] | null;
+            sent: components["schemas"]["DistributionSentDto"] | null;
+            /** @description greetingName, else displayName. */
+            recipientName: string;
+            /** @description null means the general template. */
+            messageTemplate: components["schemas"]["DistributionTemplateRefDto"] | null;
+            /** @description The invitation's current publicTokenVersion. */
+            linkVersion: number;
+            /** @description WhatsApp number as E.164 digits without "+", or null. */
+            recipientPhone: string | null;
+            /** @description Filled message. Contains the bearer link; never log it. */
+            message: string;
+            /** @description Bearer link; never log it. */
+            publicUrl: string;
+        };
+        DistributionStatusRequestDto: {
+            /** @enum {string} */
+            status: "PENDING" | "SENT" | "SKIPPED";
+            expectedVersion: number;
+            /**
+             * Format: uuid
+             * @description Client-generated per attempt; a retry reuses it and changes nothing twice.
+             */
+            operationId: string;
+            /** @description Required for SENT, absent otherwise: the linkVersion of the prepared message that was sent (1..current). */
+            linkVersion?: number;
+        };
+        DistributionStateDto: {
+            /** Format: uuid */
+            invitationId: string;
+            version: number;
+            /** @enum {string} */
+            status: "PENDING" | "SENT" | "SKIPPED";
+            needsCheck: boolean;
+            opened: components["schemas"]["DistributionOpenedDto"] | null;
+            sent: components["schemas"]["DistributionSentDto"] | null;
+            /** @description greetingName, else displayName. */
+            recipientName: string;
+            /** @description null means the general template. */
+            messageTemplate: components["schemas"]["DistributionTemplateRefDto"] | null;
+            /** @description The invitation's current publicTokenVersion. */
+            linkVersion: number;
         };
         PublicInvitationEventDto: {
             /** Format: uuid */
@@ -2455,7 +2767,7 @@ export interface components {
             column: string | null;
             field: string | null;
             /** @enum {string} */
-            code: "REQUIRED_FIELD" | "INVALID_VALUE" | "INVALID_JSON" | "INVALID_DATE" | "UNKNOWN_EVENT" | "INACTIVE_EVENT" | "INVALID_INVITEE" | "POSSIBLE_DUPLICATE" | "UNRESOLVED_MESSAGE_TEMPLATE" | "MESSAGE_TEMPLATE_IGNORED";
+            code: "REQUIRED_FIELD" | "INVALID_VALUE" | "INVALID_JSON" | "INVALID_DATE" | "UNKNOWN_EVENT" | "INACTIVE_EVENT" | "INVALID_INVITEE" | "POSSIBLE_DUPLICATE" | "UNRESOLVED_MESSAGE_TEMPLATE" | "MESSAGE_TEMPLATE_IGNORED" | "RECIPIENT_PHONE_REFORMATTED";
             message: string;
         };
         GuestImportParsedInviteeDto: {
@@ -2485,6 +2797,8 @@ export interface components {
              * @enum {string}
              */
             side?: "GROOM" | "BRIDE" | "SHARED";
+            /** @description Present only when the row's Nomor WhatsApp is filled: E.164 digits without "+". */
+            recipientPhone?: string;
             /** @description Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports. */
             messageTemplate?: components["schemas"]["GuestImportMessageTemplateRefDto"] | null;
             /**
@@ -5587,6 +5901,385 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_list: {
+        parameters: {
+            query?: {
+                search?: string;
+                side?: string;
+                /** @description Message template id, or UNASSIGNED. */
+                messageTemplate?: string;
+                /** @description Assignee account id, UNASSIGNED, or ME. */
+                assignee?: string;
+                status?: string;
+                phone?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionListResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionSummaryResponseDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_senders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionSendersResponseDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DistributionAssignRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionAssignResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description DISTRIBUTION_CHANGED with details.invitationIds when any row is missing, archived, or stale; CONFLICT when a row is busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionQueueResponseDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_prepared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionPreparedDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_opened: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DistributionController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DistributionStatusRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributionStateDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description DISTRIBUTION_CHANGED with details {status, version, sentAt, sentByEmail} on a stale expectedVersion; CONFLICT when archived or the transition is not allowed. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -25,7 +25,7 @@ export default async function CheckinPage() {
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  // Accounts with no admin area yet (sender-only, retired roles) wait here.
+  // Accounts with no admin area (retired roles only) wait here.
   const { roles } = session.auth.user;
   if (accessArea(roles) !== "none") redirect(accountHome(roles));
 

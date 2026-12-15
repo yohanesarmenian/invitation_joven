@@ -58,7 +58,7 @@ describe("decideAccessChange", () => {
     status: "ACTIVE",
     ...over,
   });
-  const assignable = ["INVITATION_MANAGER"] as const;
+  const assignable = ["INVITATION_MANAGER", "INVITATION_SENDER"] as const;
   const ownerTarget = account({ roles: ["OWNER"] });
   const primaryTarget = account({ isPrimaryOwner: true, roles: ["OWNER"] });
 
@@ -85,11 +85,11 @@ describe("decideAccessChange", () => {
       "STAFF_ROLES_CHANGED",
     ],
     [
-      "unreleased sender role is not grantable",
+      "sender role is grantable with the manager role",
       owner,
       account(),
       { kind: "roles", roles: ["INVITATION_MANAGER", "INVITATION_SENDER"] },
-      "ROLE_NOT_ASSIGNABLE",
+      "STAFF_ROLES_CHANGED",
     ],
     [
       "sender role already held can be kept",

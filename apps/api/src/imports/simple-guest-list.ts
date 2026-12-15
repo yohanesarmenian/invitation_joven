@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { normalizeWhatsappNumber } from "../admin/whatsapp-number.js";
 import {
   dropdown,
   eventBinding,
@@ -22,6 +23,7 @@ export const simpleHeaders = [
   "Tambahan anak",
   "Pihak",
   "Templat Pesan",
+  "Nomor WhatsApp",
 ];
 // Template rows written before the Pihak column existed keep importing.
 const legacyWidth = 7;
@@ -70,7 +72,7 @@ export async function createSimpleWorkbook(
     book,
     simpleSheet,
     simpleHeaders,
-    [32, 32, 34, 34, 16, 16, 18, 16, 28],
+    [32, 32, 34, 34, 16, 16, 18, 16, 28, 20],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -113,6 +115,8 @@ export async function createSimpleWorkbook(
     "Opsional. Pilih Pria, Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
   sheet.getCell("I1").note =
     "Opsional. Nama templat pesan WhatsApp di baris pertama undangan. Kosongkan untuk memakai templat bawaan.";
+  sheet.getCell("J1").note =
+    "Opsional. Nomor WhatsApp di baris pertama undangan, misalnya 0812 3456 7890 atau +62 812 3456 7890. Nomor luar negeri diawali + dan kode negara.";
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
@@ -141,7 +145,7 @@ export function readSimpleSheet(
   }
   let size = 0;
   // getCell would create H1, so count the header cells instead.
-  // Older downloads have 7 (no Pihak) or 8 (no Templat Pesan) columns.
+  // Older downloads have 7 (no Pihak), 8 (no Templat Pesan) or 9 (no Nomor WhatsApp) columns.
   const headers = simpleHeaders.slice(
     0,
     Math.min(
@@ -222,6 +226,7 @@ export function simpleGuestRows(
       children = "",
       side = "",
       template = "",
+      phone = "",
     ] = values;
     const starts = !!household || !group || last !== rowNumber - 1;
     if (starts || !group) {
@@ -259,7 +264,7 @@ export function simpleGuestRows(
       if (
         value != null &&
         typeof value !== "string" &&
-        !(index === 6 && typeof value === "number")
+        !((index === 6 || index === 9) && typeof value === "number")
       )
         error(
           simpleHeaders[index] ?? "Daftar tamu",
@@ -300,6 +305,27 @@ export function simpleGuestRows(
         error(
           "Templat Pesan",
           "Anggota satu undangan mengikuti templat yang sama. Untuk templat berbeda, mulai undangan baru.",
+        );
+    }
+    if (phone) {
+      // Excel may store the number as a numeric cell that dropped its leading 0.
+      const raw = cells[9];
+      const result = normalizeWhatsappNumber(
+        typeof raw === "number" ? raw : phone,
+      );
+      if (!result.ok) error("Nomor WhatsApp", result.message);
+      else if (starts) {
+        group.recipientPhone = result.digits;
+        if (result.warning)
+          (group.warnings ??= []).push({
+            ...rowError(rowNumber, "Nomor WhatsApp", result.warning),
+            code: "RECIPIENT_PHONE_REFORMATTED",
+            field: "recipientPhone",
+          });
+      } else if (result.digits !== group.recipientPhone)
+        error(
+          "Nomor WhatsApp",
+          "Anggota satu undangan memakai nomor WhatsApp yang sama. Untuk nomor berbeda, mulai undangan baru.",
         );
     }
     if (!starts && (companion || children))

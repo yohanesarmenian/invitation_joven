@@ -160,21 +160,43 @@ test("CHECKIN_STAFF login routes only to the holding route without OWNER data", 
   await expectCheckinHoldingRoute(page);
 });
 
-test("sender-only accounts wait on the neutral page and never reach owner or manager screens", async ({
+test("sender-only accounts work in Pengiriman and never reach owner or manager screens", async ({
   page,
 }) => {
   const adminRequests: string[] = [];
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    if (ownerApiPaths.some((ownerPath) => path.startsWith(ownerPath)))
+    if (
+      [...ownerApiPaths, "/api/admin/distribution/summary"].some((ownerPath) =>
+        path.startsWith(ownerPath),
+      ) ||
+      path === "/api/admin/distribution"
+    )
       adminRequests.push(path);
   });
   await signIn(page, "sender@example.com");
-  await expectCheckinHoldingRoute(page, "sender@example.com");
-  for (const path of ["/", "/invitations", "/settings/staff"]) {
+  await expect(page).toHaveURL("http://localhost:3001/pengiriman");
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  await expect(nav.getByRole("link")).toHaveText(["Pengiriman"]);
+  await expect(
+    page.getByRole("group", { name: "Undangan saya" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Tetapkan pengirim…" }),
+  ).toHaveCount(0);
+  for (const path of [
+    "/",
+    "/invitations",
+    "/invitations/new",
+    "/settings/staff",
+    "/rsvps",
+    "/checkin",
+  ]) {
     await page.goto(path);
-    await expectCheckinHoldingRoute(page, "sender@example.com");
+    await expect(page).toHaveURL("http://localhost:3001/pengiriman");
   }
+  for (const marker of ownerOnlyMarkers)
+    await expect(page.getByText(marker, { exact: false })).toHaveCount(0);
   expect(adminRequests).toEqual([]);
 });
 
@@ -184,12 +206,30 @@ test("an invitation manager who also sends invitations gets the manager workspac
   await signIn(page, "manager-sender@example.com");
   await expect(page).toHaveURL("http://localhost:3001/invitations");
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
-  await expect(
-    nav.getByRole("link", { name: "Undangan", exact: true }),
-  ).toBeVisible();
-  for (const name of ["Dashboard", "RSVP", "Staf"])
-    await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link")).toHaveText(["Undangan", "Pengiriman"]);
   for (const path of ["/", "/settings/staff", "/checkin"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("http://localhost:3001/invitations");
+  }
+  // Pengiriman shows only their own share, never the owner's assignment list.
+  await nav.getByRole("link", { name: "Pengiriman", exact: true }).click();
+  await expect(page).toHaveURL("http://localhost:3001/pengiriman");
+  await expect(
+    page.getByRole("group", { name: "Undangan saya" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Tabel pengiriman" }),
+  ).toHaveCount(0);
+});
+
+test("an invitation manager without the sender role never sees Pengiriman", async ({
+  page,
+}) => {
+  await signIn(page, "invitation-manager@example.com");
+  await expect(page).toHaveURL("http://localhost:3001/invitations");
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  await expect(nav.getByRole("link")).toHaveText(["Undangan"]);
+  for (const path of ["/pengiriman", "/pengiriman/antrean"]) {
     await page.goto(path);
     await expect(page).toHaveURL("http://localhost:3001/invitations");
   }

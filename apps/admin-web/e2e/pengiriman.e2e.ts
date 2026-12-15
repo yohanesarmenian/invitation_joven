@@ -1,0 +1,405 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+
+// No test reaches WhatsApp: every Click to Chat handoff lands on a local test double.
+async function interceptWhatsApp(page: Page) {
+  const opened: URL[] = [];
+  for (const pattern of ["https://wa.me/**", "https://api.whatsapp.com/**"])
+    await page.route(pattern, async (route) => {
+      opened.push(new URL(route.request().url()));
+      await route.fulfill({
+        status: 200,
+        contentType: "text/html",
+        body: "<!doctype html><title>WhatsApp test double</title><p>test double</p>",
+      });
+    });
+  return opened;
+}
+
+async function login(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page
+    .getByLabel("Kata sandi", { exact: true })
+    .fill("synthetic test password");
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).not.toHaveURL("http://localhost:3001/login");
+}
+
+/** Status writes as sent, so a retry can be shown to reuse its operation id. */
+function statusWrites(page: Page) {
+  const writes: { status: string; operationId: string }[] = [];
+  page.on("request", (request: Request) => {
+    if (request.method() === "PUT" && request.url().endsWith("/status"))
+      writes.push(request.postDataJSON());
+  });
+  return writes;
+}
+
+const card = (page: Page) =>
+  page.locator('[aria-labelledby="queue-card-title"]');
+const cardTitle = (page: Page) => page.locator("#queue-card-title");
+
+async function openCurrent(page: Page, opened: URL[], name = "Buka WhatsApp") {
+  const before = opened.length;
+  await page.getByRole("button", { name, exact: true }).click();
+  await expect.poll(() => opened.length).toBe(before + 1);
+  await expect(page).toHaveTitle("WhatsApp test double");
+  await page.goBack();
+  await expect(page).toHaveURL("http://localhost:3001/pengiriman/antrean");
+  return opened.at(-1)!;
+}
+
+test("a sender opens each prepared message, confirms it, and can undo", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  await login(page, "sender-happy@example.com");
+  await expect(page).toHaveURL("http://localhost:3001/pengiriman");
+  await expect(
+    page.getByRole("group", { name: "Undangan saya" }),
+  ).toContainText("3");
+  await page.getByRole("link", { name: "Mulai kirim", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Antrean Pengiriman", level: 1 }),
+  ).toBeVisible();
+
+  // First card has no number: WhatsApp asks for a contact, the message is still prefilled.
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await expect(page.getByTestId("queue-phone")).toHaveText("Tanpa nomor");
+  await expect(
+    page.getByText(/WhatsApp akan meminta Anda memilih kontak/),
+  ).toBeVisible();
+  const message = await page.getByTestId("queue-message").innerText();
+  const noNumber = await openCurrent(page, opened);
+  expect(noNumber.origin + noNumber.pathname).toBe("https://wa.me/");
+  expect(noNumber.searchParams.get("text")).toBe(message);
+
+  // Back from WhatsApp: the card waits for an explicit answer.
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await expect(card(page).getByText("Perlu dicek")).toBeVisible();
+  await expect(page.getByText(/Dasbor tidak tahu apakah pesan/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  await expect(
+    page.getByText("Budi dan Sari ditandai terkirim."),
+  ).toBeVisible();
+
+  // Next card carries a number and the personal link inside the message.
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await expect(page.getByTestId("queue-phone")).toHaveText("+6587654321");
+  await expect(page.getByTestId("queue-message")).toContainText(
+    "https://undangan.example.test/i/",
+  );
+  const text = await page.getByTestId("queue-message").innerText();
+  const withNumber = await openCurrent(page, opened);
+  expect(withNumber.origin + withNumber.pathname).toBe(
+    "https://wa.me/6587654321",
+  );
+  expect(withNumber.searchParams.get("text")).toBe(text);
+
+  // Reload keeps "Perlu dicek": the server remembers WhatsApp was opened.
+  await page.reload();
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await expect(card(page).getByText("Perlu dicek")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  const toast = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Citra Lestari ditandai terkirim." });
+  await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
+  await toast.getByRole("button", { name: "Urungkan" }).click();
+  await expect(page.getByText("Tanda terkirim diurungkan.")).toBeVisible();
+  // Undo puts it back in name order, ahead of Keluarga Andi.
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await expect(card(page).getByText("Perlu dicek")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
+  ).toBeVisible();
+  // No keyboard shortcut records a send.
+  await page.locator("body").press("t");
+  await page.locator("body").press("s");
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await expect(
+    page.getByRole("region", { name: "Progres antrean" }),
+  ).toContainText("2 ditandai terkirim");
+});
+
+test("an assigned template renders, the greeting names the recipient, and Nanti saja defers for this session", async ({
+  page,
+}) => {
+  await login(page, "sender-later@example.com");
+  await page.goto("/pengiriman/antrean");
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await page.getByRole("button", { name: "Nanti saja", exact: true }).click();
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await page.getByRole("button", { name: "Nanti saja", exact: true }).click();
+  await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
+  await expect(card(page)).toContainText("Bapak Andi & Keluarga");
+  await expect(card(page)).toContainText("Keluarga mempelai pria");
+  await expect(page.getByTestId("queue-message")).toContainText(
+    "Kepada Bapak Andi & Keluarga,",
+  );
+  // Lewati is persisted; the skipped list can put it back.
+  await page.getByRole("button", { name: "Lewati", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Tinggal yang ditunda" }),
+  ).toBeVisible();
+  const skipped = page.getByRole("region", { name: "Dilewati" });
+  await expect(skipped).toContainText("Keluarga Andi Wijaya");
+  await expect(skipped).toContainText("Eko Prasetyo");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Tinggal yang ditunda" }),
+  ).toBeVisible();
+  await skipped
+    .getByRole("listitem")
+    .filter({ hasText: "Keluarga Andi Wijaya" })
+    .getByRole("button", { name: "Kembalikan ke antrean" })
+    .click();
+  await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
+  await page.getByRole("button", { name: "Lewati", exact: true }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Budi dan Sari" })
+    .getByRole("button", { name: "Kirim sekarang" })
+    .click();
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await page.evaluate(() => sessionStorage.clear());
+});
+
+test("a lost answer keeps the card and Coba lagi reuses the same attempt", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const writes = statusWrites(page);
+  await login(page, "sender-queue-savefail@example.com");
+  await page.goto("/pengiriman/antrean");
+  await openCurrent(page, opened);
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  await expect(page.getByText(/Belum tersimpan/)).toBeVisible();
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  expect(writes).toHaveLength(2);
+  expect(writes[1]!.operationId).toBe(writes[0]!.operationId);
+});
+
+test("confirming an item another tab already marked says who did and moves on", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  await login(page, "sender-queue-duplicate@example.com");
+  await page.goto("/pengiriman/antrean");
+  await openCurrent(page, opened);
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  await expect(
+    page.getByText(/Sudah ditandai terkirim oleh tab-lain@example\.com/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Tandai terkirim & lanjut" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+});
+
+test("an invitation reassigned away while open is dropped with a notice", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  await login(page, "sender-queue-reassigned@example.com");
+  await page.goto("/pengiriman/antrean");
+  await openCurrent(page, opened);
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  await expect(
+    page.getByText("Undangan ini tidak lagi ditugaskan ke Anda."),
+  ).toBeVisible();
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+});
+
+// A refused "opened" marker stops the handoff; the marker never records a send.
+for (const { hook, shows } of [
+  { hook: "expired", shows: /Sesi Anda telah berakhir/ },
+  {
+    hook: "revoked",
+    shows: "Anda tidak memiliki akses untuk melakukan tindakan ini.",
+  },
+  { hook: "reassigned", shows: "Undangan ini tidak lagi ditugaskan ke Anda." },
+  { hook: "archived", shows: /mungkin sudah diarsipkan/ },
+])
+  test(`a refused opened marker (${hook}) never reaches WhatsApp`, async ({
+    page,
+  }) => {
+    const opened = await interceptWhatsApp(page);
+    const writes = statusWrites(page);
+    await login(page, `sender-opened-${hook}@example.com`);
+    await page.goto("/pengiriman/antrean");
+    await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+    await page
+      .getByRole("button", { name: "Buka WhatsApp", exact: true })
+      .click();
+    await expect(page.getByText(shows).first()).toBeVisible();
+    expect(opened).toHaveLength(0);
+    expect(writes).toHaveLength(0);
+    await expect(card(page).getByText("Perlu dicek")).toHaveCount(0);
+  });
+
+test("an unanswered opened marker still hands off and records nothing", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const writes = statusWrites(page);
+  await login(page, "sender-opened-down@example.com");
+  await page.goto("/pengiriman/antrean");
+  await openCurrent(page, opened);
+  expect(opened).toHaveLength(1);
+  // The server never saw the marker, so after the reload the card is simply still pending.
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await expect(
+    page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(0);
+});
+
+test("a number changed after the card loaded needs a second click", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  await login(page, "sender-queue-changed@example.com");
+  await page.goto("/pengiriman/antrean");
+  // Skip the number-less card so the change shows on a number.
+  await page.getByRole("button", { name: "Nanti saja", exact: true }).click();
+  await expect(page.getByTestId("queue-phone")).toHaveText("+6587654321");
+  await page
+    .getByRole("button", { name: "Buka WhatsApp", exact: true })
+    .click();
+  await expect(
+    page.getByText(/Nomor atau pesan baru saja berubah/),
+  ).toBeVisible();
+  await expect(page.getByTestId("queue-phone")).toHaveText("+6289999999999");
+  expect(opened).toHaveLength(0);
+  const url = await openCurrent(page, opened);
+  expect(url.pathname).toBe("/6289999999999");
+  await page.evaluate(() => sessionStorage.clear());
+});
+
+test("the owner sees progress, assigns a sender, and hears which rows changed", async ({
+  page,
+}) => {
+  await login(page, "owner-pengiriman@example.com");
+  await page
+    .getByRole("navigation", { name: "Navigasi utama" })
+    .getByRole("link", { name: "Pengiriman", exact: true })
+    .click();
+  await expect(page).toHaveURL("http://localhost:3001/pengiriman");
+  await expect(
+    page.getByText(/1 dari 8 undangan ditandai terkirim/),
+  ).toBeVisible();
+  const table = page.getByRole("region", { name: "Tabel pengiriman" });
+  await expect(
+    table.getByRole("row").filter({ hasText: "Hadi Santoso" }),
+  ).toContainText("Tidak bisa mengirim");
+  await expect(
+    table.getByRole("row").filter({ hasText: "Gita Permata" }),
+  ).toContainText("Belum ditetapkan");
+
+  await table.getByRole("checkbox", { name: "Pilih Gita Permata" }).check();
+  await table.getByRole("checkbox", { name: "Pilih Fajar Nugroho" }).check();
+  await page.getByRole("button", { name: "Tetapkan pengirim…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tetapkan pengirim" });
+  await dialog.getByLabel("manager-sender@example.com").check();
+  await expect(dialog.getByTestId("assign-sender-plan")).toContainText(
+    "1 undangan sudah punya pengirim lain",
+  );
+  await dialog.getByRole("button", { name: "Tetapkan ke 2 undangan" }).click();
+  await expect(
+    page.getByText("Pengirim ditetapkan untuk 2 undangan."),
+  ).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    table.getByRole("row").filter({ hasText: "Gita Permata" }),
+  ).toContainText("manager-sender@example.com");
+
+  // Filters narrow the list from the URL.
+  await page.getByRole("link", { name: /Tanpa nomor/ }).click();
+  await expect(page).toHaveURL(/phone=missing/);
+  await expect(table.getByRole("rowheader").getByRole("link")).toHaveText([
+    "Budi dan Sari",
+    "Gita Permata",
+  ]);
+});
+
+test("an assignment refused because a row changed names that row", async ({
+  page,
+}) => {
+  await login(page, "owner-assign-changed@example.com");
+  await page.goto("/pengiriman");
+  const table = page.getByRole("region", { name: "Tabel pengiriman" });
+  await table.getByRole("checkbox", { name: "Pilih Gita Permata" }).check();
+  await page.getByRole("button", { name: "Tetapkan pengirim…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tetapkan pengirim" });
+  await dialog.getByLabel(/^Saya/).check();
+  await dialog.getByRole("button", { name: "Tetapkan ke 1 undangan" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Berubah sejak dimuat: Gita Permata.",
+  );
+});
+
+test("an assignee who lost the sender role is refused in place", async ({
+  page,
+}) => {
+  await login(page, "owner-assign-ineligible@example.com");
+  await page.goto("/pengiriman");
+  const table = page.getByRole("region", { name: "Tabel pengiriman" });
+  await table.getByRole("checkbox", { name: "Pilih Gita Permata" }).check();
+  await page.getByRole("button", { name: "Tetapkan pengirim…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tetapkan pengirim" });
+  await dialog.getByLabel("pengirim-dua@example.com").check();
+  await dialog.getByRole("button", { name: "Tetapkan ke 1 undangan" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Akun ini tidak lagi bisa menerima tugas pengiriman.",
+  );
+});
+
+test("Nomor WhatsApp is validated by the server and shown on the detail", async ({
+  page,
+}) => {
+  await login(page, "owner-phone@example.com");
+  await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
+  const phone = page.getByLabel("Nomor WhatsApp");
+  await phone.fill("12");
+  await page.getByRole("button", { name: /^Simpan/ }).click();
+  await expect(page.getByText(/Nomor WhatsApp tidak valid/)).toBeVisible();
+  await phone.fill("0812-3456-7890");
+  await page.getByRole("button", { name: /^Simpan/ }).click();
+  await expect(page).toHaveURL(
+    "http://localhost:3001/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001?updated=1",
+  );
+  await expect(page.getByText("+6281234567890")).toBeVisible();
+
+  // Clearing is explicit: the edit sends null, and an untouched number is not sent at all.
+  const patches: Record<string, unknown>[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PATCH" && request.url().includes("/invitations/"))
+      patches.push(request.postDataJSON());
+  });
+  await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
+  await phone.fill("");
+  await page.getByRole("button", { name: /^Simpan/ }).click();
+  await expect(page).toHaveURL(/\?updated=1$/);
+  await expect(page.getByText("+6281234567890")).toHaveCount(0);
+  await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
+  await page.getByLabel("Catatan", { exact: false }).first().fill("synthetic");
+  await page.getByRole("button", { name: /^Simpan/ }).click();
+  await expect(page).toHaveURL(/\?updated=1$/);
+  expect(patches).toHaveLength(2);
+  expect(patches[0]).toHaveProperty("recipientPhone", null);
+  expect(patches[1]).not.toHaveProperty("recipientPhone");
+});

@@ -178,6 +178,7 @@ Purpose: Represents one household/group invitation.
   - `last_opened_at timestamptz null`.
   - `open_count integer not null default 0`.
   - `notes text null`: admin-only notes.
+  - `recipient_phone text null`: WhatsApp number for manual sending, digits only with country code (CHECK `^[1-9][0-9]{7,14}$`).
   - `created_at timestamptz`.
   - `updated_at timestamptz`.
   - `archived_at timestamptz null`.
@@ -199,6 +200,15 @@ Purpose: Represents one household/group invitation.
   - Normal admin behavior is archive only.
   - Public access, RSVP, messages, QR validation, and check-in are denied while archived.
   - Exceptional destructive deletion is operational, not MVP product behavior.
+
+### InvitationDistribution
+
+Purpose: Manual WhatsApp sending state for one invitation (`invitation_distributions`, migration `20261217090000_manual_whatsapp_distribution`). No row means unassigned and `PENDING`, version 0.
+
+- Primary key: `invitation_id uuid`, FK to `invitations` ON DELETE CASCADE.
+- Fields: `assignee_admin_user_id uuid null`, `status distribution_status` (`PENDING`, `SENT`, `SKIPPED`), `version integer` (optimistic concurrency, bumped on every assign and status write, never by the opened marker), `sent_at`, `sent_by_admin_user_id`, `sent_link_version` (the link version the sender confirmed), `opened_at`, `opened_by_admin_user_id`, `last_operation_id uuid` (idempotent status replay), `updated_at`.
+- Constraints: `version >= 0`; `status = 'SENT'` exactly when the three `sent_*` columns are all set; `opened_at` and `opened_by_admin_user_id` are both set or both null. The three admin-user FKs are ON DELETE RESTRICT. Index `(assignee_admin_user_id, status)`.
+- Writes lock the `invitations` row first (shared lock order) and write their `admin_activity_events` row (`DISTRIBUTION_ASSIGNED`, `DISTRIBUTION_MARKED_SENT`, `DISTRIBUTION_SKIPPED`, `DISTRIBUTION_RESET`) in the same transaction. Activity rows never hold phone numbers, messages, or links.
 
 ### Invitee
 

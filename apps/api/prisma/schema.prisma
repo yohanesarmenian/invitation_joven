@@ -43,8 +43,20 @@ enum AdminActivityAction {
   OWNER_GRANTED
   OWNER_REVOKED
   OWNER_PASSWORD_RECOVERED
+  DISTRIBUTION_ASSIGNED
+  DISTRIBUTION_MARKED_SENT
+  DISTRIBUTION_SKIPPED
+  DISTRIBUTION_RESET
 
   @@map("admin_activity_action")
+}
+
+enum DistributionStatus {
+  PENDING
+  SENT
+  SKIPPED
+
+  @@map("distribution_status")
 }
 
 enum AdminUserStatus {
@@ -165,6 +177,9 @@ model AdminUser {
   importPreviews GuestImportPreview[] @relation("ImportPreviewCreatedBy")
   activityEvents AdminActivityEvent[] @relation("ActivityActor")
   targetedActivityEvents AdminActivityEvent[] @relation("ActivityTargetAdminUser")
+  assignedDistributions InvitationDistribution[] @relation("DistributionAssignee")
+  sentDistributions     InvitationDistribution[] @relation("DistributionSentBy")
+  openedDistributions   InvitationDistribution[] @relation("DistributionOpenedBy")
 
   @@map("admin_users")
 }
@@ -262,6 +277,8 @@ model Invitation {
   publicTokenHash       String            @unique @map("public_token_hash")
   status                InvitationStatus  @default(ACTIVE)
   side                  InvitationSide?
+  /// WhatsApp number as E.164 digits without "+" (CHECK invitations_recipient_phone_format). Never log it.
+  recipientPhone        String?           @map("recipient_phone")
   messageTemplateId     String?           @map("message_template_id") @db.Uuid
   messageTemplate       MessageTemplate?  @relation(fields: [messageTemplateId], references: [id], onDelete: Restrict)
   rsvpDeadlineAt        DateTime?         @map("rsvp_deadline_at") @db.Timestamptz(6)
@@ -283,6 +300,7 @@ model Invitation {
   checkinRecords        CheckinRecord[]
   walkinRegistration WalkinRegistration?
   receptionActions ReceptionAction[]
+  distribution          InvitationDistribution?
 
   @@index([status])
   @@index([side])
@@ -655,4 +673,28 @@ model AdminActivityEvent {
   @@index([actorAdminUserId, occurredAt])
   @@index([targetAdminUserId, occurredAt])
   @@map("admin_activity_events")
+}
+
+/// Manual WhatsApp sending: who sends an invitation and what they recorded. A missing row reads as PENDING, version 0, unassigned.
+model InvitationDistribution {
+  invitationId          String             @id @map("invitation_id") @db.Uuid
+  assigneeAdminUserId   String?            @map("assignee_admin_user_id") @db.Uuid
+  status                DistributionStatus @default(PENDING)
+  version               Int                @default(0)
+  sentAt                DateTime?          @map("sent_at") @db.Timestamptz(6)
+  sentByAdminUserId     String?            @map("sent_by_admin_user_id") @db.Uuid
+  /// publicTokenVersion of the link the sender confirmed; a later rotation means the guest holds a dead link.
+  sentLinkVersion       Int?               @map("sent_link_version")
+  /// Advisory: a sender opened WhatsApp but has not recorded a result yet.
+  openedAt              DateTime?          @map("opened_at") @db.Timestamptz(6)
+  openedByAdminUserId   String?            @map("opened_by_admin_user_id") @db.Uuid
+  lastOperationId       String?            @map("last_operation_id") @db.Uuid
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  invitation            Invitation         @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  assignee              AdminUser?         @relation("DistributionAssignee", fields: [assigneeAdminUserId], references: [id], onDelete: Restrict)
+  sentBy                AdminUser?         @relation("DistributionSentBy", fields: [sentByAdminUserId], references: [id], onDelete: Restrict)
+  openedBy              AdminUser?         @relation("DistributionOpenedBy", fields: [openedByAdminUserId], references: [id], onDelete: Restrict)
+
+  @@index([assigneeAdminUserId, status])
+  @@map("invitation_distributions")
 }

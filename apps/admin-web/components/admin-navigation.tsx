@@ -5,6 +5,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { isCurrentSection, navigationFor } from "../lib/navigation";
+import type { AccessArea } from "../src/auth/roles";
 import { AppHeader } from "./app-header";
 import { useLogout } from "./logout-button";
 import { NavUser } from "./nav-user";
@@ -55,7 +56,7 @@ export function AdminNavigation({
   children,
 }: {
   email: string;
-  area: "owner" | "manager";
+  area: Exclude<AccessArea, "none">;
   csrfToken: string;
   children: React.ReactNode;
 }) {
