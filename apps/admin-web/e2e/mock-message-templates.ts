@@ -299,5 +299,25 @@ export async function mockMessageTemplates(
     );
     return true;
   }
+  if (request.method === "DELETE" && match[2] && !match[1]) {
+    // msgtpl-delete-*: slow enough to see "Menghapus…"; -race: an assignment lands first.
+    if (email.startsWith("msgtpl-delete"))
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    if (email.startsWith("msgtpl-delete-race"))
+      assignments.set(`${email}:${rowId(2)}`, match[2]);
+    const index = library.findIndex((item) => item.id === match[2]);
+    if (index < 0) return fail(404, "NOT_FOUND");
+    const template = library[index]!;
+    if (body.expectedVersion !== template.version)
+      return fail(409, "MESSAGE_TEMPLATE_CHANGED");
+    if (!template.archivedAt) return fail(409, "MESSAGE_TEMPLATE_NOT_ARCHIVED");
+    const { assignedCount, isDefaultFor } = view(email, template);
+    if (assignedCount > 0 || isDefaultFor.length > 0)
+      return fail(409, "MESSAGE_TEMPLATE_IN_USE");
+    library.splice(index, 1);
+    response.statusCode = 204;
+    response.end();
+    return true;
+  }
   return fail(405, "METHOD_NOT_ALLOWED");
 }

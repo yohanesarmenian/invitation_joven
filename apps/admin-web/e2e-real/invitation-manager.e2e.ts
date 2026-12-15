@@ -126,7 +126,7 @@ test("admin undangan works only in the invitation workspace and OWNER sees the a
       await expect(entry).toContainText(manager.email);
       await expect(entry).toContainText("Admin undangan");
       await expect(entry).toContainText("Mengubah undangan");
-      await expect(entry).toContainText("catatan internal");
+      await expect(entry).toContainText("Catatan internal");
       const text = await owner.locator("main").innerText();
       expect(text.includes(household.name)).toBe(false);
       expect(text.includes(household.publicCredential)).toBe(false);

@@ -33,6 +33,7 @@ enum AdminActivityAction {
   MESSAGE_TEMPLATE_UPDATED
   MESSAGE_TEMPLATE_ARCHIVED
   MESSAGE_TEMPLATE_RESTORED
+  MESSAGE_TEMPLATE_DELETED
 
   @@map("admin_activity_action")
 }
@@ -179,7 +180,7 @@ model InvitationMessageTemplate {
   @@map("invitation_message_template")
 }
 
-// Archived, never deleted: invitations and activity keep pointing at a template.
+// Deleted only once archived and unused (no invitation or side default); activity keeps the id without a relation.
 model MessageTemplate {
   id             String                       @id @default(uuid()) @db.Uuid
   name           String
@@ -192,7 +193,6 @@ model MessageTemplate {
   updatedAt      DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
   invitations    Invitation[]
   sideDefaults   MessageTemplateSideDefault[]
-  activityEvents AdminActivityEvent[]
 
   @@map("message_templates")
 }
@@ -619,12 +619,14 @@ model AdminActivityEvent {
   action           AdminActivityAction
   invitationId     String?             @map("invitation_id") @db.Uuid
   importBatchId    String?             @map("import_batch_id") @db.Uuid
+  // No relation, like invitationId: the entry outlives a deleted template.
   messageTemplateId String?            @map("message_template_id") @db.Uuid
+  /// Set only on MESSAGE_TEMPLATE_DELETED: the template's final name.
+  messageTemplateName String?          @map("message_template_name")
   changedFields    String[]            @default([]) @map("changed_fields")
   deletedCount     Int?                @map("deleted_count")
   actor            AdminUser           @relation(fields: [actorAdminUserId], references: [id], onDelete: Restrict)
   importBatch      GuestImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
-  messageTemplate  MessageTemplate?    @relation(fields: [messageTemplateId], references: [id], onDelete: Restrict)
 
   @@index([occurredAt(sort: Desc), id(sort: Desc)])
   @@index([actorAdminUserId, occurredAt])

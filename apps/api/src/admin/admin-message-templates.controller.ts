@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -17,6 +18,7 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -32,6 +34,7 @@ import { adminActor } from "./admin-activity.js";
 import { adminInvitationSides } from "./dto/admin-read.dto.js";
 import {
   CreateMessageTemplateRequestDto,
+  DeleteMessageTemplateRequestDto,
   MessageTemplateItemDto,
   MessageTemplateLibraryDto,
   MessageTemplateSideDefaultsDto,
@@ -88,6 +91,26 @@ export class AdminMessageTemplatesController {
     @Req() request: RequestWithAdminContext,
   ): Promise<UpdateMessageTemplateResponseDto> {
     return this.templates.update(id, body, adminActor(request));
+  }
+
+  @Delete(":id")
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      "Permanently delete an archived message template no invitation or side default uses",
+  })
+  @ApiParam({ name: "id", format: "uuid", type: String })
+  @ApiBody({ type: DeleteMessageTemplateRequestDto })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  remove(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<void> {
+    return this.templates.remove(id, body, adminActor(request));
   }
 
   @Put("side-defaults/:side")

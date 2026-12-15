@@ -636,6 +636,28 @@ for (const width of [375, 1280]) {
     await expect(row("Mengimpor undangan")).toContainText(
       "22 undangan, 51 tamu",
     );
+    // Changed fields read as Indonesian words, never API field names.
+    const edited = row("Mengubah templat pesan");
+    await expect(edited).toContainText("Isi pesan, nama templat, pihak");
+    await expect(edited).not.toContainText("body");
+    await expect(
+      edited
+        .getByRole("link", { name: "Keluarga Pria" })
+        .filter({ visible: true }),
+    ).toHaveAttribute(
+      "href",
+      "/settings/message-template/dddddddd-dddd-4ddd-8ddd-000000000001",
+    );
+    await expect(row("Mengubah undangan")).toContainText(
+      "Nama undangan, batas waktu RSVP",
+    );
+    // A permanently deleted template keeps its final name, without a dead link.
+    for (const action of ["Menghapus templat pesan", "Mengarsipkan templat"]) {
+      const gone = row(action);
+      await expect(gone).toContainText("Kerabat Lama");
+      await expect(gone).toContainText("Templat sudah dihapus");
+      await expect(gone.getByRole("link")).toHaveCount(0);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

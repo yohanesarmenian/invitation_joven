@@ -34,6 +34,66 @@ const contents = new Map<string, Content>();
 const activity: AdminActivityListResponse = {
   items: [
     {
+      id: "eeeeeeee-eeee-4eee-8eee-000000000008",
+      occurredAt: "2026-12-11T06:30:00.000Z",
+      action: "MESSAGE_TEMPLATE_DELETED",
+      actor: {
+        id: "eeeeeeee-eeee-4eee-8eee-0000000000a1",
+        email: "owner@example.com",
+        role: "OWNER",
+      },
+      actorRole: "OWNER",
+      invitationId: null,
+      importBatch: null,
+      changedFields: [],
+      deletedCount: null,
+      messageTemplate: {
+        id: "dddddddd-dddd-4ddd-8ddd-000000000009",
+        name: "Kerabat Lama",
+        deleted: true,
+      },
+    },
+    {
+      id: "eeeeeeee-eeee-4eee-8eee-000000000007",
+      occurredAt: "2026-12-11T06:00:00.000Z",
+      action: "MESSAGE_TEMPLATE_ARCHIVED",
+      actor: {
+        id: "eeeeeeee-eeee-4eee-8eee-0000000000a1",
+        email: "owner@example.com",
+        role: "OWNER",
+      },
+      actorRole: "OWNER",
+      invitationId: null,
+      importBatch: null,
+      changedFields: ["sideDefault"],
+      deletedCount: null,
+      messageTemplate: {
+        id: "dddddddd-dddd-4ddd-8ddd-000000000009",
+        name: "Kerabat Lama",
+        deleted: true,
+      },
+    },
+    {
+      id: "eeeeeeee-eeee-4eee-8eee-000000000006",
+      occurredAt: "2026-12-11T05:00:00.000Z",
+      action: "MESSAGE_TEMPLATE_UPDATED",
+      actor: {
+        id: "eeeeeeee-eeee-4eee-8eee-0000000000a1",
+        email: "owner@example.com",
+        role: "OWNER",
+      },
+      actorRole: "OWNER",
+      invitationId: null,
+      importBatch: null,
+      changedFields: ["body", "name", "side"],
+      deletedCount: null,
+      messageTemplate: {
+        id: "dddddddd-dddd-4ddd-8ddd-000000000001",
+        name: "Keluarga Pria",
+        deleted: false,
+      },
+    },
+    {
       id: "eeeeeeee-eeee-4eee-8eee-000000000004",
       occurredAt: "2026-12-10T03:20:00.000Z",
       action: "GUEST_MESSAGES_DELETED",
@@ -120,7 +180,7 @@ const activity: AdminActivityListResponse = {
       messageTemplate: null,
     },
   ],
-  page: { number: 1, pageSize: 50, totalItems: 5, totalPages: 1 },
+  page: { number: 1, pageSize: 80, totalItems: 8, totalPages: 1 },
 };
 
 function initialContent(eventId: string): Content {
