@@ -92,6 +92,13 @@ function parseBody(value: unknown): string {
   return value;
 }
 
+function parseVersion(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    validationError();
+  }
+  return value;
+}
+
 function plainObject(value: unknown, allowed: readonly string[]) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     validationError();
@@ -367,14 +374,7 @@ export class MessageTemplateService {
       "name",
       "side",
     ]);
-    const expectedVersion = input.expectedVersion;
-    if (
-      typeof expectedVersion !== "number" ||
-      !Number.isSafeInteger(expectedVersion) ||
-      expectedVersion < 1
-    ) {
-      validationError();
-    }
+    const expectedVersion = parseVersion(input.expectedVersion);
     const edits: {
       body?: string;
       name?: string;
@@ -484,6 +484,60 @@ export class MessageTemplateService {
         }),
       ]);
       return { ...mapTemplate(saved, counts, defaults), clearedDefaultSides };
+    });
+  }
+
+  /**
+   * Permanently deletes an archived template nothing uses. Never detaches invitations or defaults:
+   * any reference blocks the delete. The edit lock excludes assignment, edits and default changes.
+   */
+  async remove(id: string, body: unknown, actor: AdminActor): Promise<void> {
+    if (!isUuid(id)) validationError();
+    const expectedVersion = parseVersion(
+      plainObject(body, ["expectedVersion"]).expectedVersion,
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      await lockMessageTemplates(tx, "edit");
+      const current = await tx.messageTemplate.findUnique({ where: { id } });
+      if (current === null) notFound();
+      if (current.version !== expectedVersion) {
+        messageTemplateConflict(
+          "MESSAGE_TEMPLATE_CHANGED",
+          "Message template has changed.",
+        );
+      }
+      if (current.archivedAt === null) {
+        messageTemplateConflict(
+          "MESSAGE_TEMPLATE_NOT_ARCHIVED",
+          "Archive the message template before deleting it.",
+        );
+      }
+      // Archived invitations count too: their assignment would otherwise vanish.
+      const assignedCount = await tx.invitation.count({
+        where: { messageTemplateId: id },
+      });
+      const defaultSides = (
+        await tx.messageTemplateSideDefault.findMany({
+          select: { side: true },
+          where: { messageTemplateId: id },
+        })
+      )
+        .map((row) => row.side)
+        .sort();
+      if (assignedCount > 0 || defaultSides.length > 0) {
+        throw new ConflictException({
+          code: "MESSAGE_TEMPLATE_IN_USE",
+          details: { assignedCount, defaultSides },
+          message: "Invitations or side defaults still use this template.",
+        });
+      }
+      await tx.messageTemplate.delete({ where: { id } });
+      await recordAdminActivity(tx, actor, {
+        action: "MESSAGE_TEMPLATE_DELETED",
+        messageTemplateId: id,
+        messageTemplateName: current.name,
+      });
     });
   }
 

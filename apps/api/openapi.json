@@ -1720,6 +1720,89 @@
         "tags": [
           "Invitation message template"
         ]
+      },
+      "delete": {
+        "operationId": "AdminMessageTemplatesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMessageTemplateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Permanently delete an archived message template no invitation or side default uses",
+        "tags": [
+          "Invitation message template"
+        ]
       }
     },
     "/api/admin/message-templates/side-defaults/{side}": {
@@ -6919,12 +7002,17 @@
           },
           "name": {
             "type": "string",
-            "description": "Current template name."
+            "description": "Current template name, or its final name once permanently deleted."
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "True once the template was permanently deleted."
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "deleted"
         ]
       },
       "AdminActivityItemDto": {
@@ -6955,7 +7043,8 @@
               "MESSAGE_TEMPLATE_CREATED",
               "MESSAGE_TEMPLATE_UPDATED",
               "MESSAGE_TEMPLATE_ARCHIVED",
-              "MESSAGE_TEMPLATE_RESTORED"
+              "MESSAGE_TEMPLATE_RESTORED",
+              "MESSAGE_TEMPLATE_DELETED"
             ]
           },
           "actor": {
@@ -7895,6 +7984,18 @@
           "createdAt",
           "updatedAt",
           "clearedDefaultSides"
+        ]
+      },
+      "DeleteMessageTemplateRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "expectedVersion"
         ]
       },
       "SetMessageTemplateSideDefaultRequestDto": {

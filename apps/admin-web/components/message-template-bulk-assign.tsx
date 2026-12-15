@@ -99,11 +99,11 @@ export function MessageTemplateBulkAssign({
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
 
-  // Only templates that fit at least one selected row; one that misses some explains itself below.
+  // Only templates that fit every selected row; the server still rejects a misfit atomically.
   const options = [
     ...templates
       .filter(
-        (t) => !t.archived && rows.some((row) => compatible(t.side, row.side)),
+        (t) => !t.archived && rows.every((row) => compatible(t.side, row.side)),
       )
       .map((t) => [t.id, t.name] as const),
     [GENERAL_CHOICE, `${GENERAL_TEMPLATE_LABEL} (kosongkan templat)`] as const,
@@ -176,7 +176,7 @@ export function MessageTemplateBulkAssign({
             className="mb-4 text-sm text-muted-foreground"
           >
             Untuk {rows.length} undangan terpilih. Hanya templat aktif yang
-            cocok dengan pihaknya yang ditampilkan.
+            cocok dengan pihak semua undangan ini yang ditampilkan.
           </p>
           <div className="flex flex-col gap-4">
             <Field>

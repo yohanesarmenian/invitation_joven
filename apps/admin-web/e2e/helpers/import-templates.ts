@@ -50,17 +50,37 @@ export function templatePreview(fields: Record<string, string>) {
     { rowNumber: 8, name: "Keluarga Birch", side: null, cell: null },
     { rowNumber: 11, name: "Keluarga Oak", side: null, cell: "Kerabat Baru" },
   ];
-  const unresolved = [
-    {
-      rawName: "Keluarga Pria Lama",
-      reason: "RENAMED" as const,
-      rowNumbers: [5],
-      suggestion: ref(mockTemplateIds.family),
-    },
-    { rawName: "Kerabat Baru", reason: "NOT_FOUND" as const, rowNumbers: [11] },
-  ].filter((group) => !(group.rawName in mappings));
+  type Group = {
+    rawName: string;
+    reason: "RENAMED" | "NOT_FOUND" | "INCOMPATIBLE";
+    rowNumbers: number[];
+    suggestion?: { id: string; name: string };
+  };
+  const unresolved = (
+    [
+      {
+        rawName: "Keluarga Pria Lama",
+        reason: "RENAMED",
+        rowNumbers: [5],
+        suggestion: ref(mockTemplateIds.family),
+      },
+      { rawName: "Kerabat Baru", reason: "NOT_FOUND", rowNumbers: [11] },
+    ] satisfies Group[] as Group[]
+  ).filter((group) => !(group.rawName in mappings));
+  const sideOf = (line: (typeof sheet)[number]) =>
+    line.side ?? (fields.defaultSide as Side | undefined) ?? null;
+  // A mapping to a template of the other side fails again, as in the API.
+  for (const line of sheet) {
+    const id = line.cell ? mappings[line.cell] : undefined;
+    if (id && !fits(id, sideOf(line)))
+      unresolved.push({
+        rawName: line.cell!,
+        reason: "INCOMPATIBLE",
+        rowNumbers: [line.rowNumber],
+      });
+  }
   const rows = sheet.map((line) => {
-    const side = line.side ?? (fields.defaultSide as Side | undefined) ?? null;
+    const side = sideOf(line);
     const open = unresolved.find((g) => g.rowNumbers.includes(line.rowNumber));
     const mapped = line.cell && line.cell in mappings;
     const fallback =

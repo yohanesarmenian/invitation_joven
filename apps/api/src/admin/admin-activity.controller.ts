@@ -54,8 +54,18 @@ class AdminActivityMessageTemplateDto {
   @ApiProperty({ format: "uuid", type: String })
   id!: string;
 
-  @ApiProperty({ description: "Current template name.", type: String })
+  @ApiProperty({
+    description:
+      "Current template name, or its final name once permanently deleted.",
+    type: String,
+  })
   name!: string;
+
+  @ApiProperty({
+    description: "True once the template was permanently deleted.",
+    type: Boolean,
+  })
+  deleted!: boolean;
 }
 
 export class AdminActivityItemDto {
@@ -163,18 +173,55 @@ export class AdminActivityController {
             },
           },
           invitationId: true,
-          messageTemplate: { select: { id: true, name: true } },
+          messageTemplateId: true,
           occurredAt: true,
         },
       }),
     ]);
+    const templates = await this.templateNames(events);
 
     return {
-      items: events.map((event) => ({
+      items: events.map(({ messageTemplateId, ...event }) => ({
         ...event,
+        messageTemplate:
+          messageTemplateId === null
+            ? null
+            : (templates.get(messageTemplateId) ?? null),
         occurredAt: event.occurredAt.toISOString(),
       })),
       page: buildAdminPageMetadata(page, totalItems),
     };
+  }
+
+  /** Live templates first, then the deletion event's name: a delete commits both at once. */
+  private async templateNames(
+    events: readonly { messageTemplateId: string | null }[],
+  ): Promise<Map<string, AdminActivityMessageTemplateDto>> {
+    const ids = [...new Set(events.flatMap((e) => e.messageTemplateId ?? []))];
+    if (ids.length === 0) return new Map();
+    const live = await this.prisma.messageTemplate.findMany({
+      select: { id: true, name: true },
+      where: { id: { in: ids } },
+    });
+    const names = new Map(
+      live.map(({ id, name }) => [id, { deleted: false, id, name }]),
+    );
+    const gone = ids.filter((id) => !names.has(id));
+    if (gone.length === 0) return names;
+    const deletions = await this.prisma.adminActivityEvent.findMany({
+      select: { messageTemplateId: true, messageTemplateName: true },
+      where: {
+        action: AdminActivityAction.MESSAGE_TEMPLATE_DELETED,
+        messageTemplateId: { in: gone },
+      },
+    });
+    for (const { messageTemplateId, messageTemplateName } of deletions) {
+      names.set(messageTemplateId!, {
+        deleted: true,
+        id: messageTemplateId!,
+        name: messageTemplateName!,
+      });
+    }
+    return names;
   }
 }

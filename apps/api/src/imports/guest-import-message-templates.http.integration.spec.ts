@@ -668,6 +668,36 @@ describe("guest import with message templates", () => {
       "Rumah Kosong": ["BRIDE", null],
       "Rumah Nama": ["GROOM", "Dipilih"],
     });
+
+    // Deleted and recreated under the same name: the preview's template is gone, so nothing commits.
+    const doomed = await createTemplate("Akan Dihapus", "GROOM");
+    const doomedFile = await fill(await download(), [
+      ["Rumah Hapus", "Empat", "Pria", "Akan Dihapus"],
+    ]);
+    const doomedPreview = await validate(doomedFile);
+    expect(doomedPreview.statusCode, doomedPreview.body).toBe(201);
+    await patchTemplate(doomed.id, { archived: true });
+    const removed = await server().inject({
+      headers: owner,
+      method: "DELETE",
+      payload: { expectedVersion: doomed.version + 1 },
+      url: `/api/admin/message-templates/${doomed.id}`,
+    });
+    expect(removed.statusCode, removed.body).toBe(204);
+    await createTemplate("Akan Dihapus", "GROOM");
+    const before = await prisma.invitation.count();
+    const late = await commit(doomedPreview.json().previewId, [2]);
+    expect(late.statusCode, late.body).toBe(409);
+    expect(late.json().error.code).toBe("IMPORT_PREVIEW_STALE");
+    expect(await prisma.invitation.count()).toBe(before);
+    // A re-check that still maps to the deleted id is refused, never assigned.
+    const remapped = await validate(doomedFile, [
+      [
+        "messageTemplateMappings",
+        JSON.stringify({ "Akan Dihapus": doomed.id }),
+      ],
+    ]);
+    expect(remapped.statusCode, remapped.body).toBe(404);
   });
 
   it("never lets an INVITATION_MANAGER choose templates, yet applies the owner's side default unseen", async () => {

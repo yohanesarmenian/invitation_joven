@@ -50,6 +50,7 @@ const actionLabels: Record<Item["action"], string> = {
   MESSAGE_TEMPLATE_UPDATED: "Mengubah templat pesan",
   MESSAGE_TEMPLATE_ARCHIVED: "Mengarsipkan templat pesan",
   MESSAGE_TEMPLATE_RESTORED: "Memulihkan templat pesan",
+  MESSAGE_TEMPLATE_DELETED: "Menghapus templat pesan",
 };
 
 const roleLabels: Record<Item["actorRole"], string> = {
@@ -72,6 +73,13 @@ const fieldLabels: Record<string, string> = {
   label: "label tamu",
   messageTemplateId: "templat pesan",
   sideDefault: "templat bawaan pihak",
+  name: "nama templat",
+  body: "isi pesan",
+};
+
+const changedText = (fields: string[]) => {
+  const text = fields.map((field) => fieldLabels[field] ?? field).join(", ");
+  return text.charAt(0).toLocaleUpperCase("id-ID") + text.slice(1);
 };
 
 function isActivityList(value: unknown): value is AdminActivityListResponse {
@@ -138,6 +146,16 @@ function Target({ item }: { item: Item }) {
   // The API records bulk message deletes without an invitation: they can span several.
   if (item.action === "GUEST_MESSAGES_DELETED")
     return <span className="block">Ucapan tamu</span>;
+  if (item.messageTemplate?.deleted)
+    return (
+      <>
+        <span className="block wrap-anywhere">{item.messageTemplate.name}</span>
+        <span className="block text-xs text-muted-foreground">
+          Templat sudah dihapus
+        </span>
+        {id("ID", item.messageTemplate.id)}
+      </>
+    );
   if (item.messageTemplate)
     return (
       <>
@@ -288,9 +306,7 @@ export default async function ActivityPage({
                     </span>
                     {item.changedFields.length > 0 && (
                       <span className="block text-xs text-muted-foreground">
-                        {item.changedFields
-                          .map((field) => fieldLabels[field] ?? field)
-                          .join(", ")}
+                        {changedText(item.changedFields)}
                       </span>
                     )}
                     <div className="mt-2 flex flex-col gap-2 text-sm md:hidden">

@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { chooseOption } from "./helpers/choose-option";
-import { chooseRowAction } from "./helpers/row-menu";
+import { deleteDialogLook } from "./helpers/delete-dialog";
+import { chooseRowAction, openRowMenu } from "./helpers/row-menu";
 import { mockTemplateIds } from "./mock-message-templates";
 
 async function login(page: Page, email: string) {
@@ -429,20 +430,39 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   await page.getByRole("checkbox", { name: "Pilih Household 02" }).uncheck();
   await expect(toolbar).toHaveCount(0);
 
-  // Household 01 is the groom's, Household 03 the bride's: a groom-only template fits one of them.
-  await page.getByRole("checkbox", { name: "Pilih Household 03" }).check();
+  const dialog = page.getByRole("dialog", { name: "Templat pesan" });
+  const plan = dialog.getByTestId("bulk-template-plan");
+  const offered = async (names: string[]) => {
+    await dialog
+      .getByRole("combobox", { name: "Templat", exact: true })
+      .click();
+    await expect(page.getByRole("option")).toHaveText(names);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-slot=select-content]")).toHaveCount(0);
+  };
+
+  // Same side: Household 01 is the groom's, so the groom-only template is offered.
   await page.getByRole("checkbox", { name: "Pilih Household 01" }).check();
+  await templates.click();
+  await offered([
+    "Keluarga Pria",
+    "Teman Kantor",
+    "Templat umum (kosongkan templat)",
+  ]);
+  await dialog.getByRole("button", { name: "Batal" }).click();
+  await expect(dialog).toBeHidden();
+
+  // Mixed sides: Household 03 is the bride's, so only templates that fit both remain.
+  await page.getByRole("checkbox", { name: "Pilih Household 03" }).check();
   await expect(toolbar).toContainText("2 dipilih");
   await expect(
     toolbar.getByRole("button", { name: "Arsipkan…" }),
   ).toBeVisible();
   await templates.click();
-  const dialog = page.getByRole("dialog", { name: "Templat pesan" });
-  const plan = dialog.getByTestId("bulk-template-plan");
-  await chooseOption(dialog, "Templat", "Keluarga Pria");
-  await expect(plan).toContainText(
-    "Keluarga Pria khusus pihak Pria, sedangkan 1 undangan terpilih pihak lain.",
+  await expect(dialog).toContainText(
+    "Hanya templat aktif yang cocok dengan pihak semua undangan ini yang ditampilkan.",
   );
+  await offered(["Teman Kantor", "Templat umum (kosongkan templat)"]);
   await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeDisabled();
   await chooseOption(dialog, "Templat", "Teman Kantor");
   await expect(plan).toContainText("1 undangan akan memakai Teman Kantor.");
@@ -699,4 +719,139 @@ test("the filter popover fits every screen width and scrolls when the screen is 
   await expect(page).toHaveURL(
     new RegExp(`messageTemplate=${mockTemplateIds.friends}`),
   );
+});
+
+/** Creates a template no invitation uses, archives it, and leaves the archived tab open. */
+async function archivedUnused(page: Page, name: string) {
+  const row = page
+    .getByTestId("message-template-row")
+    .filter({ hasText: name });
+  await page.goto("/settings/message-template/new");
+  await page.getByLabel("Nama templat").fill(name);
+  await page.getByLabel("Isi pesan").fill("Halo [Nama]: [LINK UNDANGAN]");
+  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await expect(
+    page.locator("[data-sonner-toast]").filter({ hasText: `${name} dibuat.` }),
+  ).toBeVisible();
+  await chooseRowAction(row, "Arsipkan");
+  await page
+    .getByRole("alertdialog", { name: "Arsipkan templat?" })
+    .getByRole("button", { name: "Arsipkan templat" })
+    .click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("link", { name: /^Diarsipkan/ }).click();
+  await expect(row).toHaveCount(1);
+  return row;
+}
+
+for (const width of [320, 375, 1280]) {
+  test(`an archived template is deleted permanently only once nothing uses it at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await login(page, `msgtpl-delete-${width}@example.com`);
+    await page.goto("/settings/message-template");
+    const rows = page.getByTestId("message-template-row");
+    const row = (name: string) => rows.filter({ hasText: name });
+    const capacity = page.getByText(/dari 200 templat/);
+    const fits = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    const menuItems = async (name: string) => {
+      const menu = await openRowMenu(row(name));
+      const items = await menu.getByRole("menuitem").allTextContents();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      return items;
+    };
+
+    // Active templates edit, duplicate and archive; archived ones restore or delete.
+    expect(await menuItems("Keluarga Pria")).toEqual([
+      "Ubah",
+      "Duplikat",
+      "Lihat undangan",
+      "Arsipkan",
+    ]);
+    await page.getByRole("link", { name: /^Diarsipkan/ }).click();
+    expect(await menuItems("Kerabat Lama")).toEqual([
+      "Lihat undangan",
+      "Pulihkan",
+      "Hapus permanen",
+    ]);
+
+    // Still assigned (an archived invitation counts too): blocked, counted, with a way to see them.
+    await chooseRowAction(row("Kerabat Lama"), "Hapus permanen");
+    const blocked = page.getByRole("alertdialog", {
+      name: "Templat masih dipakai",
+    });
+    await expect(blocked).toContainText(
+      "Masih dipakai 1 undangan, termasuk undangan yang diarsipkan.",
+    );
+    await expect(
+      blocked.getByRole("link", { name: "Lihat undangan" }),
+    ).toHaveAttribute(
+      "href",
+      `/invitations?messageTemplate=${mockTemplateIds.old}`,
+    );
+    await expect(
+      blocked.getByRole("button", { name: "Hapus permanen" }),
+    ).toBeDisabled();
+    expect(await fits()).toBe(true);
+    await blocked.getByRole("button", { name: "Batal" }).click();
+    await expect(blocked).toBeHidden();
+    await expect(row("Kerabat Lama")).toHaveCount(1);
+
+    // Archived and unused: a muted, irreversible confirmation that frees the name and the slot.
+    const gone = await archivedUnused(page, "Sementara");
+    await expect(capacity).toHaveText(
+      "4 dari 200 templat, termasuk yang diarsipkan",
+    );
+    await chooseRowAction(gone, "Hapus permanen");
+    const confirm = page.getByRole("alertdialog", {
+      name: "Hapus templat permanen?",
+    });
+    await expect(confirm).toContainText(
+      "Sementara akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
+    );
+    const look = await deleteDialogLook(confirm, "Hapus permanen");
+    expect(look.surface).toBeGreaterThan(0.7);
+    expect(look.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(await fits()).toBe(true);
+    await confirm.getByRole("button", { name: "Hapus permanen" }).click();
+    await expect(
+      confirm.getByRole("button", { name: "Menghapus…" }),
+    ).toBeDisabled();
+    await expect(
+      page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: "Sementara dihapus permanen." }),
+    ).toHaveAttribute("data-type", "success");
+    await expect(confirm).toBeHidden();
+    await expect(gone).toHaveCount(0);
+    await expect(capacity).toHaveText(
+      "3 dari 200 templat, termasuk yang diarsipkan",
+    );
+    await archivedUnused(page, "Sementara");
+  });
+}
+
+test("a delete that meets a new assignment changes nothing and says why", async ({
+  page,
+}) => {
+  await login(page, "msgtpl-delete-race@example.com");
+  const row = await archivedUnused(page, "Sementara");
+  await chooseRowAction(row, "Hapus permanen");
+  await page
+    .getByRole("alertdialog", { name: "Hapus templat permanen?" })
+    .getByRole("button", { name: "Hapus permanen" })
+    .click();
+  await expect(
+    page.getByText(
+      "Templat ini masih dipakai undangan atau menjadi templat bawaan, jadi tidak dihapus. Daftar sudah dimuat ulang.",
+    ),
+  ).toBeVisible();
+  await expect(row).toContainText("Dipakai 1 undangan");
+  await chooseRowAction(row, "Hapus permanen");
+  await expect(
+    page.getByRole("alertdialog", { name: "Templat masih dipakai" }),
+  ).toContainText("Masih dipakai 1 undangan");
 });
