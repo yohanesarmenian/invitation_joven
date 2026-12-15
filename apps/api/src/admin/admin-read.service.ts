@@ -140,14 +140,14 @@ const invitationListQueryFields = new Set([
   "messageTemplate",
 ]);
 const MESSAGE_EXPORT_QUERY_FIELDS = new Set(["messageTemplate", "side"]);
-const messageTemplateSummarySelect = {
+export const messageTemplateSummarySelect = {
   archivedAt: true,
   id: true,
   name: true,
   side: true,
 } satisfies Prisma.MessageTemplateSelect;
 
-function mapMessageTemplateSummary(
+export function mapMessageTemplateSummary(
   template: {
     archivedAt: Date | null;
     id: string;
@@ -284,7 +284,9 @@ function parseStatusFilter(value: unknown): AdminInvitationStatus | null {
   return value as AdminInvitationStatus;
 }
 
-function parseSideFilter(value: unknown): AdminInvitationSideFilter | null {
+export function parseSideFilter(
+  value: unknown,
+): AdminInvitationSideFilter | null {
   if (value === undefined || value === null || value === "") {
     return null;
   }
@@ -299,13 +301,13 @@ function parseSideFilter(value: unknown): AdminInvitationSideFilter | null {
   return value as AdminInvitationSideFilter;
 }
 
-function sideWhere(side: AdminInvitationSideFilter) {
+export function sideWhere(side: AdminInvitationSideFilter) {
   return { side: side === "UNASSIGNED" ? null : side };
 }
 
 type MessageTemplateFilter = string | "UNASSIGNED";
 
-function parseMessageTemplateFilter(
+export function parseMessageTemplateFilter(
   value: unknown,
 ): MessageTemplateFilter | null {
   if (value === undefined || value === "") {
@@ -317,7 +319,7 @@ function parseMessageTemplateFilter(
   return parseOptionalUuid(value)!.toLowerCase();
 }
 
-function messageTemplateWhere(filter: MessageTemplateFilter) {
+export function messageTemplateWhere(filter: MessageTemplateFilter) {
   return { messageTemplateId: filter === "UNASSIGNED" ? null : filter };
 }
 
@@ -884,6 +886,7 @@ export class AdminReadService {
               messageTemplate: { select: messageTemplateSummarySelect },
               openCount: true,
               rsvp: { select: { status: true } },
+              recipientPhone: true,
               rsvpDeadlineAt: true,
               side: true,
               status: true,
@@ -907,6 +910,7 @@ export class AdminReadService {
         displayName: invitation.displayName,
         greetingName: invitation.greetingName,
         id: invitation.id,
+        recipientPhone: invitation.recipientPhone,
         eligibleEvents: invitation.invitationEvents.map(({ event }) => event),
         inviteeCount: invitation._count.invitees,
         lastOpenedAt: toIsoDate(invitation.lastOpenedAt),
@@ -950,6 +954,7 @@ export class AdminReadService {
             firstOpenedAt: true,
             greetingName: true,
             id: true,
+            recipientPhone: true,
             invitationEvents: {
               orderBy: [
                 { event: { displayOrder: "asc" } },
@@ -1038,6 +1043,7 @@ export class AdminReadService {
         firstOpenedAt: toIsoDate(invitation.firstOpenedAt),
         greetingName: invitation.greetingName,
         id: invitation.id,
+        recipientPhone: invitation.recipientPhone,
         invitees: invitation.invitees.map((invitee) => ({
           category: invitee.category,
           displayOrder: invitee.displayOrder,
@@ -1113,6 +1119,7 @@ export class AdminReadService {
         (InvitationMessageTemplateSummaryDto & { body: string }) | null;
       name: string;
       publicUrl: string;
+      recipientPhone: string | null;
       side: AdminInvitationSide | null;
     }[]
   > {
@@ -1128,6 +1135,7 @@ export class AdminReadService {
         },
         publicTokenHash: true,
         publicTokenVersion: true,
+        recipientPhone: true,
         referenceCode: true,
         side: true,
       },
@@ -1139,6 +1147,7 @@ export class AdminReadService {
       },
       name: invitation.greetingName ?? invitation.displayName,
       publicUrl: this.buildPublicUrl(invitation),
+      recipientPhone: invitation.recipientPhone,
       side: invitation.side,
     }));
   }
@@ -1147,7 +1156,8 @@ export class AdminReadService {
     return this.prisma.invitation.count({ where });
   }
 
-  private buildPublicUrl(invitation: {
+  /** Bearer link for one invitation; the caller must not log it. */
+  buildPublicUrl(invitation: {
     displayName: string;
     greetingName: string | null;
     id: string;

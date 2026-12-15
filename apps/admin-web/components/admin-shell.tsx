@@ -1,3 +1,4 @@
+import type { AccessArea } from "../src/auth/roles";
 import { AdminNavigation } from "./admin-navigation";
 import { SidebarProvider } from "./ui/sidebar";
 import { UnsavedChangesProvider } from "./unsaved-changes";
@@ -9,7 +10,7 @@ export function AdminShell({
   children,
 }: {
   email: string;
-  area: "owner" | "manager";
+  area: Exclude<AccessArea, "none">;
   csrfToken: string;
   children: React.ReactNode;
 }) {

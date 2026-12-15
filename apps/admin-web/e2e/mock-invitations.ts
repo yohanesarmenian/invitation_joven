@@ -28,6 +28,31 @@ const stateKey = (email: string, id: string) => `${email}:${id}`;
 /** msgtpl-bulk-conflict-*: the first bulk assignment meets someone else clearing the first row's template. */
 const bulkConflicts = new Set<string>();
 
+/** Like the API: local 08… becomes 628…, "+" and separators drop; undefined = invalid. */
+function normalizePhone(value: string | null | undefined) {
+  if (value === undefined || value === null) return value;
+  const compact = value.replace(/[\s().-]/g, "");
+  if (!compact) return null;
+  const digits = compact.startsWith("+")
+    ? compact.slice(1)
+    : compact.startsWith("0")
+      ? `62${compact.slice(1)}`
+      : compact;
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : undefined;
+}
+function phoneRejected(response: ServerResponse) {
+  response.statusCode = 400;
+  response.end(
+    JSON.stringify({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid WhatsApp number.",
+        details: { field: "recipientPhone" },
+      },
+    }),
+  );
+  return true;
+}
 function cloneDetail(row: Detail): Detail {
   return JSON.parse(JSON.stringify(row)) as Detail;
 }
@@ -107,6 +132,7 @@ function syncRow(email: string, next: Detail) {
           ...row,
           displayName: next.displayName,
           greetingName: next.greetingName,
+          recipientPhone: next.recipientPhone,
           side: next.side,
           status: next.status,
           openCount: next.openCount,
@@ -489,6 +515,9 @@ export async function mockInvitations(
       fail(400, "VALIDATION_ERROR");
       return true;
     }
+    const recipientPhone = normalizePhone(body.recipientPhone);
+    if (recipientPhone === undefined && body.recipientPhone)
+      return phoneRejected(response);
     const id = randomUUID();
     const refusal = body.messageTemplateId
       ? assignTemplate(session.email, body.messageTemplateId, [
@@ -525,6 +554,7 @@ export async function mockInvitations(
       maxAdditionalChildren: body.maxAdditionalChildren,
       rsvpDeadlineAt: body.rsvpDeadlineAt,
       notes: body.notes,
+      recipientPhone: recipientPhone ?? null,
       publicTokenVersion: 1,
       openCount: 0,
       firstOpenedAt: null,
@@ -657,6 +687,9 @@ export async function mockInvitations(
       fail(400, "VALIDATION_ERROR");
       return true;
     }
+    const recipientPhone = normalizePhone(body.recipientPhone);
+    if (recipientPhone === undefined && body.recipientPhone)
+      return phoneRejected(response);
     const updatedAt = new Date(
       Date.parse(current.updatedAt) + 1000,
     ).toISOString();
@@ -676,6 +709,10 @@ export async function mockInvitations(
           : body.rsvpDeadlineAt,
       notes: body.notes === undefined ? current.notes : body.notes,
       side: body.side === undefined ? current.side : body.side,
+      recipientPhone:
+        body.recipientPhone === undefined
+          ? current.recipientPhone
+          : (recipientPhone ?? null),
       updatedAt,
     };
     const refusal =

@@ -68,7 +68,7 @@ it("groups the navigation exactly as the copy glossary names it", () => {
     ]),
   ).toEqual([
     [undefined, ["Dashboard"]],
-    ["Tamu", ["Undangan", "RSVP", "Ucapan", "Laporan"]],
+    ["Tamu", ["Undangan", "Pengiriman", "RSVP", "Ucapan", "Laporan"]],
     [
       "Pengaturan",
       ["Acara", "Materi Acara", "Musik", "Templat Pesan", "Staf", "Aktivitas"],

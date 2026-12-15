@@ -28,6 +28,7 @@ export function initialCreateFields(
   return {
     displayName: "",
     greetingName: "",
+    recipientPhone: "",
     allowPlusOne: false,
     children: "0",
     deadline: "",

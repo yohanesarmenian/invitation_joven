@@ -1,4 +1,13 @@
-import { Archive, CircleCheck, CircleX, Clock, EyeOff } from "lucide-react";
+import {
+  Archive,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  Clock,
+  EyeOff,
+  SkipForward,
+} from "lucide-react";
+import { statusLabels } from "../src/distribution/contract";
 
 import { Badge } from "./ui/badge";
 
@@ -79,5 +88,26 @@ export function MessageStatusBadge({ hidden }: { hidden: boolean }) {
     </Badge>
   ) : (
     <Badge variant="outline">Tampil</Badge>
+  );
+}
+
+const distribution = {
+  PENDING: { variant: "outline", Icon: CircleDashed },
+  NEEDS_CHECK: { variant: "warning", Icon: Clock },
+  SENT: { variant: "success", Icon: CircleCheck },
+  SKIPPED: { variant: "muted", Icon: SkipForward },
+} as const;
+
+export function DistributionStatusBadge({
+  status,
+}: {
+  status: keyof typeof distribution;
+}) {
+  const { variant, Icon } = distribution[status];
+  return (
+    <Badge variant={variant} data-distribution-status={status}>
+      <Icon aria-hidden="true" className="size-3 max-[375px]:hidden" />
+      {statusLabels[status]}
+    </Badge>
   );
 }

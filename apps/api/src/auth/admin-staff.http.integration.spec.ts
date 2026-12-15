@@ -224,7 +224,6 @@ describe("admin staff HTTP integration", () => {
       { email: STAFF_EMAIL },
       { email: "forged@example.com", role: AdminRole.OWNER },
       { email: "forged@example.com", roles: [AdminRole.OWNER] },
-      { email: "forged@example.com", roles: [AdminRole.INVITATION_SENDER] },
       { email: "forged@example.com", roles: [AdminRole.GUEST_MANAGER] },
       { email: "forged@example.com", roles: [] },
       {
@@ -244,7 +243,10 @@ describe("admin staff HTTP integration", () => {
     const list = await send(owner, "GET", "/api/admin/staff");
     expect(list.statusCode).toBe(200);
     expect(list.json()).toEqual({
-      assignableRoles: [AdminRole.INVITATION_MANAGER],
+      assignableRoles: [
+        AdminRole.INVITATION_MANAGER,
+        AdminRole.INVITATION_SENDER,
+      ],
       items: [
         expect.objectContaining({
           email: OWNER_EMAIL,

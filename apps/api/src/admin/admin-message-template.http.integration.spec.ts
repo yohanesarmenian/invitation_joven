@@ -254,14 +254,15 @@ describe("admin message template HTTP integration", () => {
       [plain, bride, formula].map(publicUrl),
     );
     expect(rows).toEqual([
-      ["Nama", "Pihak", "Templat", "Link undangan", "Pesan"],
-      ["Budi", "", "Templat umum", budi, `Halo Budi 😊\n\n${budi}`],
+      ["Nama", "Pihak", "Templat", "Link undangan", "Pesan", "Nomor WhatsApp"],
+      ["Budi", "", "Templat umum", budi, `Halo Budi 😊\n\n${budi}`, ""],
       [
         "Bapak Andi",
         "Wanita",
         "Templat umum",
         andi,
         `Halo Bapak Andi 😊\n\n${andi}`,
+        "",
       ],
       [
         '=HYPERLINK("x")',
@@ -269,6 +270,7 @@ describe("admin message template HTTP integration", () => {
         "Templat umum",
         zed,
         `Halo =HYPERLINK("x") 😊\n\n${zed}`,
+        "",
       ],
     ]);
     expect(sheet.getCell("A4").type).toBe(ExcelJS.ValueType.String);

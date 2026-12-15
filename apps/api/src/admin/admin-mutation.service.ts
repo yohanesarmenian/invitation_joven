@@ -4,7 +4,7 @@ import {
   isSupportedInvitationSessionCount,
   MAX_INVITATION_SESSIONS,
 } from "../invitations/eligibility-policy.js";
-import { Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
   InvitationSide,
@@ -24,6 +24,7 @@ import {
 import { CredentialService } from "../security/credential.service.js";
 import type { DerivedCredential } from "../security/credential.types.js";
 import { AdminReadService } from "./admin-read.service.js";
+import { normalizeWhatsappNumber } from "./whatsapp-number.js";
 import {
   adminGuestMessageSelect,
   mapAdminGuestMessageItem,
@@ -63,6 +64,7 @@ const WRITABLE_UPDATE_FIELDS = new Set([
   "notes",
   "side",
   "messageTemplateId",
+  "recipientPhone",
 ]);
 const CREATE_FIELDS = new Set([
   "displayName",
@@ -73,6 +75,7 @@ const CREATE_FIELDS = new Set([
   "notes",
   "side",
   "messageTemplateId",
+  "recipientPhone",
   "eventIds",
   "invitees",
 ]);
@@ -117,6 +120,8 @@ export type NormalizedCreateInput = {
   maxAdditionalChildren: number;
   messageTemplateId?: string | null;
   notes: string | null;
+  /** Optional so stored import previews from before the column still decode. */
+  recipientPhone?: string | null;
   rsvpDeadlineAt: Date | null;
   side?: InvitationSide | null;
 };
@@ -130,6 +135,7 @@ type NormalizedUpdateInput = {
     maxAdditionalChildren?: number;
     messageTemplateId?: string | null;
     notes?: string | null;
+    recipientPhone?: string | null;
     rsvpDeadlineAt?: Date | null;
     side?: InvitationSide | null;
   };
@@ -240,6 +246,22 @@ function normalizeSide(value: unknown): InvitationSide | null {
   }
 
   return value as InvitationSide;
+}
+
+/** 400 names the field but never echoes the number. */
+export function normalizeRecipientPhone(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const result =
+    typeof value === "string" ? normalizeWhatsappNumber(value) : null;
+  if (!result?.ok) {
+    throw new BadRequestException({
+      code: "VALIDATION_ERROR",
+      details: { field: "recipientPhone" },
+      message: result?.message ?? "Validation error",
+    });
+  }
+  return result.digits;
 }
 
 function normalizeNullableText(value: unknown): string | null {
@@ -568,6 +590,7 @@ export function normalizeAdminCreateInvitationInput(
         ? null
         : normalizeNullableUuid(body.messageTemplateId),
     notes: normalizeNullableText(body.notes),
+    recipientPhone: normalizeRecipientPhone(body.recipientPhone),
     rsvpDeadlineAt: normalizeOptionalDate(body.rsvpDeadlineAt),
     side: normalizeSide(body.side),
   };
@@ -621,6 +644,10 @@ function normalizeUpdateInput(body: unknown): NormalizedUpdateInput {
 
   if (Object.hasOwn(body, "messageTemplateId")) {
     values.messageTemplateId = normalizeNullableUuid(body.messageTemplateId);
+  }
+
+  if (Object.hasOwn(body, "recipientPhone")) {
+    values.recipientPhone = normalizeRecipientPhone(body.recipientPhone);
   }
 
   if (Object.keys(values).length === 0) {
@@ -855,6 +882,7 @@ export async function createAdminInvitationGraph(
       messageTemplateId: input.messageTemplateId ?? null,
       notes: input.notes,
       publicTokenHash,
+      recipientPhone: input.recipientPhone ?? null,
       publicTokenVersion,
       rsvpDeadlineAt: input.rsvpDeadlineAt,
       side: input.side,

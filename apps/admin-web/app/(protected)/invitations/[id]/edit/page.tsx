@@ -3,7 +3,8 @@ import { PageHeader } from "../../../../../components/page-header";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../../src/auth/server-session";
-import { isOwner } from "../../../../../src/auth/roles";
+import { isOwner, managesInvitations } from "../../../../../src/auth/roles";
+import { accountHome } from "../../../../../src/auth/navigation";
 import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
 import {
   getInvitationDetail,
@@ -76,6 +77,8 @@ export default async function EditInvitationPage({
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
+  if (!managesInvitations(session.auth.user.roles))
+    redirect(accountHome(session.auth.user.roles));
   return (
     <>
       <PageHeader

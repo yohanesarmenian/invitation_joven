@@ -9,6 +9,11 @@ import { useDraftProtection } from "../src/auth/draft-protection";
 import type { FormErrors } from "../src/invitations/form-state";
 import { updateInvitation } from "../src/invitations/lifecycle";
 import {
+  displayPhone,
+  RECIPIENT_PHONE,
+  RECIPIENT_PHONE_ERROR,
+} from "../src/invitations/phone";
+import {
   wibMinuteError,
   wibMinuteTimestamp,
   type WibMinuteEdit,
@@ -41,6 +46,7 @@ type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
   displayName: string;
   greetingName: string;
+  recipientPhone: string;
   allowPlusOne: boolean;
   children: string;
   notes: string;
@@ -49,6 +55,7 @@ type EditFields = {
 
 function prepare(
   fields: EditFields,
+  initial: EditFields,
   expectedUpdatedAt: string,
   rsvpDeadlineAt: string | null,
 ): { body: UpdateAdminInvitationRequest; errors: FormErrors } {
@@ -72,6 +79,10 @@ function prepare(
       rsvpDeadlineAt,
       notes: nullable(fields.notes),
       side: fields.side || null,
+      // Sent only when edited, so an untouched form never re-validates a stored number.
+      ...(fields.recipientPhone !== initial.recipientPhone && {
+        recipientPhone: nullable(fields.recipientPhone),
+      }),
     },
   };
 }
@@ -96,6 +107,7 @@ export function EditInvitationForm({
   const [initialFields] = useState<EditFields>(() => ({
     displayName: invitation.displayName,
     greetingName: invitation.greetingName ?? "",
+    recipientPhone: displayPhone(invitation.recipientPhone),
     allowPlusOne: invitation.allowPlusOne,
     children: String(invitation.maxAdditionalChildren),
     notes: invitation.notes ?? "",
@@ -125,6 +137,7 @@ export function EditInvitationForm({
     if (busy.current) return;
     const prepared = prepare(
       fields,
+      initialFields,
       expectedUpdatedAt.current,
       wibMinuteTimestamp(invitation.rsvpDeadlineAt, deadlineEdit, null),
     );
@@ -182,6 +195,11 @@ export function EditInvitationForm({
       feedback(
         "Undangan ini telah diubah oleh pengguna lain. Isian Anda masih tersedia. Muat ulang data terbaru jika siap mengganti isian ini.",
       );
+      return;
+    }
+    if (result.kind === "validation" && result.field === RECIPIENT_PHONE) {
+      setErrors({ recipientPhone: RECIPIENT_PHONE_ERROR });
+      feedback("Periksa kolom yang ditandai.");
       return;
     }
     feedback(
@@ -257,6 +275,25 @@ export function EditInvitationForm({
                 value={fields.greetingName}
                 onChange={(event) => field("greetingName", event.target.value)}
               />
+            </Field>
+            <Field data-invalid={Boolean(errors.recipientPhone) || undefined}>
+              <FieldLabel htmlFor="recipientPhone">Nomor WhatsApp</FieldLabel>
+              <Input
+                id="recipientPhone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                value={fields.recipientPhone}
+                onChange={(event) =>
+                  field("recipientPhone", event.target.value)
+                }
+                {...errorProps("recipientPhone")}
+                aria-describedby={`recipientPhone-help${errors.recipientPhone ? " recipientPhone-error" : ""}`}
+              />
+              <FieldDescription id="recipientPhone-help">
+                Opsional. Misalnya 0812… atau +65…. Kosongkan untuk menghapus.
+              </FieldDescription>
+              {error("recipientPhone")}
             </Field>
             <Field>
               <FieldLabel htmlFor="side">Pihak</FieldLabel>

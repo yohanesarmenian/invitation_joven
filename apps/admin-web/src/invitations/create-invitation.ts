@@ -5,7 +5,7 @@ import {
   type CreateAdminInvitationRequest,
 } from "@wedding-invitation/api-client/src/index";
 import { currentSession } from "../auth/browser-client";
-import { errorCode, FORBIDDEN } from "../auth/auth-state";
+import { errorCode, errorField, FORBIDDEN } from "../auth/auth-state";
 import { safeInvitationUrl } from "./create-workflow";
 import { invitationTemplateRefusals } from "./message-templates";
 
@@ -15,7 +15,7 @@ export type CreateResult =
   | { kind: "created"; invitationId: string; publicUrl: string }
   | { kind: "session-ended" }
   | { kind: "uncertain" }
-  | { kind: "rejected"; message: string }
+  | { kind: "rejected"; message: string; field?: string }
   | { kind: "csrf"; csrfToken: string }
   | { kind: "reload"; message: string };
 export async function createInvitation(
@@ -69,6 +69,7 @@ export async function createInvitation(
         kind: "rejected",
         message:
           "Undangan ditolak. Periksa isian dan acara yang dipilih, lalu kirim kembali.",
+        field: errorField(error),
       };
     const refusal = invitationTemplateRefusals[code ?? ""];
     if (response.status === 409 && refusal)

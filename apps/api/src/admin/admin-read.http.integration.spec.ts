@@ -357,7 +357,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(90);
+    expect(routes).toHaveLength(98);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -409,6 +409,11 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/checkin/events",
       "GET /api/admin/checkin/search",
       "GET /api/admin/dashboard",
+      "GET /api/admin/distribution",
+      "GET /api/admin/distribution/:invitationId/prepared",
+      "GET /api/admin/distribution/queue",
+      "GET /api/admin/distribution/senders",
+      "GET /api/admin/distribution/summary",
       "GET /api/admin/event-content/:eventId",
       "GET /api/admin/event-content/:eventId/assets/:assetId",
       "GET /api/admin/event-management",
@@ -455,6 +460,8 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/checkin/manual-confirm",
       "POST /api/admin/checkin/manual-status",
       "POST /api/admin/checkin/validate",
+      "POST /api/admin/distribution/:invitationId/opened",
+      "POST /api/admin/distribution/assign",
       "POST /api/admin/event-content/:eventId/assets",
       "POST /api/admin/event-content/:eventId/hide",
       "POST /api/admin/event-content/:eventId/publish",
@@ -479,6 +486,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/reports/catering/snapshots",
       "POST /api/admin/staff",
       "POST /api/admin/staff/:staffId/reset-password",
+      "PUT /api/admin/distribution/:invitationId/status",
       "PUT /api/admin/event-content/:eventId",
       "PUT /api/admin/event-management/:eventId",
       "PUT /api/admin/invitation-music",
@@ -553,6 +561,8 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/checkin/manual-confirm",
       "POST /api/admin/checkin/manual-status",
       "POST /api/admin/checkin/validate",
+      "POST /api/admin/distribution/:invitationId/opened",
+      "POST /api/admin/distribution/assign",
       "POST /api/admin/event-content/:eventId/assets",
       "POST /api/admin/event-content/:eventId/hide",
       "POST /api/admin/event-content/:eventId/publish",
@@ -577,6 +587,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/reports/catering/snapshots",
       "POST /api/admin/staff",
       "POST /api/admin/staff/:staffId/reset-password",
+      "PUT /api/admin/distribution/:invitationId/status",
       "PUT /api/admin/event-content/:eventId",
       "PUT /api/admin/event-management/:eventId",
       "PUT /api/admin/invitation-music",

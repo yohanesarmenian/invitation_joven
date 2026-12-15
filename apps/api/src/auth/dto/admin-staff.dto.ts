@@ -15,12 +15,12 @@ import {
 import { validationError } from "../auth-errors.js";
 
 /**
- * Staff roles an owner may newly grant. INVITATION_SENDER joins when the distribution
- * screens ship, so nobody is issued an account with nothing to open. GUEST_MANAGER and
+ * Staff roles an owner may newly grant, alone or together. GUEST_MANAGER and
  * CHECKIN_STAFF are retired: kept where held, never newly granted.
  */
 export const ASSIGNABLE_STAFF_ROLES = [
   AdminRoleEnum.INVITATION_MANAGER,
+  AdminRoleEnum.INVITATION_SENDER,
 ] as const satisfies readonly AdminRole[];
 export const DEFAULT_STAFF_ROLES: AdminRole[] = [
   AdminRoleEnum.INVITATION_MANAGER,
