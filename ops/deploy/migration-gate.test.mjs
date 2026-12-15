@@ -32,6 +32,27 @@ test("production requires restored migration history and an active primary owner
   );
 });
 
+test("only the two disposable Compose fixtures can reach Prisma on an empty database", async () => {
+  const client = {
+    query: async () => assert.fail("QA database has no restored baseline"),
+  };
+  await verifyRestoredDatabase(client, {
+    database: "invitation_failure_qa",
+    name: null,
+  });
+  for (const database of [
+    "invitation",
+    "invitation_restore_qa",
+    "unrecognized",
+    undefined,
+  ]) {
+    await assert.rejects(
+      verifyRestoredDatabase(client, { database, name: null }),
+      /Missing production baseline/,
+    );
+  }
+});
+
 test("migration gate rejects runtime/admin roles and malformed URLs without credential output", () => {
   const secret = "synthetic-credential-canary-never-production";
   for (const url of [
