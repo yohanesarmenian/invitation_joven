@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
@@ -341,6 +341,20 @@ export const sourceImages = Object.freeze({
     "ghcr.io/yohanesarmenian/invitation_joven/invitation-web@sha256:9596e3e1306c2a19b5640015ea3c491470145f76fa09dbbf4001ffecf09bc1c2",
 });
 const sourceRelease = "7a41c9c44dc443f4c310be213535ca5f79e9c25a";
+// Coolify 4.7.10 replicates config_hash even without deployment history.
+// Pin the fingerprint of previousConfigurationHash from approved run 49487660916.
+const inheritedFingerprint =
+  "1411f3222af2d56093da0f4c58f98de6e62a8aafb3e593c4aacb9a3fd528b8d0";
+const cloneFailures = new WeakMap();
+function rejectClone(code) {
+  const error = new DeploymentError(code);
+  cloneFailures.set(error, code);
+  throw error;
+}
+export function cloneFailureCode(error) {
+  return cloneFailures.get(error);
+}
+
 function initialOwner(app, storages, envs) {
   const [file] = storages.file_storages;
   const [volume] = storages.persistent_storages;
@@ -372,7 +386,14 @@ function initialOwner(app, storages, envs) {
     target.applicationUuid !== "yhxwggulcadgd6nm3j1eawol" ||
     target.serverUuid !== "0y0todmdmphxqrqh8on3gfhq" ||
     app.status !== "exited:unhealthy" ||
-    app.config_hash != null ||
+    (app.config_hash != null &&
+      (typeof app.config_hash !== "string" ||
+        !appliedConfigurationHashPattern.test(app.config_hash) ||
+        createHash("sha256").update(app.config_hash).digest("hex") !==
+          inheritedFingerprint))
+  )
+    rejectClone("OVH_CLONE_IDENTITY_FAILED");
+  if (
     storages.file_storages.length !== 1 ||
     !/^[1-9]\d*$/.test(id) ||
     file.resource_type !== "App\\Models\\Application" ||
@@ -381,16 +402,17 @@ function initialOwner(app, storages, envs) {
     file.mount_path !== "/docker-entrypoint-initdb.d/010-roles.sh" ||
     storages.persistent_storages.length !== 1 ||
     volume.name !== app.uuid + "_invitation-postgres-data" ||
-    volume.mount_path !== "/var/lib/postgresql" ||
+    volume.mount_path !== "/var/lib/postgresql"
+  )
+    rejectClone("OVH_STORAGE_IDENTITY_FAILED");
+  if (
     value("POSTGRES_DB") !== "invitation" ||
     value("POSTGRES_IMAGE") !==
       "postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328" ||
     !database("DATABASE_URL", "invitation_app") ||
     !database("MIGRATION_DATABASE_URL", "invitation_migrator")
   )
-    throw new DeploymentError(
-      "Unused OVH application, storage or database identity could not be verified.",
-    );
+    rejectClone("OVH_DATABASE_SETTINGS_FAILED");
   return id;
 }
 export async function readSnapshot(
@@ -424,7 +446,7 @@ export async function readSnapshot(
   const images = imagesFrom(envs);
   const history = await readDeploymentHistory(api, unused);
   if (unused && !isDeepStrictEqual(images, expectedImages))
-    throw new DeploymentError("Unexpected OVH image set.");
+    rejectClone("OVH_IMAGE_SET_FAILED");
   const initialId = unused ? initialOwner(app, storages, envs) : undefined;
   return { app, envs, storages, document, images, history, initialId };
 }
@@ -439,9 +461,7 @@ async function readDeploymentHistory(api, unused) {
       !Array.isArray(history.deployments) ||
       history.deployments.length !== 0
     )
-      throw new DeploymentError(
-        "First OVH deployment requires confirmed empty deployment history.",
-      );
+      rejectClone("OVH_HISTORY_FAILED");
     return [];
   }
   if (
