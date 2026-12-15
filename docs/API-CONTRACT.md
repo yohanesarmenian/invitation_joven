@@ -1,5 +1,18 @@
 # API Contract
 
+## Multi-role staff and protected primary owner (16 December 2026)
+
+Supersedes the single-OWNER and single-`role` rules below where they conflict.
+
+- Auth user payloads (`login`, `me`, `change-password`) carry `roles: AdminRole[]` and `isPrimaryOwner`. `role` stays as a deprecated legacy projection (OWNER, then INVITATION_MANAGER, then GUEST_MANAGER, then CHECKIN_STAFF). Clients gate on `roles`.
+- Role catalog: `OWNER`, `INVITATION_MANAGER`, `INVITATION_SENDER`, `GUEST_MANAGER`, `CHECKIN_STAFF`. `OWNER` is exclusive. Sets are non-empty and duplicate-free. A route allows a session when any held role is in its `@AdminRoles` list. `INVITATION_MANAGER` without `OWNER` gets the manager view below. `INVITATION_SENDER` grants no admin route yet; distribution routes will list it explicitly.
+- Staff routes (all OWNER-only): `GET /api/admin/staff?page&pageSize&status&role` lists every account, primary first, and returns `assignableRoles` (currently `["INVITATION_MANAGER"]`). `POST /staff {email, roles?}` defaults to `["INVITATION_MANAGER"]`. `PATCH /staff/:id {status}`, `PUT /staff/:id/roles {roles}` and `POST /staff/:id/reset-password` take `expectedAccessVersion` and, for ownership actions, `confirmationPassword`.
+- Exactly one ACTIVE primary owner. No API changes it. Only the primary grants `OWNER` (target ACTIVE and past its first password change), revokes ownership, disables, enables or resets another owner, each with password confirmation. Nobody changes their own account through staff routes.
+- Errors: `422 REAUTH_FAILED` (wrong confirmation password; counts toward the login throttle; session kept), `409 STAFF_STALE` (version mismatch), `409 CONFLICT` (ineligible promotion or duplicate email), `400 VALIDATION_ERROR` (invalid or non-assignable set), `403 FORBIDDEN`.
+- Disable, admin reset and ownership revoke end the target's sessions. Promotion and other role edits apply on the next request without logout.
+- Activity items add `targetAdminUser {id, email} | null`, `previousRoles` and `newRoles`. Access actions: `STAFF_CREATED`, `STAFF_ROLES_CHANGED`, `STAFF_DISABLED`, `STAFF_ENABLED`, `STAFF_PASSWORD_RESET`, `OWNER_GRANTED`, `OWNER_REVOKED`, `OWNER_PASSWORD_RECOVERED`.
+- Primary password recovery is the operator CLI in `ADMIN-OWNER-RECOVERY.md`. There is no HTTP route for it.
+
 ## INVITATION_MANAGER and activity history (11 December 2026)
 
 `INVITATION_MANAGER` ("Admin undangan") is a named staff account that the single OWNER provisions, disables, and resets through the existing staff endpoints (`role: "INVITATION_MANAGER"`). The server allowlist grants it only:

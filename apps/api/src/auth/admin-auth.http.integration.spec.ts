@@ -90,12 +90,14 @@ async function cleanAdminAuth() {
   await prisma.adminUser.deleteMany();
 }
 
-async function createOwner(options: {
-  email?: string;
-  mustChangePassword?: boolean;
-  password?: string;
-  status?: AdminUserStatus;
-} = {}) {
+async function createOwner(
+  options: {
+    email?: string;
+    mustChangePassword?: boolean;
+    password?: string;
+    status?: AdminUserStatus;
+  } = {},
+) {
   return prisma.adminUser.create({
     data: {
       email: options.email ?? OWNER_EMAIL,
@@ -109,12 +111,14 @@ async function createOwner(options: {
   });
 }
 
-async function createStaff(options: {
-  email?: string;
-  mustChangePassword?: boolean;
-  password?: string;
-  status?: AdminUserStatus;
-} = {}) {
+async function createStaff(
+  options: {
+    email?: string;
+    mustChangePassword?: boolean;
+    password?: string;
+    status?: AdminUserStatus;
+  } = {},
+) {
   return prisma.adminUser.create({
     data: {
       email: options.email ?? "staff@example.com",
@@ -146,24 +150,33 @@ function getCookieValue(setCookie: string): string {
   return getCookieHeader(setCookie).split("=")[1]!;
 }
 
-async function login(app: NestFastifyApplication, payload = {
-  email: OWNER_EMAIL,
-  password: OWNER_PASSWORD,
-}) {
-  return app.getHttpAdapter().getInstance().inject({
-    headers: { origin: ADMIN_ORIGIN },
-    method: "POST",
-    payload,
-    url: "/api/admin/auth/login",
-  });
+async function login(
+  app: NestFastifyApplication,
+  payload = {
+    email: OWNER_EMAIL,
+    password: OWNER_PASSWORD,
+  },
+) {
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      headers: { origin: ADMIN_ORIGIN },
+      method: "POST",
+      payload,
+      url: "/api/admin/auth/login",
+    });
 }
 
-async function createSession(userId: string, options: {
-  createdAt?: Date;
-  expiresAt?: Date;
-  lastSeenAt?: Date | null;
-  revokedAt?: Date | null;
-} = {}) {
+async function createSession(
+  userId: string,
+  options: {
+    createdAt?: Date;
+    expiresAt?: Date;
+    lastSeenAt?: Date | null;
+    revokedAt?: Date | null;
+  } = {},
+) {
   const tokens = tokenService.generateSessionTokens();
   await prisma.adminSession.create({
     data: {
@@ -244,8 +257,10 @@ describe("admin auth HTTP integration", () => {
       user: {
         email: OWNER_EMAIL,
         id: owner.id,
+        isPrimaryOwner: false,
         mustChangePassword: false,
         role: AdminRole.OWNER,
+        roles: [AdminRole.OWNER],
       },
     });
     expect(setCookie).toContain("admin_session=");
@@ -335,12 +350,15 @@ describe("admin auth HTTP integration", () => {
   it("requires exact admin origin on login", async () => {
     await createOwner();
 
-    const response = await app.getHttpAdapter().getInstance().inject({
-      headers: { origin: "http://localhost:3001.evil.test" },
-      method: "POST",
-      payload: { email: OWNER_EMAIL, password: OWNER_PASSWORD },
-      url: "/api/admin/auth/login",
-    });
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { origin: "http://localhost:3001.evil.test" },
+        method: "POST",
+        payload: { email: OWNER_EMAIL, password: OWNER_PASSWORD },
+        url: "/api/admin/auth/login",
+      });
 
     expect(response.statusCode).toBe(403);
     expect(response.json()).toMatchObject({
@@ -425,7 +443,10 @@ describe("admin auth HTTP integration", () => {
         "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
       });
     }
-    const unrelated = await fastify.inject({ method: "GET", url: "/unrelated" });
+    const unrelated = await fastify.inject({
+      method: "GET",
+      url: "/unrelated",
+    });
     expect(unrelated.statusCode).toBe(404);
     expect(unrelated.headers["cache-control"]).toBeUndefined();
   });
@@ -454,19 +475,22 @@ describe("admin auth HTTP integration", () => {
         url: "/api/admin/auth/activity",
       });
     expect(activity.statusCode).toBe(200);
-    const changePassword = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": csrfToken,
-      },
-      method: "POST",
-      payload: {
-        currentPassword: OWNER_PASSWORD,
-        newPassword: "new correct horse password",
-      },
-      url: "/api/admin/auth/change-password",
-    });
+    const changePassword = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": csrfToken,
+        },
+        method: "POST",
+        payload: {
+          currentPassword: OWNER_PASSWORD,
+          newPassword: "new correct horse password",
+        },
+        url: "/api/admin/auth/change-password",
+      });
     const meAfter = await app.getHttpAdapter().getInstance().inject({
       headers: { cookie },
       method: "GET",
@@ -488,8 +512,10 @@ describe("admin auth HTTP integration", () => {
     expect(loginResponse.json().user).toEqual({
       email: "staff@example.com",
       id: staff.id,
+      isPrimaryOwner: false,
       mustChangePassword: true,
       role: AdminRole.CHECKIN_STAFF,
+      roles: [AdminRole.CHECKIN_STAFF],
     });
     expect(meBefore.statusCode).toBe(200);
     expect(changePassword.statusCode).toBe(204);
@@ -505,29 +531,38 @@ describe("admin auth HTTP integration", () => {
     const sessionA = await createSession(staff.id);
     const sessionB = await createSession(staff.id);
 
-    const response = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: `admin_session=${sessionA.sessionToken}`,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": sessionA.csrfToken,
-      },
-      method: "POST",
-      payload: {
-        currentPassword: OWNER_PASSWORD,
-        newPassword: "new correct horse password",
-      },
-      url: "/api/admin/auth/change-password",
-    });
-    const currentSession = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: `admin_session=${sessionA.sessionToken}` },
-      method: "GET",
-      url: "/api/admin/auth/me",
-    });
-    const otherSession = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: `admin_session=${sessionB.sessionToken}` },
-      method: "GET",
-      url: "/api/admin/auth/me",
-    });
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: `admin_session=${sessionA.sessionToken}`,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": sessionA.csrfToken,
+        },
+        method: "POST",
+        payload: {
+          currentPassword: OWNER_PASSWORD,
+          newPassword: "new correct horse password",
+        },
+        url: "/api/admin/auth/change-password",
+      });
+    const currentSession = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: `admin_session=${sessionA.sessionToken}` },
+        method: "GET",
+        url: "/api/admin/auth/me",
+      });
+    const otherSession = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: `admin_session=${sessionB.sessionToken}` },
+        method: "GET",
+        url: "/api/admin/auth/me",
+      });
 
     expect(response.statusCode).toBe(204);
     expect(currentSession.statusCode).toBe(200);
@@ -805,7 +840,8 @@ describe("admin auth HTTP integration", () => {
 
   it("maps missing, malformed, unknown, revoked, expired, idle-expired, and disabled sessions to UNAUTHENTICATED", async () => {
     const owner = await createOwner();
-    const validButUnknownToken = tokenService.generateSessionTokens().sessionToken;
+    const validButUnknownToken =
+      tokenService.generateSessionTokens().sessionToken;
     const revoked = await createSession(owner.id, { revokedAt: currentTime });
     const expired = await createSession(owner.id, {
       expiresAt: new Date(currentTime.getTime() - 1),
@@ -830,11 +866,14 @@ describe("admin auth HTTP integration", () => {
     ];
 
     for (const cookie of cases) {
-      const response = await app.getHttpAdapter().getInstance().inject({
-        headers: cookie === undefined ? {} : { cookie },
-        method: "GET",
-        url: "/api/admin/auth/me",
-      });
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: cookie === undefined ? {} : { cookie },
+          method: "GET",
+          url: "/api/admin/auth/me",
+        });
 
       expect(response.statusCode).toBe(401);
       expect(response.json()).toMatchObject({
@@ -848,39 +887,48 @@ describe("admin auth HTTP integration", () => {
     const sessionA = await createSession(owner.id);
     const sessionB = await createSession(owner.id);
 
-    const response = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: `admin_session=${sessionA.sessionToken}`,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": sessionA.csrfToken,
-      },
-      method: "POST",
-      url: "/api/admin/auth/logout",
-    });
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: `admin_session=${sessionA.sessionToken}`,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": sessionA.csrfToken,
+        },
+        method: "POST",
+        url: "/api/admin/auth/logout",
+      });
     const sessions = await prisma.adminSession.findMany({
       orderBy: { createdAt: "asc" },
     });
 
     expect(response.statusCode).toBe(204);
     expect(getSetCookie(response)).toContain("Max-Age=0");
-    expect(sessions.filter((session) => session.revokedAt !== null)).toHaveLength(
-      1,
-    );
+    expect(
+      sessions.filter((session) => session.revokedAt !== null),
+    ).toHaveLength(1);
 
-    const replay = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: `admin_session=${sessionA.sessionToken}`,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": sessionA.csrfToken,
-      },
-      method: "POST",
-      url: "/api/admin/auth/logout",
-    });
-    const stillValid = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: `admin_session=${sessionB.sessionToken}` },
-      method: "GET",
-      url: "/api/admin/auth/me",
-    });
+    const replay = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: `admin_session=${sessionA.sessionToken}`,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": sessionA.csrfToken,
+        },
+        method: "POST",
+        url: "/api/admin/auth/logout",
+      });
+    const stillValid = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: `admin_session=${sessionB.sessionToken}` },
+        method: "GET",
+        url: "/api/admin/auth/me",
+      });
 
     expect(replay.statusCode).toBe(401);
     expect(stillValid.statusCode).toBe(200);
@@ -891,24 +939,30 @@ describe("admin auth HTTP integration", () => {
     const sessionA = await createSession(owner.id);
     const sessionB = await createSession(owner.id);
 
-    const crossCsrf = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: `admin_session=${sessionA.sessionToken}`,
-        origin: ADMIN_ORIGIN,
-        "x-csrf-token": sessionB.csrfToken,
-      },
-      method: "POST",
-      url: "/api/admin/auth/logout",
-    });
-    const wrongOrigin = await app.getHttpAdapter().getInstance().inject({
-      headers: {
-        cookie: `admin_session=${sessionA.sessionToken}`,
-        origin: "http://localhost:3001.evil.test",
-        "x-csrf-token": sessionA.csrfToken,
-      },
-      method: "POST",
-      url: "/api/admin/auth/logout",
-    });
+    const crossCsrf = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: `admin_session=${sessionA.sessionToken}`,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": sessionB.csrfToken,
+        },
+        method: "POST",
+        url: "/api/admin/auth/logout",
+      });
+    const wrongOrigin = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: `admin_session=${sessionA.sessionToken}`,
+          origin: "http://localhost:3001.evil.test",
+          "x-csrf-token": sessionA.csrfToken,
+        },
+        method: "POST",
+        url: "/api/admin/auth/logout",
+      });
 
     expect(crossCsrf.statusCode).toBe(403);
     expect(crossCsrf.json()).toMatchObject({

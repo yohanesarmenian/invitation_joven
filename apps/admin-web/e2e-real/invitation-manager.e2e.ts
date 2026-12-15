@@ -24,7 +24,7 @@ test("admin undangan works only in the invitation workspace and OWNER sees the a
   try {
     const manager = await fixture.prisma.adminUser.update({
       where: { id: fixture.staff.id },
-      data: { role: "INVITATION_MANAGER" },
+      data: { roles: ["INVITATION_MANAGER"] },
     });
     const household = await fixture.household(`Manager household ${code}`);
 

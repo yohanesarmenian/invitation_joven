@@ -1,7 +1,11 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getDatabaseUrl } from "../database/database-url.js";
-import { AdminRole, AdminUserStatus, PrismaClient } from "../generated/prisma/client.js";
+import {
+  AdminRole,
+  AdminUserStatus,
+  PrismaClient,
+} from "../generated/prisma/client.js";
 import { AdminPasswordService } from "./password.service.js";
 import { bootstrapOwner } from "./bootstrap-owner.js";
 
@@ -50,7 +54,9 @@ describe("bootstrapOwner", () => {
     expect(users).toHaveLength(1);
     expect(users[0]).toMatchObject({
       email: "owner@example.com",
+      isPrimaryOwner: true,
       role: AdminRole.OWNER,
+      roles: [AdminRole.OWNER],
       status: AdminUserStatus.ACTIVE,
     });
     expect(users[0]!.passwordHash).toContain("$argon2id$");

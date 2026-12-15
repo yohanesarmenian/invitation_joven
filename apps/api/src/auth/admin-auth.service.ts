@@ -23,6 +23,8 @@ export type AdminAuthResult = {
       id: string;
       email: string;
       role: AdminRole;
+      roles: AdminRole[];
+      isPrimaryOwner: boolean;
       mustChangePassword: boolean;
     };
     session: {
@@ -69,9 +71,11 @@ export class AdminAuthService {
       select: {
         id: true,
         email: true,
+        isPrimaryOwner: true,
         mustChangePassword: true,
         passwordHash: true,
         role: true,
+        roles: true,
         status: true,
       },
     });
@@ -130,25 +134,39 @@ export class AdminAuthService {
         user: {
           email: user.email,
           id: user.id,
+          isPrimaryOwner: user.isPrimaryOwner,
           mustChangePassword: user.mustChangePassword,
           role: user.role,
+          roles: user.roles,
         },
       },
     };
   }
 
-  async changePassword(
-    adminUserId: string,
+  // Throttled like login: a hijacked session cannot brute-force the current password here.
+  changePassword(
+    user: { id: string; email: string },
     currentSessionId: string,
     command: AdminChangePasswordCommand,
+    client?: string,
+  ): Promise<void> {
+    return this.throttleService.withAttempt(
+      user.email,
+      () =>
+        this.verifyAndChangePassword(user, currentSessionId, command, client),
+      client,
+    );
+  }
+
+  private async verifyAndChangePassword(
+    { id, email }: { id: string; email: string },
+    currentSessionId: string,
+    command: AdminChangePasswordCommand,
+    client?: string,
   ): Promise<void> {
     const user = await this.prisma.adminUser.findUnique({
-      where: { id: adminUserId },
-      select: {
-        id: true,
-        passwordHash: true,
-        status: true,
-      },
+      where: { id },
+      select: { passwordHash: true, status: true },
     });
 
     const passwordMatches =
@@ -160,6 +178,7 @@ export class AdminAuthService {
           );
 
     if (user?.status !== AdminUserStatus.ACTIVE || !passwordMatches) {
+      this.throttleService.recordFailure(email, client);
       invalidCredentials();
     }
 
@@ -167,17 +186,25 @@ export class AdminAuthService {
       command.newPassword,
     );
 
-    await this.prisma.$transaction([
-      this.prisma.adminUser.update({
-        data: {
-          mustChangePassword: false,
-          passwordHash,
+    await this.prisma.$transaction(async (tx) => {
+      // Only the hash just verified: a reset, recovery or disable committed meanwhile wins.
+      const { count } = await tx.adminUser.updateMany({
+        data: { mustChangePassword: false, passwordHash },
+        where: {
+          id,
+          passwordHash: user.passwordHash,
+          status: AdminUserStatus.ACTIVE,
         },
-        where: { id: user.id },
-      }),
-      this.sessionService.revokeSessionsForUser(user.id, {
-        exceptSessionId: currentSessionId,
-      }),
-    ]);
+      });
+      if (count === 0) {
+        invalidCredentials();
+      }
+      await this.sessionService.revokeSessionsForUser(
+        id,
+        { exceptSessionId: currentSessionId },
+        tx,
+      );
+    });
+    this.throttleService.recordSuccess(email, client);
   }
 }

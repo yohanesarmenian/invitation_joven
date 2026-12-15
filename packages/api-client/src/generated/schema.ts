@@ -99,7 +99,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List staff accounts */
+        /** List every admin account, the primary owner first */
         get: operations["AdminStaffController_listStaff"];
         put?: never;
         /** Provision a staff account */
@@ -123,8 +123,31 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a staff account status */
+        /**
+         * Activate or deactivate an account
+         * @description Owner accounts: primary owner only, with confirmationPassword. Deactivation ends the account's sessions.
+         */
         patch: operations["AdminStaffController_updateStaffStatus"];
+        trace?: never;
+    };
+    "/api/admin/staff/{staffId}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an account's roles
+         * @description Granting or revoking OWNER: primary owner only, with confirmationPassword. Revoking OWNER ends the account's sessions; other role edits do not.
+         */
+        put: operations["AdminStaffController_updateStaffRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/staff/{staffId}/reset-password": {
@@ -136,7 +159,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reset a staff account password */
+        /**
+         * Reset an account password
+         * @description Owner accounts: primary owner only, with confirmationPassword. Ends the account's sessions.
+         */
         post: operations["AdminStaffController_resetStaffPassword"];
         delete?: never;
         options?: never;
@@ -151,7 +177,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List successful invitation, import, and bulk Ucapan delete changes, newest first. Opaque IDs and counts only. */
+        /** List successful invitation, import, bulk Ucapan delete, template, and staff access changes, newest first. Opaque IDs, counts, and role names only. */
         get: operations["AdminActivityController_listActivity"];
         put?: never;
         post?: never;
@@ -1406,7 +1432,9 @@ export interface components {
             id: string;
             email: string;
             /** @enum {string} */
-            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER";
+            roles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
+            isPrimaryOwner: boolean;
             mustChangePassword: boolean;
         };
         AdminAuthSessionDto: {
@@ -1441,11 +1469,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             email: string;
-            /** @enum {string} */
-            role: "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+            roles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
+            isPrimaryOwner: boolean;
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
             mustChangePassword: boolean;
+            /** @description Send back as expectedAccessVersion. */
+            accessVersion: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1460,36 +1490,58 @@ export interface components {
         AdminStaffListResponseDto: {
             items: components["schemas"]["AdminStaffListItemDto"][];
             page: components["schemas"]["AdminPageMetadataDto"];
+            /** @description Staff roles that may be newly granted. A target's retired roles may also be kept. */
+            assignableRoles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
         };
         CreateAdminStaffRequestDto: {
-            /** @enum {string} */
-            role?: "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
             email: string;
+            /** @description Defaults to [INVITATION_MANAGER]. Only assignableRoles from the list response. */
+            roles?: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
         };
         AdminStaffDto: {
             /** Format: uuid */
             id: string;
             email: string;
-            /** @enum {string} */
-            role: "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+            roles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
+            isPrimaryOwner: boolean;
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
             mustChangePassword: boolean;
+            /** @description Send back as expectedAccessVersion. */
+            accessVersion: number;
         };
         AdminStaffProvisionResponseDto: {
             staff: components["schemas"]["AdminStaffDto"];
             temporaryPassword: string;
         };
         UpdateAdminStaffRequestDto: {
+            /** @description accessVersion the decision was based on. */
+            expectedAccessVersion: number;
+            /** @description The actor's own password. Required when the target is or becomes an OWNER. */
+            confirmationPassword?: string;
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
+        };
+        UpdateAdminStaffRolesRequestDto: {
+            /** @description accessVersion the decision was based on. */
+            expectedAccessVersion: number;
+            /** @description The actor's own password. Required when the target is or becomes an OWNER. */
+            confirmationPassword?: string;
+            /** @description [OWNER] alone, or one or more staff roles. Retired roles only if already held. */
+            roles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
+        };
+        ResetAdminStaffPasswordRequestDto: {
+            /** @description accessVersion the decision was based on. */
+            expectedAccessVersion: number;
+            /** @description The actor's own password. Required when the target is or becomes an OWNER. */
+            confirmationPassword?: string;
         };
         AdminActivityActorDto: {
             /** Format: uuid */
             id: string;
             email: string;
             /** @enum {string} */
-            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+            role: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER";
         };
         AdminActivityImportBatchDto: {
             /** Format: uuid */
@@ -1507,19 +1559,24 @@ export interface components {
             /** @description True once the template was permanently deleted. */
             deleted: boolean;
         };
+        AdminActivityTargetAdminUserDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+        };
         AdminActivityItemDto: {
             /** Format: uuid */
             id: string;
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED";
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED" | "STAFF_CREATED" | "STAFF_ROLES_CHANGED" | "STAFF_DISABLED" | "STAFF_ENABLED" | "STAFF_PASSWORD_RESET" | "OWNER_GRANTED" | "OWNER_REVOKED" | "OWNER_PASSWORD_RECOVERED";
             actor: components["schemas"]["AdminActivityActorDto"];
             /**
              * @description Role the actor held when the change was made; the current role is on actor.
              * @enum {string}
              */
-            actorRole: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER";
+            actorRole: "OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER";
             /** Format: uuid */
             invitationId: string | null;
             importBatch: components["schemas"]["AdminActivityImportBatchDto"] | null;
@@ -1528,6 +1585,11 @@ export interface components {
             changedFields: string[];
             /** @description How many rows a bulk delete removed; null for other actions. */
             deletedCount: number | null;
+            /** @description Staff and ownership events: the account whose access changed. */
+            targetAdminUser: components["schemas"]["AdminActivityTargetAdminUserDto"] | null;
+            /** @description Role changes only: the account's roles before and after. Empty otherwise. */
+            previousRoles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
+            newRoles: ("OWNER" | "CHECKIN_STAFF" | "GUEST_MANAGER" | "INVITATION_MANAGER" | "INVITATION_SENDER")[];
         };
         AdminActivityListResponseDto: {
             items: components["schemas"]["AdminActivityItemDto"][];
@@ -3147,6 +3209,7 @@ export interface operations {
     AdminStaffController_listStaff: {
         parameters: {
             query?: {
+                role?: "OWNER" | "INVITATION_MANAGER" | "INVITATION_SENDER" | "GUEST_MANAGER" | "CHECKIN_STAFF";
                 status?: "ACTIVE" | "DISABLED";
                 pageSize?: number;
                 page?: number;
@@ -3293,7 +3356,25 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
                 };
             };
+            /** @description STAFF_STALE: reload and retry. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description REAUTH_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3303,7 +3384,7 @@ export interface operations {
             };
         };
     };
-    AdminStaffController_resetStaffPassword: {
+    AdminStaffController_updateStaffRoles: {
         parameters: {
             query?: never;
             header?: never;
@@ -3312,14 +3393,26 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminStaffRolesRequestDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminStaffProvisionResponseDto"];
+                    "application/json": components["schemas"]["AdminStaffDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
                 };
             };
             401: {
@@ -3346,7 +3439,108 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
                 };
             };
+            /** @description STAFF_STALE, or the account cannot become an owner yet. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description REAUTH_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminStaffController_resetStaffPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetAdminStaffPasswordRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStaffProvisionResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description STAFF_STALE: reload and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description REAUTH_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

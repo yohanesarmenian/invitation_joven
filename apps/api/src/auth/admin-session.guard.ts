@@ -23,16 +23,3 @@ export class AdminSessionGuard implements CanActivate {
     return true;
   }
 }
-
-@Injectable()
-export class OwnerGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<RequestWithAdminContext>();
-
-    if (request.admin === undefined) {
-      return false;
-    }
-
-    return request.admin.user.role === "OWNER";
-  }
-}

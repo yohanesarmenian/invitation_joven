@@ -5,6 +5,8 @@ export const auth: AdminAuthResponse = {
     email: "owner@example.com",
     mustChangePassword: false,
     role: "OWNER",
+    roles: ["OWNER"],
+    isPrimaryOwner: true,
   },
   session: {
     expiresAt: "2030-01-01T00:00:00.000Z",

@@ -63,7 +63,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      window.location.replace(accountHome(auth.user.role));
+      window.location.replace(accountHome(auth.user.roles));
       return;
     }
 

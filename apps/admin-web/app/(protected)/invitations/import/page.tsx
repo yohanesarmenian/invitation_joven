@@ -3,6 +3,7 @@ import { PageHeader } from "../../../../components/page-header";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
+import { isOwner } from "../../../../src/auth/roles";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
 import {
   getEvents,
@@ -78,7 +79,7 @@ export default async function ImportPage() {
           csrfToken={session.auth.csrfToken}
           read={read}
           templates={
-            session.auth.user.role === "OWNER"
+            isOwner(session.auth.user.roles)
               ? started(getMessageTemplateOptions())
               : undefined
           }

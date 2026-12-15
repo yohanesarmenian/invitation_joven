@@ -243,6 +243,21 @@
         "operationId": "AdminStaffController_listStaff",
         "parameters": [
           {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "OWNER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER",
+                "GUEST_MANAGER",
+                "CHECKIN_STAFF"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",
@@ -303,7 +318,7 @@
             }
           }
         },
-        "summary": "List staff accounts",
+        "summary": "List every admin account, the primary owner first",
         "tags": [
           "Admin Staff"
         ]
@@ -381,6 +396,7 @@
     },
     "/api/admin/staff/{staffId}": {
       "patch": {
+        "description": "Owner accounts: primary owner only, with confirmationPassword. Deactivation ends the account's sessions.",
         "operationId": "AdminStaffController_updateStaffStatus",
         "parameters": [
           {
@@ -455,6 +471,26 @@
             }
           },
           "409": {
+            "description": "STAFF_STALE: reload and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "REAUTH_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "",
             "content": {
               "application/json": {
@@ -465,15 +501,16 @@
             }
           }
         },
-        "summary": "Update a staff account status",
+        "summary": "Activate or deactivate an account",
         "tags": [
           "Admin Staff"
         ]
       }
     },
-    "/api/admin/staff/{staffId}/reset-password": {
-      "post": {
-        "operationId": "AdminStaffController_resetStaffPassword",
+    "/api/admin/staff/{staffId}/roles": {
+      "put": {
+        "description": "Granting or revoking OWNER: primary owner only, with confirmationPassword. Revoking OWNER ends the account's sessions; other role edits do not.",
+        "operationId": "AdminStaffController_updateStaffRoles",
         "parameters": [
           {
             "name": "staffId",
@@ -485,13 +522,33 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminStaffRolesRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminStaffProvisionResponseDto"
+                  "$ref": "#/components/schemas/AdminStaffDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
                 }
               }
             }
@@ -527,6 +584,26 @@
             }
           },
           "409": {
+            "description": "STAFF_STALE, or the account cannot become an owner yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "REAUTH_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "",
             "content": {
               "application/json": {
@@ -537,7 +614,120 @@
             }
           }
         },
-        "summary": "Reset a staff account password",
+        "summary": "Replace an account's roles",
+        "tags": [
+          "Admin Staff"
+        ]
+      }
+    },
+    "/api/admin/staff/{staffId}/reset-password": {
+      "post": {
+        "description": "Owner accounts: primary owner only, with confirmationPassword. Ends the account's sessions.",
+        "operationId": "AdminStaffController_resetStaffPassword",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetAdminStaffPasswordRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStaffProvisionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STAFF_STALE: reload and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "REAUTH_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reset an account password",
         "tags": [
           "Admin Staff"
         ]
@@ -606,7 +796,7 @@
             }
           }
         },
-        "summary": "List successful invitation, import, and bulk Ucapan delete changes, newest first. Opaque IDs and counts only.",
+        "summary": "List successful invitation, import, bulk Ucapan delete, template, and staff access changes, newest first. Opaque IDs, counts, and role names only.",
         "tags": [
           "Admin"
         ]
@@ -6645,8 +6835,25 @@
               "OWNER",
               "CHECKIN_STAFF",
               "GUEST_MANAGER",
-              "INVITATION_MANAGER"
+              "INVITATION_MANAGER",
+              "INVITATION_SENDER"
             ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
+          },
+          "isPrimaryOwner": {
+            "type": "boolean"
           },
           "mustChangePassword": {
             "type": "boolean"
@@ -6656,6 +6863,8 @@
           "id",
           "email",
           "role",
+          "roles",
+          "isPrimaryOwner",
           "mustChangePassword"
         ]
       },
@@ -6765,13 +6974,21 @@
           "email": {
             "type": "string"
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "CHECKIN_STAFF",
-              "GUEST_MANAGER",
-              "INVITATION_MANAGER"
-            ]
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
+          },
+          "isPrimaryOwner": {
+            "type": "boolean"
           },
           "status": {
             "type": "string",
@@ -6782,6 +6999,11 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "accessVersion": {
+            "type": "number",
+            "description": "Send back as expectedAccessVersion.",
+            "minimum": 1
           },
           "createdAt": {
             "type": "string",
@@ -6796,9 +7018,11 @@
         "required": [
           "id",
           "email",
-          "role",
+          "roles",
+          "isPrimaryOwner",
           "status",
           "mustChangePassword",
+          "accessVersion",
           "createdAt"
         ]
       },
@@ -6841,27 +7065,48 @@
           },
           "page": {
             "$ref": "#/components/schemas/AdminPageMetadataDto"
+          },
+          "assignableRoles": {
+            "type": "array",
+            "description": "Staff roles that may be newly granted. A target's retired roles may also be kept.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
           }
         },
         "required": [
           "items",
-          "page"
+          "page",
+          "assignableRoles"
         ]
       },
       "CreateAdminStaffRequestDto": {
         "type": "object",
         "properties": {
-          "role": {
-            "type": "string",
-            "enum": [
-              "CHECKIN_STAFF",
-              "GUEST_MANAGER",
-              "INVITATION_MANAGER"
-            ]
-          },
           "email": {
             "type": "string",
             "maxLength": 254
+          },
+          "roles": {
+            "type": "array",
+            "description": "Defaults to [INVITATION_MANAGER]. Only assignableRoles from the list response.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
           }
         },
         "required": [
@@ -6878,13 +7123,21 @@
           "email": {
             "type": "string"
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "CHECKIN_STAFF",
-              "GUEST_MANAGER",
-              "INVITATION_MANAGER"
-            ]
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
+          },
+          "isPrimaryOwner": {
+            "type": "boolean"
           },
           "status": {
             "type": "string",
@@ -6895,14 +7148,21 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "accessVersion": {
+            "type": "number",
+            "description": "Send back as expectedAccessVersion.",
+            "minimum": 1
           }
         },
         "required": [
           "id",
           "email",
-          "role",
+          "roles",
+          "isPrimaryOwner",
           "status",
-          "mustChangePassword"
+          "mustChangePassword",
+          "accessVersion"
         ]
       },
       "AdminStaffProvisionResponseDto": {
@@ -6923,6 +7183,17 @@
       "UpdateAdminStaffRequestDto": {
         "type": "object",
         "properties": {
+          "expectedAccessVersion": {
+            "type": "number",
+            "description": "accessVersion the decision was based on.",
+            "minimum": 1
+          },
+          "confirmationPassword": {
+            "type": "string",
+            "description": "The actor's own password. Required when the target is or becomes an OWNER.",
+            "maxLength": 128,
+            "minLength": 15
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -6932,7 +7203,61 @@
           }
         },
         "required": [
+          "expectedAccessVersion",
           "status"
+        ]
+      },
+      "UpdateAdminStaffRolesRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedAccessVersion": {
+            "type": "number",
+            "description": "accessVersion the decision was based on.",
+            "minimum": 1
+          },
+          "confirmationPassword": {
+            "type": "string",
+            "description": "The actor's own password. Required when the target is or becomes an OWNER.",
+            "maxLength": 128,
+            "minLength": 15
+          },
+          "roles": {
+            "type": "array",
+            "description": "[OWNER] alone, or one or more staff roles. Retired roles only if already held.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
+          }
+        },
+        "required": [
+          "expectedAccessVersion",
+          "roles"
+        ]
+      },
+      "ResetAdminStaffPasswordRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedAccessVersion": {
+            "type": "number",
+            "description": "accessVersion the decision was based on.",
+            "minimum": 1
+          },
+          "confirmationPassword": {
+            "type": "string",
+            "description": "The actor's own password. Required when the target is or becomes an OWNER.",
+            "maxLength": 128,
+            "minLength": 15
+          }
+        },
+        "required": [
+          "expectedAccessVersion"
         ]
       },
       "AdminActivityActorDto": {
@@ -6951,7 +7276,8 @@
               "OWNER",
               "CHECKIN_STAFF",
               "GUEST_MANAGER",
-              "INVITATION_MANAGER"
+              "INVITATION_MANAGER",
+              "INVITATION_SENDER"
             ]
           }
         },
@@ -7015,6 +7341,22 @@
           "deleted"
         ]
       },
+      "AdminActivityTargetAdminUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ]
+      },
       "AdminActivityItemDto": {
         "type": "object",
         "properties": {
@@ -7044,7 +7386,15 @@
               "MESSAGE_TEMPLATE_UPDATED",
               "MESSAGE_TEMPLATE_ARCHIVED",
               "MESSAGE_TEMPLATE_RESTORED",
-              "MESSAGE_TEMPLATE_DELETED"
+              "MESSAGE_TEMPLATE_DELETED",
+              "STAFF_CREATED",
+              "STAFF_ROLES_CHANGED",
+              "STAFF_DISABLED",
+              "STAFF_ENABLED",
+              "STAFF_PASSWORD_RESET",
+              "OWNER_GRANTED",
+              "OWNER_REVOKED",
+              "OWNER_PASSWORD_RECOVERED"
             ]
           },
           "actor": {
@@ -7057,7 +7407,8 @@
               "OWNER",
               "CHECKIN_STAFF",
               "GUEST_MANAGER",
-              "INVITATION_MANAGER"
+              "INVITATION_MANAGER",
+              "INVITATION_SENDER"
             ]
           },
           "invitationId": {
@@ -7095,6 +7446,43 @@
             "description": "How many rows a bulk delete removed; null for other actions.",
             "minimum": 1,
             "nullable": true
+          },
+          "targetAdminUser": {
+            "description": "Staff and ownership events: the account whose access changed.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminActivityTargetAdminUserDto"
+              }
+            ]
+          },
+          "previousRoles": {
+            "type": "array",
+            "description": "Role changes only: the account's roles before and after. Empty otherwise.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
+          },
+          "newRoles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "CHECKIN_STAFF",
+                "GUEST_MANAGER",
+                "INVITATION_MANAGER",
+                "INVITATION_SENDER"
+              ]
+            }
           }
         },
         "required": [
@@ -7107,7 +7495,10 @@
           "importBatch",
           "messageTemplate",
           "changedFields",
-          "deletedCount"
+          "deletedCount",
+          "targetAdminUser",
+          "previousRoles",
+          "newRoles"
         ]
       },
       "AdminActivityListResponseDto": {

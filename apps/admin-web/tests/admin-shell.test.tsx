@@ -14,7 +14,7 @@ import { useLogout } from "../components/logout-button";
 import { SidebarProvider } from "../components/ui/sidebar";
 
 const html = renderToStaticMarkup(
-  <AdminShell email="owner@example.test" role="OWNER" csrfToken="test-csrf">
+  <AdminShell email="owner@example.test" area="owner" csrfToken="test-csrf">
     <p>Content</p>
   </AdminShell>,
 );
@@ -80,7 +80,7 @@ it("shows admin undangan only the invitation workspace", () => {
   const managerHtml = renderToStaticMarkup(
     <AdminShell
       email="manager@example.test"
-      role="INVITATION_MANAGER"
+      area="manager"
       csrfToken="test-csrf"
     >
       <p>Konten</p>

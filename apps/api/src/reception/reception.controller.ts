@@ -54,6 +54,12 @@ import {
 } from "./reception-actions.dto.js";
 import { DigitalAttendanceRetiredGuard } from "../common/digital-attendance-retired.guard.js";
 
+// Retired feature (410): the operator role is only a snapshot, so the legacy projection suffices.
+function operatorOf(request: RequestWithAdminContext) {
+  const { email, id, legacyRole } = request.admin!.user;
+  return { email, id, role: legacyRole };
+}
+
 @UseGuards(DigitalAttendanceRetiredGuard)
 @ApiTags("Reception")
 @AdminRoles(AdminRole.OWNER, AdminRole.GUEST_MANAGER)
@@ -153,7 +159,7 @@ export class ReceptionController {
       this.reception.arrive(command, {
         id: user.id,
         email: user.email,
-        role: user.role,
+        role: user.legacyRole,
       }),
     );
   }
@@ -184,7 +190,7 @@ export class ReceptionController {
   @ApiBody({ type: WalkinRequestDto })
   @ApiCreatedResponse({ type: ReceptionActionReceiptDto })
   register(@Body() body: unknown, @Req() request: RequestWithAdminContext) {
-    const user = request.admin!.user;
+    const user = operatorOf(request);
     return this.run(() => this.actions.register(walkinRequest(body), user));
   }
   @Post("corrections")
@@ -195,7 +201,7 @@ export class ReceptionController {
       this.actions.adjust(
         actionRequest(body),
         "CORRECTION",
-        request.admin!.user,
+        operatorOf(request),
       ),
     );
   }
@@ -207,7 +213,7 @@ export class ReceptionController {
       this.actions.adjust(
         actionRequest(body),
         "EXCEPTION",
-        request.admin!.user,
+        operatorOf(request),
       ),
     );
   }
@@ -218,7 +224,7 @@ export class ReceptionController {
     @Param("operationId") id: string,
     @Req() request: RequestWithAdminContext,
   ) {
-    return this.run(() => this.actions.status(uuid(id), request.admin!.user));
+    return this.run(() => this.actions.status(uuid(id), operatorOf(request)));
   }
   @Get("statistics")
   @ApiQuery({ name: "eventId", required: true, type: String, format: "uuid" })
