@@ -322,7 +322,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Permanently delete an archived message template no invitation or side default uses */
+        delete: operations["AdminMessageTemplatesController_remove"];
         options?: never;
         head?: never;
         /** Edit, archive, or restore a message template */
@@ -1501,8 +1502,10 @@ export interface components {
         AdminActivityMessageTemplateDto: {
             /** Format: uuid */
             id: string;
-            /** @description Current template name. */
+            /** @description Current template name, or its final name once permanently deleted. */
             name: string;
+            /** @description True once the template was permanently deleted. */
+            deleted: boolean;
         };
         AdminActivityItemDto: {
             /** Format: uuid */
@@ -1510,7 +1513,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED";
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED";
             actor: components["schemas"]["AdminActivityActorDto"];
             /**
              * @description Role the actor held when the change was made; the current role is on actor.
@@ -1747,6 +1750,9 @@ export interface components {
             updatedAt: string;
             /** @description Sides whose default this request removed (archiving). */
             clearedDefaultSides: ("GROOM" | "BRIDE" | "SHARED")[];
+        };
+        DeleteMessageTemplateRequestDto: {
+            expectedVersion: number;
         };
         SetMessageTemplateSideDefaultRequestDto: {
             /** Format: uuid */
@@ -4164,6 +4170,69 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMessageTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteMessageTemplateRequestDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

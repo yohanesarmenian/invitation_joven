@@ -195,7 +195,9 @@ export function UnresolvedTemplates({
               className="flex flex-col gap-2 rounded-lg border p-3"
             >
               <p className="wrap-anywhere">
-                <strong>“{group.rawName}”</strong> {reasonText(group)}{" "}
+                {/* Only the latest check's open groups carry a current reason. */}
+                <strong>“{group.rawName}”</strong>{" "}
+                {pending && <>{reasonText(group)} </>}
                 <span className="text-muted-foreground">
                   Baris {group.rowNumbers.join(", ")}.
                 </span>

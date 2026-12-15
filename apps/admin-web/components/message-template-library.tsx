@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { SAVE_AGAIN } from "../src/auth/auth-state";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
+  deleteMessageTemplate,
   loadMessageTemplates,
   MAX_MESSAGE_TEMPLATES,
   setSideDefault,
@@ -16,6 +17,7 @@ import {
   type MessageTemplate,
   type MessageTemplateLibrary,
   type LibraryRead,
+  type TemplateConflict,
   type TemplateMutation,
 } from "../src/invitations/message-templates";
 import type { InvitationSide } from "../src/invitations/side";
@@ -29,7 +31,7 @@ import { StatusTabs } from "./status-tabs";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import {
   Empty,
   EmptyContent,
@@ -59,18 +61,33 @@ const sideFilterOptions = [
 const PAGE = "/settings/message-template";
 const invitationsHref = (id: string) => `/invitations?messageTemplate=${id}`;
 const count = (n: number) => `${n.toLocaleString("id-ID")} undangan`;
+const sideList = (defaults: InvitationSide[]) =>
+  defaults.map((defaultSide) => templateSideLabels[defaultSide]).join(" dan ");
+
+const conflictText: Partial<Record<TemplateConflict, string>> = {
+  MESSAGE_TEMPLATE_LOCK_BUSY:
+    "Templat sedang diperbarui oleh proses lain. Tunggu sebentar, lalu coba lagi.",
+  MESSAGE_TEMPLATE_NOT_ARCHIVED:
+    "Templat ini sudah dipulihkan di tempat lain, jadi tidak dihapus. Daftar sudah dimuat ulang.",
+  MESSAGE_TEMPLATE_IN_USE:
+    "Templat ini masih dipakai undangan atau menjadi templat bawaan, jadi tidak dihapus. Daftar sudah dimuat ulang.",
+  MESSAGE_TEMPLATE_INCOMPATIBLE:
+    "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
+  MESSAGE_TEMPLATE_ARCHIVED:
+    "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
+  MESSAGE_TEMPLATE_SIDE_IN_USE:
+    "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
+};
 
 function failureText(
   result: Exclude<TemplateMutation<unknown>, { kind: "saved" }>,
 ) {
   if (result.kind === "csrf") return SAVE_AGAIN;
   if (result.kind === "conflict")
-    return result.code === "MESSAGE_TEMPLATE_CHANGED" ||
-      result.code === "CONFLICT"
-      ? "Templat ini baru saja diubah di tempat lain. Daftar sudah dimuat ulang; coba lagi."
-      : result.code === "MESSAGE_TEMPLATE_LOCK_BUSY"
-        ? "Templat sedang diperbarui oleh proses lain. Tunggu sebentar, lalu coba lagi."
-        : "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.";
+    return (
+      conflictText[result.code] ??
+      "Templat ini baru saja diubah di tempat lain. Daftar sudah dimuat ulang; coba lagi."
+    );
   if (result.kind === "not-found")
     return "Templat ini tidak ditemukan lagi. Daftar sudah dimuat ulang.";
   if (result.kind === "forbidden")
@@ -91,6 +108,7 @@ export function MessageTemplateLibrary({
   const [side, setSide] = useState("");
   const [search, setSearch] = useState("");
   const [archiving, setArchiving] = useState<MessageTemplate>();
+  const [deleting, setDeleting] = useState<MessageTemplate>();
   const [pending, setPending] = useState<string>();
   const [problem, setProblem] = useState<string>();
 
@@ -155,6 +173,14 @@ export function MessageTemplateLibrary({
         ),
       `${template.name} dipulihkan.`,
     );
+  }
+
+  function remove(template: MessageTemplate) {
+    void run(
+      template.id,
+      (token) => deleteMessageTemplate(template.id, template.version, token),
+      `${template.name} dihapus permanen.`,
+    ).then(() => setDeleting(undefined));
   }
 
   if (!library)
@@ -379,47 +405,67 @@ export function MessageTemplateLibrary({
                   </TableCell>
                   <TableCell role="cell">
                     <RowActions label={`Aksi untuk ${template.name}`}>
-                      <DropdownMenuItem
-                        asChild
-                        disabled={Boolean(template.archivedAt)}
-                      >
-                        <Link href={`${PAGE}/${template.id}`} prefetch={false}>
-                          Ubah
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        asChild
-                        disabled={templates.length >= MAX_MESSAGE_TEMPLATES}
-                      >
-                        <Link
-                          href={`${PAGE}/new?from=${template.id}`}
-                          prefetch={false}
-                        >
-                          Duplikat
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          href={invitationsHref(template.id)}
-                          prefetch={false}
-                        >
-                          Lihat undangan
-                        </Link>
-                      </DropdownMenuItem>
                       {template.archivedAt ? (
-                        <DropdownMenuItem
-                          disabled={pending !== undefined}
-                          onSelect={() => restore(template)}
-                        >
-                          Pulihkan
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={invitationsHref(template.id)}
+                              prefetch={false}
+                            >
+                              Lihat undangan
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={pending !== undefined}
+                            onSelect={() => restore(template)}
+                          >
+                            Pulihkan
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={pending !== undefined}
+                            onSelect={() => setDeleting(template)}
+                          >
+                            Hapus permanen
+                          </DropdownMenuItem>
+                        </>
                       ) : (
-                        <DropdownMenuItem
-                          disabled={pending !== undefined}
-                          onSelect={() => setArchiving(template)}
-                        >
-                          Arsipkan
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={`${PAGE}/${template.id}`}
+                              prefetch={false}
+                            >
+                              Ubah
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            asChild
+                            disabled={templates.length >= MAX_MESSAGE_TEMPLATES}
+                          >
+                            <Link
+                              href={`${PAGE}/new?from=${template.id}`}
+                              prefetch={false}
+                            >
+                              Duplikat
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={invitationsHref(template.id)}
+                              prefetch={false}
+                            >
+                              Lihat undangan
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={pending !== undefined}
+                            onSelect={() => setArchiving(template)}
+                          >
+                            Arsipkan
+                          </DropdownMenuItem>
+                        </>
                       )}
                     </RowActions>
                   </TableCell>
@@ -509,10 +555,7 @@ export function MessageTemplateLibrary({
           {archiving.isDefaultFor.length > 0 && (
             <p>
               Templat ini tidak lagi menjadi templat bawaan pihak{" "}
-              {archiving.isDefaultFor
-                .map((defaultSide) => templateSideLabels[defaultSide])
-                .join(" dan ")}
-              .
+              {sideList(archiving.isDefaultFor)}.
             </p>
           )}
           <p>
@@ -521,6 +564,85 @@ export function MessageTemplateLibrary({
           </p>
         </ConfirmationDialog>
       )}
+
+      {deleting && (
+        <DeleteTemplateDialog
+          template={deleting}
+          pending={pending === deleting.id}
+          onCancel={() => setDeleting(undefined)}
+          onConfirm={() => remove(deleting)}
+        />
+      )}
     </div>
+  );
+}
+
+function DeleteTemplateDialog({
+  template,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  template: MessageTemplate;
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { assignedCount, isDefaultFor } = template;
+  const blocked = assignedCount > 0 || isDefaultFor.length > 0;
+  return (
+    <ConfirmationDialog
+      id="delete-template-title"
+      describedBy="delete-template-description"
+      heading={blocked ? "Templat masih dipakai" : "Hapus templat permanen?"}
+      confirmLabel="Hapus permanen"
+      pendingLabel="Menghapus…"
+      permanentDelete
+      destructive
+      confirmDisabled={blocked}
+      pending={pending}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      {blocked ? (
+        <>
+          <p>
+            <strong className="wrap-anywhere">{template.name}</strong> belum
+            dapat dihapus.
+          </p>
+          {assignedCount > 0 && (
+            <p>
+              Masih dipakai {count(assignedCount)}, termasuk undangan yang
+              diarsipkan. Pilih templat lain untuk undangan tersebut terlebih
+              dahulu.{" "}
+              <Link
+                href={invitationsHref(template.id)}
+                prefetch={false}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Lihat undangan
+              </Link>
+            </p>
+          )}
+          {isDefaultFor.length > 0 && (
+            <p>
+              Masih menjadi templat bawaan pihak {sideList(isDefaultFor)}. Ganti
+              templat bawaan tersebut terlebih dahulu.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p>
+            <strong className="wrap-anywhere">{template.name}</strong> akan
+            dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+          </p>
+          <p>
+            Riwayat aktivitas tetap mencatat nama templat ini. Nama dan kuota
+            templat dapat dipakai lagi.
+          </p>
+        </>
+      )}
+    </ConfirmationDialog>
   );
 }

@@ -19,6 +19,7 @@ import {
   InvitationSide,
   InvitationStatus,
   InviteeCategory,
+  type Prisma,
   PrismaClient,
   RSVPStatus,
 } from "../generated/prisma/client.js";
@@ -91,7 +92,7 @@ describe("message template library HTTP integration", () => {
   let owner: Headers;
 
   function inject(
-    method: "GET" | "PATCH" | "POST" | "PUT",
+    method: "DELETE" | "GET" | "PATCH" | "POST" | "PUT",
     url: string,
     headers: Headers,
     payload?: unknown,
@@ -150,6 +151,18 @@ describe("message template library HTTP integration", () => {
         status: input.status ?? InvitationStatus.ACTIVE,
       },
     });
+  }
+
+  function remove(template: { id: string; version: number }) {
+    return inject("DELETE", `${LIBRARY}/${template.id}`, owner, {
+      expectedVersion: template.version,
+    });
+  }
+
+  async function archive(template: Template): Promise<Template> {
+    const response = await patchTemplate(template, { archived: true });
+    expect(response.statusCode, response.body).toBe(200);
+    return response.json();
   }
 
   function assign(
@@ -765,6 +778,7 @@ describe("message template library HTTP integration", () => {
       ["POST", LIBRARY, { body: "Halo", name: "Baru" }],
       ["PATCH", `${LIBRARY}/${template.id}`, { expectedVersion: 1, name: "X" }],
       ["PUT", `${LIBRARY}/side-defaults/GROOM`, { messageTemplateId: null }],
+      ["DELETE", `${LIBRARY}/${template.id}`, { expectedVersion: 1 }],
       [
         "POST",
         ASSIGN,
@@ -858,5 +872,360 @@ describe("message template library HTTP integration", () => {
       expect(text).not.toContain("Keluarga Rahasia");
       expect(text).not.toContain(PUBLIC_ORIGIN);
     }
+  });
+
+  it("deletes only archived templates nothing uses, and refuses the rest without changing anything", async () => {
+    const manager = await createSession(AdminRole.INVITATION_MANAGER);
+    const active = await createTemplate({ name: "Masih Aktif" });
+    const used = await archive(
+      await createTemplate({ name: "Dipakai Arsip", side: "BRIDE" }),
+    );
+    await createInvitation({
+      displayName: "Undangan Arsip",
+      messageTemplateId: used.id,
+      side: "BRIDE",
+      status: InvitationStatus.ARCHIVED,
+    });
+    const preset = await archive(
+      await createTemplate({ name: "Bawaan Lama", side: "GROOM" }),
+    );
+    // Archiving clears defaults, so only a stray row (or a future path) leaves one behind.
+    await prisma.messageTemplateSideDefault.create({
+      data: { messageTemplateId: preset.id, side: "GROOM" },
+    });
+    const snapshot = async () =>
+      JSON.stringify([
+        await prisma.messageTemplate.findMany({ orderBy: { name: "asc" } }),
+        await prisma.invitation.findMany({
+          select: { id: true, messageTemplateId: true, updatedAt: true },
+        }),
+        await prisma.messageTemplateSideDefault.findMany(),
+        await prisma.adminActivityEvent.count(),
+      ]);
+    const before = await snapshot();
+
+    const refusals: [
+      string,
+      () => ReturnType<typeof inject>,
+      number,
+      string,
+    ][] = [
+      ["active", () => remove(active), 409, "MESSAGE_TEMPLATE_NOT_ARCHIVED"],
+      ["assigned", () => remove(used), 409, "MESSAGE_TEMPLATE_IN_USE"],
+      ["side default", () => remove(preset), 409, "MESSAGE_TEMPLATE_IN_USE"],
+      [
+        "old version",
+        () => remove({ id: used.id, version: used.version - 1 }),
+        409,
+        "MESSAGE_TEMPLATE_CHANGED",
+      ],
+      [
+        "manager",
+        () =>
+          inject("DELETE", `${LIBRARY}/${used.id}`, manager, {
+            expectedVersion: used.version,
+          }),
+        403,
+        "FORBIDDEN",
+      ],
+      [
+        "no csrf",
+        () =>
+          inject(
+            "DELETE",
+            `${LIBRARY}/${used.id}`,
+            { cookie: owner.cookie!, origin: ADMIN_ORIGIN },
+            { expectedVersion: used.version },
+          ),
+        403,
+        "CSRF_INVALID",
+      ],
+      [
+        "unknown",
+        () => remove({ id: randomUUID(), version: 1 }),
+        404,
+        "NOT_FOUND",
+      ],
+      [
+        "bad id",
+        () =>
+          inject("DELETE", `${LIBRARY}/nope`, owner, { expectedVersion: 1 }),
+        400,
+        "VALIDATION_ERROR",
+      ],
+      [
+        "no version",
+        () => inject("DELETE", `${LIBRARY}/${used.id}`, owner, {}),
+        400,
+        "VALIDATION_ERROR",
+      ],
+    ];
+    for (const [label, send, status, code] of refusals) {
+      const response = await send();
+      expect(response.statusCode, `${label}: ${response.body}`).toBe(status);
+      expect(response.json().error.code, label).toBe(code);
+    }
+    const inUse = await remove(used);
+    expect(inUse.json().error.details).toEqual({
+      assignedCount: 1,
+      defaultSides: [],
+    });
+    expect((await remove(preset)).json().error.details).toEqual({
+      assignedCount: 0,
+      defaultSides: ["GROOM"],
+    });
+    expect(await snapshot()).toBe(before);
+    // The database refuses too: a referenced template can never be detached by a delete.
+    await expect(
+      prisma.messageTemplate.delete({ where: { id: used.id } }),
+    ).rejects.toThrow();
+  });
+
+  it("a deleted template frees its name and slot and its history stays readable", async () => {
+    const body = "Rahasia hapus [nama] [Link Undangan]";
+    const first = await createTemplate({ body, name: "Sekali Pakai" });
+    const edited = await patchTemplate(first, { name: "Sekali Pakai Akhir" });
+    expect(edited.statusCode, edited.body).toBe(200);
+    const archived = await archive(edited.json());
+    // Fill every remaining slot so the freed one is observable.
+    await prisma.messageTemplate.createMany({
+      data: Array.from({ length: 199 }, (_, i) => ({
+        body: "Isi [Link Undangan]",
+        name: `Isi ${i}`,
+        nameKey: `isi ${i}`,
+      })),
+    });
+    const full = await inject("POST", LIBRARY, owner, {
+      body: "Halo [Link Undangan]",
+      name: "Sekali Pakai Akhir",
+    });
+    expect(full.json().error.code).toBe("MESSAGE_TEMPLATE_LIMIT");
+
+    const deleted = await remove(archived);
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    expect(deleted.body).toBe("");
+    expect((await remove(archived)).statusCode).toBe(404);
+    const library = (await inject("GET", LIBRARY, owner)).json();
+    expect(library.templates).toHaveLength(199);
+    expect(library.templates.some((t: Template) => t.id === archived.id)).toBe(
+      false,
+    );
+    const again = await createTemplate({ name: "sekali pakai akhir" });
+    expect(again.id).not.toBe(archived.id);
+
+    const rows = await prisma.adminActivityEvent.findMany({
+      orderBy: { occurredAt: "asc" },
+      where: { messageTemplateId: archived.id },
+    });
+    expect(
+      rows.map((row) => [
+        row.action,
+        row.changedFields,
+        row.messageTemplateName,
+      ]),
+    ).toEqual([
+      ["MESSAGE_TEMPLATE_CREATED", [], null],
+      ["MESSAGE_TEMPLATE_UPDATED", ["name"], null],
+      ["MESSAGE_TEMPLATE_ARCHIVED", [], null],
+      ["MESSAGE_TEMPLATE_DELETED", [], "Sekali Pakai Akhir"],
+    ]);
+    const feed = await inject("GET", "/api/admin/activity", owner);
+    expect(feed.statusCode).toBe(200);
+    const history = feed
+      .json()
+      .items.filter(
+        (item: { messageTemplate: { id: string } | null }) =>
+          item.messageTemplate?.id === archived.id,
+      );
+    expect(history).toHaveLength(4);
+    for (const item of history)
+      expect(item.messageTemplate).toEqual({
+        deleted: true,
+        id: archived.id,
+        name: "Sekali Pakai Akhir",
+      });
+    const live = feed
+      .json()
+      .items.find(
+        (item: { messageTemplate: { id: string } | null }) =>
+          item.messageTemplate?.id === again.id,
+      );
+    expect(live.messageTemplate).toEqual({
+      deleted: false,
+      id: again.id,
+      name: "sekali pakai akhir",
+    });
+    expect(
+      JSON.stringify(await prisma.adminActivityEvent.findMany()),
+    ).not.toContain("Rahasia hapus");
+  });
+
+  /** "204" on success, else status and error code, so a 500 or a wrong code never matches an outcome. */
+  function reply(response: Awaited<ReturnType<typeof inject>>) {
+    return response.statusCode < 300
+      ? String(response.statusCode)
+      : `${response.statusCode} ${response.json().error?.code}`;
+  }
+
+  function outcomeOf<K extends string>(
+    outcomes: Record<K, readonly string[]>,
+    observed: string[],
+  ): K {
+    const match = (Object.keys(outcomes) as K[]).find(
+      (key) => JSON.stringify(outcomes[key]) === JSON.stringify(observed),
+    );
+    expect(match, `unexpected replies ${observed.join(" | ")}`).toBeDefined();
+    return match!;
+  }
+
+  async function activityActions(where: Prisma.AdminActivityEventWhereInput) {
+    const rows = await prisma.adminActivityEvent.findMany({ where });
+    return rows.map((row) => row.action).sort();
+  }
+
+  // The edit lock admits one of these at a time: the first in wins, the others see its result.
+  const lifecycleOutcomes = {
+    firstDelete: ["204", "404 NOT_FOUND", "404 NOT_FOUND"],
+    restore: [
+      "409 MESSAGE_TEMPLATE_CHANGED",
+      "200",
+      "409 MESSAGE_TEMPLATE_CHANGED",
+    ],
+    secondDelete: ["404 NOT_FOUND", "404 NOT_FOUND", "204"],
+  } as const;
+
+  /** Delete, restore and delete an archived template, together or in `order`; the stored state must match the winner. */
+  async function raceLifecycle(name: string, order?: number[]) {
+    const template = await archive(await createTemplate({ name }));
+    const replies: string[] = [];
+    const steps = [
+      async () => (replies[0] = reply(await remove(template))),
+      async () =>
+        (replies[1] = reply(
+          await patchTemplate(template, { archived: false }),
+        )),
+      async () => (replies[2] = reply(await remove(template))),
+    ];
+    if (order) for (const index of order) await steps[index]!();
+    else await Promise.all(steps.map((step) => step()));
+
+    const outcome = outcomeOf(lifecycleOutcomes, replies);
+    const row = await prisma.messageTemplate.findUnique({
+      where: { id: template.id },
+    });
+    const actions = await activityActions({ messageTemplateId: template.id });
+    if (outcome === "restore") {
+      expect(row).toMatchObject({
+        archivedAt: null,
+        version: template.version + 1,
+      });
+      expect(actions).toEqual([
+        "MESSAGE_TEMPLATE_ARCHIVED",
+        "MESSAGE_TEMPLATE_CREATED",
+        "MESSAGE_TEMPLATE_RESTORED",
+      ]);
+    } else {
+      expect(row).toBeNull();
+      expect(actions).toEqual([
+        "MESSAGE_TEMPLATE_ARCHIVED",
+        "MESSAGE_TEMPLATE_CREATED",
+        "MESSAGE_TEMPLATE_DELETED",
+      ]);
+    }
+    return outcome;
+  }
+
+  // Assignment holds the shared assign lock, archive and delete the exclusive edit lock: three orders are possible.
+  const assignmentOutcomes = {
+    assignmentFirst: ["200", "409 MESSAGE_TEMPLATE_IN_USE"],
+    archivedFirst: ["409 MESSAGE_TEMPLATE_ARCHIVED", "204"],
+    deletedFirst: ["404 NOT_FOUND", "204"],
+  } as const;
+  type AssignmentStep = "assign" | "archive" | "remove";
+
+  /** Assign a template while it is archived then deleted, together or in `order`; the stored state must match the winner. */
+  async function raceAssignment(name: string, order?: AssignmentStep[]) {
+    const template = await createTemplate({ name });
+    const invitation = await createInvitation({ displayName: `Rumah ${name}` });
+    let archived: Template | undefined;
+    const replies: string[] = [];
+    let deleted: Awaited<ReturnType<typeof inject>> | undefined;
+    const steps: Record<AssignmentStep, () => Promise<unknown>> = {
+      assign: async () =>
+        (replies[0] = reply(await assign([invitation], template.id))),
+      archive: async () => (archived = await archive(template)),
+      remove: async () => {
+        deleted = await remove(archived!);
+        replies[1] = reply(deleted);
+      },
+    };
+    if (order) for (const step of order) await steps[step]();
+    else
+      await Promise.all([steps.assign(), steps.archive().then(steps.remove)]);
+
+    const outcome = outcomeOf(assignmentOutcomes, replies);
+    const { messageTemplateId } = await prisma.invitation.findUniqueOrThrow({
+      where: { id: invitation.id },
+    });
+    const row = await prisma.messageTemplate.findUnique({
+      where: { id: template.id },
+    });
+    const actions = await activityActions({
+      OR: [{ invitationId: invitation.id }, { messageTemplateId: template.id }],
+    });
+    if (outcome === "assignmentFirst") {
+      expect(deleted!.json().error.details).toEqual({
+        assignedCount: 1,
+        defaultSides: [],
+      });
+      expect(messageTemplateId).toBe(template.id);
+      expect(row?.archivedAt).not.toBeNull();
+      expect(actions).toEqual([
+        "INVITATION_UPDATED",
+        "MESSAGE_TEMPLATE_ARCHIVED",
+        "MESSAGE_TEMPLATE_CREATED",
+      ]);
+    } else {
+      expect([messageTemplateId, row]).toEqual([null, null]);
+      expect(actions).toEqual([
+        "MESSAGE_TEMPLATE_ARCHIVED",
+        "MESSAGE_TEMPLATE_CREATED",
+        "MESSAGE_TEMPLATE_DELETED",
+      ]);
+    }
+    return outcome;
+  }
+
+  it("serializes a delete against a restore, a second delete and an assignment", async () => {
+    for (let round = 0; round < 10; round += 1) {
+      await raceLifecycle(`Balapan ${round}`);
+      await raceAssignment(`Rebutan ${round}`);
+    }
+  });
+
+  it("settles every delete ordering the same way when the steps run one after another", async () => {
+    const winners = ["firstDelete", "restore", "secondDelete"] as const;
+    const orders = [
+      [0, 1, 2],
+      [0, 2, 1],
+      [1, 0, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [2, 1, 0],
+    ];
+    for (const [n, order] of orders.entries()) {
+      expect(await raceLifecycle(`Urutan ${n}`, order)).toBe(
+        winners[order[0]!],
+      );
+    }
+    expect(
+      await raceAssignment("Urutan A", ["assign", "archive", "remove"]),
+    ).toBe("assignmentFirst");
+    expect(
+      await raceAssignment("Urutan B", ["archive", "assign", "remove"]),
+    ).toBe("archivedFirst");
+    expect(
+      await raceAssignment("Urutan C", ["archive", "remove", "assign"]),
+    ).toBe("deletedFirst");
   });
 });

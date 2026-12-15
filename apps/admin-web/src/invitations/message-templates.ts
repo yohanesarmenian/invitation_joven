@@ -231,6 +231,8 @@ export type TemplateConflict =
   | "MESSAGE_TEMPLATE_SIDE_IN_USE"
   | "MESSAGE_TEMPLATE_INCOMPATIBLE"
   | "MESSAGE_TEMPLATE_LOCK_BUSY"
+  | "MESSAGE_TEMPLATE_NOT_ARCHIVED"
+  | "MESSAGE_TEMPLATE_IN_USE"
   | "CONFLICT";
 export type TemplateMutation<T> =
   | { kind: "saved"; data: T }
@@ -254,6 +256,8 @@ const conflicts: readonly string[] = [
   "MESSAGE_TEMPLATE_SIDE_IN_USE",
   "MESSAGE_TEMPLATE_INCOMPATIBLE",
   "MESSAGE_TEMPLATE_LOCK_BUSY",
+  "MESSAGE_TEMPLATE_NOT_ARCHIVED",
+  "MESSAGE_TEMPLATE_IN_USE",
 ];
 
 function client() {
@@ -365,6 +369,23 @@ export const setSideDefault = (
       }),
     200,
     isSideDefaults,
+  );
+
+export const deleteMessageTemplate = (
+  id: string,
+  expectedVersion: number,
+  csrfToken: string,
+) =>
+  mutation(
+    () =>
+      client().DELETE("/api/admin/message-templates/{id}", {
+        params: { path: { id } },
+        body: { expectedVersion },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
+      }),
+    204,
+    // 204 has no body: the status alone confirms the delete.
+    (value): value is undefined => value === undefined,
   );
 
 export const assignMessageTemplate = (
