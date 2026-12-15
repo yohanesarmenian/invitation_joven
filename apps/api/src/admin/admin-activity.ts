@@ -17,9 +17,9 @@ export function adminActor(request: RequestWithAdminContext): AdminActor {
   return { id: user.id, role: user.role };
 }
 
-type MessageTemplateAction = Extract<
-  AdminActivityAction,
-  `MESSAGE_TEMPLATE_${string}`
+type MessageTemplateAction = Exclude<
+  Extract<AdminActivityAction, `MESSAGE_TEMPLATE_${string}`>,
+  "MESSAGE_TEMPLATE_DELETED"
 >;
 
 type ActivityTarget =
@@ -31,9 +31,18 @@ type ActivityTarget =
       changedFields?: string[];
     }
   | {
+      action: "MESSAGE_TEMPLATE_DELETED";
+      messageTemplateId: string;
+      /** The final name, so activity stays readable once the row is gone. */
+      messageTemplateName: string;
+    }
+  | {
       action: Exclude<
         AdminActivityAction,
-        "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | MessageTemplateAction
+        | "IMPORT_COMMITTED"
+        | "GUEST_MESSAGES_DELETED"
+        | MessageTemplateAction
+        | "MESSAGE_TEMPLATE_DELETED"
       >;
       invitationId: string;
       changedFields?: string[];

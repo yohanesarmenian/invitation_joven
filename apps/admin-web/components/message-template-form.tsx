@@ -41,7 +41,15 @@ type Problem =
   | { field: "name" | "side" | "body"; text: string }
   | { field: "form"; text: string; reload?: boolean };
 
-const conflictProblem: Record<TemplateConflict, Problem> = {
+// Only a permanent delete answers NOT_ARCHIVED or IN_USE; a save falls back to CONFLICT.
+const conflictProblem: Record<
+  Exclude<
+    TemplateConflict,
+    "MESSAGE_TEMPLATE_NOT_ARCHIVED" | "MESSAGE_TEMPLATE_IN_USE"
+  >,
+  Problem
+> &
+  Partial<Record<TemplateConflict, Problem>> = {
   MESSAGE_TEMPLATE_NAME_TAKEN: {
     field: "name",
     text: "Nama ini sudah dipakai templat lain, termasuk templat yang diarsipkan. Pilih nama lain.",
@@ -190,7 +198,7 @@ export function MessageTemplateForm({
     }
     setProblem(
       result.kind === "conflict"
-        ? conflictProblem[result.code]
+        ? (conflictProblem[result.code] ?? conflictProblem.CONFLICT)
         : {
             field: "form",
             text:

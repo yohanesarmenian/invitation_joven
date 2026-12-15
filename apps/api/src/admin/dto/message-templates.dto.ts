@@ -106,6 +106,11 @@ export class CreateMessageTemplateRequestDto {
   body!: string;
 }
 
+export class DeleteMessageTemplateRequestDto {
+  @ApiProperty({ minimum: 1, type: Number })
+  expectedVersion!: number;
+}
+
 export class UpdateMessageTemplateRequestDto {
   @ApiProperty({ minimum: 1, type: Number })
   expectedVersion!: number;

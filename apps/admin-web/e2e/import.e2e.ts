@@ -669,20 +669,38 @@ test("owner import defaults, unresolved template mapping and a new template re-c
     "Keluarga Pria Lama": mockTemplateIds.family,
   });
   await expect(group("Keluarga Pria Lama")).toContainText("Sudah dipetakan.");
+  await expect(group("Keluarga Pria Lama")).not.toContainText(
+    "telah diganti namanya",
+  );
   await expect(
     card("Keluarga Maple").getByTestId("import-row-template"),
   ).toHaveText("Templat · Keluarga Pria (dari pemetaan)");
 
+  // A wrong-side mapping fails again; correcting it clears that warning at once.
+  await chooseOption(
+    group("Kerabat Baru"),
+    "Pakai templat",
+    "Keluarga Pria · Pria",
+  );
+  await expect.poll(() => sent.length).toBe(3);
+  await expect(group("Kerabat Baru")).toContainText(
+    "tidak cocok dengan pihak undangannya.",
+  );
+  await expect(group("Kerabat Baru")).not.toContainText("Sudah dipetakan.");
+  await expect(panel).toContainText("1 nama templat di berkas belum dikenali.");
   await chooseOption(
     group("Kerabat Baru"),
     "Pakai templat",
     "Kosongkan (Templat umum)",
   );
-  await expect.poll(() => sent.length).toBe(3);
-  expect(JSON.parse(sent[2]!.messageTemplateMappings!)).toMatchObject({
+  await expect.poll(() => sent.length).toBe(4);
+  expect(JSON.parse(sent[3]!.messageTemplateMappings!)).toMatchObject({
     "Kerabat Baru": null,
   });
   await expect(panel).toContainText("Semua nama templat sudah dipetakan.");
+  await expect(group("Kerabat Baru")).toContainText("Sudah dipetakan.");
+  await expect(group("Kerabat Baru")).not.toContainText("tidak cocok");
+  await expect(group("Kerabat Baru")).not.toContainText("tidak ditemukan");
   await expect(
     card("Keluarga Oak").getByTestId("import-row-template"),
   ).toHaveText("Templat · Templat umum (dari pemetaan)");
@@ -698,8 +716,8 @@ test("owner import defaults, unresolved template mapping and a new template re-c
     .fill("Halo [Nama], datang ya: [LINK UNDANGAN]");
   await dialog.getByRole("button", { name: "Simpan templat" }).click();
   await expect(dialog).toBeHidden();
-  await expect.poll(() => sent.length).toBe(4);
-  const created = JSON.parse(sent[3]!.messageTemplateMappings!)["Kerabat Baru"];
+  await expect.poll(() => sent.length).toBe(5);
+  const created = JSON.parse(sent[4]!.messageTemplateMappings!)["Kerabat Baru"];
   expect(created).toMatch(/^[0-9a-f-]{36}$/);
   await expect(
     card("Keluarga Oak").getByTestId("import-row-template"),
@@ -711,8 +729,8 @@ test("owner import defaults, unresolved template mapping and a new template re-c
   await page
     .getByRole("button", { name: "Periksa berkas", exact: true })
     .click();
-  await expect.poll(() => sent.length).toBe(5);
-  expect(sent[4]).toEqual({
+  await expect.poll(() => sent.length).toBe(6);
+  expect(sent[5]).toEqual({
     defaultSide: "BRIDE",
     defaultMessageTemplateId: mockTemplateIds.friends,
   });
