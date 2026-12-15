@@ -60,6 +60,10 @@ const actionLabels: Record<Item["action"], string> = {
   OWNER_GRANTED: "Menjadikan pemilik",
   OWNER_REVOKED: "Mencabut kepemilikan",
   OWNER_PASSWORD_RECOVERED: "Memulihkan kata sandi pemilik",
+  DISTRIBUTION_ASSIGNED: "Menetapkan pengirim undangan",
+  DISTRIBUTION_MARKED_SENT: "Menandai undangan terkirim",
+  DISTRIBUTION_SKIPPED: "Melewati pengiriman undangan",
+  DISTRIBUTION_RESET: "Mengembalikan undangan ke antrean",
 };
 
 const roleList = (value: unknown) =>

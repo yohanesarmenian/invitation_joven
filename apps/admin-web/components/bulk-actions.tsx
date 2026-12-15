@@ -51,6 +51,7 @@ export function BulkActions({
   previousHref,
   csrfToken,
   actions,
+  archive = true,
   children,
 }: {
   kind: Kind;
@@ -64,6 +65,8 @@ export function BulkActions({
   csrfToken: string;
   /** More actions for a selection of active invitations; they read it with useSelection(). */
   actions?: ReactNode;
+  /** False: the bar offers only `actions` (no archive/delete), for pages that select active rows to act on. */
+  archive?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -217,14 +220,16 @@ export function BulkActions({
           </p>
           <div className="flex flex-wrap gap-2">
             {archiving && actions}
-            <Button
-              type="button"
-              variant={archiving ? "default" : "destructive"}
-              disabled={!hydrated || signingOut || pending}
-              onClick={() => setConfirming(true)}
-            >
-              {archiving ? "Arsipkan…" : "Hapus permanen…"}
-            </Button>
+            {archive && (
+              <Button
+                type="button"
+                variant={archiving ? "default" : "destructive"}
+                disabled={!hydrated || signingOut || pending}
+                onClick={() => setConfirming(true)}
+              >
+                {archiving ? "Arsipkan…" : "Hapus permanen…"}
+              </Button>
+            )}
           </div>
         </div>
       )}

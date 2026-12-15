@@ -13,6 +13,8 @@ import { metadata as editInvitation } from "../app/(protected)/invitations/[id]/
 import { metadata as messages } from "../app/(protected)/messages/page";
 import { metadata as reports } from "../app/(protected)/reports/page";
 import { metadata as rsvps } from "../app/(protected)/rsvps/page";
+import { metadata as distribution } from "../app/(protected)/pengiriman/page";
+import { metadata as distributionQueue } from "../app/(protected)/pengiriman/antrean/page";
 import { metadata as rsvp } from "../app/(protected)/rsvps/[id]/page";
 import { metadata as music } from "../app/(protected)/settings/music/page";
 import { metadata as staff } from "../app/(protected)/settings/staff/page";
@@ -39,6 +41,8 @@ const routes: [{ title: unknown }, string, string?][] = [
   [newInvitation, "Buat Undangan", "/invitations/new"],
   [invitation, "Detail Undangan", `/invitations/${id}`],
   [editInvitation, "Ubah Undangan", `/invitations/${id}/edit`],
+  [distribution, "Pengiriman", "/pengiriman"],
+  [distributionQueue, "Antrean Pengiriman", "/pengiriman/antrean"],
   [messages, "Ucapan", "/messages"],
   [reports, "Laporan", "/reports"],
   [rsvps, "RSVP", "/rsvps"],

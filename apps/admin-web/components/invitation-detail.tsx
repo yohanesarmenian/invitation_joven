@@ -7,6 +7,7 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 import { InviteeEventManagement } from "./invitee-event-management";
 import { InvitationActions } from "./invitation-actions";
+import { displayPhone } from "../src/invitations/phone";
 import { PersonalInviteMessage } from "./personal-invite-message";
 import { InvitationRowSharing } from "./invitation-row-sharing";
 import { InvitationSessionLabels } from "./invitation-session-labels";
@@ -107,6 +108,16 @@ export function InvitationDetail({
                         )}
                         empty="Belum ada acara yang dapat dihadiri"
                       />
+                    ),
+                  },
+                  {
+                    label: "Nomor WhatsApp",
+                    value: invitation.recipientPhone ? (
+                      <span className="tabular-nums">
+                        {displayPhone(invitation.recipientPhone)}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">Tanpa nomor</span>
                     ),
                   },
                 ]}

@@ -67,6 +67,15 @@ export function errorCode(value: unknown): string | undefined {
     ? value.error.code
     : undefined;
 }
+/** The request field a VALIDATION_ERROR names, when the API names one. */
+export function errorField(value: unknown): string | undefined {
+  return record(value) &&
+    record(value.error) &&
+    record(value.error.details) &&
+    typeof value.error.details.field === "string"
+    ? value.error.details.field
+    : undefined;
+}
 export function validateLogin(
   email: string,
   password: string,

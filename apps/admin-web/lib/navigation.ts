@@ -9,9 +9,11 @@ import {
   MessageSquare,
   MessageSquareText,
   Music,
+  Send,
   Users,
   type LucideIcon,
 } from "lucide-react";
+import type { AccessArea } from "../src/auth/roles";
 
 type NavigationGroup = {
   label?: string;
@@ -24,6 +26,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: "Tamu",
     items: [
       { label: "Undangan", href: "/invitations", icon: Mail },
+      { label: "Pengiriman", href: "/pengiriman", icon: Send },
       { label: "RSVP", href: "/rsvps", icon: CircleCheck },
       { label: "Ucapan", href: "/messages", icon: MessageSquare },
       { label: "Laporan", href: "/reports", icon: ChartColumn },
@@ -46,11 +49,24 @@ export const navigationGroups: NavigationGroup[] = [
   },
 ];
 
-/** Admin undangan sees only the invitation workspace; the API enforces the same split. */
-export function navigationFor(area: "owner" | "manager") {
-  return area === "owner"
-    ? navigationGroups
-    : [{ label: "Tamu", items: [navigationGroups[1]!.items[0]!] }];
+const staffPages: Record<Exclude<AccessArea, "owner" | "none">, string[]> = {
+  manager: ["/invitations"],
+  "manager-sender": ["/invitations", "/pengiriman"],
+  sender: ["/pengiriman"],
+};
+
+/** Staff see only their own workspaces; the API enforces the same split. */
+export function navigationFor(area: Exclude<AccessArea, "none">) {
+  if (area === "owner") return navigationGroups;
+  const pages = staffPages[area];
+  return [
+    {
+      label: "Tamu",
+      items: navigationGroups[1]!.items.filter((item) =>
+        pages.includes(item.href),
+      ),
+    },
+  ];
 }
 
 export function isCurrentSection(pathname: string, href: string) {
@@ -61,7 +77,11 @@ export function isCurrentSection(pathname: string, href: string) {
 
 export type Crumb = { label: string; href?: string };
 
-const leaves: Record<string, string> = { import: "Impor", new: "Buat" };
+const leaves: Record<string, string> = {
+  antrean: "Antrean",
+  import: "Impor",
+  new: "Buat",
+};
 /** Sections whose /<id> page is an editor rather than a detail view. */
 const idLeaves: Record<string, string> = {
   "/settings/message-template": "Ubah",

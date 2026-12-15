@@ -13,7 +13,7 @@ import {
   type UpdateAdminInvitationRequest,
 } from "@wedding-invitation/api-client/src/index";
 import { currentSession } from "../auth/browser-client";
-import { errorCode, FORBIDDEN } from "../auth/auth-state";
+import { errorCode, errorField, FORBIDDEN } from "../auth/auth-state";
 import { invitationTemplateRefusals } from "./message-templates";
 import {
   isInvitationDetail,
@@ -38,7 +38,7 @@ type RetrySession =
 export type UpdateInvitationResult =
   | { kind: "updated"; data: AdminInvitationDetailResponse }
   | { kind: "conflict" }
-  | { kind: "validation" }
+  | { kind: "validation"; field?: string }
   | { kind: "not-found" | "session-ended" | "uncertain" }
   | { kind: "csrf"; csrfToken: string; message: string }
   | { kind: "rejected"; message: string; code?: string; reload?: boolean };
@@ -172,7 +172,7 @@ export async function updateInvitation(
       return { kind: "rejected", message: refusal, code };
     if (response.status === 409) return { kind: "conflict" };
     if (response.status === 400 && code === "VALIDATION_ERROR")
-      return { kind: "validation" };
+      return { kind: "validation", field: errorField(error) };
     return { kind: "uncertain" };
   } catch {
     return { kind: "uncertain" };

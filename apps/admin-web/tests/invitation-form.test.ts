@@ -13,6 +13,7 @@ it("builds exact generated payload, trims nullable text, preserves duplicate inv
       displayName: " Sample household ",
       greetingName: " ",
       notes: " internal ",
+      recipientPhone: " +65 8123 4567 ",
       invitees: [
         { fullName: " Twin ", category: "ADULT", label: " " },
         { fullName: " Twin ", category: "CHILD", label: "youngest" },
@@ -24,12 +25,21 @@ it("builds exact generated payload, trims nullable text, preserves duplicate inv
   expect(result.body).toEqual({
     ...body,
     notes: "internal",
+    // Sent as typed (trimmed); the API normalizes or rejects it.
+    recipientPhone: "+65 8123 4567",
     invitees: [
       { fullName: "Twin", category: "ADULT", label: null },
       { fullName: "Twin", category: "CHILD", label: "youngest" },
     ],
   });
 });
+it.each(["", "   ", null, undefined])(
+  "leaves a blank number (%j) out of the create payload",
+  (recipientPhone) =>
+    expect(
+      prepareInvitation({ ...fields, recipientPhone }, events).body,
+    ).not.toHaveProperty("recipientPhone"),
+);
 it.each(["-1", "", "1.5", "1e3", "9007199254740992"])(
   "rejects invalid children %s",
   (children) =>

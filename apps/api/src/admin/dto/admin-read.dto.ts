@@ -234,6 +234,13 @@ export class AdminInvitationListItemDto {
   @ApiProperty({ nullable: true, type: String })
   greetingName: string | null;
 
+  @ApiProperty({
+    description: 'WhatsApp number as E.164 digits without "+", or null.',
+    nullable: true,
+    type: String,
+  })
+  recipientPhone: string | null;
+
   @ApiProperty({ enum: adminInvitationStatuses, type: String })
   status: AdminInvitationStatus;
 
@@ -690,6 +697,13 @@ export class AdminInvitationDetailDto {
 
   @ApiProperty({ nullable: true, type: String })
   greetingName: string | null;
+
+  @ApiProperty({
+    description: 'WhatsApp number as E.164 digits without "+", or null.',
+    nullable: true,
+    type: String,
+  })
+  recipientPhone: string | null;
 
   @ApiProperty({ enum: adminInvitationStatuses, type: String })
   status: AdminInvitationStatus;

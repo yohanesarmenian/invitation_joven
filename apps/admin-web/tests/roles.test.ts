@@ -6,23 +6,25 @@ describe("role sets", () => {
   it.each([
     [["OWNER"], "owner"],
     [["INVITATION_MANAGER"], "manager"],
-    // A sender who also manages invitations works exactly like a manager.
-    [["INVITATION_MANAGER", "INVITATION_SENDER"], "manager"],
-    [["INVITATION_SENDER"], "none"],
+    [["INVITATION_MANAGER", "INVITATION_SENDER"], "manager-sender"],
+    [["INVITATION_SENDER"], "sender"],
+    [["OWNER", "INVITATION_SENDER"], "owner"],
     [["GUEST_MANAGER"], "none"],
     [["CHECKIN_STAFF", "GUEST_MANAGER"], "none"],
   ] as const)("%j opens the %s area", (roles, area) =>
     expect(accessArea(roles)).toBe(area),
   );
-  it("shows managers only the invitation workspace", () => {
-    expect(
-      navigationFor("manager").flatMap((group) =>
-        group.items.map((item) => item.href),
-      ),
-    ).toEqual(["/invitations"]);
-    expect(
-      navigationFor("owner").flatMap((group) => group.items),
-    ).toContainEqual(expect.objectContaining({ href: "/settings/staff" }));
+  const pages = (area: Parameters<typeof navigationFor>[0]) =>
+    navigationFor(area).flatMap((group) =>
+      group.items.map((item) => item.href),
+    );
+  it("shows staff only their own workspaces", () => {
+    expect(pages("manager")).toEqual(["/invitations"]);
+    expect(pages("manager-sender")).toEqual(["/invitations", "/pengiriman"]);
+    expect(pages("sender")).toEqual(["/pengiriman"]);
+    expect(pages("owner")).toEqual(
+      expect.arrayContaining(["/settings/staff", "/pengiriman"]),
+    );
   });
 });
 
@@ -41,12 +43,19 @@ describe("session refresh keeps drafts only for the same access", () => {
   it("keeps the page when a role edit stays inside the area", () => {
     expect(sameAccess(manager, next(["INVITATION_MANAGER"]))).toBe(true);
     expect(
-      sameAccess(manager, next(["INVITATION_MANAGER", "INVITATION_SENDER"])),
+      sameAccess(
+        { ...manager, area: "owner" },
+        next(["OWNER", "INVITATION_SENDER"]),
+      ),
     ).toBe(true);
   });
   it.each([
     ["promotion to owner", next(["OWNER"])],
     ["losing the manager role", next(["INVITATION_SENDER"])],
+    [
+      "gaining the sender role",
+      next(["INVITATION_MANAGER", "INVITATION_SENDER"]),
+    ],
     ["another account", next(["INVITATION_MANAGER"], { id: "staff-2" })],
     [
       "a newly required password change",
@@ -55,6 +64,13 @@ describe("session refresh keeps drafts only for the same access", () => {
   ])("leaves on %s", (_, user) =>
     expect(sameAccess(manager, user)).toBe(false),
   );
+  it("leaves when a manager and sender loses the sender role", () =>
+    expect(
+      sameAccess(
+        { ...manager, area: "manager-sender" },
+        next(["INVITATION_MANAGER"]),
+      ),
+    ).toBe(false));
   it("lets the password page adopt a session that already required a change", () =>
     expect(
       sameAccess(

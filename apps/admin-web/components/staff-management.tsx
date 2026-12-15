@@ -82,7 +82,7 @@ const roleAccess: Record<AdminRole, string> = {
   INVITATION_MANAGER:
     "Membuat, mengubah, mengimpor, dan menyalin tautan undangan. Tidak melihat RSVP atau ucapan.",
   INVITATION_SENDER:
-    "Belum membuka halaman apa pun. Disiapkan untuk pengiriman undangan.",
+    "Mengirim undangan yang ditugaskan kepadanya lewat WhatsApp sendiri. Bisa digabung dengan Admin undangan.",
   GUEST_MANAGER:
     "Tidak lagi membuka halaman apa pun. Dapat dilepas, tidak dapat diberikan lagi.",
   CHECKIN_STAFF:

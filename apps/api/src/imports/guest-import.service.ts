@@ -115,8 +115,10 @@ type RawRow = {
   errors?: GuestImportIssueDto[];
   invitees?: NonNullable<GuestImportPreviewRowDto["parsed"]>["invitees"];
   messageTemplateName?: string;
+  recipientPhone?: string;
   rowNumber: number;
   side?: "GROOM" | "BRIDE" | "SHARED";
+  warnings?: GuestImportIssueDto[];
 };
 
 type ParsedImportRow = {
@@ -1846,7 +1848,7 @@ export class GuestImportService {
       parsed: undefined,
       rowNumber: rawRow.rowNumber,
       status: "VALID",
-      warnings: [],
+      warnings: [...(rawRow.warnings ?? [])],
     };
     const cells = rawRow.cells;
     const displayName = parseText(row, cells, 0, "displayName", true);
@@ -1939,6 +1941,7 @@ export class GuestImportService {
             invitees,
             maxAdditionalChildren,
             notes,
+            recipientPhone: rawRow.recipientPhone ?? null,
             rsvpDeadlineAt: rsvpDeadline.at?.toISOString() ?? null,
             side: rawRow.side ?? null,
           }),
@@ -1958,6 +1961,9 @@ export class GuestImportService {
             row.normalized.input.rsvpDeadlineAt?.toISOString() ?? null,
           rsvpDeadlineLocal: rsvpDeadline.local,
           ...(rawRow.side ? { side: rawRow.side } : {}),
+          ...(rawRow.recipientPhone
+            ? { recipientPhone: rawRow.recipientPhone }
+            : {}),
         };
       } catch {
         row.errors.push(
