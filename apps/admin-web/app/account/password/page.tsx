@@ -49,7 +49,7 @@ export default async function PasswordPage() {
             <LogoutButton csrfToken={session.auth.csrfToken} />
           ) : (
             <Button asChild variant="ghost">
-              <Link href={accountHome(session.auth.user.role)}>
+              <Link href={accountHome(session.auth.user.roles)}>
                 Kembali ke ruang kerja
               </Link>
             </Button>

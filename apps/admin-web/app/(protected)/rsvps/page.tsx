@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "../../../src/auth/server-session";
+import { isOwner } from "../../../src/auth/roles";
 import { accountHome } from "../../../src/auth/navigation";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import {
@@ -46,8 +47,8 @@ export default async function RsvpsPage({
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
-  if (session.auth.user.role !== "OWNER")
-    redirect(accountHome(session.auth.user.role));
+  if (!isOwner(session.auth.user.roles))
+    redirect(accountHome(session.auth.user.roles));
   if (
     query &&
     typeof params.search === "string" &&

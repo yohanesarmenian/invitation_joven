@@ -55,7 +55,7 @@ beforeEach(() => {
   session.mockReset();
   session.mockResolvedValue({
     kind: "authenticated",
-    auth: { user: { role: "OWNER" } },
+    auth: { user: { role: "OWNER", roles: ["OWNER"] } },
   });
 });
 it("opens with a KPI row of real invitation counts and preserves event order", () => {
@@ -274,7 +274,7 @@ it("fills the Undangan column from the invitation overview, or a dash without it
 });
 it("shell has four exact destinations, current semantics and the account menu", () => {
   const html = renderToStaticMarkup(
-    <AdminShell email="owner@example.test" role="OWNER" csrfToken="test-csrf">
+    <AdminShell email="owner@example.test" area="owner" csrfToken="test-csrf">
       <p>Content</p>
     </AdminShell>,
   );

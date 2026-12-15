@@ -13,6 +13,7 @@ enum AdminRole {
   CHECKIN_STAFF
   GUEST_MANAGER
   INVITATION_MANAGER
+  INVITATION_SENDER
 
   @@map("admin_role")
 }
@@ -34,6 +35,14 @@ enum AdminActivityAction {
   MESSAGE_TEMPLATE_ARCHIVED
   MESSAGE_TEMPLATE_RESTORED
   MESSAGE_TEMPLATE_DELETED
+  STAFF_CREATED
+  STAFF_ROLES_CHANGED
+  STAFF_DISABLED
+  STAFF_ENABLED
+  STAFF_PASSWORD_RESET
+  OWNER_GRANTED
+  OWNER_REVOKED
+  OWNER_PASSWORD_RECOVERED
 
   @@map("admin_activity_action")
 }
@@ -131,7 +140,15 @@ model AdminUser {
   id             String               @id @default(uuid()) @db.Uuid
   email          String               @unique
   passwordHash   String               @map("password_hash")
-  role           AdminRole            @default(OWNER)
+  /// Legacy single-role projection of `roles`, kept by trigger admin_users_sync_access for a rolled-back image.
+  /// Never authorize with it; dropped in the contract release after 9 Jan 2027.
+  role           AdminRole            @default(CHECKIN_STAFF)
+  /// OWNER alone, or any non-empty set of staff roles (CHECK admin_users_roles_valid).
+  roles          AdminRole[]
+  /// Exactly one per initialized install: always ACTIVE and {OWNER}, never cleared (CHECK and trigger).
+  isPrimaryOwner Boolean              @default(false) @map("is_primary_owner")
+  /// Bumped by trigger on every roles, status, or credential change; login timestamps never touch it.
+  accessVersion  Int                  @default(1) @map("access_version")
   status         AdminUserStatus      @default(ACTIVE)
   mustChangePassword Boolean          @default(false) @map("must_change_password")
   createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -146,7 +163,8 @@ model AdminUser {
   checkinRecords CheckinRecord[]      @relation("CheckinConfirmedBy")
   importBatches  GuestImportBatch[]   @relation("ImportCommittedBy")
   importPreviews GuestImportPreview[] @relation("ImportPreviewCreatedBy")
-  activityEvents AdminActivityEvent[]
+  activityEvents AdminActivityEvent[] @relation("ActivityActor")
+  targetedActivityEvents AdminActivityEvent[] @relation("ActivityTargetAdminUser")
 
   @@map("admin_users")
 }
@@ -625,10 +643,16 @@ model AdminActivityEvent {
   messageTemplateName String?          @map("message_template_name")
   changedFields    String[]            @default([]) @map("changed_fields")
   deletedCount     Int?                @map("deleted_count")
-  actor            AdminUser           @relation(fields: [actorAdminUserId], references: [id], onDelete: Restrict)
+  /// Staff and ownership events: the account whose access changed.
+  targetAdminUserId String?            @map("target_admin_user_id") @db.Uuid
+  previousRoles    AdminRole[]         @default([]) @map("previous_roles")
+  newRoles         AdminRole[]         @default([]) @map("new_roles")
+  actor            AdminUser           @relation("ActivityActor", fields: [actorAdminUserId], references: [id], onDelete: Restrict)
+  targetAdminUser  AdminUser?          @relation("ActivityTargetAdminUser", fields: [targetAdminUserId], references: [id], onDelete: Restrict)
   importBatch      GuestImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
 
   @@index([occurredAt(sort: Desc), id(sort: Desc)])
   @@index([actorAdminUserId, occurredAt])
+  @@index([targetAdminUserId, occurredAt])
   @@map("admin_activity_events")
 }

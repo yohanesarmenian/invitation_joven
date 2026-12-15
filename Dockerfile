@@ -56,7 +56,7 @@ RUN set -eu; \
             cp -r "/workspace/$app/content" "$app/"; \
         fi; \
     fi
-COPY ops/deploy/migrate.mjs ops/deploy/bootstrap-owner.mjs /tmp/api-ops/
+COPY ops/deploy/migrate.mjs ops/deploy/bootstrap-owner.mjs ops/deploy/recover-owner-password.mjs /tmp/api-ops/
 RUN if [ "$APP" = api ]; then cp /tmp/api-ops/*.mjs ops/deploy/; fi
 
 FROM node:22-bookworm-slim AS runtime

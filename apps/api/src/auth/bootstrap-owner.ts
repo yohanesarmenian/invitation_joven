@@ -53,7 +53,8 @@ export async function bootstrapOwner(input: {
         data: {
           email,
           passwordHash,
-          role: AdminRole.OWNER,
+          isPrimaryOwner: true,
+          roles: [AdminRole.OWNER],
           status: AdminUserStatus.ACTIVE,
         },
       });

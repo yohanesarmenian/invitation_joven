@@ -357,7 +357,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(89);
+    expect(routes).toHaveLength(90);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -394,6 +394,7 @@ describe("admin read HTTP integration", () => {
         "POST /api/admin/reception/walkins",
         "POST /api/admin/staff",
         "POST /api/admin/staff/:staffId/reset-password",
+        "PUT /api/admin/staff/:staffId/roles",
       ]),
     );
     expect(routeNames).toEqual([
@@ -486,6 +487,7 @@ describe("admin read HTTP integration", () => {
       "PUT /api/admin/message-template",
       "PUT /api/admin/message-templates/side-defaults/:side",
       "PUT /api/admin/rsvp-policy",
+      "PUT /api/admin/staff/:staffId/roles",
     ]);
 
     for (const route of routes.filter(
@@ -583,6 +585,7 @@ describe("admin read HTTP integration", () => {
       "PUT /api/admin/message-template",
       "PUT /api/admin/message-templates/side-defaults/:side",
       "PUT /api/admin/rsvp-policy",
+      "PUT /api/admin/staff/:staffId/roles",
     ]);
 
     for (const route of unsafeRoutes) {

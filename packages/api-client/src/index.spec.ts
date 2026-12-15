@@ -177,8 +177,10 @@ describe("generated API client", () => {
       user: {
         email: request.email,
         id: "11111111-1111-4111-8111-111111111111",
+        isPrimaryOwner: true,
         mustChangePassword: false,
         role: "OWNER",
+        roles: ["OWNER"],
       },
     };
 
@@ -207,17 +209,21 @@ describe("generated API client", () => {
       email: "checkin.staff@example.com",
     };
     const updateRequest: UpdateAdminStaffRequest = {
+      expectedAccessVersion: 1,
       status: "DISABLED",
     };
     const list: AdminStaffListResponse = {
+      assignableRoles: ["INVITATION_MANAGER"],
       items: [
         {
+          accessVersion: 1,
           createdAt: "2026-09-30T00:00:00.000Z",
           email: createRequest.email,
           id: "11111111-1111-4111-8111-111111111111",
+          isPrimaryOwner: false,
           lastLoginAt: null,
           mustChangePassword: true,
-          role: "CHECKIN_STAFF",
+          roles: ["CHECKIN_STAFF"],
           status: updateRequest.status,
         },
       ],
@@ -231,15 +237,17 @@ describe("generated API client", () => {
     const provisioned: AdminStaffProvisionResponse = {
       staff: {
         email: createRequest.email,
+        accessVersion: 1,
         id: "11111111-1111-4111-8111-111111111111",
+        isPrimaryOwner: false,
         mustChangePassword: true,
-        role: "CHECKIN_STAFF",
+        roles: ["CHECKIN_STAFF"],
         status: "ACTIVE",
       },
       temporaryPassword: "temporary staff password",
     };
 
-    expect(list.items[0]?.role).toBe("CHECKIN_STAFF");
+    expect(list.items[0]?.roles).toEqual(["CHECKIN_STAFF"]);
     expect(provisioned.staff.mustChangePassword).toBe(true);
     expect(JSON.stringify(provisioned)).not.toContain("passwordHash");
     expect(JSON.stringify(provisioned)).not.toContain("sessionToken");

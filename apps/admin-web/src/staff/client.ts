@@ -2,9 +2,10 @@
 import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
-  type AdminStaff,
   type AdminStaffProvisionResponse,
+  type ApiComponents,
 } from "@wedding-invitation/api-client/src/index";
+import type { AdminRole } from "../auth/roles";
 import { currentSession } from "../auth/browser-client";
 import { errorCode } from "../auth/auth-state";
 import { isStaff, isStaffList, object } from "./contract";
@@ -51,7 +52,8 @@ async function run<T>(
           : {}),
       };
     }
-    if ([400, 403, 404, 409].includes(response.status))
+    // 422: the confirmation password was wrong; 429: too many wrong passwords.
+    if ([400, 403, 404, 409, 422, 429].includes(response.status))
       return { kind: "error", code: code ?? "REJECTED" };
     return mutation
       ? { kind: "uncertain" }
@@ -66,37 +68,33 @@ const unsafe = (csrf: string) => ({
   headers: { "X-CSRF-Token": latestCsrf(csrf) },
   signal: AbortSignal.timeout(20_000),
 });
-export const listStaff = (
-  page: number,
-  status: "ACTIVE" | "DISABLED" | undefined,
-) =>
+type Schemas = ApiComponents["schemas"];
+export type StaffFilters = {
+  status?: "ACTIVE" | "DISABLED";
+  role?: AdminRole;
+};
+export const listStaff = (page: number, filters: StaffFilters) =>
   run(
     () =>
       client().GET("/api/admin/staff", {
-        params: {
-          query: { page, pageSize: 25, ...(status ? { status } : {}) },
-        },
+        params: { query: { page, pageSize: 25, ...filters } },
         signal: AbortSignal.timeout(20_000),
       }),
     isStaffList,
   );
-export const createStaff = (
-  email: string,
-  csrf: string,
-  role?: AdminStaff["role"],
-) =>
+export const createStaff = (email: string, roles: AdminRole[], csrf: string) =>
   run(
     () =>
       client().POST("/api/admin/staff", {
         ...unsafe(csrf),
-        body: { email, ...(role ? { role } : {}) },
+        body: { email, roles },
       }),
     isProvision,
     true,
   );
 export const changeStaffStatus = (
   staffId: string,
-  status: "ACTIVE" | "DISABLED",
+  body: Schemas["UpdateAdminStaffRequestDto"],
   csrf: string,
 ) =>
   run(
@@ -104,17 +102,37 @@ export const changeStaffStatus = (
       client().PATCH("/api/admin/staff/{staffId}", {
         ...unsafe(csrf),
         params: { path: { staffId } },
-        body: { status },
+        body,
       }),
     isStaff,
     true,
   );
-export const resetStaff = (staffId: string, csrf: string) =>
+export const updateStaffRoles = (
+  staffId: string,
+  body: Schemas["UpdateAdminStaffRolesRequestDto"],
+  csrf: string,
+) =>
+  run(
+    () =>
+      client().PUT("/api/admin/staff/{staffId}/roles", {
+        ...unsafe(csrf),
+        params: { path: { staffId } },
+        body,
+      }),
+    isStaff,
+    true,
+  );
+export const resetStaff = (
+  staffId: string,
+  body: Schemas["ResetAdminStaffPasswordRequestDto"],
+  csrf: string,
+) =>
   run(
     () =>
       client().POST("/api/admin/staff/{staffId}/reset-password", {
         ...unsafe(csrf),
         params: { path: { staffId } },
+        body,
       }),
     isProvision,
     true,

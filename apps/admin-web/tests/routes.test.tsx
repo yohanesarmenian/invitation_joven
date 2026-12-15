@@ -24,6 +24,8 @@ const staffAuth = {
     id: "synthetic-checkin-staff",
     email: "staff@example.com",
     role: "CHECKIN_STAFF" as const,
+    roles: ["CHECKIN_STAFF" as const],
+    isPrimaryOwner: false,
   },
 };
 const changeRequiredAuth = {
@@ -135,10 +137,12 @@ it("login page follows login-03: the logo sits above one centered card", async (
   expect(logo).toBeLessThan(html.indexOf('data-slot="card"'));
   expect(html).toMatch(/data-slot="card-header"[^>]*text-center/);
 });
-it("check-in route renders the restricted staff workspace without OWNER navigation", async () => {
+it("check-in route renders the neutral no-access page without OWNER navigation", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
   const html = renderToStaticMarkup(await CheckinPage());
-  expect(html).toContain("Gunakan buku tamu fisik");
+  expect(html).toContain(
+    "Hubungi pemilik undangan bila Anda memerlukan akses.",
+  );
   expect(html).not.toMatch(/check-in/i);
   expect(html).not.toContain("Select an event");
   expect(html).not.toContain("Validate QR");

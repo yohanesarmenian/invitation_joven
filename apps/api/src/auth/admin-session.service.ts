@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
-import type { AdminRole, AdminUserStatus } from "../generated/prisma/client.js";
-import { AdminRole as AdminRoleEnum, AdminUserStatus as AdminUserStatusEnum } from "../generated/prisma/client.js";
+import type { AdminRole, AdminUserStatus, Prisma } from "../generated/prisma/client.js";
+import { AdminUserStatus as AdminUserStatusEnum } from "../generated/prisma/client.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { csrfInvalid, forbidden, unauthenticated } from "./auth-errors.js";
 import { AdminCookieService } from "./cookie.service.js";
@@ -17,7 +17,11 @@ export type AuthenticatedAdminContext = {
   user: {
     id: string;
     email: string;
-    role: AdminRole;
+    /** Authorize with this set only; never with legacyRole. */
+    roles: AdminRole[];
+    isPrimaryOwner: boolean;
+    /** The trigger-kept single-role projection, used only for historical actor-role snapshots. */
+    legacyRole: AdminRole;
     status: AdminUserStatus;
     mustChangePassword: boolean;
   };
@@ -73,8 +77,10 @@ export class AdminSessionService {
           select: {
             id: true,
             email: true,
+            isPrimaryOwner: true,
             mustChangePassword: true,
             role: true,
+            roles: true,
             status: true,
           },
         },
@@ -101,7 +107,15 @@ export class AdminSessionService {
     return {
       rawSessionTokenBytes,
       csrfToken: this.tokenService.deriveCsrfToken(rawSessionTokenBytes),
-      user: session.adminUser,
+      user: {
+        email: session.adminUser.email,
+        id: session.adminUser.id,
+        isPrimaryOwner: session.adminUser.isPrimaryOwner,
+        legacyRole: session.adminUser.role,
+        mustChangePassword: session.adminUser.mustChangePassword,
+        roles: session.adminUser.roles,
+        status: session.adminUser.status,
+      },
       session: {
         id: session.id,
         csrfTokenHash: session.csrfTokenHash,
@@ -144,15 +158,12 @@ export class AdminSessionService {
     context.session.idleExpiresAt = this.idleExpiresAt(now);
   }
 
-  assertOwner(context: AuthenticatedAdminContext): void {
-    this.assertRoles(context, [AdminRoleEnum.OWNER]);
-  }
-
   assertRoles(
     context: AuthenticatedAdminContext,
     allowedRoles: readonly AdminRole[],
   ): void {
-    if (!allowedRoles.includes(context.user.role)) {
+    // Roles combine: holding any one allowed role grants the route.
+    if (!context.user.roles.some((role) => allowedRoles.includes(role))) {
       forbidden();
     }
   }
@@ -179,12 +190,13 @@ export class AdminSessionService {
     });
   }
 
-  // Unawaited so callers can run it in one $transaction with the account change.
+  // Unawaited so callers can run it in one $transaction with the account change, or pass the interactive tx.
   revokeSessionsForUser(
     adminUserId: string,
     options: { exceptSessionId?: string } = {},
+    db: Pick<Prisma.TransactionClient, "adminSession"> = this.prisma,
   ) {
-    return this.prisma.adminSession.updateMany({
+    return db.adminSession.updateMany({
       data: { revokedAt: this.currentTime() },
       where: {
         adminUserId,

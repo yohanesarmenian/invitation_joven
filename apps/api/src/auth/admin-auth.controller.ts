@@ -55,8 +55,10 @@ function authResponse(context: AuthenticatedAdminContext): AdminAuthResponseDto 
     user: {
       email: context.user.email,
       id: context.user.id,
+      isPrimaryOwner: context.user.isPrimaryOwner,
       mustChangePassword: context.user.mustChangePassword,
-      role: context.user.role,
+      role: context.user.legacyRole,
+      roles: context.user.roles,
     },
   };
 }
@@ -113,12 +115,7 @@ export class AdminAuthController {
   }
 
   @Get("me")
-  @AdminRoles(
-    AdminRole.OWNER,
-    AdminRole.CHECKIN_STAFF,
-    AdminRole.GUEST_MANAGER,
-    AdminRole.INVITATION_MANAGER,
-  )
+  @AdminRoles(...Object.values(AdminRole))
   @ApiOperation({ summary: "Get current admin session" })
   @ApiOkResponse({ type: AdminAuthResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
@@ -130,12 +127,7 @@ export class AdminAuthController {
   }
 
   @Post("activity")
-  @AdminRoles(
-    AdminRole.OWNER,
-    AdminRole.CHECKIN_STAFF,
-    AdminRole.GUEST_MANAGER,
-    AdminRole.INVITATION_MANAGER,
-  )
+  @AdminRoles(...Object.values(AdminRole))
   @HttpCode(200)
   @ApiOperation({
     summary: "Record genuine admin activity",
@@ -159,12 +151,7 @@ export class AdminAuthController {
   }
 
   @Post("logout")
-  @AdminRoles(
-    AdminRole.OWNER,
-    AdminRole.CHECKIN_STAFF,
-    AdminRole.GUEST_MANAGER,
-    AdminRole.INVITATION_MANAGER,
-  )
+  @AdminRoles(...Object.values(AdminRole))
   @HttpCode(204)
   @ApiOperation({ summary: "Log out current admin session" })
   @ApiNoContentResponse({ description: "Logged out." })
@@ -188,12 +175,7 @@ export class AdminAuthController {
   }
 
   @Post("change-password")
-  @AdminRoles(
-    AdminRole.OWNER,
-    AdminRole.CHECKIN_STAFF,
-    AdminRole.GUEST_MANAGER,
-    AdminRole.INVITATION_MANAGER,
-  )
+  @AdminRoles(...Object.values(AdminRole))
   @HttpCode(204)
   @ApiOperation({ summary: "Change current admin password" })
   @ApiBody({ type: AdminChangePasswordRequestDto })
@@ -202,7 +184,7 @@ export class AdminAuthController {
   @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
   async changePassword(
-    @Req() request: RequestWithAdminContext,
+    @Req() request: RequestWithAdminContext & { ip?: string },
     @Headers() headers: HeaderBag,
     @Headers("cookie") cookie: string | string[] | undefined,
     @Headers("x-csrf-token") csrfToken: string | undefined,
@@ -212,9 +194,10 @@ export class AdminAuthController {
     this.originService.assertValidAdminOrigin(headers);
     this.sessionService.assertCsrf(context, csrfToken);
     await this.authService.changePassword(
-      context.user.id,
+      context.user,
       context.session.id,
       mapAdminChangePasswordRequest(body),
+      clientAddress(headers, request.ip),
     );
   }
 }
