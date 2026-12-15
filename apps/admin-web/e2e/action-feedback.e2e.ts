@@ -18,12 +18,15 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
 }) => {
   await login(page);
   await page.goto("/settings/staff");
+  const openSheet = () =>
+    page.getByRole("button", { name: "Tambah staf", exact: true }).click();
   const email = page.getByLabel("Email staf");
   const create = page.getByRole("button", {
     name: "Buat akun staf",
     exact: true,
   });
   const feedbackOperator = "feedback-operator@example.com";
+  await openSheet();
   await email.fill(feedbackOperator);
   await create.click();
   await expect(
@@ -34,6 +37,7 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
   await page
     .getByRole("button", { name: "Tutup kata sandi sementara" })
     .click();
+  await openSheet();
   await email.fill(feedbackOperator);
   const duplicate = page.waitForResponse(
     (response) =>
@@ -42,12 +46,10 @@ test("staff feedback distinguishes confirmed success, rejection and uncertainty"
   );
   await create.click();
   expect((await duplicate).status()).toBe(409);
-  await expect(page.getByRole("main").getByRole("alert")).toHaveAttribute(
-    "data-variant",
-    "error",
-  );
-  await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "email sudah dipakai",
+  // The owner fixes a taken email in place: the sheet stays open on the field.
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAccessibleDescription(
+    "Email ini sudah dipakai akun lain. Gunakan email lain.",
   );
   await email.fill("lost-response-feedback-operator@example.com");
   await create.click();

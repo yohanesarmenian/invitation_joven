@@ -4,6 +4,7 @@ import { SessionUnavailable } from "../../components/session-unavailable";
 import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { getServerSession } from "../../src/auth/server-session";
 import { accountHome } from "../../src/auth/navigation";
+import { accessArea } from "../../src/auth/roles";
 import Link from "next/link";
 import { Button } from "../../components/ui/button";
 import { SessionGuard } from "../../components/session-guard";
@@ -15,7 +16,7 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 
-export const metadata = { title: "Buku Tamu" };
+export const metadata = { title: "Akses Belum Aktif" };
 
 export default async function CheckinPage() {
   const session = await getServerSession();
@@ -24,9 +25,9 @@ export default async function CheckinPage() {
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  const { role } = session.auth.user;
-  if (role === "OWNER" || role === "INVITATION_MANAGER")
-    redirect(accountHome(role));
+  // Accounts with no admin area yet (sender-only, retired roles) wait here.
+  const { roles } = session.auth.user;
+  if (accessArea(roles) !== "none") redirect(accountHome(roles));
 
   return (
     <main className="flex min-h-svh items-center justify-center bg-muted p-4">
@@ -34,11 +35,11 @@ export default async function CheckinPage() {
       <Card className="flex w-full max-w-md flex-col gap-6">
         <CardHeader>
           <CardTitle asChild>
-            <h1 className="text-2xl">Buku Tamu</h1>
+            <h1 className="text-2xl">Akses Belum Aktif</h1>
           </CardTitle>
           <CardDescription>
-            Gunakan buku tamu fisik. Tamu menunjukkan undangan, lalu
-            menandatangani buku tamu di lokasi.
+            Akun ini belum memiliki akses ke dashboard. Hubungi pemilik undangan
+            bila Anda memerlukan akses.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "../../../../../components/page-header";
 import { getServerSession } from "../../../../../src/auth/server-session";
+import { isOwner } from "../../../../../src/auth/roles";
 import { accountHome } from "../../../../../src/auth/navigation";
 import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../../components/session-unavailable";
@@ -18,8 +19,8 @@ export default async function EditMessageTemplatePage({
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  if (session.auth.user.role !== "OWNER")
-    redirect(accountHome(session.auth.user.role));
+  if (!isOwner(session.auth.user.roles))
+    redirect(accountHome(session.auth.user.roles));
   const { id } = await params;
   return (
     <>

@@ -534,6 +534,8 @@ const roleViews: { email?: string; routes: string[] }[] = [
   { email: "reports-server-route-sweep@example.com", routes: sweepRoutes },
   { email: "staff@example.com", routes: ["/checkin"] },
   { email: "guest-manager@example.com", routes: ["/reception"] },
+  { email: "sender@example.com", routes: ["/checkin"] },
+  { email: "manager-sender@example.com", routes: ["/invitations"] },
   {
     email: "invitation-manager@example.com",
     routes: [
@@ -658,6 +660,18 @@ for (const width of [375, 1280]) {
       await expect(gone).toContainText("Templat sudah dihapus");
       await expect(gone.getByRole("link")).toHaveCount(0);
     }
+    // Staff access changes name the account and the role sets, never enum names.
+    const granted = row("Menjadikan pemilik");
+    await expect(
+      granted
+        .getByText("promoted-manager@example.com")
+        .filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      granted
+        .getByText("Admin undangan, Pengirim undangan → Pemilik")
+        .filter({ visible: true }),
+    ).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -97,7 +97,10 @@ describe("OpenAPI contract", () => {
       "content.application/json.schema.$ref",
       "#/components/schemas/SaveEventDto",
     );
-    for (const resource of [item, document.paths["/api/admin/invitations/{invitationId}"]]) {
+    for (const resource of [
+      item,
+      document.paths["/api/admin/invitations/{invitationId}"],
+    ]) {
       for (const status of ["204", "400", "401", "403", "404", "409"])
         expect(resource?.delete?.responses).toHaveProperty(status);
     }
@@ -214,6 +217,8 @@ describe("OpenAPI contract", () => {
     const adminStaffMemberPath = document.paths["/api/admin/staff/{staffId}"];
     const adminStaffResetPath =
       document.paths["/api/admin/staff/{staffId}/reset-password"];
+    const adminStaffRolesPath =
+      document.paths["/api/admin/staff/{staffId}/roles"];
     const adminDashboardPath = document.paths["/api/admin/dashboard"];
     const adminEventsPath = document.paths["/api/admin/events"];
     const adminInvitationsPath = document.paths["/api/admin/invitations"];
@@ -285,7 +290,9 @@ describe("OpenAPI contract", () => {
     for (const operation of [
       adminStaffMemberPath?.patch,
       adminStaffResetPath?.post,
+      adminStaffRolesPath?.put,
     ]) {
+      expect(operation).toBeDefined();
       expect(operation?.parameters).toContainEqual(
         expect.objectContaining({
           in: "path",
@@ -916,10 +923,21 @@ describe("OpenAPI contract", () => {
       properties: expect.objectContaining({
         mustChangePassword: expect.objectContaining({ type: "boolean" }),
         role: expect.objectContaining({
-          enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
+          enum: [
+            "OWNER",
+            "CHECKIN_STAFF",
+            "GUEST_MANAGER",
+            "INVITATION_MANAGER",
+            "INVITATION_SENDER",
+          ],
         }),
       }),
-      required: expect.arrayContaining(["mustChangePassword", "role"]),
+      required: expect.arrayContaining([
+        "isPrimaryOwner",
+        "mustChangePassword",
+        "role",
+        "roles",
+      ]),
     });
     expect(schemas.AdminChangePasswordRequestDto).toMatchObject({
       properties: {
@@ -940,12 +958,25 @@ describe("OpenAPI contract", () => {
       properties: expect.objectContaining({
         email: expect.objectContaining({ type: "string" }),
         mustChangePassword: expect.objectContaining({ type: "boolean" }),
-        role: expect.objectContaining({
-          enum: ["CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
+        accessVersion: expect.objectContaining({ type: "number" }),
+        isPrimaryOwner: expect.objectContaining({ type: "boolean" }),
+        roles: expect.objectContaining({
+          items: expect.objectContaining({
+            enum: expect.arrayContaining(["OWNER", "INVITATION_SENDER"]),
+          }),
+          type: "array",
         }),
         status: expect.objectContaining({ enum: ["ACTIVE", "DISABLED"] }),
       }),
-      required: ["id", "email", "role", "status", "mustChangePassword"],
+      required: expect.arrayContaining([
+        "accessVersion",
+        "email",
+        "id",
+        "isPrimaryOwner",
+        "mustChangePassword",
+        "roles",
+        "status",
+      ]),
     });
     expect(schemas.AdminStaffListResponseDto).toMatchObject({
       properties: {
@@ -958,8 +989,9 @@ describe("OpenAPI contract", () => {
         page: expect.objectContaining({
           $ref: "#/components/schemas/AdminPageMetadataDto",
         }),
+        assignableRoles: expect.objectContaining({ type: "array" }),
       },
-      required: ["items", "page"],
+      required: ["items", "page", "assignableRoles"],
     });
     expect(
       JSON.stringify(schemas.AdminStaffProvisionResponseDto),

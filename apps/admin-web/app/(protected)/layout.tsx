@@ -4,6 +4,7 @@ import { SESSION_ENDED_PATH } from "../../src/auth/auth-state";
 import { AdminShell } from "../../components/admin-shell";
 import { SessionUnavailable } from "../../components/session-unavailable";
 import { accountHome } from "../../src/auth/navigation";
+import { accessArea } from "../../src/auth/roles";
 import { Toaster } from "../../components/ui/sonner";
 import { SessionGuard } from "../../components/session-guard";
 export default async function ProtectedLayout({
@@ -16,14 +17,13 @@ export default async function ProtectedLayout({
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  const { role } = session.auth.user;
-  if (role !== "OWNER" && role !== "INVITATION_MANAGER")
-    redirect(accountHome(role));
+  const area = accessArea(session.auth.user.roles);
+  if (area === "none") redirect(accountHome(session.auth.user.roles));
   return (
     <>
       <AdminShell
         email={session.auth.user.email}
-        role={role}
+        area={area}
         csrfToken={session.auth.csrfToken}
       >
         {children}

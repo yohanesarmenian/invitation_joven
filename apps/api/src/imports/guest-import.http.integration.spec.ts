@@ -24,6 +24,7 @@ import { AdminPasswordService } from "../auth/password.service.js";
 import { AdminSessionTokenService } from "../auth/session-token.service.js";
 import { getDatabaseUrl } from "../database/database-url.js";
 import {
+  AdminRole,
   GuestImportPreviewStatus,
   GuestImportSourceFormat,
   InvitationStatus,
@@ -67,6 +68,7 @@ async function createOwnerAndSession(email = OWNER_EMAIL) {
     data: {
       email,
       passwordHash: await passwordService.hashPassword(OWNER_PASSWORD),
+      roles: [AdminRole.OWNER],
     },
   });
   const tokens = tokenService.generateSessionTokens();

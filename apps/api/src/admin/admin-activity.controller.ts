@@ -68,6 +68,14 @@ class AdminActivityMessageTemplateDto {
   deleted!: boolean;
 }
 
+class AdminActivityTargetAdminUserDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  email!: string;
+}
+
 export class AdminActivityItemDto {
   @ApiProperty({ format: "uuid", type: String })
   id!: string;
@@ -116,6 +124,26 @@ export class AdminActivityItemDto {
     type: Number,
   })
   deletedCount!: number | null;
+
+  @ApiProperty({
+    description:
+      "Staff and ownership events: the account whose access changed.",
+    nullable: true,
+    type: () => AdminActivityTargetAdminUserDto,
+  })
+  targetAdminUser!: AdminActivityTargetAdminUserDto | null;
+
+  @ApiProperty({
+    description:
+      "Role changes only: the account's roles before and after. Empty otherwise.",
+    enum: AdminRole,
+    isArray: true,
+    type: String,
+  })
+  previousRoles!: AdminRole[];
+
+  @ApiProperty({ enum: AdminRole, isArray: true, type: String })
+  newRoles!: AdminRole[];
 }
 
 export class AdminActivityListResponseDto {
@@ -135,7 +163,7 @@ export class AdminActivityController {
   @Get()
   @ApiOperation({
     summary:
-      "List successful invitation, import, and bulk Ucapan delete changes, newest first. Opaque IDs and counts only.",
+      "List successful invitation, import, bulk Ucapan delete, template, and staff access changes, newest first. Opaque IDs, counts, and role names only.",
   })
   @ApiQuery({ name: "page", required: false, type: Number })
   @ApiQuery({ name: "pageSize", required: false, type: Number })
@@ -174,7 +202,10 @@ export class AdminActivityController {
           },
           invitationId: true,
           messageTemplateId: true,
+          newRoles: true,
           occurredAt: true,
+          previousRoles: true,
+          targetAdminUser: { select: { email: true, id: true } },
         },
       }),
     ]);

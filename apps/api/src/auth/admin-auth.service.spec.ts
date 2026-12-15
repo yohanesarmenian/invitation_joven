@@ -50,22 +50,21 @@ describe("AdminAuthService", () => {
     warn.mockRestore();
   });
 
-  it("revokes other sessions in the same transaction as the password change", async () => {
-    const update = { query: "update" };
-    const revoke = { query: "revoke" };
-    const $transaction = vi.fn().mockResolvedValue([]);
-    const revokeSessionsForUser = vi.fn().mockReturnValue(revoke);
+  function passwordChangeService(updatedCount: number) {
+    const tx = {
+      adminUser: {
+        updateMany: vi.fn().mockResolvedValue({ count: updatedCount }),
+      },
+    };
+    const revokeSessionsForUser = vi.fn().mockResolvedValue({ count: 1 });
     const service = new AdminAuthService(
       {
         adminUser: {
-          findUnique: vi.fn().mockResolvedValue({
-            id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
-            passwordHash: "hash",
-            status: "ACTIVE",
-          }),
-          update: vi.fn().mockReturnValue(update),
+          findUnique: vi
+            .fn()
+            .mockResolvedValue({ passwordHash: "hash", status: "ACTIVE" }),
         },
-        $transaction,
+        $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
       } as never,
       {
         hashPassword: vi.fn().mockResolvedValue("new-hash"),
@@ -75,17 +74,39 @@ describe("AdminAuthService", () => {
       new LoginThrottleService(),
       { revokeSessionsForUser } as never,
     );
+    const change = () =>
+      service.changePassword(
+        { email: "a@example.test", id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001" },
+        "current-session",
+        { currentPassword: "old", newPassword: "new" } as never,
+      );
+    return { change, revokeSessionsForUser, tx };
+  }
 
-    await service.changePassword(
-      "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
-      "current-session",
-      { currentPassword: "old", newPassword: "new" } as never,
-    );
+  it("writes only over the verified hash and revokes other sessions in the same transaction", async () => {
+    const { change, revokeSessionsForUser, tx } = passwordChangeService(1);
 
+    await change();
+
+    expect(tx.adminUser.updateMany).toHaveBeenCalledWith({
+      data: { mustChangePassword: false, passwordHash: "new-hash" },
+      where: {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+        passwordHash: "hash",
+        status: "ACTIVE",
+      },
+    });
     expect(revokeSessionsForUser).toHaveBeenCalledWith(
       "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
       { exceptSessionId: "current-session" },
+      tx,
     );
-    expect($transaction).toHaveBeenCalledWith([update, revoke]);
+  });
+
+  it("loses to a reset, recovery or disable committed during the change", async () => {
+    const { change, revokeSessionsForUser } = passwordChangeService(0);
+
+    await expect(change()).rejects.toMatchObject({ status: 401 });
+    expect(revokeSessionsForUser).not.toHaveBeenCalled();
   });
 });

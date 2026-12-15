@@ -14,12 +14,17 @@ export function adminActor(request: RequestWithAdminContext): AdminActor {
     throw new Error("Admin context missing after security guard.");
   }
 
-  return { id: user.id, role: user.role };
+  return { id: user.id, role: user.legacyRole };
 }
 
 type MessageTemplateAction = Exclude<
   Extract<AdminActivityAction, `MESSAGE_TEMPLATE_${string}`>,
   "MESSAGE_TEMPLATE_DELETED"
+>;
+
+export type AccessActivityAction = Extract<
+  AdminActivityAction,
+  `STAFF_${string}` | `OWNER_${string}`
 >;
 
 type ActivityTarget =
@@ -37,12 +42,20 @@ type ActivityTarget =
       messageTemplateName: string;
     }
   | {
+      // Role snapshots only for role changes (CHECK admin_activity_events_access_roles).
+      action: AccessActivityAction;
+      targetAdminUserId: string;
+      previousRoles?: AdminRole[];
+      newRoles?: AdminRole[];
+    }
+  | {
       action: Exclude<
         AdminActivityAction,
         | "IMPORT_COMMITTED"
         | "GUEST_MESSAGES_DELETED"
         | MessageTemplateAction
         | "MESSAGE_TEMPLATE_DELETED"
+        | AccessActivityAction
       >;
       invitationId: string;
       changedFields?: string[];

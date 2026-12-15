@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import type { AdminRole } from "../../generated/prisma/client.js";
+import { AdminRole as AdminRoleEnum } from "../../generated/prisma/client.js";
 import {
   normalizeAdminEmail,
   validateAdminPassword,
@@ -37,11 +38,17 @@ export class AdminAuthUserDto {
   @ApiProperty({ type: String })
   email: string;
 
-  @ApiProperty({
-    enum: ["OWNER", "CHECKIN_STAFF", "GUEST_MANAGER", "INVITATION_MANAGER"],
-    type: String,
-  })
+  /** Deprecated single-role projection of roles, kept for a rolled-back client. Never authorize with it. */
+  @ApiProperty({ enum: AdminRoleEnum, type: String })
   role: AdminRole;
+
+  /** OWNER alone, or one or more staff roles whose capabilities combine. */
+  @ApiProperty({ enum: AdminRoleEnum, isArray: true, type: String })
+  roles: AdminRole[];
+
+  /** The one protected owner: only it may grant, revoke, or administer owner accounts. */
+  @ApiProperty({ type: Boolean })
+  isPrimaryOwner: boolean;
 
   @ApiProperty({ type: Boolean })
   mustChangePassword: boolean;

@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "../../../../components/ui/table";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
+import { isAdminRole, isOwner, roleLabels } from "../../../../src/auth/roles";
 import { accountHome } from "../../../../src/auth/navigation";
 import { getServerSession } from "../../../../src/auth/server-session";
 import { clientForRead } from "../../../../src/invitations/server-invitations";
@@ -51,14 +52,20 @@ const actionLabels: Record<Item["action"], string> = {
   MESSAGE_TEMPLATE_ARCHIVED: "Mengarsipkan templat pesan",
   MESSAGE_TEMPLATE_RESTORED: "Memulihkan templat pesan",
   MESSAGE_TEMPLATE_DELETED: "Menghapus templat pesan",
+  STAFF_CREATED: "Membuat akun staf",
+  STAFF_ROLES_CHANGED: "Mengubah peran staf",
+  STAFF_DISABLED: "Menonaktifkan akun",
+  STAFF_ENABLED: "Mengaktifkan akun",
+  STAFF_PASSWORD_RESET: "Mengatur ulang kata sandi",
+  OWNER_GRANTED: "Menjadikan pemilik",
+  OWNER_REVOKED: "Mencabut kepemilikan",
+  OWNER_PASSWORD_RECOVERED: "Memulihkan kata sandi pemilik",
 };
 
-const roleLabels: Record<Item["actorRole"], string> = {
-  OWNER: "Pemilik",
-  INVITATION_MANAGER: "Admin undangan",
-  GUEST_MANAGER: "Pengelola tamu",
-  CHECKIN_STAFF: "Penerima tamu",
-};
+const roleList = (value: unknown) =>
+  Array.isArray(value) && value.every(isAdminRole);
+const roleNames = (roles: Item["newRoles"]) =>
+  roles.map((role) => roleLabels[role]).join(", ");
 
 const fieldLabels: Record<string, string> = {
   displayName: "nama undangan",
@@ -93,8 +100,12 @@ function isActivityList(value: unknown): value is AdminActivityListResponse {
         item !== null &&
         typeof item.id === "string" &&
         typeof item.occurredAt === "string" &&
-        item.action in actionLabels &&
-        item.actorRole in roleLabels &&
+        Object.hasOwn(actionLabels, item.action) &&
+        isAdminRole(item.actorRole) &&
+        (item.targetAdminUser === null ||
+          typeof item.targetAdminUser?.email === "string") &&
+        roleList(item.previousRoles) &&
+        roleList(item.newRoles) &&
         typeof item.actor?.email === "string" &&
         Array.isArray(item.changedFields),
     ) &&
@@ -128,6 +139,20 @@ function Target({ item }: { item: Item }) {
       {label} {value}
     </span>
   );
+  if (item.targetAdminUser)
+    return (
+      <>
+        <span className="block wrap-anywhere">
+          {item.targetAdminUser.email}
+        </span>
+        {(item.previousRoles.length > 0 || item.newRoles.length > 0) && (
+          <span className="block text-xs text-muted-foreground">
+            {roleNames(item.previousRoles) || "Tanpa peran"} →{" "}
+            {roleNames(item.newRoles) || "Tanpa peran"}
+          </span>
+        )}
+      </>
+    );
   if (item.importBatch) {
     const batch = item.importBatch;
     return (
@@ -212,15 +237,15 @@ export default async function ActivityPage({
   if (session.kind !== "authenticated")
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (session.auth.user.mustChangePassword) redirect("/account/password");
-  if (session.auth.user.role !== "OWNER")
-    redirect(accountHome(session.auth.user.role));
+  if (!isOwner(session.auth.user.roles))
+    redirect(accountHome(session.auth.user.roles));
   const result = await readActivity(page);
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   return (
     <>
       <PageHeader
         title="Aktivitas"
-        description="Perubahan undangan dan impor yang berhasil, terbaru dahulu. Waktu dalam WIB."
+        description="Perubahan undangan, impor, dan akses staf yang berhasil, terbaru dahulu. Waktu dalam WIB."
       />
       {result.kind !== "ready" ? (
         <ReadError
@@ -235,7 +260,7 @@ export default async function ActivityPage({
               <h2>Belum ada aktivitas</h2>
             </EmptyTitle>
             <EmptyDescription>
-              Perubahan undangan dan impor akan tercatat di sini.
+              Perubahan undangan, impor, dan akses staf akan tercatat di sini.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

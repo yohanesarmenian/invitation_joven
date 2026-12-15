@@ -47,7 +47,7 @@ export function LoginForm({
       window.location.replace(
         result.auth.user.mustChangePassword
           ? "/account/password"
-          : accountHome(result.auth.user.role),
+          : accountHome(result.auth.user.roles),
       );
       return;
     }

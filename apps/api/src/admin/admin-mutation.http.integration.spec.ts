@@ -13,6 +13,7 @@ import { AdminPasswordService } from "../auth/password.service.js";
 import { AdminSessionTokenService } from "../auth/session-token.service.js";
 import { getDatabaseUrl } from "../database/database-url.js";
 import {
+  AdminRole,
   CheckinPassStatus,
   InvitationStatus,
   PrismaClient,
@@ -58,6 +59,7 @@ async function createOwnerAndSession() {
     data: {
       email: OWNER_EMAIL,
       passwordHash: await passwordService.hashPassword(OWNER_PASSWORD),
+      roles: [AdminRole.OWNER],
     },
   });
   const tokens = tokenService.generateSessionTokens();
@@ -245,11 +247,14 @@ describe("admin invitation mutations HTTP integration", () => {
       eventIds: [event.id],
     });
     const session = await createOwnerAndSession();
-    const detail = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${existing.invitation.id}`,
-    });
+    const detail = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${existing.invitation.id}`,
+      });
     const updateBody = {
       displayName: "Security Updated",
       expectedUpdatedAt: detail.json().invitation.updatedAt,
@@ -287,39 +292,50 @@ describe("admin invitation mutations HTTP integration", () => {
         payload: route.payload,
         url: route.url,
       });
-      expect(missingSession.statusCode, `${route.method} ${route.url}`).toBe(401);
+      expect(missingSession.statusCode, `${route.method} ${route.url}`).toBe(
+        401,
+      );
       expect(missingSession.json()).toMatchObject({
         error: { code: "UNAUTHENTICATED" },
       });
     }
 
     for (const route of routes) {
-      const missingCsrf = await app.getHttpAdapter().getInstance().inject({
-        headers: { cookie: session.cookie, origin: ADMIN_ORIGIN },
-        method: route.method,
-        payload: route.payload,
-        url: route.url,
-      });
-      const wrongCsrf = await app.getHttpAdapter().getInstance().inject({
-        headers: {
-          cookie: session.cookie,
-          origin: ADMIN_ORIGIN,
-          "x-csrf-token": "wrong",
-        },
-        method: route.method,
-        payload: route.payload,
-        url: route.url,
-      });
-      const badOrigin = await app.getHttpAdapter().getInstance().inject({
-        headers: {
-          cookie: session.cookie,
-          origin: "http://localhost:3001.evil.test",
-          "x-csrf-token": session.csrfToken,
-        },
-        method: route.method,
-        payload: route.payload,
-        url: route.url,
-      });
+      const missingCsrf = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: { cookie: session.cookie, origin: ADMIN_ORIGIN },
+          method: route.method,
+          payload: route.payload,
+          url: route.url,
+        });
+      const wrongCsrf = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: {
+            cookie: session.cookie,
+            origin: ADMIN_ORIGIN,
+            "x-csrf-token": "wrong",
+          },
+          method: route.method,
+          payload: route.payload,
+          url: route.url,
+        });
+      const badOrigin = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: {
+            cookie: session.cookie,
+            origin: "http://localhost:3001.evil.test",
+            "x-csrf-token": session.csrfToken,
+          },
+          method: route.method,
+          payload: route.payload,
+          url: route.url,
+        });
 
       for (const response of [missingCsrf, wrongCsrf, badOrigin]) {
         expect(response.statusCode).toBe(403);
@@ -329,12 +345,15 @@ describe("admin invitation mutations HTTP integration", () => {
       }
     }
 
-    const validCreate = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: validCreateBody([event.id]),
-      url: "/api/admin/invitations",
-    });
+    const validCreate = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: validCreateBody([event.id]),
+        url: "/api/admin/invitations",
+      });
     expect(validCreate.statusCode).toBe(201);
   });
 
@@ -369,12 +388,15 @@ describe("admin invitation mutations HTTP integration", () => {
     const ceremony = await createEvent({ displayOrder: 1, slug: "create-a" });
     const reception = await createEvent({ displayOrder: 2, slug: "create-b" });
 
-    const response = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: validCreateBody([ceremony.id, reception.id]),
-      url: "/api/admin/invitations",
-    });
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: validCreateBody([ceremony.id, reception.id]),
+        url: "/api/admin/invitations",
+      });
     const body = response.json();
     const invitation = await prisma.invitation.findUniqueOrThrow({
       include: {
@@ -385,10 +407,13 @@ describe("admin invitation mutations HTTP integration", () => {
       where: { id: body.invitation.id },
     });
     const publicCredential = credentialFromPublicUrl(body.publicUrl);
-    const publicLookup = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${publicCredential}`,
-    });
+    const publicLookup = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${publicCredential}`,
+      });
 
     expect(response.statusCode).toBe(201);
     expect(body).toMatchObject({
@@ -432,14 +457,15 @@ describe("admin invitation mutations HTTP integration", () => {
     expect(invitation.publicTokenHash).not.toBe(publicCredential);
     expect(invitation.rsvp).toBeNull();
     expect(invitation.invitees.map((invitee) => invitee.displayOrder)).toEqual([
-      0,
-      1,
+      0, 1,
     ]);
-    expect(invitation.invitationEvents.map((row) => row.eventId).sort()).toEqual(
-      [ceremony.id, reception.id].sort(),
-    );
+    expect(
+      invitation.invitationEvents.map((row) => row.eventId).sort(),
+    ).toEqual([ceremony.id, reception.id].sort());
     expect(publicLookup.statusCode).toBe(200);
-    expect(publicLookup.json().invitation.displayName).toBe("Created Household");
+    expect(publicLookup.json().invitation.displayName).toBe(
+      "Created Household",
+    );
     expect(responseKeys(body)).not.toContain("publicTokenHash");
     expect(responseKeys(body)).not.toContain("tokenHash");
     expect(responseKeys(body)).not.toContain("qrPayload");
@@ -560,54 +586,69 @@ describe("admin invitation mutations HTTP integration", () => {
         openCount: 3,
       },
     );
-    const detail = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${invitation.id}`,
-    });
+    const detail = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${invitation.id}`,
+      });
     const original = await prisma.invitation.findUniqueOrThrow({
       where: { id: invitation.id },
     });
 
-    const response = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "PATCH",
-      payload: {
-        allowPlusOne: true,
-        displayName: "Edited Household",
-        expectedUpdatedAt: detail.json().invitation.updatedAt,
-        greetingName: "",
-        maxAdditionalChildren: 1,
-        notes: " edited notes ",
-        rsvpDeadlineAt: null,
-      },
-      url: `/api/admin/invitations/${invitation.id}`,
-    });
-    const stale = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "PATCH",
-      payload: {
-        displayName: "Stale Household",
-        expectedUpdatedAt: detail.json().invitation.updatedAt,
-      },
-      url: `/api/admin/invitations/${invitation.id}`,
-    });
-    const immutable = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "PATCH",
-      payload: {
-        expectedUpdatedAt: response.json().invitation.updatedAt,
-        publicTokenVersion: 99,
-      },
-      url: `/api/admin/invitations/${invitation.id}`,
-    });
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "PATCH",
+        payload: {
+          allowPlusOne: true,
+          displayName: "Edited Household",
+          expectedUpdatedAt: detail.json().invitation.updatedAt,
+          greetingName: "",
+          maxAdditionalChildren: 1,
+          notes: " edited notes ",
+          rsvpDeadlineAt: null,
+        },
+        url: `/api/admin/invitations/${invitation.id}`,
+      });
+    const stale = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "PATCH",
+        payload: {
+          displayName: "Stale Household",
+          expectedUpdatedAt: detail.json().invitation.updatedAt,
+        },
+        url: `/api/admin/invitations/${invitation.id}`,
+      });
+    const immutable = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "PATCH",
+        payload: {
+          expectedUpdatedAt: response.json().invitation.updatedAt,
+          publicTokenVersion: 99,
+        },
+        url: `/api/admin/invitations/${invitation.id}`,
+      });
     const after = await prisma.invitation.findUniqueOrThrow({
       where: { id: invitation.id },
     });
-    const publicLookup = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${publicCredential}`,
-    });
+    const publicLookup = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${publicCredential}`,
+      });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().invitation).toMatchObject({
@@ -704,26 +745,35 @@ describe("admin invitation mutations HTTP integration", () => {
   it("serializes concurrent edits with one success and one conflict", async () => {
     const session = await createOwnerAndSession();
     const { invitation } = await createInvitation(credentialService);
-    const detail = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${invitation.id}`,
-    });
+    const detail = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${invitation.id}`,
+      });
     const expectedUpdatedAt = detail.json().invitation.updatedAt;
 
     const [left, right] = await Promise.all([
-      app.getHttpAdapter().getInstance().inject({
-        headers: ownerHeaders(session),
-        method: "PATCH",
-        payload: { displayName: "Left Edit", expectedUpdatedAt },
-        url: `/api/admin/invitations/${invitation.id}`,
-      }),
-      app.getHttpAdapter().getInstance().inject({
-        headers: ownerHeaders(session),
-        method: "PATCH",
-        payload: { displayName: "Right Edit", expectedUpdatedAt },
-        url: `/api/admin/invitations/${invitation.id}`,
-      }),
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method: "PATCH",
+          payload: { displayName: "Left Edit", expectedUpdatedAt },
+          url: `/api/admin/invitations/${invitation.id}`,
+        }),
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method: "PATCH",
+          payload: { displayName: "Right Edit", expectedUpdatedAt },
+          url: `/api/admin/invitations/${invitation.id}`,
+        }),
     ]);
     const statuses = [left.statusCode, right.statusCode].sort();
     const after = await prisma.invitation.findUniqueOrThrow({
@@ -742,39 +792,54 @@ describe("admin invitation mutations HTTP integration", () => {
     const missingId = randomUUID();
     const timestamp = new Date("2026-10-01T00:00:00.000Z").toISOString();
 
-    const patchMissing = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "PATCH",
-      payload: { displayName: "Missing", expectedUpdatedAt: timestamp },
-      url: `/api/admin/invitations/${missingId}`,
-    });
-    const patchArchived = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "PATCH",
-      payload: {
-        displayName: "Archived",
-        expectedUpdatedAt: archived.invitation.updatedAt.toISOString(),
-      },
-      url: `/api/admin/invitations/${archived.invitation.id}`,
-    });
-    const archiveMissing = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: {},
-      url: `/api/admin/invitations/${missingId}/archive`,
-    });
-    const regenerateMissing = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: { expectedTokenVersion: 1 },
-      url: `/api/admin/invitations/${missingId}/regenerate-token`,
-    });
-    const regenerateArchived = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: { expectedTokenVersion: 1 },
-      url: `/api/admin/invitations/${archived.invitation.id}/regenerate-token`,
-    });
+    const patchMissing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "PATCH",
+        payload: { displayName: "Missing", expectedUpdatedAt: timestamp },
+        url: `/api/admin/invitations/${missingId}`,
+      });
+    const patchArchived = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "PATCH",
+        payload: {
+          displayName: "Archived",
+          expectedUpdatedAt: archived.invitation.updatedAt.toISOString(),
+        },
+        url: `/api/admin/invitations/${archived.invitation.id}`,
+      });
+    const archiveMissing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: {},
+        url: `/api/admin/invitations/${missingId}/archive`,
+      });
+    const regenerateMissing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: { expectedTokenVersion: 1 },
+        url: `/api/admin/invitations/${missingId}/regenerate-token`,
+      });
+    const regenerateArchived = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: { expectedTokenVersion: 1 },
+        url: `/api/admin/invitations/${archived.invitation.id}/regenerate-token`,
+      });
 
     expect(patchMissing.statusCode).toBe(404);
     expect(patchArchived.statusCode).toBe(409);
@@ -805,41 +870,62 @@ describe("admin invitation mutations HTTP integration", () => {
       },
     });
 
-    const first = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: {},
-      url: `/api/admin/invitations/${created.invitation.id}/archive`,
-    });
-    const second = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: {},
-      url: `/api/admin/invitations/${created.invitation.id}/archive`,
-    });
-    const adminDetail = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${created.invitation.id}`,
-    });
-    const adminPublicUrl = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${created.invitation.id}/public-url`,
-    });
-    const publicInvitation = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${created.publicCredential}`,
-    });
-    const publicRsvp = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${created.publicCredential}/rsvp`,
-    });
-    const publicMessage = await app.getHttpAdapter().getInstance().inject({
-      method: "POST",
-      payload: { message: "hello" },
-      url: `/api/public/invitations/${created.publicCredential}/messages`,
-    });
+    const first = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: {},
+        url: `/api/admin/invitations/${created.invitation.id}/archive`,
+      });
+    const second = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: {},
+        url: `/api/admin/invitations/${created.invitation.id}/archive`,
+      });
+    const adminDetail = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${created.invitation.id}`,
+      });
+    const adminPublicUrl = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${created.invitation.id}/public-url`,
+      });
+    const publicInvitation = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${created.publicCredential}`,
+      });
+    const publicRsvp = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${created.publicCredential}/rsvp`,
+      });
+    const publicMessage = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "POST",
+        payload: { message: "hello" },
+        url: `/api/public/invitations/${created.publicCredential}/messages`,
+      });
 
     expect(first.statusCode).toBe(200);
     expect(second.statusCode).toBe(200);
@@ -864,18 +950,24 @@ describe("admin invitation mutations HTTP integration", () => {
     const { invitation } = await createInvitation(credentialService);
 
     const [left, right] = await Promise.all([
-      app.getHttpAdapter().getInstance().inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: {},
-        url: `/api/admin/invitations/${invitation.id}/archive`,
-      }),
-      app.getHttpAdapter().getInstance().inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: {},
-        url: `/api/admin/invitations/${invitation.id}/archive`,
-      }),
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method: "POST",
+          payload: {},
+          url: `/api/admin/invitations/${invitation.id}/archive`,
+        }),
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method: "POST",
+          payload: {},
+          url: `/api/admin/invitations/${invitation.id}/archive`,
+        }),
     ]);
 
     expect([left.statusCode, right.statusCode]).toEqual([200, 200]);
@@ -899,45 +991,66 @@ describe("admin invitation mutations HTTP integration", () => {
       referenceCode: before.referenceCode,
       tag: deriveShortTag(created.publicCredential),
     });
-    const urlBefore = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${created.invitation.id}/public-url`,
-    });
+    const urlBefore = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${created.invitation.id}/public-url`,
+      });
 
-    const response = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: { expectedTokenVersion: 1 },
-      url: `/api/admin/invitations/${created.invitation.id}/regenerate-token`,
-    });
-    const stale = await app.getHttpAdapter().getInstance().inject({
-      headers: ownerHeaders(session),
-      method: "POST",
-      payload: { expectedTokenVersion: 1 },
-      url: `/api/admin/invitations/${created.invitation.id}/regenerate-token`,
-    });
-    const recovery = await app.getHttpAdapter().getInstance().inject({
-      headers: { cookie: session.cookie },
-      method: "GET",
-      url: `/api/admin/invitations/${created.invitation.id}/public-url`,
-    });
+    const response = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: { expectedTokenVersion: 1 },
+        url: `/api/admin/invitations/${created.invitation.id}/regenerate-token`,
+      });
+    const stale = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "POST",
+        payload: { expectedTokenVersion: 1 },
+        url: `/api/admin/invitations/${created.invitation.id}/regenerate-token`,
+      });
+    const recovery = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: `/api/admin/invitations/${created.invitation.id}/public-url`,
+      });
     const after = await prisma.invitation.findUniqueOrThrow({
       where: { id: created.invitation.id },
     });
-    const oldLookup = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${created.publicCredential}`,
-    });
-    const oldShortLookup = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${oldShortSegment}`,
-    });
+    const oldLookup = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${created.publicCredential}`,
+      });
+    const oldShortLookup = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${oldShortSegment}`,
+      });
     const newCredential = credentialFromPublicUrl(response.json().publicUrl);
-    const newLookup = await app.getHttpAdapter().getInstance().inject({
-      method: "GET",
-      url: `/api/public/invitations/${newCredential}`,
-    });
+    const newLookup = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: "GET",
+        url: `/api/public/invitations/${newCredential}`,
+      });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
@@ -970,18 +1083,24 @@ describe("admin invitation mutations HTTP integration", () => {
     const { invitation } = await createInvitation(credentialService);
 
     const [left, right] = await Promise.all([
-      app.getHttpAdapter().getInstance().inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: { expectedTokenVersion: 1 },
-        url: `/api/admin/invitations/${invitation.id}/regenerate-token`,
-      }),
-      app.getHttpAdapter().getInstance().inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: { expectedTokenVersion: 1 },
-        url: `/api/admin/invitations/${invitation.id}/regenerate-token`,
-      }),
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method: "POST",
+          payload: { expectedTokenVersion: 1 },
+          url: `/api/admin/invitations/${invitation.id}/regenerate-token`,
+        }),
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          headers: ownerHeaders(session),
+          method: "POST",
+          payload: { expectedTokenVersion: 1 },
+          url: `/api/admin/invitations/${invitation.id}/regenerate-token`,
+        }),
     ]);
     const after = await prisma.invitation.findUniqueOrThrow({
       where: { id: invitation.id },

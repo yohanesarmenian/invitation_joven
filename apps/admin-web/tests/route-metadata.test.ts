@@ -54,9 +54,9 @@ const routes: [{ title: unknown }, string, string?][] = [
   ],
   [activity, "Aktivitas", "/settings/activity"],
   [password, "Ubah Kata Sandi"],
-  [checkin, "Buku Tamu"],
+  [checkin, "Akses Belum Aktif"],
   [login, "Masuk"],
-  [reception, "Buku Tamu"],
+  [reception, "Akses Belum Aktif"],
 ];
 
 // Owner rule 2026-12-13 (glossary §1): titles, menus and breadcrumbs are Title Case.

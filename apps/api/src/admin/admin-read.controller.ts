@@ -15,7 +15,7 @@ import { ApiErrorEnvelopeDto } from "../common/api-error.dto.js";
 import { AdminRole } from "../generated/prisma/client.js";
 import {
   assertManagerInvitationQuery,
-  isInvitationManager,
+  usesManagerView,
   managerInvitationDetail,
   managerInvitationList,
 } from "./invitation-manager-view.js";
@@ -118,7 +118,7 @@ export class AdminReadController {
   ): Promise<AdminInvitationListResponseDto> {
     const bag = query as Record<string, unknown>;
 
-    if (!isInvitationManager(request)) {
+    if (!usesManagerView(request)) {
       return this.adminReadService.listInvitations(bag);
     }
     assertManagerInvitationQuery(bag);
@@ -139,7 +139,7 @@ export class AdminReadController {
   ): Promise<AdminInvitationDetailResponseDto> {
     const detail = await this.adminReadService.getInvitationDetail(invitationId);
 
-    return isInvitationManager(request)
+    return usesManagerView(request)
       ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }
       : detail;
   }

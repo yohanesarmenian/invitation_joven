@@ -495,22 +495,28 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     const email = "admin-undangan@example.com";
     const created = await send(owner, "POST", "/api/admin/staff", {
       email,
-      role: "INVITATION_MANAGER",
+      roles: ["INVITATION_MANAGER"],
     });
     expect(created.statusCode, created.body).toBe(201);
     expect(created.json().staff).toMatchObject({
       email,
-      role: "INVITATION_MANAGER",
+      roles: ["INVITATION_MANAGER"],
       mustChangePassword: true,
     });
     const staffId = created.json().staff.id;
     const listed = (await send(owner, "GET", "/api/admin/staff")).json().items;
     expect(
-      listed.map((row: { email: string; role: string }) => [
-        row.email,
-        row.role,
-      ]),
-    ).toEqual([[email, "INVITATION_MANAGER"]]);
+      listed
+        .filter((row: { email: string }) => row.email === email)
+        .map((row: { roles: string[] }) => row.roles),
+    ).toEqual([["INVITATION_MANAGER"]]);
+    const version = async () =>
+      (
+        await prisma.adminUser.findUniqueOrThrow({
+          select: { accessVersion: true },
+          where: { id: staffId },
+        })
+      ).accessVersion;
 
     const login = async (password: string) => {
       const response = await app
@@ -559,6 +565,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     ).toBe(200);
 
     const disabled = await send(owner, "PATCH", `/api/admin/staff/${staffId}`, {
+      expectedAccessVersion: await version(),
       status: "DISABLED",
     });
     expect(disabled.statusCode).toBe(200);
@@ -572,6 +579,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     expect(
       (
         await send(owner, "PATCH", `/api/admin/staff/${staffId}`, {
+          expectedAccessVersion: await version(),
           status: "ACTIVE",
         })
       ).statusCode,
@@ -580,6 +588,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       owner,
       "POST",
       `/api/admin/staff/${staffId}/reset-password`,
+      { expectedAccessVersion: await version() },
     );
     expect(reset.statusCode).toBe(200);
     const afterReset = await login(reset.json().temporaryPassword);
@@ -1051,7 +1060,10 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
         "importBatch",
         "invitationId",
         "messageTemplate",
+        "newRoles",
         "occurredAt",
+        "previousRoles",
+        "targetAdminUser",
       ]);
     }
     expect(items[2]).toMatchObject({

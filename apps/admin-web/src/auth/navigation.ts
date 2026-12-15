@@ -1,12 +1,11 @@
-import type { AdminAuthResponse } from "@wedding-invitation/api-client/src/index";
+import { accessArea, type AdminRole } from "./roles";
 
-const homes: Record<AdminAuthResponse["user"]["role"], string> = {
-  OWNER: "/",
-  INVITATION_MANAGER: "/invitations",
-  GUEST_MANAGER: "/reception",
-  CHECKIN_STAFF: "/checkin",
-};
+const homes = {
+  owner: "/",
+  manager: "/invitations",
+  none: "/checkin",
+} as const;
 
-export function accountHome(role: AdminAuthResponse["user"]["role"]) {
-  return homes[role];
+export function accountHome(roles: readonly AdminRole[]) {
+  return homes[accessArea(roles)];
 }

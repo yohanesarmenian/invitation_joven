@@ -47,8 +47,8 @@ export const navigationGroups: NavigationGroup[] = [
 ];
 
 /** Admin undangan sees only the invitation workspace; the API enforces the same split. */
-export function navigationFor(role: "OWNER" | "INVITATION_MANAGER") {
-  return role === "OWNER"
+export function navigationFor(area: "owner" | "manager") {
+  return area === "owner"
     ? navigationGroups
     : [{ label: "Tamu", items: [navigationGroups[1]!.items[0]!] }];
 }

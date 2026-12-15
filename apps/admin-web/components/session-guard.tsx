@@ -15,6 +15,7 @@ import {
   signIn,
 } from "../src/auth/browser-client";
 import { accountHome } from "../src/auth/navigation";
+import { accessArea, sameAccess } from "../src/auth/roles";
 import {
   ACTIVITY_EVENTS,
   ACTIVITY_INTERVAL_MS,
@@ -67,6 +68,8 @@ const RETRY_AFTER_MS = 10_000;
 export function SessionGuard({ auth }: { auth: AdminAuthResponse }) {
   const { isDirty } = useUnsavedChanges();
   const [status, setStatus] = useState<Status>({ kind: "active" });
+  const { id, mustChangePassword } = auth.user;
+  const area = accessArea(auth.user.roles);
   const [offline, setOffline] = useState(false);
   const [dismissedAbsolute, setDismissedAbsolute] = useState(false);
   const [dirtyNotice, setDirtyNotice] = useState(false);
@@ -123,12 +126,7 @@ export function SessionGuard({ auth }: { auth: AdminAuthResponse }) {
     };
 
     const adopt = (next: AdminAuthResponse) => {
-      if (
-        next.user.id !== auth.user.id ||
-        next.user.role !== auth.user.role ||
-        // A newly required password change; the password page itself starts with one.
-        (next.user.mustChangePassword && !auth.user.mustChangePassword)
-      )
+      if (!sameAccess({ id, area, mustChangePassword }, next.user))
         return false;
       renewCsrf(live.csrfToken, next.csrfToken);
       live.csrfToken = next.csrfToken;
@@ -277,19 +275,15 @@ export function SessionGuard({ auth }: { auth: AdminAuthResponse }) {
       channel.current = null;
       window.clearInterval(timer);
     };
-  }, [auth.user.id, auth.user.role, auth.user.mustChangePassword, isDirty]);
+  }, [id, area, mustChangePassword, isDirty]);
 
   async function signedIn(next: AdminAuthResponse) {
-    if (
-      next.user.id !== auth.user.id ||
-      next.user.role !== auth.user.role ||
-      (next.user.mustChangePassword && !auth.user.mustChangePassword)
-    ) {
-      // Different account, changed role or forced password change: drop everything in memory.
+    if (!sameAccess({ id, area, mustChangePassword }, next.user)) {
+      // Different account, changed access area or forced password change: drop everything in memory.
       leaveDiscardingDrafts(
         next.user.mustChangePassword
           ? "/account/password"
-          : accountHome(next.user.role),
+          : accountHome(next.user.roles),
       );
       return;
     }
