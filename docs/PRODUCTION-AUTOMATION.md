@@ -89,6 +89,8 @@ The release target is the Invitation clone on OVH (server 0y0todmdmphxqrqh8on3gf
 
 An ordinary release still needs a healthy application and existing applied history. Only the manual first start accepts confirmed empty history. The migration process checks the production baseline before Prisma runs. Only the disposable Compose fixtures `invitation_ci` and `invitation_failure_qa` can start empty. The latter must reach the deliberately invalid migration so the smoke test can verify the failed Prisma record. A failed first start, partial image change or ambiguous POST requires manual reconciliation. Do not fabricate deployment records or repeat a deployment blindly.
 
+Coolify 4.7.10 [copies the source application fields during cloning](https://github.com/coollabsio/coolify/blob/v4.7.10/bootstrap/helpers/applications.php#L580-L594). For the unused OVH resource only, an absent configuration hash or the exact inherited value from the [approved source plan](https://github.com/yohanesarmenian/invitation_joven/actions/runs/49487660916) is expected. The pinned fingerprint is SHA-256 over the lower-case hexadecimal `previousConfigurationHash` string, without a newline. This value establishes no deployment history. The stopped state, empty deployment list, image pins and storage identity remain required. The plan seals the actual initial value, checks it again before writes and requires a new applied hash after startup. Do not replace the pin to clear a diagnostic failure.
+
 ### Production configuration
 
 Complete these one-time UI actions before enabling releases:
