@@ -797,7 +797,10 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     .last()
     .click();
   await expect(
-    page.getByRole("rowheader", { name: "New sample household Dear guests" }),
+    page.getByRole("rowheader", {
+      name: "New sample household Belum ditentukan · Dear guests",
+      exact: true,
+    }),
   ).toHaveCount(1);
 });
 test("detail maps safe projections and loads public link only on demand", async ({
