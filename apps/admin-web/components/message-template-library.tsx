@@ -66,17 +66,17 @@ const sideList = (defaults: InvitationSide[]) =>
 
 const conflictText: Partial<Record<TemplateConflict, string>> = {
   MESSAGE_TEMPLATE_LOCK_BUSY:
-    "Templat sedang diperbarui oleh proses lain. Tunggu sebentar, lalu coba lagi.",
+    "Template sedang diperbarui oleh proses lain. Tunggu sebentar, lalu coba lagi.",
   MESSAGE_TEMPLATE_NOT_ARCHIVED:
-    "Templat ini sudah dipulihkan di tempat lain, jadi tidak dihapus. Daftar sudah dimuat ulang.",
+    "Template ini sudah dipulihkan di tempat lain, jadi tidak dihapus. Daftar sudah dimuat ulang.",
   MESSAGE_TEMPLATE_IN_USE:
-    "Templat ini masih dipakai undangan atau menjadi templat bawaan, jadi tidak dihapus. Daftar sudah dimuat ulang.",
+    "Template ini masih dipakai undangan atau menjadi template default, jadi tidak dihapus. Daftar sudah dimuat ulang.",
   MESSAGE_TEMPLATE_INCOMPATIBLE:
-    "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
+    "Template ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
   MESSAGE_TEMPLATE_ARCHIVED:
-    "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
+    "Template ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
   MESSAGE_TEMPLATE_SIDE_IN_USE:
-    "Templat ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
+    "Template ini tidak dapat dipilih untuk pihak tersebut. Daftar sudah dimuat ulang.",
 };
 
 function failureText(
@@ -86,13 +86,13 @@ function failureText(
   if (result.kind === "conflict")
     return (
       conflictText[result.code] ??
-      "Templat ini baru saja diubah di tempat lain. Daftar sudah dimuat ulang; coba lagi."
+      "Template ini sudah berubah. Daftar sudah dimuat ulang; periksa versi terbaru, lalu coba lagi."
     );
   if (result.kind === "not-found")
-    return "Templat ini tidak ditemukan lagi. Daftar sudah dimuat ulang.";
+    return "Template ini tidak ditemukan lagi. Daftar sudah dimuat ulang.";
   if (result.kind === "forbidden")
     return "Masuk lagi sebagai pemilik untuk melanjutkan.";
-  return "Perubahan belum dapat dipastikan. Daftar sudah dimuat ulang untuk melihat hasilnya.";
+  return "Perubahan mungkin sudah tersimpan. Daftar sudah dimuat ulang; periksa hasilnya sebelum mencoba lagi.";
 }
 
 export function MessageTemplateLibrary({
@@ -186,11 +186,11 @@ export function MessageTemplateLibrary({
   if (!library)
     return readFailed === "forbidden" ? (
       <PageError title="Akses tidak tersedia" link={homeLink}>
-        Hanya pemilik yang dapat mengelola templat pesan.
+        Hanya pemilik yang dapat mengelola template pesan.
       </PageError>
     ) : readFailed ? (
       <PageError
-        title="Belum dapat memuat templat pesan"
+        title="Belum dapat memuat template pesan"
         retry={() => {
           setReadFailed(undefined);
           void reload();
@@ -199,7 +199,7 @@ export function MessageTemplateLibrary({
         Periksa koneksi Anda, lalu coba lagi.
       </PageError>
     ) : (
-      <LoadingState label="Memuat templat pesan…">
+      <LoadingState label="Memuat template pesan…">
         <TableSkeleton rows={4} />
       </LoadingState>
     );
@@ -224,18 +224,18 @@ export function MessageTemplateLibrary({
         <CardHeader>
           <CardTitle asChild>
             <h2 id="template-library-heading" className="text-base">
-              Templat bernama
+              Daftar template
             </h2>
           </CardTitle>
           <CardDescription className="tabular-nums">
             {templates.length.toLocaleString("id-ID")} dari{" "}
-            {MAX_MESSAGE_TEMPLATES} templat, termasuk yang diarsipkan
+            {MAX_MESSAGE_TEMPLATES} template, termasuk yang diarsipkan
           </CardDescription>
         </CardHeader>
         {problem && <ActionFeedback tone="warning">{problem}</ActionFeedback>}
         <div className="flex flex-wrap items-end gap-3">
           <StatusTabs
-            label="Status templat"
+            label="Status template"
             value={status}
             options={[
               ["active", "Aktif", templates.length - archived],
@@ -251,7 +251,7 @@ export function MessageTemplateLibrary({
             <div className="min-w-40 flex-1 sm:max-w-64">
               <FormSelect
                 id="template-side-filter"
-                aria-label="Pihak templat"
+                aria-label="Pihak template"
                 value={side}
                 emptyLabel="Pihak apa saja"
                 options={sideFilterOptions}
@@ -260,8 +260,8 @@ export function MessageTemplateLibrary({
             </div>
             <Input
               type="search"
-              aria-label="Cari nama templat"
-              placeholder="Cari nama templat"
+              aria-label="Cari nama template"
+              placeholder="Cari nama template"
               value={search}
               className="min-w-40 flex-1 sm:max-w-72"
               onChange={(event) => setSearch(event.target.value)}
@@ -273,17 +273,17 @@ export function MessageTemplateLibrary({
             <EmptyHeader>
               <EmptyTitle>
                 {filtered
-                  ? "Tidak ada templat yang cocok"
+                  ? "Tidak ada template yang cocok"
                   : status === "archived"
-                    ? "Belum ada templat yang diarsipkan"
-                    : "Belum ada templat bernama"}
+                    ? "Belum ada template yang diarsipkan"
+                    : "Belum ada template"}
               </EmptyTitle>
               <EmptyDescription>
                 {filtered
                   ? "Ubah pihak atau kata pencarian."
                   : status === "archived"
-                    ? "Templat yang diarsipkan muncul di sini dan dapat dipulihkan."
-                    : "Semua undangan memakai Templat umum. Buat templat untuk pesan yang berbeda per kelompok tamu."}
+                    ? "Template yang diarsipkan muncul di sini dan dapat dipulihkan."
+                    : "Semua undangan memakai pesan umum. Buat template untuk pesan yang berbeda per kelompok tamu."}
               </EmptyDescription>
             </EmptyHeader>
             {(filtered || status === "active") && (
@@ -300,7 +300,7 @@ export function MessageTemplateLibrary({
                   </Button>
                 ) : (
                   <Button asChild>
-                    <Link href={`${PAGE}/new`}>Buat templat</Link>
+                    <Link href={`${PAGE}/new`}>Buat template</Link>
                   </Button>
                 )}
               </EmptyContent>
@@ -311,13 +311,13 @@ export function MessageTemplateLibrary({
             containerClassName="rounded-lg border"
             containerProps={{
               role: "region",
-              "aria-label": "Tabel templat pesan",
+              "aria-label": "Tabel template pesan",
               tabIndex: 0,
             }}
             role="table"
           >
             <TableCaption className="sr-only">
-              Templat pesan, pihak, dan jumlah undangan yang memakainya
+              Template pesan, pihak, dan jumlah undangan yang memakainya
             </TableCaption>
             <TableHeader role="rowgroup">
               <TableRow role="row" className="hover:bg-transparent">
@@ -483,11 +483,12 @@ export function MessageTemplateLibrary({
         <CardHeader>
           <CardTitle asChild>
             <h2 id="side-defaults-heading" className="text-base">
-              Templat bawaan per pihak
+              Template default untuk impor
             </h2>
           </CardTitle>
           <CardDescription>
-            Dipakai saat impor untuk undangan yang belum memilih templat.
+            Dipakai saat impor bila kolom Templat Pesan kosong, sesuai pihak
+            undangan. Tanpa template default, undangan memakai pesan umum.
             Undangan yang sudah ada tidak berubah.
           </CardDescription>
         </CardHeader>
@@ -503,19 +504,19 @@ export function MessageTemplateLibrary({
                   id={`side-default-${defaultSide}`}
                   value={sideDefaults[defaultSide] ?? ""}
                   disabled={pending !== undefined}
-                  emptyLabel="Tanpa templat bawaan"
+                  emptyLabel="Tanpa template default"
                   options={options.map(({ id, name }) => [id, name] as const)}
                   onValueChange={(id) =>
                     void run(
                       `default-${defaultSide}`,
                       (token) => setSideDefault(defaultSide, id || null, token),
-                      `Templat bawaan ${templateSideLabels[defaultSide]} disimpan.`,
+                      `Template default ${templateSideLabels[defaultSide]} disimpan.`,
                     )
                   }
                 />
                 {options.length === 0 && (
                   <FieldDescription>
-                    Belum ada templat aktif untuk pihak ini.
+                    Belum ada template aktif untuk pihak ini.
                   </FieldDescription>
                 )}
               </Field>
@@ -528,8 +529,8 @@ export function MessageTemplateLibrary({
         <ConfirmationDialog
           id="archive-template-title"
           describedBy="archive-template-description"
-          heading="Arsipkan templat?"
-          confirmLabel="Arsipkan templat"
+          heading="Arsipkan template?"
+          confirmLabel="Arsipkan template"
           pending={pending === archiving.id}
           onCancel={() => setArchiving(undefined)}
           onConfirm={() => archive(archiving)}
@@ -540,7 +541,7 @@ export function MessageTemplateLibrary({
           {archiving.assignedCount > 0 ? (
             <p>
               Dipakai {count(archiving.assignedCount)}. Undangan tersebut tetap
-              memakai templat ini dan tidak dipindahkan ke templat lain.{" "}
+              memakai template ini dan tidak dipindahkan ke template lain.{" "}
               <Link
                 href={invitationsHref(archiving.id)}
                 prefetch={false}
@@ -550,16 +551,16 @@ export function MessageTemplateLibrary({
               </Link>
             </p>
           ) : (
-            <p>Belum ada undangan yang memakai templat ini.</p>
+            <p>Belum ada undangan yang memakai template ini.</p>
           )}
           {archiving.isDefaultFor.length > 0 && (
             <p>
-              Templat ini tidak lagi menjadi templat bawaan pihak{" "}
+              Template ini tidak lagi menjadi template default pihak{" "}
               {sideList(archiving.isDefaultFor)}.
             </p>
           )}
           <p>
-            Templat yang diarsipkan tidak dapat dipilih untuk undangan lain dan
+            Template yang diarsipkan tidak dapat dipilih untuk undangan lain dan
             dapat dipulihkan kapan saja.
           </p>
         </ConfirmationDialog>
@@ -594,7 +595,7 @@ function DeleteTemplateDialog({
     <ConfirmationDialog
       id="delete-template-title"
       describedBy="delete-template-description"
-      heading={blocked ? "Templat masih dipakai" : "Hapus templat permanen?"}
+      heading={blocked ? "Template masih dipakai" : "Hapus template permanen?"}
       confirmLabel="Hapus permanen"
       pendingLabel="Menghapus…"
       permanentDelete
@@ -613,7 +614,7 @@ function DeleteTemplateDialog({
           {assignedCount > 0 && (
             <p>
               Masih dipakai {count(assignedCount)}, termasuk undangan yang
-              diarsipkan. Pilih templat lain untuk undangan tersebut terlebih
+              diarsipkan. Pilih template lain untuk undangan tersebut terlebih
               dahulu.{" "}
               <Link
                 href={invitationsHref(template.id)}
@@ -626,8 +627,8 @@ function DeleteTemplateDialog({
           )}
           {isDefaultFor.length > 0 && (
             <p>
-              Masih menjadi templat bawaan pihak {sideList(isDefaultFor)}. Ganti
-              templat bawaan tersebut terlebih dahulu.
+              Masih menjadi template default pihak {sideList(isDefaultFor)}.
+              Ganti template default tersebut terlebih dahulu.
             </p>
           )}
         </>
@@ -638,8 +639,8 @@ function DeleteTemplateDialog({
             dihapus permanen. Tindakan ini tidak dapat dibatalkan.
           </p>
           <p>
-            Riwayat aktivitas tetap mencatat nama templat ini. Nama dan kuota
-            templat dapat dipakai lagi.
+            Riwayat aktivitas tetap mencatat nama template ini. Nama dan kuota
+            template dapat dipakai lagi.
           </p>
         </>
       )}

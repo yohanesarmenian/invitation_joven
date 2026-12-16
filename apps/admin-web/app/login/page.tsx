@@ -39,7 +39,7 @@ export default async function LoginPage({
               </h1>
             </CardTitle>
             <CardDescription>
-              Masuk dengan akun pribadi Anda sebagai anggota tim pernikahan.
+              Masuk dengan akun staf untuk mengelola undangan.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -10,7 +10,7 @@ import {
 import { FormSelect } from "./form-select";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./ui/field";
 
-/** OWNER-only "Templat pesan" choice for the create and edit forms. "" is Templat umum. */
+/** OWNER-only "Template pesan" choice for the create and edit forms. "" is pesan umum. */
 export function InvitationTemplateField({
   templates,
   side,
@@ -28,11 +28,11 @@ export function InvitationTemplateField({
   const problem = formTemplateProblem(templates, side, value, current);
   return (
     <Field data-invalid={Boolean(problem) || undefined}>
-      <FieldLabel htmlFor="messageTemplateId">Templat pesan</FieldLabel>
+      <FieldLabel htmlFor="messageTemplateId">Template pesan</FieldLabel>
       <FormSelect
         id="messageTemplateId"
         value={value}
-        emptyLabel="Templat umum (tanpa templat)"
+        emptyLabel="Pakai pesan umum"
         options={formTemplateOptions(templates, side, current, value)}
         onValueChange={onChange}
         aria-invalid={Boolean(problem)}

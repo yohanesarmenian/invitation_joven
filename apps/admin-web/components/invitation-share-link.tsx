@@ -2,10 +2,7 @@
 import { ActionFeedback } from "./action-feedback";
 import { useState } from "react";
 import { toast } from "sonner";
-import {
-  safeInvitationUrl,
-  whatsappInvitationUrl,
-} from "../src/invitations/create-workflow";
+import { whatsappInvitationUrl } from "../src/invitations/create-workflow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
@@ -13,7 +10,9 @@ import { Field, FieldDescription, FieldLabel } from "./ui/field";
 export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
   const [message, setMessage] = useState("");
   const [tone, setTone] = useState<"info" | "warning">("info");
-  if (!safeInvitationUrl(publicUrl))
+  const [handed, setHanded] = useState(false);
+  const share = whatsappInvitationUrl(publicUrl);
+  if (!share)
     return (
       <ActionFeedback tone="error">
         Tautan belum dapat diverifikasi. Buka detail undangan dan muat tautan
@@ -59,18 +58,16 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         </Button>
         <Button asChild variant="secondary">
           <a
-            href={whatsappInvitationUrl(publicUrl)!}
+            href={share.app}
             onClick={() => {
+              setHanded(true);
               setTone("info");
               setMessage(
-                "WhatsApp sudah dibuka. Periksa pesan sebelum mengirim.",
+                "WhatsApp dibuka. Periksa pesan sebelum mengirim; pengiriman ini tidak dicatat.",
               );
             }}
-            target="_blank"
-            rel="noopener noreferrer"
-            referrerPolicy="no-referrer"
           >
-            Bagikan melalui WhatsApp
+            Bagikan lewat WhatsApp (tidak dicatat)
           </a>
         </Button>
         <Button asChild variant="secondary">
@@ -85,6 +82,21 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         </Button>
       </div>
       <ActionFeedback tone={tone}>{message}</ActionFeedback>
+      {handed && (
+        <p className="text-sm text-muted-foreground">
+          WhatsApp tidak terbuka?{" "}
+          <a
+            className="font-medium text-foreground underline underline-offset-4"
+            href={share.web}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+          >
+            Bagikan lewat WhatsApp Web
+          </a>
+          .
+        </p>
+      )}
     </div>
   );
 }

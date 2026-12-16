@@ -287,20 +287,22 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await page.getByLabel("Nama tempat").fill("Keep this venue edit");
     await start.time.fill("17.0");
     await start.time.blur();
-    await expect(start.date).toHaveAttribute("aria-invalid", "true");
+    await expect(start.time).toHaveAttribute("aria-invalid", "true");
+    await expect(start.date).toHaveAttribute("aria-invalid", "false");
     await save.click();
     expect(writes).toBe(0);
     await setWibDateTime(page, "Mulai (WIB)", "2027-01-02T17:15");
     await end.time.fill("19.00.45");
     await end.time.blur();
-    await expect(end.date).toHaveAttribute("aria-invalid", "true");
+    await expect(end.time).toHaveAttribute("aria-invalid", "true");
     await save.click();
     expect(writes).toBe(0);
-    // A date without a time is incomplete too.
+    // A date without a time is incomplete too, named on Save.
     await end.time.fill("");
     await end.time.blur();
-    await expect(end.date).toHaveAttribute("aria-invalid", "true");
     await save.click();
+    await expect(end.time).toHaveAttribute("aria-invalid", "true");
+    await expect(end.time).toBeFocused();
     await expect(success).toHaveCount(0);
     await expect(page.getByLabel("Nama tempat")).toHaveValue(
       "Keep this venue edit",

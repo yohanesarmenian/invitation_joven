@@ -39,6 +39,7 @@ import { sideLabel } from "../src/invitations/side";
 import { formatWib, formatWibShort } from "../src/forms/wib-date-time";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 import { MessageTemplateBulkAssign } from "./message-template-bulk-assign";
+import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 import type { TemplateOption } from "../src/invitations/message-templates";
 
 export function InvitationReadError(props: {
@@ -72,12 +73,13 @@ function InvitationOverview({
 }) {
   const { rsvp } = overview;
   return (
-    <div className="mb-6">
+    // Phones put search and the first rows on the first screen; these totals (no links) follow the list.
+    <div className="mb-6 max-sm:order-last">
       <StatGrid label="Ringkasan undangan aktif">
         <StatCard
           label="Undangan"
           value={overview.households}
-          hint="Aktif, di semua halaman"
+          hint="Total undangan aktif"
         />
         <StatCard label="Tamu diundang" value={overview.namedGuests} />
         {/* Open and RSVP totals are absent for admin undangan. */}
@@ -379,7 +381,7 @@ export function InvitationList({
                         data-template={
                           item.messageTemplate === undefined
                             ? undefined
-                            : `Templat: ${assignedTemplateLabel(item.messageTemplate)}`
+                            : `Template: ${assignedTemplateLabel(item.messageTemplate)}`
                         }
                         title={
                           item.messageTemplate === undefined
@@ -507,7 +509,7 @@ export async function InvitationResults({
   csrfToken: string;
   read?: ReturnType<typeof getInvitations>;
 }) {
-  const [result, templates] = await Promise.all([
+  const [result, templateRead] = await Promise.all([
     read,
     owner ? getMessageTemplateOptions() : undefined,
   ]);
@@ -519,9 +521,17 @@ export async function InvitationResults({
         href={listHref(query, query.page)}
       />
     );
+  // A failed read hides the template filter and bulk assignment rather than offering an empty list.
+  const templates =
+    templateRead?.kind === "loaded" ? templateRead.templates : undefined;
   return (
-    <>
+    <div className="flex flex-col">
       <InvitationOverview overview={result.data.overview} />
+      {templateRead?.kind === "unavailable" && (
+        <TemplateOptionsUnavailable>
+          Filter template dan penetapan template muncul setelah daftar dimuat.
+        </TemplateOptionsUnavailable>
+      )}
       <InvitationFilters
         query={query}
         events={result.data.overview.events.map(({ id, name, isActive }) => ({
@@ -539,6 +549,6 @@ export async function InvitationResults({
         csrfToken={csrfToken}
         templates={templates}
       />
-    </>
+    </div>
   );
 }

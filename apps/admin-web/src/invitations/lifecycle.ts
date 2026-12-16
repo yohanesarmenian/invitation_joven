@@ -28,7 +28,7 @@ import {
 } from "./message-templates";
 
 export const UNCERTAIN_REGENERATION =
-  "Penggantian tautan belum dapat dipastikan. Muat ulang tautan untuk melihat yang terbaru.";
+  "Tautan baru mungkin sudah dibuat. Muat ulang tautan untuk memeriksanya sebelum mencoba lagi.";
 
 type RetrySession =
   | { kind: "csrf"; csrfToken: string; message: string }

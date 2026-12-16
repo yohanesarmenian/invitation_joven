@@ -1,5 +1,6 @@
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
 import { isPublicLinkSegment } from "../../../../packages/shared-types/src/public-link";
+import { whatsappUrl, whatsappWebUrl } from "../distribution/contract";
 import type { CreateFields } from "./form-state";
 
 export const CREATE_PENDING_KEY = "invitation-create-pending";
@@ -88,8 +89,8 @@ export function isInvitationOrigin(value: unknown): value is string {
 export function whatsappInvitationUrl(
   publicUrl: string,
   message = "You are invited. Please open your invitation: " + publicUrl,
-): string | null {
+): { app: string; web: string } | null {
   return safeInvitationUrl(publicUrl)
-    ? "https://wa.me/?text=" + encodeURIComponent(message)
+    ? { app: whatsappUrl(null, message), web: whatsappWebUrl(null, message) }
     : null;
 }

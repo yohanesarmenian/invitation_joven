@@ -827,7 +827,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await page.reload();
     await openDetailTab(page, "Tamu");
     const eligibility = page.getByRole("region", {
-      name: "Acara yang dapat dihadiri",
+      name: "Acara dalam undangan ini",
       exact: true,
     });
     const proposedSessions = eligibility.getByRole("group", {
@@ -861,7 +861,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(saveEligibility).toBeEnabled();
     await saveEligibility.click();
     await expect(
-      page.getByText("Penyimpanan belum dapat dipastikan.", { exact: false }),
+      page.getByText("Perubahan acara mungkin sudah tersimpan.", {
+        exact: false,
+      }),
     ).toBeVisible();
     await expect(saveEligibility).toBeDisabled();
     await eligibility

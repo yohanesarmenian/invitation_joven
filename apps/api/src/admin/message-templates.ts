@@ -219,14 +219,14 @@ export function resolveImportTemplate(
 
   if (name) {
     const key = messageTemplateNameKey(name);
-    const quoted = `Templat "${name}"`;
+    const quoted = `Template "${name}"`;
     const check = (
       template: MessageTemplateRef,
       source: "ROW" | "MAPPING",
     ): ImportTemplateResolution => {
       // A mapped name points at another template: name that one, not the file's text.
       const label =
-        source === "MAPPING" ? `Templat "${template.name}"` : quoted;
+        source === "MAPPING" ? `Template "${template.name}"` : quoted;
       if (template.archivedAt !== null) {
         return {
           error: { message: `${label} diarsipkan.`, reason: "ARCHIVED" },
@@ -255,7 +255,7 @@ export function resolveImportTemplate(
       if (found !== undefined) {
         return {
           error: {
-            message: `${quoted} merujuk ke templat lain daripada saat file diunduh.`,
+            message: `${quoted} kini merujuk ke template yang berbeda dari saat file diunduh.`,
             reason: "AMBIGUOUS",
           },
         };

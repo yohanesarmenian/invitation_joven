@@ -10,7 +10,7 @@ import { MessageTemplateSettings } from "../../../../components/message-template
 import { MessageTemplateLibrary } from "../../../../components/message-template-library";
 import { Button } from "../../../../components/ui/button";
 
-export const metadata = { title: "Templat Pesan" };
+export const metadata = { title: "Template Pesan" };
 
 export default async function MessageTemplatePage({
   searchParams,
@@ -28,20 +28,20 @@ export default async function MessageTemplatePage({
   return (
     <>
       <PageHeader
-        title="Templat Pesan"
+        title="Template Pesan"
         description={
           <>
-            Templat bernama untuk tiap kelompok tamu. Undangan tanpa templat
-            memakai{" "}
+            Buat template pesan untuk tiap kelompok tamu. Undangan tanpa
+            template memakai{" "}
             <a href="#templat-umum" className="underline underline-offset-4">
-              Templat umum
+              pesan umum
             </a>
-            . Nama dan tautan terisi otomatis.
+            . Nama tamu dan tautan undangan terisi otomatis.
           </>
         }
         actions={
           <Button asChild>
-            <Link href="/settings/message-template/new">Buat templat</Link>
+            <Link href="/settings/message-template/new">Buat template</Link>
           </Button>
         }
       />

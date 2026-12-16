@@ -48,7 +48,7 @@ export function PasswordChangeForm({ auth }: { auth: AdminAuthResponse }) {
       return;
     }
     if (confirmPassword !== newPassword) {
-      setMessage("Ulangi kata sandi baru dengan isi yang sama.");
+      setMessage("Kata sandi baru dan konfirmasinya belum sama.");
       return;
     }
 

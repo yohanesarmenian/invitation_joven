@@ -9,7 +9,7 @@ vi.mock("../src/invitations/server-invitations", () => ({
   getInvitations: read,
   getEvents: read,
   getInvitationDetail: read,
-  getMessageTemplateOptions: async () => [],
+  getMessageTemplateOptions: async () => ({ kind: "loaded", templates: [] }),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/invitations",
@@ -372,7 +372,7 @@ it("leads with the edit action and reserves danger styling for destructive actio
     />,
   );
   expect(html.indexOf("Ubah undangan")).toBeLessThan(
-    html.indexOf("Tamu dan acara yang dapat dihadiri"),
+    html.indexOf("Tamu dan acara"),
   );
   // Archive opens a destructive confirmation, so its opener is outlined danger.
   expect(html).toMatch(

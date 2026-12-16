@@ -148,7 +148,7 @@ for (const failure of [
       await freezeButton(page).click();
     }
     await expect(
-      page.getByText(/Versi resmi mungkin sudah tersimpan/),
+      page.getByText(/Versi ini mungkin sudah tersimpan/),
     ).toBeVisible();
     await expect(freezeButton(page)).toBeDisabled();
     expect(attempts).toHaveLength(1);
@@ -352,7 +352,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await initialDeadline.time.fill("25.99");
     await page.getByRole("button", { name: "Simpan pengaturan RSVP" }).click();
     await expect(initialDeadline.group).toContainText(
-      "Pilih tanggal dan isi jam dalam WIB, misalnya 19.30.",
+      "Jam tidak dikenali. Isi antara 00.00 dan 23.59, misalnya 19.30.",
     );
     await expect(initialDeadline.time).toHaveAttribute("aria-invalid", "true");
     await initialDeadline.time.fill("00.30");

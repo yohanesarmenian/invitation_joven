@@ -537,9 +537,9 @@ describe("guest import with message templates", () => {
     ]);
     // A refused mapping names the template it points at, not the file's text.
     const badRows: PreviewRow[] = badMapping.json().rows;
-    expect(badRows[2]!.errors[0]!.message).toBe('Templat "Arsip" diarsipkan.');
+    expect(badRows[2]!.errors[0]!.message).toBe('Template "Arsip" diarsipkan.');
     expect(badRows[5]!.errors[0]!.message).toBe(
-      'Templat "Pria Saja" khusus pihak Pria, sedangkan undangan ini pihak Wanita.',
+      'Template "Pria Saja" khusus pihak Pria, sedangkan undangan ini pihak Wanita.',
     );
     expect(
       badMapping
@@ -736,7 +736,7 @@ describe("guest import with message templates", () => {
         code: "MESSAGE_TEMPLATE_IGNORED",
         column: "Templat Pesan",
         message: expect.stringContaining(
-          "diabaikan, hanya pemilik yang menetapkan templat",
+          "diabaikan. Hanya pemilik yang dapat menetapkan template",
         ),
       }),
     ]);

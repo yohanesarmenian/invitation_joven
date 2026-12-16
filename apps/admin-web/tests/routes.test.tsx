@@ -140,9 +140,7 @@ it("login page follows login-03: the logo sits above one centered card", async (
 it("check-in route renders the neutral no-access page without OWNER navigation", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth: staffAuth });
   const html = renderToStaticMarkup(await CheckinPage());
-  expect(html).toContain(
-    "Hubungi pemilik undangan bila Anda memerlukan akses.",
-  );
+  expect(html).toContain("Minta akses kepada pemilik undangan.");
   expect(html).not.toMatch(/check-in/i);
   expect(html).not.toContain("Select an event");
   expect(html).not.toContain("Validate QR");

@@ -1,6 +1,6 @@
 # Glosarium & Pedoman Teks Admin (admin-web)
 
-Status: DISETUJUI OWNER 2026-12-09 (keputusan A = Ucapan, B = Dashboard (OWNER 2026-12-09, reverses Ringkasan)). Aturan huruf §1 diubah OWNER 2026-12-13: judul halaman, menu, breadcrumb, dan judul dokumen memakai Title Case. Berlaku untuk admin-web saja; invitation-web (halaman tamu) dan template WhatsApp untuk tamu tidak ikut diubah.
+Status: DISETUJUI OWNER 2026-12-09 (keputusan A = Ucapan, B = Dashboard (OWNER 2026-12-09, reverses Ringkasan)). Aturan huruf §1 diubah OWNER 2026-12-13: judul halaman, menu, breadcrumb, dan judul dokumen memakai Title Case. Audit bahasa OWNER 2026-12-16 menambah istilah template pesan, contoh Excel, pesan umum, dan file, serta pola kondisi di §3. Berlaku untuk admin-web saja; invitation-web (halaman tamu) dan template WhatsApp untuk tamu tidak ikut diubah.
 
 Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi). Worker menerapkan aturan di bawah ke **semua** teks admin. Tabel "Lama → Baru" di bagian 5 wajib diikuti persis. Teks lain ditulis ulang mengikuti bagian 1–4.
 
@@ -10,7 +10,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 - **Huruf.** (OWNER 2026-12-13) Judul halaman (h1), tujuan navigasi (item sidebar, menu NavUser seperti "Ubah Kata Sandi"), item breadcrumb, dan judul dokumen (`metadata.title`) memakai *Title Case*: setiap kata kapital, kecuali kata tugas (dan, di, ke, dari, untuk, yang, atau, dengan, pada) yang bukan kata pertama; singkatan tetap (RSVP, WIB). Contoh: "Buat Undangan", "Materi Acara", "Ubah Kata Sandi". Semua teks lain, termasuk heading bagian (h2/CardTitle), deskripsi, teks bantuan, tombol, dan label aksi, memakai *sentence case*: hanya huruf pertama yang kapital, misalnya tombol "Buat undangan". H1 dinamis (nama undangan) ditulis apa adanya. Nama halaman yang disebut di tengah kalimat ditulis sama persis dengan menu, misalnya "di halaman Acara". Diuji oleh `tests/route-metadata.test.ts`.
 - **Pendek.** Satu pesan berisi paling banyak dua kalimat: apa yang terjadi, lalu satu langkah berikutnya. Jangan menumpuk "Muat ulang… Coba lagi… Hubungi…".
 - **Tanpa jargon teknis.** Jangan tampilkan nama enum (OWNER, CHECKIN_STAFF), kode HTTP, "token", atau "CSRF". Satuan memakai MB, bukan MiB atau bita.
-- **Bahasa Indonesia penuh.** Bahasa Inggris hanya untuk istilah di daftar §2: RSVP, WhatsApp, Excel, CSV, MP3, Dashboard, dan nama produk.
+- **Bahasa Indonesia penuh.** Bahasa Inggris hanya untuk istilah di daftar §2: RSVP, WhatsApp, Excel, CSV, MP3, Dashboard, file, template, filter, dan nama produk.
 
 ## 2. Kamus istilah
 
@@ -36,9 +36,13 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Tautan ke halaman tamu | **tautan undangan** | tautan publik, tautan undangan publik, tautan terbaru |
 | Ucapan atau doa dari tamu | **ucapan** | pesan (untuk ucapan tamu) |
 | Teks yang dikirim ke tamu lewat WhatsApp | **pesan WhatsApp** | pesan pribadi, pesan undangan pribadi |
+| Isi pesan WhatsApp bernama yang disimpan pemilik | **template pesan** (menu dan judul: **Template Pesan**); pilihan per pihak saat impor: **template default** | templat, templat bernama, templat bawaan |
+| Pesan yang dipakai undangan tanpa template | **pesan umum** | Templat umum, template umum |
+| File untuk mengisi daftar tamu | **contoh Excel** (atau contoh CSV) | templat Excel, templat Daftar tamu, template (untuk file impor) |
+| Nama kolom dan sheet di file impor | tulis persis: kolom **Templat Pesan**, sheet **Pilihan templat** (dibaca oleh API) | Template Pesan (untuk nama kolom) |
 | Batas waktu jawaban | **batas waktu RSVP**; nilai bawaannya **batas waktu umum** | batas waktu awal, daring, batas akhir perubahan, bawaan pernikahan |
 | Pihak keluarga | label **Pihak**; nilainya **Pihak Pria · Pihak Wanita · Bersama · Belum ditentukan** | Pihak tamu, Pria/Wanita saja |
-| Dokumen yang diunggah atau diunduh | **berkas** (Excel, CSV, MP3) | file |
+| Dokumen yang diunggah atau diunduh | **file** (file Excel, CSV, MP3) | berkas |
 | Halaman utama admin | **Dashboard** | Dasbor, Ringkasan |
 | Jumlah orang di semua undangan | **Tamu diundang** | Tamu terdaftar, Jumlah tamu |
 | Jumlah orang yang menjawab RSVP "Hadir" | **Akan hadir** | Perkiraan kehadiran, Tamu yang mengonfirmasi hadir |
@@ -57,12 +61,16 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Toast sukses | Objek + kata kerja pasif + titik. Tanpa tanda seru. | Acara disimpan. · Undangan diarsipkan. · Ucapan disembunyikan. |
 | Error yang bisa dicoba lagi (Alert) | "Belum dapat {aksi}." + satu langkah pemulihan | Belum dapat menyimpan acara. Coba lagi. |
 | Error yang permanen atau soal izin | "Tidak dapat {aksi} karena {alasan}." | Tidak dapat menghapus acara karena masih dipakai 3 undangan. |
-| Hasil yang belum pasti | "{Aksi} belum dapat dipastikan." + cara mengecek | Penyimpanan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru. |
-| Konflik dengan perubahan lain | "Data ini baru diubah di tempat lain." + langkahnya | Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda. |
-| Error di kolom | Tulis apa yang benar, bukan apa yang salah | Isi nama undangan. · Pilih minimal satu acara. |
+| Hasil yang belum pasti | "{Objek} mungkin sudah tersimpan." + cara memeriksa sebelum mencoba lagi. Jangan mendorong admin mengulang tindakan yang mungkin sudah berhasil. | Pengaturan mungkin sudah tersimpan. Muat ulang pengaturan untuk memeriksanya sebelum mencoba lagi. |
+| Konflik dengan perubahan lain | "Data ini sudah berubah." + langkahnya; sebut apakah isian masih ada | Data ini sudah berubah. Muat ulang untuk melihat versi terbaru, lalu ulangi perubahan Anda. |
+| Error di kolom | Tulis apa yang benar, bukan apa yang salah | Isi nama undangan. · Pilih setidaknya satu acara. |
 | Empty state | Judul: "Belum ada {objek}". Deskripsi: satu kalimat manfaat. Tombol: aksi utama. | Belum ada undangan · Buat undangan pertama atau impor dari Excel. · [Buat undangan] |
 | Hasil filter kosong | "Tidak ada {objek} yang cocok" + [Hapus filter] | Tidak ada undangan yang cocok |
+| Opsi gagal dimuat | Bedakan dari daftar kosong. Sebut daftar yang gagal + [Coba lagi]. | Daftar template gagal dimuat. · [Coba lagi] |
+| Koneksi terputus | Hanya bila kondisi offline diketahui. Jika sumbernya belum pasti, sebut data yang gagal dimuat. | Koneksi terputus. Coba lagi saat kembali online. |
 | Dialog konfirmasi hapus | Judul: "Hapus {objek}?". Isi: akibatnya dalam satu kalimat. Tombol: "Hapus {objek}" (destructive) dan "Batal". | Hapus acara? · Acara ini akan dihapus permanen. |
+| Hapus permanen massal | Judul menyebut jumlah sebenarnya dan "permanen"; isi: tidak bisa dikembalikan. Arsipkan berbeda: bisa dipulihkan. | Hapus 3 ucapan permanen? · Ketiga ucapan ini tidak bisa dikembalikan. |
+| Kirim lewat WhatsApp | **Buka WhatsApp** hanya membuka pesan. Status **Ditandai terkirim** dicatat setelah admin mengonfirmasi dengan **Tandai terkirim**. **Tunda di sesi ini** hanya menunda di browser; **Tandai dilewati** menyimpan status. | Buka WhatsApp · Tandai terkirim & lanjut |
 | Menu aksi baris | aria-label "Aksi untuk {nama}". Item berupa kata kerja: Lihat, Ubah, Salin tautan, Arsipkan, Hapus | — |
 | Pagination | Sebelumnya · Berikutnya. aria-label: "Halaman sebelumnya" / "Halaman berikutnya" | — |
 | Urutan | Label "Urutkan". Opsi "Terbaru" / "Terlama" (atau "Nama A–Z") | — |
@@ -129,8 +137,8 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Musik | Periksa pilihan track… / Piano & strings bawaan | Periksa pilihan lagu… / Piano & gesek bawaan |
 | Sel laporan | Manual | Dicatat pemilik |
 | Unggah | 5 MiB / bita | 5 MB |
-| Unggah musik | file MP3 | berkas MP3 |
-| Laporan | File Excel/CSV | Berkas Excel/CSV |
+| Unggah musik | berkas MP3 | file MP3 |
+| Laporan | Berkas Excel/CSV | File Excel/CSV |
 | Urutan pesan | Urutan · Terbaru dahulu / Terlama dahulu | Urutkan · Terbaru / Terlama |
 | Urutan list | Baru dibuat / Lama dibuat | Terbaru / Terlama |
 | Pagination laporan/staf | Halaman sebelumnya / Halaman berikutnya (teks tombol) | Sebelumnya / Berikutnya |
@@ -145,6 +153,12 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Kolom ucapan | Penerima undangan | Undangan |
 | Filter ucapan | Hanya yang disembunyikan / Tidak disembunyikan | Tersembunyi / Tampil |
 | Toast ucapan | (catatan di bawah tabel) | Ucapan disembunyikan. · Ucapan tidak lagi disembunyikan. |
+| Template Pesan | Templat bernama · Templat bawaan per pihak · Templat umum | Daftar template · Template default untuk impor · Pesan umum |
+| Semua teks | Templat / templat (kecuali kolom impor "Templat Pesan") | Template / template |
+| Impor | Templat Excel / templat CSV | Contoh Excel / contoh CSV |
+| Akses | Akses Belum Aktif | Belum Punya Akses |
+| Antrean WhatsApp | Nanti saja · Lewati | Tunda di sesi ini · Tandai dilewati |
+| Riwayat aktivitas | Pelaku · Target | Dilakukan oleh · Item terkait |
 
 Tetap sama: Masuk, Email, Kata sandi, Keluar, Buat undangan, Simpan perubahan, Simpan acara, Ubah RSVP, Buka undangan, Ubah undangan, Catatan internal, Batas waktu RSVP, Acara, Undangan, RSVP, Laporan, Pengaturan, Materi acara, Ubah kata sandi, Navigasi utama, Langsung ke konten, Hadir, Tidak hadir, Belum menjawab, dan Impor selesai. Sebagai judul halaman, menu, atau breadcrumb, istilah ini ditulis Title Case (§1), misalnya "Materi Acara", "Ubah Kata Sandi", "Buat Undangan"; sebagai tombol tetap sentence case.
 
@@ -152,6 +166,6 @@ Tetap sama: Masuk, Email, Kata sandi, Keluar, Buat undangan, Simpan perubahan, S
 
 Teks berikut tidak boleh muncul di teks yang dilihat pengguna admin-web (JSX text, `aria-label`, `title`, `placeholder`, `metadata`, dan string toast/alert):
 
-`Dasbor`, `Pengelolaan tamu`, `sesi` / `Sesi` (semua makna), `tanggapan`, `Plus-one`, `OWNER`, `petugas`, `MiB`, `bita`, `Tautan publik`, `Pesan pribadi`, `Tidak aktif`, `(nonaktif)`, `Dinonaktifkan`, `Toggle Sidebar`, `Go to `, `More pages`, `Silakan`, `Mohon`, `gagal`, `Nama tampilan`, `Nama keluarga`, `Asia/Jakarta`.
+`Dasbor`, `Pengelolaan tamu`, `sesi` / `Sesi` (semua makna), `tanggapan`, `Plus-one`, `OWNER`, `petugas`, `MiB`, `bita`, `Tautan publik`, `Pesan pribadi`, `Tidak aktif`, `(nonaktif)`, `Dinonaktifkan`, `Toggle Sidebar`, `Go to `, `More pages`, `Silakan`, `Mohon`, `gagal`, `Nama tampilan`, `Nama keluarga`, `Asia/Jakarta`, `berkas`, `Berkas`, `Templat umum`, `templat bawaan`.
 
-Pengecualian: kode yang tidak tampil (enum, nama variabel, URL, test id).
+Pengecualian: kode yang tidak tampil (enum, nama variabel, URL, test id). Audit OWNER 2026-12-16 mengizinkan dua teks persis: "Daftar template gagal dimuat." dan "Tunda di sesi ini".

@@ -15,6 +15,7 @@ import {
 import {
   templateOption,
   type TemplateOption,
+  type TemplateOptionsRead,
 } from "../src/invitations/message-templates";
 import {
   commitPayload,
@@ -24,6 +25,7 @@ import {
 } from "../src/imports/state";
 import { fileProblem, importTemplate } from "../src/imports/template";
 import { ConfirmationDialog } from "./confirmation-dialog";
+import { useTemplateOptions } from "./template-options-unavailable";
 import { ImportPreview, settingsGrid } from "./import-preview";
 import {
   ImportDefaults,
@@ -62,14 +64,14 @@ export function GuestImport({
   sessionNames,
   deadlineHint,
   owner = false,
-  templates = [],
+  templates,
 }: {
   csrfToken: string;
   eventSlugs: string[] | null;
   sessionNames: { name: string; slug: string }[];
   deadlineHint: string;
   owner?: boolean;
-  templates?: TemplateOption[];
+  templates?: TemplateOptionsRead;
 }) {
   const sessionOptions = sessionNames.map((event) => {
     const key = sessionKey(event.name);
@@ -94,7 +96,13 @@ export function GuestImport({
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [options, setOptions] = useState<ImportOptions>(noImportOptions);
-  const [library, setLibrary] = useState(templates);
+  const { templates: loaded, retry } = useTemplateOptions(
+    templates,
+    "import-default-template",
+  );
+  // Templates created during this import join the loaded list.
+  const [added, setAdded] = useState<TemplateOption[]>([]);
+  const library = loaded === undefined ? [] : loaded && [...loaded, ...added];
   // Mapped names leave the API's unresolved list but stay listed so the choice can be changed.
   const [groups, setGroups] = useState<UnresolvedGroup[]>([]);
   // The chosen file lives in memory only; it is never written to browser storage.
@@ -237,62 +245,41 @@ export function GuestImport({
         }
       >
         <CardTitle asChild className="text-base">
-          <h2 id="template-title">1. Siapkan berkas</h2>
+          <h2 id="template-title">1. Siapkan file tamu</h2>
         </CardTitle>
         {eventSlugs?.length === 0 && (
           <p>
-            Aktifkan minimal satu acara di <Link href="/events">Acara</Link>{" "}
-            untuk mengunduh templat Excel.
+            Aktifkan setidaknya satu acara di <Link href="/events">Acara</Link>{" "}
+            untuk mengunduh contoh Excel.
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          {eventSlugs?.length !== 0 && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => downloadExcel(true)}
-              disabled={downloading}
-            >
-              <DownloadIcon data-icon="inline-start" />
-              {downloading
-                ? "Menyiapkan templat Excel…"
-                : "Unduh Excel sederhana"}
-            </Button>
-          )}
+        {/* Phones: the download and the file picker both fit the first screen; guidance opens on demand. */}
+        {eventSlugs?.length !== 0 && (
           <Button
             variant="secondary"
             type="button"
-            disabled={!sessionNames.length}
-            onClick={() =>
-              download(
-                new Blob(
-                  [
-                    "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n",
-                  ],
-                  { type: "text/csv;charset=utf-8" },
-                ),
-                "daftar-tamu.csv",
-              )
-            }
+            className="self-start"
+            onClick={() => downloadExcel(true)}
+            disabled={downloading}
           >
             <DownloadIcon data-icon="inline-start" />
-            Unduh CSV sederhana
+            {downloading ? "Menyiapkan contoh Excel…" : "Unduh contoh Excel"}
           </Button>
-        </div>
+        )}
         {downloadError && (
           <ActionFeedback tone="error">{downloadError}</ActionFeedback>
         )}
-        <p>
-          Isi satu baris per orang. Isi kolom “Nama di undangan” untuk memulai
-          undangan baru. Untuk menambahkan orang ke undangan di atasnya,
-          kosongkan kolom “Nama di undangan” dan “Sesi”.
-        </p>
         <Accordion type="multiple" className="border-y">
           <AccordionItem value="contoh">
             <AccordionTrigger className="py-3 text-base">
               Lihat contoh dan pilihan acara
             </AccordionTrigger>
             <AccordionContent className={accordionBody}>
+              <p>
+                Isi satu baris per orang. Isi kolom “Nama di undangan” untuk
+                memulai undangan baru. Untuk menambahkan orang ke undangan di
+                atasnya, kosongkan kolom “Nama di undangan” dan “Sesi”.
+              </p>
               <Table className="max-w-2xl table-fixed caption-top">
                 <TableCaption className="mt-0 mb-2 text-left">
                   Contoh undangan bersama dan perorangan
@@ -352,10 +339,29 @@ export function GuestImport({
                 <Button
                   variant="secondary"
                   type="button"
+                  disabled={!sessionNames.length}
+                  onClick={() =>
+                    download(
+                      new Blob(
+                        [
+                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n",
+                        ],
+                        { type: "text/csv;charset=utf-8" },
+                      ),
+                      "daftar-tamu.csv",
+                    )
+                  }
+                >
+                  <DownloadIcon data-icon="inline-start" />
+                  Unduh CSV sederhana
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="button"
                   disabled={downloading}
                   onClick={() => downloadExcel(false)}
                 >
-                  Unduh templat Excel lama
+                  Unduh contoh Excel lama
                 </Button>
                 <Button
                   variant="secondary"
@@ -369,11 +375,11 @@ export function GuestImport({
                     )
                   }
                 >
-                  Unduh templat CSV
+                  Unduh contoh CSV
                 </Button>
               </div>
               <p>
-                Pertahankan nama kolom templat. Isi allowPlusOne dengan true
+                Pertahankan nama kolom dari contoh. Isi allowPlusOne dengan true
                 atau false, dan maxAdditionalChildren dengan bilangan bulat nol
                 atau lebih. Batas waktu opsional menggunakan format YYYY-MM-DD
                 HH:mm. Waktu dalam WIB.
@@ -388,19 +394,19 @@ export function GuestImport({
                 }
               </code>
               <p>
-                Gunakan nama kolom event:&lt;slug&gt; sesuai templat. Isi satu
+                Gunakan nama kolom event:&lt;slug&gt; sesuai contoh. Isi satu
                 atau dua kolom acara aktif dengan true untuk setiap undangan.
                 Isi sisanya dengan false atau kosongkan.
               </p>
               {eventSlugs === null ? (
                 <p>
-                  Daftar acara tidak tersedia. Templat hanya berisi kolom dasar.
+                  Daftar acara tidak tersedia. Contoh hanya berisi kolom dasar.
                   Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug
                   acara yang berlaku.
                 </p>
               ) : (
                 <p>
-                  Kolom acara pada templat:{" "}
+                  Kolom acara pada contoh:{" "}
                   {eventSlugs.length
                     ? eventSlugs.map((s) => `event:${s}`).join(", ")
                     : "tidak ada acara aktif"}
@@ -408,30 +414,32 @@ export function GuestImport({
                 </p>
               )}
               <p>
-                Templat hanya berisi nama kolom. Server akan membaca dan
-                memvalidasi berkas.
+                Contoh hanya berisi nama kolom. Server akan membaca dan
+                memvalidasi file.
               </p>
             </AccordionContent>
           </AccordionItem>
+          <AccordionItem value="rsvp">
+            <AccordionTrigger className="py-3 text-base">
+              RSVP mengikuti pengaturan pernikahan
+            </AccordionTrigger>
+            <AccordionContent className={accordionBody}>
+              <dl className="grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6 [&_dt]:text-muted-foreground">
+                <dt>Tanggal di undangan</dt>
+                <dd>25 Desember 2026, tanggal yang diminta kepada tamu.</dd>
+                <dt>Batas penerimaan RSVP</dt>
+                <dd>{deadlineHint}</dd>
+              </dl>
+            </AccordionContent>
+          </AccordionItem>
         </Accordion>
-        <section aria-labelledby="rsvp-dates-title" className="text-sm">
-          <h3 id="rsvp-dates-title" className="font-medium">
-            RSVP mengikuti pengaturan pernikahan
-          </h3>
-          <dl className="mt-2 grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6 [&_dt]:text-muted-foreground">
-            <dt>Tanggal di undangan</dt>
-            <dd>25 Desember 2026, tanggal yang diminta kepada tamu.</dd>
-            <dt>Batas teknis di sistem</dt>
-            <dd>{deadlineHint}</dd>
-          </dl>
-        </section>
       </Card>
       <Card aria-labelledby="file-title" className="flex flex-col gap-4">
         <CardTitle asChild className="text-base">
-          <h2 id="file-title">2. Pilih dan periksa berkas</h2>
+          <h2 id="file-title">2. Pilih dan periksa file</h2>
         </CardTitle>
         <Field>
-          <FieldLabel htmlFor="import-file">Berkas CSV/XLSX</FieldLabel>
+          <FieldLabel htmlFor="import-file">File CSV/XLSX</FieldLabel>
           <div
             data-dropzone
             data-dragging={dragging || undefined}
@@ -485,17 +493,17 @@ export function GuestImport({
             />
             <Button
               type="button"
-              variant="secondary"
+              variant={state.file ? "secondary" : "default"}
               aria-hidden="true"
               tabIndex={-1}
               disabled={locked || confirming}
               onClick={() => input.current?.click()}
               className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
             >
-              {state.file ? "Ganti berkas" : "Pilih berkas"}
+              {state.file ? "Ganti file" : "Pilih file Excel"}
             </Button>
             <p className="text-sm text-muted-foreground">
-              atau tarik berkas ke kotak ini
+              atau tarik file ke kotak ini
             </p>
             <p className="max-w-full min-w-0 text-sm break-all">
               {state.file ? (
@@ -505,18 +513,19 @@ export function GuestImport({
                   KB)
                 </>
               ) : (
-                "Belum ada berkas dipilih"
+                "Belum ada file dipilih"
               )}
             </p>
           </div>
           <FieldDescription id="file-help">
-            CSV atau XLSX, maksimal 5 MB. Berkas baru diunggah saat Anda memulai
+            CSV atau XLSX, maksimal 5 MB. File hanya diunggah saat Anda memulai
             pemeriksaan.
           </FieldDescription>
         </Field>
         <ImportDefaults
           owner={owner}
           templates={library}
+          onRetry={retry}
           options={options}
           disabled={locked || confirming || state.stage === "SUCCESS"}
           onChange={changeOptions}
@@ -524,6 +533,7 @@ export function GuestImport({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
+            variant={state.file ? "default" : "secondary"}
             onClick={() => void validate()}
             disabled={
               !state.file ||
@@ -536,8 +546,8 @@ export function GuestImport({
             {state.stage === "VALIDATING"
               ? "Memeriksa…"
               : state.preview || state.stage === "FAILURE"
-                ? "Periksa ulang berkas"
-                : "Periksa berkas"}
+                ? "Periksa ulang file"
+                : "Periksa file"}
           </Button>
           {state.file && (
             <Button
@@ -566,7 +576,7 @@ export function GuestImport({
       >
         <p role="status">
           {state.stage === "VALIDATING"
-            ? "Memeriksa berkas. Belum ada undangan yang dibuat."
+            ? "Memeriksa file. Belum ada undangan yang dibuat."
             : state.stage === "COMMITTING"
               ? "Mengonfirmasi impor…"
               : state.stage === "PREVIEW_READY"
@@ -583,7 +593,7 @@ export function GuestImport({
         )}
         {expired && state.stage === "PREVIEW_READY" && (
           <ActionFeedback tone="error">
-            Pratinjau sudah kedaluwarsa. Periksa kembali berkas.
+            Pratinjau sudah kedaluwarsa. Periksa kembali file.
           </ActionFeedback>
         )}
         {state.stage === "COMMIT_UNCERTAIN" && (
@@ -652,7 +662,7 @@ export function GuestImport({
           </Card>
         )}
       </div>
-      {owner && state.preview && groups.length > 0 && (
+      {owner && library && state.preview && groups.length > 0 && (
         <UnresolvedTemplates
           groups={groups}
           open={state.preview.unresolvedMessageTemplates.map((g) => g.rawName)}
@@ -667,7 +677,7 @@ export function GuestImport({
             })
           }
           onCreated={(rawName, template) => {
-            setLibrary((current) => [...current, templateOption(template)]);
+            setAdded((current) => [...current, templateOption(template)]);
             changeOptions({
               ...options,
               mappings: { ...options.mappings, [rawName]: template.id },

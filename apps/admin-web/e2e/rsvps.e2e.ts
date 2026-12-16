@@ -169,7 +169,7 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText("Catatan tamu (hanya baca)")).toBeVisible();
   await page.getByRole("button", { name: "Periksa perubahan" }).click();
-  await expect(page.getByText("Masukkan alasan perubahan.")).toBeVisible();
+  await expect(page.getByText("Tulis alasan perubahan.")).toBeVisible();
   await page.getByLabel("Alasan perubahan").fill("Guest called the owner");
   await page.getByLabel("Tidak hadir").check();
   await checkConfirmationKeyboard(

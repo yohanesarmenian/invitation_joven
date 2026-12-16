@@ -51,11 +51,11 @@ it("requires an explicit choice with multiple active sessions and ignores inacti
 });
 it("accepts only a usable bearer route and explicitly encoded WhatsApp sharing", () => {
   expect(safeInvitationUrl(publicUrl)).toBe(true);
-  const share = new URL(whatsappInvitationUrl(publicUrl)!);
-  expect(share.origin).toBe("https://wa.me");
-  expect(share.searchParams.get("text")).toBe(
-    "You are invited. Please open your invitation: " + publicUrl,
-  );
+  const share = whatsappInvitationUrl(publicUrl)!;
+  for (const href of [share.app, share.web])
+    expect(new URL(href).searchParams.get("text")).toBe(
+      "You are invited. Please open your invitation: " + publicUrl,
+    );
   for (const invalid of [
     "javascript:alert(1)",
     "https://user:secret@invite.example.com/i/" + "A".repeat(43),

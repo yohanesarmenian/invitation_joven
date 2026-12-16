@@ -125,6 +125,20 @@ export function assignedSides(email: string, templateId: string) {
     .filter((row) => row.messageTemplate?.id === templateId)
     .map((row) => details.get(stateKey(email, row.id))?.side ?? row.side);
 }
+/** The invitation behind a distribution row, read like the API's shared table. */
+export function invitationFor(email: string, id: string) {
+  rowsFor(email);
+  const current = details.get(stateKey(email, id));
+  return (
+    current && {
+      name: current.displayName,
+      greetingName: current.greetingName,
+      phone: current.recipientPhone ?? null,
+      active: current.status === "ACTIVE",
+      publicUrl: mockPublicUrl(email, id),
+    }
+  );
+}
 function syncRow(email: string, next: Detail) {
   const update = (row: Row): Row =>
     row.id === next.id

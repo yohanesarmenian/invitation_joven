@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
 import * as api from "../src/event-content/client";
 import { eventHref, replaceEventSelection } from "../src/events/selection";
-import { useEditorNavigation } from "../src/events/use-editor-navigation";
+import { useEditorNavigation } from "../src/forms/use-editor-navigation";
 import { VenueInformation } from "../../invitation-web/components/invitation/venue-information";
 import { venueFromApi } from "../../invitation-web/src/content/venue-api";
 import {
@@ -51,14 +51,14 @@ const confirmCopy = {
     confirmLabel: "Sembunyikan materi",
     pendingLabel: "Menyembunyikan…",
     destructive: false,
-    body: "Tamu tidak lagi melihat materi ini, tetapi draf dan berkas tetap tersimpan.",
+    body: "Tamu tidak lagi melihat materi ini, tetapi draf dan file tetap tersimpan.",
   },
   delete: {
-    heading: "Hapus berkas?",
-    confirmLabel: "Hapus berkas",
+    heading: "Hapus file?",
+    confirmLabel: "Hapus file",
     pendingLabel: "Menghapus…",
     destructive: true,
-    body: "Berkas yang tidak digunakan ini akan dihapus permanen.",
+    body: "File yang tidak digunakan ini akan dihapus permanen.",
   },
   reload: {
     heading: "Muat ulang materi?",
@@ -166,7 +166,7 @@ export function EventContentWorkspace({
       setTone("warning");
       setBlocked(true);
       setMessage(
-        "Penyimpanan belum dapat dipastikan. Muat ulang materi sebelum mencoba lagi.",
+        "Materi mungkin sudah tersimpan. Muat ulang materi untuk memeriksanya sebelum mencoba lagi.",
       );
       return;
     }
@@ -188,13 +188,13 @@ export function EventContentWorkspace({
     }
     setMessage(
       result.code === "409"
-        ? "Versi materi telah berubah, berkas masih digunakan, atau batas jumlah berkas sudah tercapai. Muat ulang materi untuk memeriksanya."
+        ? "Versi materi telah berubah, file masih digunakan, atau batas jumlah file sudah tercapai. Muat ulang materi untuk memeriksanya."
         : result.code === "CSRF_INVALID"
           ? "Halaman diperbarui. Periksa materi, lalu ulangi tindakan Anda."
           : result.code === "403"
             ? "Anda tidak memiliki akses untuk melakukan tindakan ini."
             : result.code === "400" || result.code === "413"
-              ? "Materi belum dapat disimpan. Periksa teks, urutan waktu, kolom wajib, serta jenis dan ukuran berkas."
+              ? "Materi belum dapat disimpan. Periksa teks, urutan waktu, kolom wajib, serta jenis dan ukuran file."
               : "Belum dapat memuat atau menyimpan materi acara. Muat ulang materi, lalu coba lagi.",
     );
   }
@@ -315,9 +315,14 @@ export function EventContentWorkspace({
       setTimesChecked(true);
       setMessage("Periksa waktu kegiatan yang ditandai sebelum menyimpan.");
       setConfirm(null);
-      rundownFields.current
-        ?.querySelector<HTMLElement>(`#rundown-start-${invalidTime.editorKey}`)
-        ?.focus();
+      // After render: a missing date marks the date, a dated bad time only the time.
+      requestAnimationFrame(() =>
+        rundownFields.current
+          ?.querySelector<HTMLElement>(
+            `[aria-labelledby="rundown-start-${invalidTime.editorKey}-label"] [aria-invalid="true"]:not(:disabled)`,
+          )
+          ?.focus(),
+      );
       return;
     }
     lock.current = true;
@@ -346,7 +351,7 @@ export function EventContentWorkspace({
           mode === "save"
             ? "Draf disimpan. Materi yang sudah terbit tetap seperti sebelumnya."
             : mode === "upload"
-              ? "Berkas diunggah. Pilih berkas itu di formulir, lalu simpan draf."
+              ? "File diunggah. Pilih file itu di formulir, lalu simpan draf."
               : "Materi acara diperbarui.",
         );
       } else notice(result.kind === "ok" ? { kind: "uncertain" } : result);
@@ -844,20 +849,17 @@ export function EventContentWorkspace({
           </FormActions>
           <Card asChild>
             <FieldSet disabled={disabled}>
-              <FieldLegend className={legendClass}>
-                Berkas pendukung
-              </FieldLegend>
+              <FieldLegend className={legendClass}>File pendukung</FieldLegend>
               <p>
-                Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per berkas dan
-                8 berkas per acara. Gambar akan diseragamkan. PDF diunduh
-                terpisah.
+                Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per file dan 8
+                file per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 {/* The native input keeps the name and keyboard; the button only mirrors it. */}
                 <input
                   ref={uploadInput}
                   type="file"
-                  aria-label="Pilih berkas"
+                  aria-label="Pilih file"
                   accept=".png,.jpg,.jpeg,.webp,.pdf"
                   className="peer sr-only"
                   onChange={(e) => {
@@ -873,7 +875,7 @@ export function EventContentWorkspace({
                   onClick={() => uploadInput.current?.click()}
                   className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
                 >
-                  {file ? "Ganti berkas" : "Pilih berkas"}
+                  {file ? "Ganti file" : "Pilih file"}
                 </Button>
                 <p className="min-w-0 text-sm break-all">
                   {file ? (
@@ -882,7 +884,7 @@ export function EventContentWorkspace({
                       {Math.ceil(file.size / 1024).toLocaleString("id-ID")} KB)
                     </>
                   ) : (
-                    "Belum ada berkas dipilih"
+                    "Belum ada file dipilih"
                   )}
                 </p>
               </div>
@@ -899,7 +901,7 @@ export function EventContentWorkspace({
                   ) {
                     setTone("error");
                     setMessage(
-                      "Pilih berkas PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
+                      "Pilih file PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
                     );
                     return;
                   }
@@ -915,9 +917,7 @@ export function EventContentWorkspace({
                   );
                 }}
               >
-                {running === "upload"
-                  ? "Mengunggah…"
-                  : "Unggah berkas pendukung"}
+                {running === "upload" ? "Mengunggah…" : "Unggah file pendukung"}
               </Button>
               <ul className="flex flex-col gap-2">
                 {snapshot.assets.map((asset, index) => (
@@ -948,7 +948,7 @@ export function EventContentWorkspace({
                       }
                       onClick={() => setConfirm({ deleteId: asset.id })}
                     >
-                      Hapus berkas {index + 1}
+                      Hapus file {index + 1}
                     </Button>
                   </li>
                 ))}

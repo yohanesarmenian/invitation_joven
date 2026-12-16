@@ -68,6 +68,8 @@ export function InvitationRowMenu({
         publicInvitationOrigin={publicInvitationOrigin}
         menuLabel={`Aksi untuk ${displayName}`}
         messages={owner}
+        csrfToken={csrf}
+        resume={owner}
         after={
           owner && (
             <>

@@ -4,6 +4,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: getCookie }) }));
 import {
   getEvents,
   getInvitations,
+  getMessageTemplateOptions,
 } from "../src/invitations/server-invitations";
 import { parseInvitationQuery } from "../src/invitations/query";
 import { list, events } from "./invitation-fixtures";
@@ -140,4 +141,57 @@ it("rejects malformed event data", async () => {
     json({ events: [{ ...events[0], isActive: "true" }] }),
   );
   expect(await getEvents()).toEqual({ kind: "unavailable" });
+});
+it("tells an empty template library from one that could not be read", async () => {
+  const library = {
+    general: { template: "Halo" },
+    templates: [] as unknown[],
+    sideDefaults: { GROOM: null, BRIDE: null, SHARED: null },
+  };
+  fetchMock.mockResolvedValue(json(library));
+  expect(await getMessageTemplateOptions()).toEqual({
+    kind: "loaded",
+    templates: [],
+  });
+  const at = "2026-12-01T00:00:00.000Z";
+  const template = {
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000001",
+    name: "Keluarga Pria",
+    side: "GROOM",
+    body: "Halo",
+    version: 1,
+    archivedAt: null,
+    assignedCount: 0,
+    isDefaultFor: [],
+    createdAt: at,
+    updatedAt: at,
+  };
+  fetchMock.mockResolvedValue(json({ ...library, templates: [template] }));
+  expect(await getMessageTemplateOptions()).toEqual({
+    kind: "loaded",
+    templates: [
+      {
+        id: template.id,
+        name: "Keluarga Pria",
+        archived: false,
+        side: "GROOM",
+      },
+    ],
+  });
+  for (const response of [
+    () => failure("INTERNAL_ERROR", 500),
+    () => failure("UNAVAILABLE", 503),
+    () => failure("UNAUTHENTICATED", 401),
+    () => json({ ...library, templates: [{ id: "x" }] }),
+  ]) {
+    fetchMock.mockResolvedValue(response());
+    expect(await getMessageTemplateOptions()).toEqual({ kind: "unavailable" });
+  }
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+  expect(await getMessageTemplateOptions()).toEqual({ kind: "unavailable" });
+  expect(log).toHaveBeenCalledWith(
+    "[admin-web] getMessageTemplateOptions read failed: TypeError: fetch failed",
+  );
+  log.mockRestore();
 });

@@ -52,36 +52,36 @@ const conflictProblem: Record<
   Partial<Record<TemplateConflict, Problem>> = {
   MESSAGE_TEMPLATE_NAME_TAKEN: {
     field: "name",
-    text: "Nama ini sudah dipakai templat lain, termasuk templat yang diarsipkan. Pilih nama lain.",
+    text: "Nama ini sudah dipakai template lain, termasuk template yang diarsipkan. Pilih nama lain.",
   },
   MESSAGE_TEMPLATE_SIDE_IN_USE: {
     field: "side",
-    text: "Pihak belum dapat diganti: templat ini masih dipakai undangan atau menjadi templat bawaan pihak lain.",
+    text: "Pihak belum dapat diganti: template ini masih dipakai undangan atau menjadi template default pihak lain.",
   },
   MESSAGE_TEMPLATE_CHANGED: {
     field: "form",
-    text: "Templat ini baru saja diubah di tempat lain. Muat versi terbaru, lalu ulangi perubahan Anda.",
+    text: "Template ini sudah berubah. Muat versi terbaru, lalu ulangi perubahan Anda.",
     reload: true,
   },
   MESSAGE_TEMPLATE_ARCHIVED: {
     field: "form",
-    text: "Templat ini sudah diarsipkan. Pulihkan dari daftar templat sebelum mengubahnya.",
+    text: "Template ini sudah diarsipkan. Pulihkan dari daftar template sebelum mengubahnya.",
   },
   MESSAGE_TEMPLATE_LIMIT: {
     field: "form",
-    text: `Sudah ada ${MAX_MESSAGE_TEMPLATES} templat, termasuk yang diarsipkan. Ubah templat yang ada sebagai gantinya.`,
+    text: `Sudah ada ${MAX_MESSAGE_TEMPLATES} template, termasuk yang diarsipkan. Ubah template yang ada sebagai gantinya.`,
   },
   MESSAGE_TEMPLATE_INCOMPATIBLE: {
     field: "side",
-    text: "Pihak ini tidak cocok dengan undangan yang memakai templat ini.",
+    text: "Pihak ini tidak cocok dengan undangan yang memakai template ini.",
   },
   MESSAGE_TEMPLATE_LOCK_BUSY: {
     field: "form",
-    text: "Templat sedang diperbarui oleh proses lain. Tunggu sebentar, lalu simpan lagi.",
+    text: "Template sedang diperbarui oleh proses lain. Tunggu sebentar, lalu simpan lagi.",
   },
   CONFLICT: {
     field: "form",
-    text: "Templat belum dapat disimpan karena datanya berubah. Muat versi terbaru.",
+    text: "Template belum dapat disimpan karena datanya berubah. Muat versi terbaru.",
     reload: true,
   },
 };
@@ -166,7 +166,7 @@ export function MessageTemplateForm({
     if (!trimmed || [...trimmed].length > MAX_MESSAGE_TEMPLATE_NAME_LENGTH)
       return setProblem({
         field: "name",
-        text: `Isi nama templat, maksimal ${MAX_MESSAGE_TEMPLATE_NAME_LENGTH} karakter.`,
+        text: `Isi nama template, maksimal ${MAX_MESSAGE_TEMPLATE_NAME_LENGTH} karakter.`,
       });
     if (!body.trim() || tooLong)
       return setProblem({
@@ -207,10 +207,10 @@ export function MessageTemplateForm({
                 : result.kind === "validation"
                   ? "Periksa nama dan isi pesan, lalu simpan lagi."
                   : result.kind === "not-found"
-                    ? "Templat ini tidak ditemukan. Kembali ke daftar templat."
+                    ? "Template ini tidak ditemukan. Kembali ke daftar template."
                     : result.kind === "forbidden"
                       ? "Masuk lagi sebagai pemilik untuk melanjutkan."
-                      : "Penyimpanan belum dapat dipastikan. Muat ulang daftar templat untuk melihat hasilnya.",
+                      : "Template mungkin sudah tersimpan. Muat ulang daftar template untuk memeriksanya sebelum mencoba lagi.",
           },
     );
   }
@@ -244,7 +244,7 @@ export function MessageTemplateForm({
           </ActionFeedback>
         )}
         <Field data-invalid={Boolean(fieldProblem("name")) || undefined}>
-          <FieldLabel htmlFor="message-template-name">Nama templat</FieldLabel>
+          <FieldLabel htmlFor="message-template-name">Nama template</FieldLabel>
           <Input
             id="message-template-name"
             value={name}
@@ -295,7 +295,7 @@ export function MessageTemplateForm({
             </FieldError>
           ) : (
             <FieldDescription id="message-template-side-hint">
-              Templat hanya dapat dipakai undangan dari pihak yang sama. Semua
+              Template hanya dapat dipakai undangan dari pihak yang sama. Semua
               pihak cocok untuk siapa saja.
             </FieldDescription>
           )}
@@ -316,7 +316,7 @@ export function MessageTemplateForm({
           {/* The counter reads first, right under the textarea it counts. */}
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
             <p id="message-template-body-hint">
-              Penanda yang diisi otomatis:{" "}
+              Tulis
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [Nama]
               </code>{" "}
@@ -324,7 +324,7 @@ export function MessageTemplateForm({
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [LINK UNDANGAN]
               </code>{" "}
-              untuk tautan undangan masing-masing.
+              untuk tautan undangan. Keduanya terisi otomatis.
             </p>
             <p
               id="message-template-body-count"
@@ -359,7 +359,11 @@ export function MessageTemplateForm({
             </Button>
           )}
           <Button type="submit" disabled={busy || !changed}>
-            {busy ? "Menyimpan…" : base ? "Simpan perubahan" : "Simpan templat"}
+            {busy
+              ? "Menyimpan…"
+              : base
+                ? "Simpan perubahan"
+                : "Simpan template"}
           </Button>
         </FormActions>
         {confirmingCancel && onCancel && (

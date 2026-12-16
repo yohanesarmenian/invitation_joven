@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { SESSION_ENDED_PATH } from "../../../../src/auth/auth-state";
-import { isOwner, managesInvitations } from "../../../../src/auth/roles";
+import {
+  isOwner,
+  managesInvitations,
+  sendsInvitations,
+} from "../../../../src/auth/roles";
 import { accountHome } from "../../../../src/auth/navigation";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { Suspense } from "react";
@@ -55,6 +59,7 @@ export default async function InvitationDetailPage({
         <DetailContent
           csrfToken={session.auth.csrfToken}
           owner={isOwner(session.auth.user.roles)}
+          sender={sendsInvitations(session.auth.user.roles)}
           id={id}
           read={read}
         />

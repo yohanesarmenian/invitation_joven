@@ -6,7 +6,7 @@ import { CalendarDays, RefreshCw } from "lucide-react";
 import { sessionEnded } from "../src/auth/session-expiry";
 import * as api from "../src/events/client";
 import { eventHref, replaceEventSelection } from "../src/events/selection";
-import { useEditorNavigation } from "../src/events/use-editor-navigation";
+import { useEditorNavigation } from "../src/forms/use-editor-navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import {
   wibMinuteError,
@@ -88,7 +88,7 @@ const fieldsOf = (row: api.ManagedEvent): api.EventFields => ({
 });
 const messages: Record<string, string> = {
   EVENT_VERSION_CONFLICT:
-    "Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda.",
+    "Data ini sudah berubah. Muat ulang untuk melihat versi terbaru, lalu ulangi perubahan Anda.",
   EVENT_IN_USE:
     "Tidak dapat mengubah kode acara karena acara ini sudah dipakai. Sebelum menonaktifkan acara, arsipkan undangan aktif yang masih terhubung.",
   EVENT_SCHEDULE_LOCKED:
@@ -244,7 +244,7 @@ export function EventManagement({
     if (result.kind === "uncertain") {
       setBlocked(true);
       setMessage(
-        "Penyimpanan belum dapat dipastikan. Muat ulang data acara untuk memeriksa hasilnya sebelum menyimpan lagi.",
+        "Data acara mungkin sudah tersimpan. Muat ulang data acara untuk memeriksanya sebelum menyimpan lagi.",
       );
     } else {
       if (result.csrfToken) setCsrf(result.csrfToken);
@@ -519,7 +519,7 @@ export function EventManagement({
     >
       <PageHeader
         title="Acara"
-        description="Jadwal memakai WIB."
+        description="Semua waktu dalam WIB."
         actions={
           <>
             <Button
@@ -1034,7 +1034,7 @@ export function EventManagement({
           }}
         >
           <p>
-            {saved.name} tidak lagi muncul di pilihan undangan baru, templat
+            {saved.name} tidak lagi muncul di pilihan undangan baru, template
             Excel, dan tampilan awal laporan perencanaan, tetapi riwayatnya
             tetap tersedia.
           </p>

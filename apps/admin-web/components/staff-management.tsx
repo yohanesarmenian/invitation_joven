@@ -25,6 +25,12 @@ import { Checkbox } from "./ui/checkbox";
 import { FormSelect } from "./form-select";
 import { Card, CardTitle } from "./ui/card";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "./ui/accordion";
+import {
   Field,
   FieldContent,
   FieldDescription,
@@ -94,7 +100,7 @@ const statusOptions = [
   ["DISABLED", "Nonaktif"],
 ] as const;
 const STALE =
-  "Data ini baru diubah di tempat lain. Daftar staf sudah dimuat ulang, ulangi perubahan Anda.";
+  "Data ini sudah berubah. Daftar staf sudah dimuat ulang; ulangi perubahan Anda.";
 const WRONG_PASSWORD = "Masukkan kata sandi akun Anda yang benar.";
 const TOO_MANY = "Terlalu banyak percobaan kata sandi. Coba lagi nanti.";
 
@@ -142,9 +148,9 @@ function needsPassword({ staff, kind }: Action) {
 /** The API refuses promotion of an account that is off or still on a temporary password. */
 function promotionBlocked(staff: Staff) {
   if (staff.status !== "ACTIVE")
-    return "Tidak dapat menjadikan pemilik karena akun ini nonaktif. Aktifkan akun terlebih dahulu.";
+    return "Aktifkan akun ini dulu sebelum memberinya peran Pemilik.";
   if (staff.mustChangePassword)
-    return "Tidak dapat menjadikan pemilik karena staf ini belum mengganti kata sandi sementaranya.";
+    return "Staf ini perlu mengganti kata sandi sementaranya dulu sebelum mendapat peran Pemilik.";
   return null;
 }
 
@@ -425,7 +431,7 @@ export function StaffManagement({
       return;
     }
     if (!roles.length) {
-      setRolesError("Pilih minimal satu peran.");
+      setRolesError("Pilih setidaknya satu peran.");
       return;
     }
     lock.current = true;
@@ -605,28 +611,6 @@ export function StaffManagement({
           Periksa status akun staf
         </Button>
       )}
-      <section
-        aria-labelledby="staff-roles-title"
-        className="rounded-lg border p-4"
-      >
-        <h2 id="staff-roles-title" className="text-base font-medium">
-          Peran dan akses
-        </h2>
-        <dl className="mt-3 grid gap-3 text-sm md:grid-cols-3">
-          {(["OWNER", "INVITATION_MANAGER", "INVITATION_SENDER"] as const).map(
-            (role) => (
-              <div key={role} className="flex flex-col gap-0.5">
-                <dt className="font-medium">{roleLabels[role]}</dt>
-                <dd className="text-muted-foreground">{roleAccess[role]}</dd>
-              </div>
-            ),
-          )}
-        </dl>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Pemilik utama dilindungi. Hanya pemilik utama yang dapat menambah,
-          mengubah, atau mencabut pemilik tambahan.
-        </p>
-      </section>
       <section
         aria-labelledby="staff-list-title"
         className="flex flex-col gap-3"
@@ -881,6 +865,30 @@ export function StaffManagement({
           </>
         )}
       </section>
+      {/* The list comes first; the role dictionary is reference, opened on demand. */}
+      <Accordion type="single" collapsible className="rounded-lg border px-4">
+        <AccordionItem value="peran">
+          <AccordionTrigger className="py-3 text-base">
+            Tentang peran dan akses
+          </AccordionTrigger>
+          <AccordionContent className="flex flex-col gap-3 pb-4 text-sm">
+            <dl className="grid gap-3 md:grid-cols-3">
+              {(
+                ["OWNER", "INVITATION_MANAGER", "INVITATION_SENDER"] as const
+              ).map((role) => (
+                <div key={role} className="flex flex-col gap-0.5">
+                  <dt className="font-medium">{roleLabels[role]}</dt>
+                  <dd className="text-muted-foreground">{roleAccess[role]}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-muted-foreground">
+              Pemilik utama dilindungi. Hanya pemilik utama yang dapat menambah,
+              mengubah, atau mencabut pemilik tambahan.
+            </p>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
       <Sheet
         open={sheet !== null}
         onOpenChange={(open) => {

@@ -83,18 +83,16 @@ test("real draft/upload/preview/publish/hide survives reload and controls guest 
     await expect(
       page.getByLabel("Judul panduan parkir", { exact: true }),
     ).toHaveValue("Reception parking for guests");
-    await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
+    await page.getByLabel("Pilih file", { exact: true }).setInputFiles({
       name: "parking.png",
       mimeType: "image/png",
       buffer: readFileSync(resolve(__dirname, "fixtures/parking-map.png")),
     });
     await page
-      .getByRole("button", { name: "Unggah berkas pendukung", exact: true })
+      .getByRole("button", { name: "Unggah file pendukung", exact: true })
       .click();
     await expect(
-      page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Berkas diunggah." }),
+      page.locator("[data-sonner-toast]").filter({ hasText: "File diunggah." }),
     ).toBeVisible();
     await chooseOption(page, "Peta parkir", /^Gambar 1 /);
     await page
@@ -226,7 +224,7 @@ test("lost save response blocks mutation until explicit authoritative reload, wi
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
       .getByRole("status"),
-  ).toContainText("Penyimpanan belum dapat dipastikan");
+  ).toContainText("Materi mungkin sudah tersimpan");
   await expect(
     page
       .getByRole("region", { name: "Penyunting materi acara", exact: true })
@@ -297,7 +295,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
   await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   const title = page.getByLabel("Judul panduan parkir", { exact: true });
   await title.fill("Synthetic unsaved parking");
-  await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
+  await page.getByLabel("Pilih file", { exact: true }).setInputFiles({
     name: "synthetic.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
@@ -345,7 +343,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
     );
     expect(
       await page
-        .getByLabel("Pilih berkas", { exact: true })
+        .getByLabel("Pilih file", { exact: true })
         .evaluate((input: HTMLInputElement) => input.files?.[0]?.name),
     ).toBe("synthetic.pdf");
   }
@@ -435,20 +433,20 @@ test("event material feedback stays informational while pending and reports reje
     page.locator("[data-sonner-toast]").filter({ hasText: "Draf disimpan." }),
   ).toBeVisible();
   await page.unroute(path);
-  await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
+  await page.getByLabel("Pilih file", { exact: true }).setInputFiles({
     name: "invalid.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Synthetic invalid file"),
   });
   await page
-    .getByRole("button", { name: "Unggah berkas pendukung", exact: true })
+    .getByRole("button", { name: "Unggah file pendukung", exact: true })
     .click();
   await expect(workspace.getByRole("alert")).toHaveAttribute(
     "data-variant",
     "error",
   );
   await expect(workspace.getByRole("alert")).toContainText(
-    "Pilih berkas PNG, JPEG, WebP, atau PDF",
+    "Pilih file PNG, JPEG, WebP, atau PDF",
   );
   await page.route(path, async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
@@ -534,7 +532,8 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   await clearWibDateTime(page, "Mulai (WIB) 1");
   await first.time.fill("1");
   await page.getByLabel("Judul kegiatan 2", { exact: true }).focus();
-  await expect(first.date).toHaveAttribute("aria-invalid", "true");
+  // Before Save only the unreadable time is marked; Save names the date too.
+  await expect(first.time).toHaveAttribute("aria-invalid", "true");
   await save.click();
   await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await expect(first.date).toBeFocused();
@@ -546,14 +545,14 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
   await setWibDateTime(page, "Mulai (WIB) 1", "2027-01-02T17:00");
   await first.time.fill("17.00.45");
   await save.click();
-  await expect(first.date).toHaveAttribute("aria-invalid", "true");
-  await expect(first.date).toBeFocused();
+  await expect(first.time).toHaveAttribute("aria-invalid", "true");
+  await expect(first.time).toBeFocused();
   await expect(success).toHaveCount(0);
   expect(writes).toBe(0);
   // A date without a time is incomplete.
   await first.time.fill("");
   await save.click();
-  await expect(first.date).toHaveAttribute("aria-invalid", "true");
+  await expect(first.time).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(0);
   expect(await persisted()).toEqual(beforeInvalid);
 
@@ -581,7 +580,7 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
 
   await second.time.fill("19.00.45");
   await save.click();
-  await expect(second.date).toHaveAttribute("aria-invalid", "true");
+  await expect(second.time).toHaveAttribute("aria-invalid", "true");
   expect(writes).toBe(1);
   await clearWibDateTime(page, "Mulai (WIB) 2");
   await second.time.fill("1");
@@ -593,12 +592,12 @@ test("Rundown date edits keep invalid input separate from empty draft times", as
     page.getByLabel("Judul kegiatan 1", { exact: true }),
   ).toHaveValue("Renamed second activity");
   const beforeRemovalSave = await persisted();
-  await page.getByLabel("Pilih berkas", { exact: true }).setInputFiles({
+  await page.getByLabel("Pilih file", { exact: true }).setInputFiles({
     name: "synthetic.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   });
-  await page.getByRole("button", { name: "Unggah berkas pendukung" }).click();
+  await page.getByRole("button", { name: "Unggah file pendukung" }).click();
   await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await expect(first.date).toBeFocused();
   expect(uploads).toBe(0);

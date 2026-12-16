@@ -117,7 +117,7 @@ it("summarises RSVP progress with one next step instead of repeating navigation"
   expect(html).toContain("3 undangan belum menjawab");
   expect(html).toContain("13 dari 16 undangan aktif sudah menjawab (81%)");
   expect(html).toContain(
-    'href="/invitations?status=ACTIVE&amp;rsvpStatus=PENDING">Tinjau yang belum menjawab</a>',
+    'href="/invitations?status=ACTIVE&amp;rsvpStatus=PENDING">Lihat undangan yang belum menjawab</a>',
   );
   for (const href of [
     "/events",

@@ -6,10 +6,8 @@ import { toast } from "sonner";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
-import {
-  safeInvitationUrl,
-  whatsappInvitationUrl,
-} from "../src/invitations/create-workflow";
+import { safeInvitationUrl } from "../src/invitations/create-workflow";
+import { openWhatsApp } from "../src/distribution/handoff";
 import {
   loadMessageContext,
   loadPublicUrl,
@@ -27,6 +25,12 @@ import {
   ShareTemplatePicker,
 } from "./share-template-picker";
 import { useHydrated } from "../src/invitations/use-hydrated";
+import {
+  SendConfirmation,
+  phoneChanged,
+  sendFailure,
+  usePrepared,
+} from "./send-confirmation";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
@@ -36,14 +40,22 @@ type Draft = { context: MessageContext; version: number };
 
 export function PersonalInviteMessage({
   copyLink,
+  csrfToken,
   invitationId,
   publicInvitationOrigin,
+  recipientPhone,
 }: {
   copyLink: ReactNode;
+  csrfToken: string;
   invitationId: string;
   publicInvitationOrigin: string;
+  /** The number in Ringkasan, which the sender sees before pressing. */
+  recipientPhone: string | null;
 }) {
   const hydrated = useHydrated();
+  const [send, setSend] = usePrepared(invitationId, true);
+  // The number the sender has been shown; a background re-read never moves it.
+  const [seenPhone, setSeenPhone] = useState(recipientPhone);
   const [draft, setDraft] = useState<Draft>();
   // One-time override; never saved and reset with every fresh preview.
   const [choice, setChoice] = useState(AS_ASSIGNED);
@@ -185,12 +197,26 @@ export function PersonalInviteMessage({
         link: publicUrl,
       });
       if (action === "whatsapp") {
-        const href = whatsappInvitationUrl(publicUrl, text);
-        if (!href) return;
-        const anchor = document.createElement("a");
-        anchor.href = href;
-        anchor.rel = "noopener noreferrer";
-        anchor.click();
+        const handoff = await openWhatsApp(
+          invitationId,
+          csrfToken,
+          seenPhone,
+          () => text,
+          controller.signal,
+        );
+        // "opened": a fresh copy re-renders the confirmation and fallback links.
+        if (handoff.kind === "opened") setSend({ ...handoff.data });
+        else if (handoff.kind === "phone-changed") {
+          setSend(handoff.data);
+          setSeenPhone(handoff.data.recipientPhone);
+          setFeedback({
+            tone: "warning",
+            text: phoneChanged(handoff.data.recipientPhone),
+          });
+        } else if (handoff.kind !== "aborted") {
+          const failure = sendFailure(handoff);
+          if (failure) setFeedback({ tone: "error", text: failure });
+        }
         return;
       }
       try {
@@ -226,6 +252,13 @@ export function PersonalInviteMessage({
   const resolved = draft && resolveShare(draft.context, choice);
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
+      {send && (
+        <SendConfirmation
+          prepared={send}
+          csrfToken={csrfToken}
+          onChange={setSend}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
         <Button
           ref={prepare}
@@ -267,7 +300,7 @@ export function PersonalInviteMessage({
                 prefetch={false}
                 className="font-medium text-foreground underline underline-offset-4"
               >
-                Templat Pesan
+                Template Pesan
               </Link>
               .
             </FieldDescription>

@@ -53,10 +53,11 @@ export function prepareInvitation(
       (id) => !events.some((event) => event.id === id && event.isActive),
     )
   )
-    errors.eventIds = "Pilih minimal satu acara aktif.";
+    errors.eventIds = "Pilih setidaknya satu acara aktif.";
   else if (fields.eventIds.length > MAX_ELIGIBLE_SESSIONS)
     errors.eventIds = `Pilih maksimal ${MAX_ELIGIBLE_SESSIONS} acara.`;
-  if (!fields.invitees.length) errors.invitees = "Tambahkan minimal satu tamu.";
+  if (!fields.invitees.length)
+    errors.invitees = "Tambahkan setidaknya satu tamu.";
   fields.invitees.forEach((invitee, index) => {
     if (!invitee.fullName.trim())
       errors[`invitee-${index}`] = "Masukkan nama lengkap tamu.";

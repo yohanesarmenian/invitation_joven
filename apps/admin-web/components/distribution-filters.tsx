@@ -37,7 +37,8 @@ export function DistributionFilters({
 }: {
   query: DistributionQuery;
   senders: SelectOption[];
-  templates: SelectOption[];
+  /** Null while the template list is unavailable: the filter is left out. */
+  templates: SelectOption[] | null;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -112,10 +113,11 @@ export function DistributionFilters({
         ])}
         {select("phone", "Nomor", "Semua nomor", phoneOptions)}
         {select("side", "Pihak", "Semua pihak", sideOptions)}
-        {select("messageTemplate", "Templat", "Semua templat", [
-          ...templates,
-          ["UNASSIGNED", "Templat umum"],
-        ])}
+        {templates &&
+          select("messageTemplate", "Template", "Semua template", [
+            ...templates,
+            ["UNASSIGNED", "Pesan umum"],
+          ])}
         {filtered && (
           <Button asChild variant="ghost">
             <Link

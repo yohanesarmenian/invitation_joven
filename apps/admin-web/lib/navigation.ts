@@ -39,7 +39,7 @@ export const navigationGroups: NavigationGroup[] = [
       { label: "Materi Acara", href: "/event-content", icon: FolderOpen },
       { label: "Musik", href: "/settings/music", icon: Music },
       {
-        label: "Templat Pesan",
+        label: "Template Pesan",
         href: "/settings/message-template",
         icon: MessageSquareText,
       },

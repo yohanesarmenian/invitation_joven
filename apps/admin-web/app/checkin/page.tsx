@@ -16,7 +16,7 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 
-export const metadata = { title: "Akses Belum Aktif" };
+export const metadata = { title: "Belum Punya Akses" };
 
 export default async function CheckinPage() {
   const session = await getServerSession();
@@ -35,11 +35,11 @@ export default async function CheckinPage() {
       <Card className="flex w-full max-w-md flex-col gap-6">
         <CardHeader>
           <CardTitle asChild>
-            <h1 className="text-2xl">Akses Belum Aktif</h1>
+            <h1 className="text-2xl">Belum Punya Akses</h1>
           </CardTitle>
           <CardDescription>
-            Akun ini belum memiliki akses ke dashboard. Hubungi pemilik undangan
-            bila Anda memerlukan akses.
+            Akun ini belum punya akses ke halaman admin. Minta akses kepada
+            pemilik undangan.
           </CardDescription>
         </CardHeader>
         <CardContent>

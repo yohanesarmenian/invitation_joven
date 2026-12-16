@@ -132,7 +132,7 @@ it("validates reason with Unicode code points", () => {
       dietaryNotes: "",
       overrideReason: "   ",
     }).errors.reason,
-  ).toBe("Masukkan alasan perubahan.");
+  ).toBe("Tulis alasan perubahan.");
 });
 
 it("sends one generated override PUT with CSRF and no retry headers", async () => {

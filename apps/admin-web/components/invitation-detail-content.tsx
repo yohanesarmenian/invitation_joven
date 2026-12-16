@@ -18,6 +18,8 @@ import { DropdownMenuItem } from "./ui/dropdown-menu";
 type DetailProps = {
   csrfToken: string;
   owner: boolean;
+  /** Admin undangan who also sends: their assigned invitation can be sent from the detail. */
+  sender?: boolean;
   id: string;
   read?: Promise<
     [
@@ -42,6 +44,7 @@ export async function DetailContent(props: DetailProps) {
 async function detailBody({
   csrfToken,
   owner,
+  sender,
   id,
   read = Promise.all([getInvitationDetail(id), getEvents()]),
 }: DetailProps): Promise<{
@@ -119,6 +122,7 @@ async function detailBody({
               active ? (publicInvitationOrigin ?? undefined) : undefined
             }
             menuLabel={`Aksi untuk ${invitation.displayName}`}
+            csrfToken={csrfToken}
           >
             <DropdownMenuItem asChild>
               <Link
@@ -138,6 +142,7 @@ async function detailBody({
         events={eventResult.data.events}
         invitation={result.data.invitation}
         owner={owner}
+        sender={sender}
         publicInvitationOrigin={result.data.publicInvitationOrigin ?? null}
       />
     ),

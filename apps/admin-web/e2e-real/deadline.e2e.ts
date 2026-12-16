@@ -110,8 +110,8 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await setWibDateTime(page, DEADLINE, "2027-06-01T18:30");
   await deadline.time.fill("18.30.45");
   await save.click();
-  await expect(deadline.date).toHaveAttribute("aria-invalid", "true");
-  await expect(deadline.date).toBeFocused();
+  await expect(deadline.time).toHaveAttribute("aria-invalid", "true");
+  await expect(deadline.time).toBeFocused();
   expect(writes).toBe(0);
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
   await page.reload();
@@ -189,8 +189,8 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   const beforePartial = writes;
   await deadline.time.fill("");
   await save.click();
-  await expect(deadline.date).toHaveAttribute("aria-invalid", "true");
-  await expect(deadline.date).toBeFocused();
+  await expect(deadline.time).toHaveAttribute("aria-invalid", "true");
+  await expect(deadline.time).toBeFocused();
   expect(writes).toBe(beforePartial);
   expect(await saved()).toEqual(corrected);
   const readBack = await page.request.get(

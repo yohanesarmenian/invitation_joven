@@ -317,7 +317,7 @@ test("two OWNER editors preserve stale draft and require explicit saved-state re
       .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
     await expect(sheet(second).getByRole("alert")).toContainText(
-      "Data ini baru diubah di tempat lain",
+      "Data ini sudah berubah",
     );
     await expect(
       second.getByLabel("Nama tempat (opsional)", { exact: true }),
@@ -360,7 +360,7 @@ test("lost save response is not replayed; canonical reload recovers exactly one 
     .getByRole("button", { name: "Simpan perubahan", exact: true })
     .click();
   await expect(sheet(page).getByRole("status")).toContainText(
-    "Penyimpanan belum dapat dipastikan",
+    "Data acara mungkin sudah tersimpan",
   );
   await expect(
     page.getByRole("button", { name: "Simpan perubahan", exact: true }),
@@ -622,7 +622,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
     release.resolve();
   }
   await expect(
-    page.getByText("Penyimpanan belum dapat dipastikan.", { exact: false }),
+    page.getByText("Data acara mungkin sudah tersimpan.", { exact: false }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Simpan acara", exact: true }),
@@ -638,7 +638,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
   await discard(page).getByRole("button", { name: "Buang" }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(
-    page.getByText("Penyimpanan belum dapat dipastikan.", { exact: false }),
+    page.getByText("Data acara mungkin sudah tersimpan.", { exact: false }),
   ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Navigasi utama" })

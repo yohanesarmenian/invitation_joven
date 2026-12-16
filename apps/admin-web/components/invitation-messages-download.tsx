@@ -15,12 +15,22 @@ import { FormSelect, type SelectOption } from "./form-select";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
 import { Field, FieldLabel } from "./ui/field";
+import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 
 const sideOptions: SelectOption[] = [
   ...Object.entries(sideLabels),
   ["UNASSIGNED", unassignedSideLabel],
 ];
 type Count = number | "loading" | "failed";
+
+/** The template choices, or null when the library could not be read. */
+async function readTemplates(signal?: AbortSignal) {
+  const read = await loadMessageTemplates(signal);
+  if (read.kind === "session-ended") sessionEnded();
+  return read.kind === "loaded"
+    ? read.data.templates.map(templateOption)
+    : null;
+}
 
 /** The export and its summary take the same query, so the count shown is what the file holds. */
 export const exportQuery = (side: string, messageTemplate: string) => {
@@ -42,7 +52,8 @@ export function InvitationMessagesDownload({
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState("");
   const [template, setTemplate] = useState("");
-  const [templates, setTemplates] = useState<TemplateOption[]>();
+  // Undefined while loading, null when the read did not succeed.
+  const [templates, setTemplates] = useState<TemplateOption[] | null>();
   const [summary, setSummary] = useState<{ query: string; count: Count }>();
   const [busy, setBusy] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -50,14 +61,10 @@ export function InvitationMessagesDownload({
   const count: Count = summary?.query === query ? summary.count : "loading";
 
   useEffect(() => {
-    if (!open || templates) return;
+    if (!open || templates !== undefined) return;
     const request = new AbortController();
-    void loadMessageTemplates(request.signal).then((read) => {
-      if (request.signal.aborted) return;
-      // Without the library the template filter still offers "Belum ada templat".
-      setTemplates(
-        read.kind === "loaded" ? read.data.templates.map(templateOption) : [],
-      );
+    void readTemplates(request.signal).then((next) => {
+      if (!request.signal.aborted) setTemplates(next);
     });
     return () => request.abort();
   }, [open, templates]);
@@ -131,6 +138,7 @@ export function InvitationMessagesDownload({
         onClick={() => {
           setSide(listSide);
           setTemplate(listTemplate);
+          if (templates === null) setTemplates(undefined);
           setOpen(true);
         }}
       >
@@ -150,7 +158,7 @@ export function InvitationMessagesDownload({
             id="messages-download-description"
             className="mb-4 text-sm text-muted-foreground"
           >
-            Excel berisi pesan WhatsApp tiap undangan, diisi dengan templat
+            Excel berisi pesan WhatsApp tiap undangan, diisi dengan template
             masing-masing.
           </p>
           <div className="flex flex-col gap-4">
@@ -164,19 +172,36 @@ export function InvitationMessagesDownload({
                 onValueChange={setSide}
               />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="messages-download-template">
-                Templat
-              </FieldLabel>
-              <FormSelect
-                id="messages-download-template"
-                value={template}
-                disabled={!templates}
-                emptyLabel="Semua templat"
-                options={templateFilterOptions(templates ?? [], template)}
-                onValueChange={setTemplate}
-              />
-            </Field>
+            {templates === null ? (
+              <TemplateOptionsUnavailable
+                onRetry={async () => {
+                  const next = await readTemplates();
+                  setTemplates(next);
+                  if (next)
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById("messages-download-template")
+                        ?.focus(),
+                    );
+                }}
+              >
+                Unduhan tetap memakai pilihan template dari daftar.
+              </TemplateOptionsUnavailable>
+            ) : (
+              <Field>
+                <FieldLabel htmlFor="messages-download-template">
+                  Template
+                </FieldLabel>
+                <FormSelect
+                  id="messages-download-template"
+                  value={template}
+                  disabled={!templates}
+                  emptyLabel="Semua template"
+                  options={templateFilterOptions(templates ?? [], template)}
+                  onValueChange={setTemplate}
+                />
+              </Field>
+            )}
             <p
               role="status"
               data-testid="messages-download-count"

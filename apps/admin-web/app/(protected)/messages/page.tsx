@@ -38,7 +38,7 @@ export default async function MessagesPage({
     <>
       <PageHeader
         title="Ucapan"
-        description="Tinjau ucapan dari tamu dan atur visibilitasnya."
+        description="Pilih ucapan tamu yang tampil di galeri."
       />
       {params.deleted === "1" && <SuccessToast message="Ucapan dihapus." />}
       {!query ? (

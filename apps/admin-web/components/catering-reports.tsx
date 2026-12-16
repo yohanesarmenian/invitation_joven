@@ -458,7 +458,7 @@ export function CateringReports({
       setFeedback(
         result.kind === "rejected"
           ? "Belum dapat memeriksa hasil penyimpanan. Muat ulang halaman, lalu periksa lagi."
-          : "Versi resmi mungkin sudah tersimpan. Periksa hasil penyimpanan sebelum membuat versi baru.",
+          : "Versi ini mungkin sudah tersimpan. Cek daftar versi sebelum menyimpan lagi.",
       );
     } else {
       setFeedback(saveFailed);

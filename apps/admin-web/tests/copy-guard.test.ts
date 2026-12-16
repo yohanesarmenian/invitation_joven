@@ -49,10 +49,13 @@ const mandated = [
   "Lanjutkan sesi",
   "Sesi Anda telah berakhir. Masuk kembali untuk melanjutkan pekerjaan.",
 ];
+// The owner-approved admin audits (2026-12-16) fix these strings verbatim.
+const audited = ["Daftar template gagal dimuat.", "Tunda di sesi ini"];
 const allowed = (file: string, term: string, value: string) =>
-  /^[Ss]esi$/.test(term) &&
-  (/guest-import\.tsx$/.test(file) ||
-    (/session-guard\.tsx$/.test(file) && mandated.includes(value.trim())));
+  audited.includes(value.trim()) ||
+  (/^[Ss]esi$/.test(term) &&
+    (/guest-import\.tsx$/.test(file) ||
+      (/session-guard\.tsx$/.test(file) && mandated.includes(value.trim()))));
 
 it("reads the forbidden terms from the glossary", () => {
   expect(terms).toContain("Dasbor");

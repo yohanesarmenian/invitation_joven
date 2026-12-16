@@ -8,6 +8,7 @@ import { PageError, ReadError } from "../../../components/page-error";
 import { ListSkeleton } from "../../../components/skeletons";
 import { Button } from "../../../components/ui/button";
 import { DistributionFilters } from "../../../components/distribution-filters";
+import { TemplateOptionsUnavailable } from "../../../components/template-options-unavailable";
 import {
   DistributionOverview,
   DistributionTable,
@@ -60,7 +61,7 @@ export default async function DistributionPage({
     <>
       <PageHeader
         title="Pengiriman"
-        description="Tetapkan siapa yang mengirim setiap undangan lewat WhatsApp, lalu pantau progresnya."
+        description="Pilih pengirim untuk setiap undangan dan lihat status pengirimannya."
         actions={
           <Button asChild>
             <Link href="/pengiriman/antrean" prefetch={false}>
@@ -72,7 +73,10 @@ export default async function DistributionPage({
       {!query ? (
         <PageError
           title="Pencarian atau filter tidak valid"
-          link={{ href: "/pengiriman", label: "Atur ulang pencarian dan filter" }}
+          link={{
+            href: "/pengiriman",
+            label: "Atur ulang pencarian dan filter",
+          }}
         >
           Alamat ini memuat parameter yang tidak didukung.
         </PageError>
@@ -122,14 +126,23 @@ async function OwnerContent({
       <DistributionOverview summary={summary.data} selfId={selfId} />
       <p className="text-sm text-muted-foreground">{MANUAL_CONFIRMATION}</p>
       <div className="flex flex-col gap-3">
+        {templates.kind === "unavailable" && (
+          <TemplateOptionsUnavailable>
+            Filter template muncul setelah daftar dimuat.
+          </TemplateOptionsUnavailable>
+        )}
         <DistributionFilters
           query={query}
           senders={senderOptions
             .filter((s) => s.id !== selfId)
             .map((s) => [s.id, s.email])}
-          templates={templates
-            .filter((t) => !t.archived)
-            .map((t) => [t.id, t.name])}
+          templates={
+            templates.kind === "loaded"
+              ? templates.templates
+                  .filter((t) => !t.archived)
+                  .map((t) => [t.id, t.name])
+              : null
+          }
         />
         <Suspense
           fallback={<ListSkeleton label="Memuat pengiriman…" filters={false} />}
