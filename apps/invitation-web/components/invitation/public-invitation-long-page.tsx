@@ -4,6 +4,7 @@ import type { PublicInvitationResponse } from "../../../../packages/api-client/s
 import { EventCalendar, EventCountdown } from "./event-enhancements";
 import { InvitationGallery } from "./gallery";
 import { VenueInformation } from "./venue-information";
+import { RsvpRequestScope } from "./rsvp-request";
 import type { VenueContent } from "../../src/content/venue-content";
 import { weddingMedia } from "../../src/presentation/wedding-media";
 import { figmaAssets } from "../../src/presentation/figma-assets";
@@ -26,6 +27,8 @@ export type PublicInvitationLongPageModel = {
   events: DisplayInvitationEvent[];
   greetingName: PublicInvitation["greetingName"];
   rsvpDeadlineAt: PublicInvitation["rsvpDeadlineAt"];
+  /** Server view of the guest RSVP; the form keeps it current after saves. */
+  awaitingRsvp: boolean;
 };
 
 // `sizes` values are derived from the current CSS column widths.
@@ -139,7 +142,10 @@ export function PublicInvitationLongPage({
         <EventsSection events={invitation.events} />
         {venueContent ? <VenueInformation content={venueContent} /> : null}
         <DressCodeSection />
-        <RsvpInformationSection deadline={invitation.rsvpDeadlineAt}>
+        <RsvpInformationSection
+          deadline={invitation.rsvpDeadlineAt}
+          awaitingRsvp={invitation.awaitingRsvp}
+        >
           {rsvpForm}
         </RsvpInformationSection>
         <GallerySection />
@@ -493,9 +499,11 @@ function DressCodeSection() {
 
 function RsvpInformationSection({
   deadline,
+  awaitingRsvp,
   children,
 }: {
   deadline: string | null;
+  awaitingRsvp: boolean;
   children: ReactNode;
 }) {
   const deadlineLabel = formatDeadlineLabel(deadline);
@@ -510,21 +518,29 @@ function RsvpInformationSection({
         className="decoration-rsvp-left"
         sizes="(min-width: 412px) 126px, 31vw"
       />
-      <div className="rsvp-section-copy">
-        <h2 id="rsvp-title" tabIndex={-1}>
-          Konfirmasi Kehadiran &amp; Informasi Makanan
-        </h2>
-        <p className="figma-rsvp-intro">
-          Mohon konfirmasi kehadiran Anda agar kami dapat mengatur persiapan
-          tempat dan hidangan dengan baik.
-        </p>
-        {deadlineLabel ? (
-          <p className="rsvp-reply-date">
-            Paling lambat <time dateTime={deadline!}>{deadlineLabel}</time>.
-          </p>
-        ) : null}
-      </div>
-      {children}
+      <RsvpRequestScope
+        initiallyOpen={awaitingRsvp}
+        heading={
+          <h2 id="rsvp-title" tabIndex={-1}>
+            Konfirmasi Kehadiran &amp; Informasi Makanan
+          </h2>
+        }
+        request={
+          <>
+            <p className="figma-rsvp-intro">
+              Mohon konfirmasi kehadiran Anda agar kami dapat mengatur persiapan
+              tempat dan hidangan dengan baik.
+            </p>
+            {deadlineLabel ? (
+              <p className="rsvp-reply-date">
+                Paling lambat <time dateTime={deadline!}>{deadlineLabel}</time>.
+              </p>
+            ) : null}
+          </>
+        }
+      >
+        {children}
+      </RsvpRequestScope>
       <div className="rsvp-decoration-band" aria-hidden="true">
         <span className="rsvp-bouquet">
           <Decoration

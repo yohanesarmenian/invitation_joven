@@ -909,6 +909,25 @@
   background: transparent;
 }
 
+.rsvp-contact {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+
+.rsvp-contact .rsvp-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.rsvp-contact p a {
+  color: var(--romantic-accent);
+  text-underline-offset: 3px;
+}
+
 .public-rsvp-form :is(.rsvp-fields, .rsvp-group),
 .guest-message-form fieldset {
   min-width: 0;

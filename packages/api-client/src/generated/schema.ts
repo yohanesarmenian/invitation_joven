@@ -801,6 +801,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/invitations/{invitationId}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The RSVP reminder message, link, number, and history; never cache or log it */
+        get: operations["InvitationReminderController_prepared"];
+        put?: never;
+        /** Record that the owner sent a reminder; a repeated operationId returns the first record */
+        post: operations["InvitationReminderController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/invitations/{publicCredential}": {
         parameters: {
             query?: never;
@@ -2040,6 +2058,8 @@ export interface components {
             expiresAt: string | null;
         };
         AdminInvitationDetailDto: {
+            /** @description Owner only. Manual RSVP reminder confirmations, newest first. */
+            reminderSentAt?: string[];
             /** Format: uuid */
             id: string;
             displayName: string;
@@ -2155,6 +2175,11 @@ export interface components {
         AdminInvitationPublicUrlResponseDto: {
             publicUrl: string;
             publicTokenVersion: number;
+            /**
+             * Format: date-time
+             * @description Effective RSVP deadline: the invitation's own, else the general policy's. null means none.
+             */
+            effectiveRsvpDeadlineAt?: string | null;
         };
         CreateAdminInviteeRequestDto: {
             fullName: string;
@@ -2530,6 +2555,11 @@ export interface components {
             message: string;
             /** @description Bearer link; never log it. */
             publicUrl: string;
+            /**
+             * Format: date-time
+             * @description Effective RSVP deadline: the invitation's own, else the general policy's. null means none.
+             */
+            effectiveRsvpDeadlineAt?: string | null;
         };
         DistributionStatusRequestDto: {
             /** @enum {string} */
@@ -2558,6 +2588,32 @@ export interface components {
             messageTemplate: components["schemas"]["DistributionTemplateRefDto"] | null;
             /** @description The invitation's current publicTokenVersion. */
             linkVersion: number;
+        };
+        InvitationReminderDto: {
+            /**
+             * Format: uuid
+             * @description The operationId that recorded this reminder.
+             */
+            id: string;
+            /** Format: date-time */
+            sentAt: string;
+        };
+        InvitationReminderPreparedDto: {
+            /** @description Fixed reminder with the greeting, link, and effective WIB deadline when set. Contains the bearer link; never log it. */
+            message: string;
+            /** @description Bearer link; never log it. */
+            publicUrl: string;
+            /** @description WhatsApp number as E.164 digits without "+", or null. */
+            recipientPhone: string | null;
+            /** @description Confirmed reminders, newest first. */
+            history: components["schemas"]["InvitationReminderDto"][];
+        };
+        InvitationReminderConfirmRequestDto: {
+            /**
+             * Format: uuid
+             * @description Client-generated; reuse it on retry so one send records once.
+             */
+            operationId: string;
         };
         PublicInvitationEventDto: {
             /** Format: uuid */
@@ -2593,6 +2649,8 @@ export interface components {
             greetingName: string | null;
             /** Format: date-time */
             rsvpDeadlineAt: string | null;
+            /** @description Contact the couple chose to show when RSVP is closed. WhatsApp digits in E.164 without +. */
+            rsvpContactPhone: string | null;
             events: components["schemas"]["PublicInvitationEventDto"][];
             invitees: components["schemas"]["PublicInvitationInviteeDto"][];
             rules: components["schemas"]["PublicInvitationRulesDto"];
@@ -2962,6 +3020,8 @@ export interface components {
             /** Format: date-time */
             finalEditDeadlineAt: string | null;
             version: number;
+            /** @description Shown to guests with a valid invitation when RSVP is closed. WhatsApp digits in E.164 without +. */
+            rsvpContactPhone: string | null;
             activeExceptionCount: number;
             activeExceptions: components["schemas"]["RsvpDeadlineExceptionDto"][];
         };
@@ -2972,6 +3032,8 @@ export interface components {
             /** Format: date-time */
             finalEditDeadlineAt: string | null;
             expectedVersion: number;
+            /** @description Shown to guests with a valid invitation when RSVP is closed. WhatsApp digits in E.164 without +. Omit to keep, null to remove. */
+            rsvpContactPhone?: string | null;
         };
         CateringEventTotalsDto: {
             /** Format: uuid */
@@ -6280,6 +6342,122 @@ export interface operations {
                 };
             };
             /** @description DISTRIBUTION_CHANGED with details {status, version, sentAt, sentByEmail} on a stale expectedVersion; CONFLICT when archived or the transition is not allowed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    InvitationReminderController_prepared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationReminderPreparedDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description The invitation is archived, already answered, or past its initial RSVP deadline. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    InvitationReminderController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationReminderConfirmRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationReminderDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description The invitation is archived, already answered, or past its initial RSVP deadline. Also when the operationId belongs to another invitation or admin. */
             409: {
                 headers: {
                     [name: string]: unknown;

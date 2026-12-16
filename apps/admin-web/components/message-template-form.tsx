@@ -7,7 +7,9 @@ import { useDraftProtection } from "../src/auth/draft-protection";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
   fillMessageTemplate,
+  hasInvitationLink,
   MAX_MESSAGE_TEMPLATE_LENGTH,
+  NO_RSVP_DEADLINE,
 } from "../src/invitations/message-template";
 import {
   createMessageTemplate,
@@ -34,6 +36,7 @@ import { Textarea } from "./ui/textarea";
 const sample = {
   name: "Bapak Budi & Ibu Sari",
   link: "https://undangan.contoh/i/budi-sari",
+  deadlineAt: "2027-01-09T07:00:00.000Z",
 };
 const sideOptions = Object.entries(templateSideLabels);
 
@@ -121,7 +124,10 @@ export function MessageTemplateForm({
 
   const trimmed = name.trim();
   const tooLong = body.length > MAX_MESSAGE_TEMPLATE_LENGTH;
-  const missingLink = !/\[link undangan\]/i.test(body) && body.trim() !== "";
+  const preview = fillMessageTemplate(body, sample);
+  // The rendered text must carry the link itself, so "[LINK UNDANGAN]x" still warns.
+  const missingLink =
+    body.trim() !== "" && !hasInvitationLink(preview, sample.link);
   const [pristine] = useState(() => ({
     name: start?.name ?? "",
     side: start?.side ?? null,
@@ -321,11 +327,17 @@ export function MessageTemplateForm({
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [Nama]
               </code>{" "}
-              untuk nama tamu dan{" "}
+              untuk nama tamu,{" "}
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [LINK UNDANGAN]
               </code>{" "}
-              untuk tautan undangan. Keduanya terisi otomatis.
+              untuk tautan undangan, dan{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
+                [BATAS RSVP]
+              </code>{" "}
+              untuk batas konfirmasi kehadiran. Semuanya terisi otomatis. Jika
+              undangan tidak punya batas RSVP, [BATAS RSVP] menjadi “
+              {NO_RSVP_DEADLINE}”.
             </p>
             <p
               id="message-template-body-count"
@@ -344,8 +356,9 @@ export function MessageTemplateForm({
         </Field>
         {missingLink && (
           <ActionFeedback tone="warning">
-            Isi pesan belum memuat [LINK UNDANGAN], jadi tamu tidak menerima
-            tautan undangan.
+            Isi pesan belum memuat [LINK UNDANGAN]. Tamu tidak akan menerima
+            tautan undangan, jadi tidak bisa membuka undangan atau konfirmasi
+            kehadiran. Isi pesan tetap bisa disimpan.
           </ActionFeedback>
         )}
       </div>
@@ -384,7 +397,7 @@ export function MessageTemplateForm({
             data-testid="message-template-preview"
             className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere max-[1099px]:min-h-24"
           >
-            {fillMessageTemplate(body, sample)}
+            {preview}
           </div>
         </div>
       </section>

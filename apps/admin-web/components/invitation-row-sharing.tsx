@@ -13,7 +13,10 @@ import {
   loadMessageContext,
   loadPublicUrl,
 } from "../src/invitations/lifecycle";
-import { fillMessageTemplate } from "../src/invitations/message-template";
+import {
+  fillMessageTemplate,
+  hasInvitationLink,
+} from "../src/invitations/message-template";
 import {
   AS_ASSIGNED,
   resolveShare,
@@ -51,6 +54,8 @@ type PreparedLink =
       action: "whatsapp";
       link: string;
       version: number;
+      /** The effective RSVP deadline the preview showed. */
+      deadlineAt: string | null;
       context: ShareContext;
       /** One-time template override; never saved. */
       choice: string;
@@ -211,6 +216,7 @@ export function InvitationRowSharing({
       }
       const link = result.data.publicUrl;
       const version = result.data.publicTokenVersion;
+      const deadlineAt = result.data.effectiveRsvpDeadlineAt ?? null;
       const shared = context?.kind === "loaded" ? context.data : undefined;
       if (action === "whatsapp") {
         if (!shared || !send) return;
@@ -222,6 +228,7 @@ export function InvitationRowSharing({
         setPrepared({
           link,
           version,
+          deadlineAt,
           context: shared,
           choice: AS_ASSIGNED,
           send: send.data,
@@ -242,10 +249,20 @@ export function InvitationRowSharing({
           prepared.choice,
         );
         const resolved = resolveShare(shared, prepared.choice);
-        if (change || !resolved) {
+        const fill = (deadline: string | null) =>
+          fillMessageTemplate(resolved?.body ?? "", {
+            name: shared.name,
+            link,
+            deadlineAt: deadline,
+          });
+        const text = fill(deadlineAt);
+        // A deadline moved since the preview: the sender reads the new date before sending.
+        const deadlineMoved = !change && text !== fill(prepared.deadlineAt);
+        if (change || !resolved || deadlineMoved) {
           setPrepared({
             link,
             version,
+            deadlineAt,
             context: shared,
             choice:
               change === "choice" || change === "assignment"
@@ -256,7 +273,10 @@ export function InvitationRowSharing({
           });
           setFeedback({
             tone: "warning",
-            message: shareChangeMessage[change ?? "choice"],
+            message:
+              deadlineMoved && resolved
+                ? "Batas RSVP baru saja berubah. Periksa pratinjau, lalu tekan Buka WhatsApp sekali lagi."
+                : shareChangeMessage[change ?? "choice"],
           });
           return;
         }
@@ -264,7 +284,7 @@ export function InvitationRowSharing({
           invitationId,
           csrfToken ?? "",
           prepared.send.recipientPhone,
-          () => fillMessageTemplate(resolved.body, { name: shared.name, link }),
+          () => text,
           controller.signal,
         );
         // The app opens over this tab: keep the dialog for "Tandai terkirim" and the fallback links.
@@ -285,8 +305,20 @@ export function InvitationRowSharing({
       // Row "Salin pesan" uses the invitation's own template; the override lives in the WhatsApp dialog.
       const assigned = shared && resolveShare(shared, AS_ASSIGNED);
       const text = assigned
-        ? fillMessageTemplate(assigned.body, { name: shared.name, link })
+        ? fillMessageTemplate(assigned.body, {
+            name: shared.name,
+            link,
+            deadlineAt,
+          })
         : "";
+      if (action === "message" && !hasInvitationLink(text, link)) {
+        report({
+          tone: "error",
+          message:
+            "Pesan belum memuat tautan undangan ini, jadi tidak disalin. Template perlu memuat [LINK UNDANGAN].",
+        });
+        return;
+      }
       try {
         await navigator.clipboard.writeText(action === "copy" ? link : text);
         if (!controller.signal.aborted)
@@ -335,7 +367,11 @@ export function InvitationRowSharing({
     prepared?.action === "whatsapp"
       ? fillMessageTemplate(
           resolveShare(prepared.context, prepared.choice)?.body ?? "",
-          { name: prepared.context.name, link: prepared.link },
+          {
+            name: prepared.context.name,
+            link: prepared.link,
+            deadlineAt: prepared.deadlineAt,
+          },
         )
       : prepared?.action === "message"
         ? prepared.text

@@ -17,6 +17,8 @@ import { AdminReadController } from "./admin-read.controller.js";
 import { AdminReadService } from "./admin-read.service.js";
 import { DistributionController } from "./distribution.controller.js";
 import { DistributionService } from "./distribution.service.js";
+import { InvitationReminderController } from "./invitation-reminder.controller.js";
+import { InvitationReminderService } from "./invitation-reminder.service.js";
 import { MessageTemplateService } from "./message-templates.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
 
@@ -31,6 +33,7 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
     AdminMutationController,
     AdminReadController,
     DistributionController,
+    InvitationReminderController,
   ],
   imports: [DatabaseModule, InvitationsModule, SecurityModule],
   providers: [
@@ -38,6 +41,7 @@ import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.ser
     AdminMutationService,
     AdminReadService,
     DistributionService,
+    InvitationReminderService,
     MessageTemplateService,
     PublicInvitationBaseUrlService,
   ],

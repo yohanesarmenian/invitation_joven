@@ -168,6 +168,7 @@ model AdminUser {
   lastLoginAt    DateTime?            @map("last_login_at") @db.Timestamptz(6)
   sessions       AdminSession[]
   submittedRSVPs RSVP[]               @relation("RSVPSubmittedBy")
+  sentReminders  InvitationReminder[]
   rsvpChanges    RsvpChangeEvent[]
   cateringSnapshots CateringSnapshot[]
   arrivals       CheckinArrival[]
@@ -188,6 +189,7 @@ model WeddingRsvpPolicy {
   id                  Int       @id
   version             Int       @default(1)
   initialDeadlineAt   DateTime? @map("initial_deadline_at") @db.Timestamptz(6)
+  rsvpContactPhone    String?   @map("rsvp_contact_phone")
   allowLateEdits      Boolean   @default(false) @map("allow_late_edits")
   finalEditDeadlineAt DateTime? @map("final_edit_deadline_at") @db.Timestamptz(6)
 
@@ -301,11 +303,26 @@ model Invitation {
   walkinRegistration WalkinRegistration?
   receptionActions ReceptionAction[]
   distribution          InvitationDistribution?
+  reminders             InvitationReminder[]
 
   @@index([status])
   @@index([side])
   @@index([messageTemplateId])
   @@map("invitations")
+}
+
+/// Separate from initial distribution. The operation UUID makes retries idempotent.
+model InvitationReminder {
+  id           String     @id @db.Uuid
+  invitationId String     @map("invitation_id") @db.Uuid
+  actorId      String     @map("actor_id") @db.Uuid
+  sentAt       DateTime   @default(now()) @map("sent_at") @db.Timestamptz(6)
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  actor        AdminUser  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([invitationId, sentAt])
+  @@index([actorId])
+  @@map("invitation_reminders")
 }
 
 model Invitee {

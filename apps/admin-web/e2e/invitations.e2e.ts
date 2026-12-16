@@ -811,12 +811,13 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     .getByLabel("Tautan undangan", { exact: true })
     .inputValue();
   expect(new URL(publicUrl).pathname).toMatch(/^\/i\/[\w-]{43}$/);
-  const share = await page
-    .getByRole("link", { name: "Bagikan lewat WhatsApp (tidak dicatat)" })
-    .getAttribute("href");
-  expect(new URL(share!).searchParams.get("text")!.endsWith(publicUrl)).toBe(
-    true,
+  // No number yet: no untracked or English share, only the link and the way to add one.
+  await expect(page.getByRole("link", { name: /tidak dicatat/ })).toHaveCount(
+    0,
   );
+  await expect(
+    page.getByRole("region", { name: "Kirim lewat WhatsApp" }),
+  ).toContainText("Nomor WhatsApp belum diisi.");
   expect(posts).toBe(1);
   expect(secure).toBe(true);
   expect(payload).toEqual({
@@ -844,6 +845,63 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await expect(
     page.getByRole("rowheader", { name: "New sample household Dear guests" }),
   ).toHaveCount(1);
+});
+test("create: the owner sends the new invitation by recorded WhatsApp with its effective RSVP deadline", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const writes: { status: string }[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url().endsWith("/status"))
+      writes.push(request.postDataJSON());
+  });
+  // "-batas": the general template names [BATAS RSVP] and the policy is readable.
+  await form(page, "create-batas-owner@example.com");
+  await page.getByLabel("Nomor WhatsApp (opsional)").fill("0812-3456-7890");
+  await page
+    .getByRole("button", { name: "Buat undangan", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Undangan berhasil dibuat",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const send = page.getByRole("region", { name: "Kirim lewat WhatsApp" });
+  await expect(send).toContainText("+6281234567890");
+  await expect(page.getByRole("link", { name: /tidak dicatat/ })).toHaveCount(
+    0,
+  );
+  await send
+    .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
+    .click();
+  // No own deadline: [BATAS RSVP] is the general one from the public link read.
+  const preview = send.getByLabel("Pratinjau pesan");
+  await expect(preview).toHaveValue(
+    /^Halo New sample household, mohon konfirmasi sebelum 25 Desember 2026 pukul 23\.59 WIB:\nhttp:\/\/localhost:3000\/i\//,
+  );
+  const text = await preview.inputValue();
+  await send
+    .getByRole("button", { name: "Buka WhatsApp", exact: true })
+    .click();
+  await expect.poll(() => opened.length).toBe(1);
+  expect(opened[0]!.searchParams.get("phone")).toBe("6281234567890");
+  expect(opened[0]!.searchParams.get("text")).toBe(text);
+  const confirm = page.getByRole("group", { name: "Konfirmasi pengiriman" });
+  await confirm.getByRole("button", { name: "Tandai terkirim" }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(writes).toEqual([expect.objectContaining({ status: "SENT" })]);
+
+  await page
+    .getByRole("link", { name: "Kelola undangan ini", exact: true })
+    .click();
+  await expect(page.getByTestId("send-status")).toContainText(
+    "Ditandai terkirim",
+  );
+  await openDetailTab(page, "Pengaturan");
+  await expect(
+    page.getByText("Batas umum · 25 Des 2026, 23.59 WIB", { exact: true }),
+  ).toBeVisible();
 });
 test("detail maps safe projections and loads public link only on demand", async ({
   page,

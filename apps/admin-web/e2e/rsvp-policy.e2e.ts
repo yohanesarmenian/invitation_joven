@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const policy = {
   version: 3,
@@ -7,7 +7,22 @@ const policy = {
   finalEditDeadlineAt: null,
   activeExceptionCount: 0,
   activeExceptions: [],
+  rsvpContactPhone: null,
 };
+
+async function openRsvpPolicy(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill("owner@example.com");
+  await page
+    .getByLabel("Kata sandi", { exact: true })
+    .fill("synthetic test password");
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
+  ).toBeVisible();
+  await page.goto("/reports");
+  await page.getByRole("tab", { name: "RSVP", exact: true }).click();
+}
 
 test("RSVP policy save explains CSRF, conflict, and ended-session rejections", async ({
   page,
@@ -26,17 +41,7 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
       json: { error: { code, message: "Synthetic", details: null } },
     });
   });
-  await page.goto("/login");
-  await page.getByLabel("Email", { exact: true }).fill("owner@example.com");
-  await page
-    .getByLabel("Kata sandi", { exact: true })
-    .fill("synthetic test password");
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
-  ).toBeVisible();
-  await page.goto("/reports");
-  await page.getByRole("tab", { name: "RSVP", exact: true }).click();
+  await openRsvpPolicy(page);
   const save = page.getByRole("button", { name: "Simpan pengaturan RSVP" });
 
   await save.click();
@@ -50,4 +55,66 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
     page.getByRole("alertdialog", { name: "Masuk kembali" }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/reports$/);
+});
+
+test("RSVP contact phone needs consent, shows a refused number, and clears to null", async ({
+  page,
+}) => {
+  const bodies: Record<string, unknown>[] = [];
+  await page.route("**/api/admin/rsvp-policy", (route) => {
+    const request = route.request();
+    if (request.method() === "GET")
+      return route.fulfill({
+        json: { ...policy, rsvpContactPhone: "6281234567890" },
+      });
+    const body = request.postDataJSON() as Record<string, unknown>;
+    bodies.push(body);
+    return body.rsvpContactPhone === null
+      ? route.fulfill({ json: { ...policy, version: 4 } })
+      : route.fulfill({
+          status: 400,
+          json: {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Synthetic",
+              details: { field: "rsvpContactPhone" },
+            },
+          },
+        });
+  });
+  await openRsvpPolicy(page);
+  const card = page.locator('[aria-labelledby="rsvp-policy-title"]');
+  const phone = card.getByLabel("Nomor WhatsApp kontak (opsional)");
+  const consent = card.getByLabel("Tampilkan nomor ini kepada tamu");
+  const save = card.getByRole("button", { name: "Simpan pengaturan RSVP" });
+  await expect(phone).toHaveValue("+6281234567890");
+  await expect(consent).toHaveCount(0);
+
+  await phone.fill("12345");
+  await save.click();
+  await expect(consent).toHaveAttribute("aria-invalid", "true");
+  expect(bodies).toEqual([]);
+
+  await consent.check();
+  await save.click();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await expect(card).toContainText(
+    "Nomor WhatsApp tidak valid. Gunakan format 08… atau +kode negara.",
+  );
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0]).toMatchObject({
+    expectedVersion: 3,
+    rsvpContactPhone: "12345",
+  });
+
+  await phone.fill("");
+  await expect(consent).toHaveCount(0);
+  await save.click();
+  await expect(page.getByText("Pengaturan RSVP disimpan.")).toBeVisible();
+  await expect(phone).toHaveValue("");
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toMatchObject({
+    expectedVersion: 3,
+    rsvpContactPhone: null,
+  });
 });

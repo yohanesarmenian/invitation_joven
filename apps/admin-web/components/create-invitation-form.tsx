@@ -1,7 +1,7 @@
 "use client";
 import { ActionFeedback } from "./action-feedback";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/index";
 import {
   createInvitation,
@@ -26,10 +26,13 @@ import { useEditorNavigation } from "../src/forms/use-editor-navigation";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { InvitationShareLink } from "./invitation-share-link";
+import { PersonalInviteMessage } from "./personal-invite-message";
+import { usePrepared } from "./send-confirmation";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import {
   RECIPIENT_PHONE,
   RECIPIENT_PHONE_ERROR,
+  displayPhone,
 } from "../src/invitations/phone";
 import {
   WeddingSessionDetails,
@@ -96,14 +99,159 @@ const disclosure = (label: string, className = "") => (
   </CollapsibleTrigger>
 );
 
+/** OWNER: the stored number is read back, so the handoff never reports a normalised number as changed. */
+function CreatedWhatsApp({
+  invitationId,
+  publicUrl,
+  csrfToken,
+}: {
+  invitationId: string;
+  publicUrl: string;
+  csrfToken: string;
+}) {
+  const delivery = usePrepared(invitationId, true);
+  const [prepared, , failure] = delivery;
+  return (
+    <>
+      <section
+        aria-labelledby="created-whatsapp-title"
+        className="mt-6 grid min-w-0 gap-3"
+      >
+        <h3 id="created-whatsapp-title" className="text-lg font-semibold">
+          Kirim lewat WhatsApp
+        </h3>
+        {prepared?.recipientPhone ? (
+          <>
+            <p className="text-muted-foreground">
+              Ke{" "}
+              <span className="font-medium text-foreground tabular-nums">
+                {displayPhone(prepared.recipientPhone)}
+              </span>
+              , dengan template pesan undangan ini.
+            </p>
+            <PersonalInviteMessage
+              delivery={delivery}
+              csrfToken={csrfToken}
+              invitationId={invitationId}
+              publicInvitationOrigin={new URL(publicUrl).origin}
+              recipientPhone={prepared.recipientPhone}
+              copyLink={null}
+            />
+          </>
+        ) : prepared ? (
+          <p className="text-muted-foreground">
+            Nomor WhatsApp belum diisi. Salin tautan di bawah, atau tambahkan
+            nomor lewat Kelola undangan ini.
+          </p>
+        ) : failure ? (
+          <ActionFeedback tone="error">
+            Nomor WhatsApp belum dapat dimuat. Salin tautan di bawah, atau kirim
+            dari Kelola undangan ini.
+          </ActionFeedback>
+        ) : (
+          <p role="status" className="text-muted-foreground">
+            Memuat nomor WhatsApp…
+          </p>
+        )}
+      </section>
+      <InvitationShareLink
+        publicUrl={publicUrl}
+        primary={!prepared?.recipientPhone}
+      />
+    </>
+  );
+}
+
+/** The success view: a recorded OWNER send when there is a number, otherwise the link and the way to manage it. */
+export function InvitationCreated({
+  invitationId,
+  publicUrl,
+  guestName,
+  owner,
+  csrfToken,
+  noticeRef,
+}: {
+  invitationId: string;
+  publicUrl: string;
+  guestName: string;
+  owner: boolean;
+  csrfToken: string;
+  noticeRef?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <Card
+      variant="paper"
+      data-testid="invitation-created"
+      className="max-w-[800px] p-[clamp(24px,4vw,40px)]"
+      aria-labelledby="created-title"
+    >
+      <div
+        ref={noticeRef}
+        tabIndex={-1}
+        className="flex scroll-mt-4 flex-col items-start gap-2"
+      >
+        <span
+          className="mb-4 grid size-12 place-items-center rounded-full bg-muted text-2xl text-primary"
+          aria-hidden="true"
+        >
+          ✓
+        </span>
+        <p className="text-sm font-medium text-muted-foreground">{guestName}</p>
+        <h2
+          id="created-title"
+          className="text-3xl font-semibold tracking-tight"
+        >
+          Undangan berhasil dibuat
+        </h2>
+        <p role="status">
+          {owner
+            ? "Satu undangan sudah tersimpan. Kirim lewat WhatsApp, atau salin tautannya."
+            : "Satu undangan sudah tersimpan. Salin tautannya untuk dikirim kepada tamu."}
+        </p>
+      </div>
+      {owner ? (
+        <CreatedWhatsApp
+          invitationId={invitationId}
+          publicUrl={publicUrl}
+          csrfToken={csrfToken}
+        />
+      ) : (
+        <InvitationShareLink publicUrl={publicUrl} />
+      )}
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button asChild variant="secondary">
+          <Link href={"/invitations/" + invitationId} prefetch={false}>
+            Kelola undangan ini
+          </Link>
+        </Button>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Buat undangan lain
+        </Button>
+        <Button asChild variant="ghost">
+          <Link href="/invitations" prefetch={false}>
+            Kembali ke undangan
+          </Link>
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 export function CreateInvitationForm({
   events,
   csrfToken,
+  owner = false,
   templates: read,
   generalDeadline,
 }: {
   events: AdminEventsResponse["events"];
   csrfToken: string;
+  /** OWNER sends through the recorded WhatsApp flow; other roles get the link only. */
+  owner?: boolean;
   /** OWNER only; managers never see the template choice. */
   templates?: TemplateOptionsRead;
   /** OWNER only, like the policy endpoint; a display hint, never a submit gate. */
@@ -123,6 +271,8 @@ export function CreateInvitationForm({
   const [created, setCreated] = useState<{
     invitationId: string;
     publicUrl: string;
+    guestName: string;
+    csrfToken: string;
   } | null>(null);
   const [keys, setKeys] = useState([0]);
   const nextKey = useRef(1);
@@ -276,6 +426,8 @@ export function CreateInvitationForm({
       setCreated({
         invitationId: result.invitationId,
         publicUrl: result.publicUrl,
+        guestName: prepared.body.displayName,
+        csrfToken: token.current,
       });
       feedback("Undangan berhasil dibuat.");
       return;
@@ -326,63 +478,7 @@ export function CreateInvitationForm({
     ) : null;
 
   if (created)
-    return (
-      <Card
-        variant="paper"
-        data-testid="invitation-created"
-        className="max-w-[800px] p-[clamp(24px,4vw,40px)]"
-        aria-labelledby="created-title"
-      >
-        <div
-          ref={notice}
-          tabIndex={-1}
-          className="flex scroll-mt-4 flex-col items-start gap-2"
-        >
-          <span
-            className="mb-4 grid size-12 place-items-center rounded-full bg-muted text-2xl text-primary"
-            aria-hidden="true"
-          >
-            ✓
-          </span>
-          <p className="text-sm font-medium text-muted-foreground">
-            Siap dibagikan
-          </p>
-          <h2
-            id="created-title"
-            className="text-3xl font-semibold tracking-tight"
-          >
-            Undangan berhasil dibuat
-          </h2>
-          <p role="status">
-            Satu undangan sudah tersimpan. Salin tautannya untuk dikirim kepada
-            tamu.
-          </p>
-        </div>
-        <InvitationShareLink publicUrl={created.publicUrl} />
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-          <Button asChild variant="secondary">
-            <Link
-              href={"/invitations/" + created.invitationId}
-              prefetch={false}
-            >
-              Kelola undangan ini
-            </Link>
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => window.location.reload()}
-          >
-            Buat undangan lain
-          </Button>
-          <Button asChild variant="ghost">
-            <Link href="/invitations" prefetch={false}>
-              Kembali ke undangan
-            </Link>
-          </Button>
-        </div>
-      </Card>
-    );
+    return <InvitationCreated {...created} owner={owner} noticeRef={notice} />;
 
   if (prerequisite)
     return (

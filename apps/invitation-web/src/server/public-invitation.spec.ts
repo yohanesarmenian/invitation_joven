@@ -27,6 +27,7 @@ const publicInvitationResponse = {
     invitees: [],
     rsvp: null,
     rsvpDeadlineAt: null,
+    rsvpContactPhone: null,
     rules: {
       allowPlusOne: false,
       maxAdditionalChildren: 0,
@@ -39,6 +40,7 @@ const fullInvitationResponse = {
     displayName: "Example Household",
     greetingName: "Example",
     rsvpDeadlineAt: "2026-10-01T00:00:00.000Z",
+    rsvpContactPhone: null,
     events: [
       {
         id: "event-1",

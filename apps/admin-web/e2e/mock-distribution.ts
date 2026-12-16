@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
 import { invitationFor } from "./mock-invitations";
+import { MOCK_GENERAL_DEADLINE } from "./mock-reports";
+import { fillMessageTemplate } from "../src/invitations/message-template";
 
 type Schemas = ApiComponents["schemas"];
 type Status = Schemas["DistributionStateDto"]["status"];
@@ -21,6 +23,8 @@ type Row = {
   edits: number;
   /** Rows backed by a mock invitation use its link. */
   url?: string;
+  /** Effective RSVP deadline; unset follows the general one. */
+  deadlineAt?: string | null;
 };
 type World = {
   rows: Row[];
@@ -81,6 +85,7 @@ function seed(viewerId: string): World {
       row(1, "Keluarga Andi Wijaya", "6281234567890", viewerId, {
         greetingName: "Bapak Andi & Keluarga",
         template: TEMPLATE,
+        deadlineAt: "2027-01-09T07:00:00.000Z",
       }),
       row(2, "Budi dan Sari", null, viewerId),
       row(3, "Citra Lestari", "6587654321", viewerId),
@@ -106,11 +111,20 @@ function seed(viewerId: string): World {
 const publicUrl = (row: Row) =>
   row.url ??
   `https://undangan.example.test/i/${row.id.slice(-4)}v${row.edits + 1}`;
-function message(row: Row) {
-  const name = row.greetingName ?? row.name;
-  return row.template
-    ? `Kepada ${name},\n\nDengan hormat kami mengundang Anda. Detail & RSVP: ${publicUrl(row)}\n\nTerima kasih.`
-    : `Halo ${name}, kami mengundang Anda ke pernikahan kami. Buka undangan: ${publicUrl(row)}`;
+const effectiveDeadline = (row: Row) =>
+  row.deadlineAt === undefined ? MOCK_GENERAL_DEADLINE : row.deadlineAt;
+/** Filled like the API; "nolink" logins get a template without [LINK UNDANGAN]. */
+function message(row: Row, email: string) {
+  const template = email.includes("nolink")
+    ? "Halo [Nama], sampai jumpa di hari bahagia kami."
+    : row.template
+      ? "Kepada [Nama],\n\nDengan hormat kami mengundang Anda. Detail & RSVP: [LINK UNDANGAN]\nMohon konfirmasi sebelum [BATAS RSVP].\n\nTerima kasih."
+      : "Halo [Nama], kami mengundang Anda ke pernikahan kami. Buka undangan: [LINK UNDANGAN]";
+  return fillMessageTemplate(template, {
+    name: row.greetingName ?? row.name,
+    link: publicUrl(row),
+    deadlineAt: effectiveDeadline(row),
+  });
 }
 
 export async function mockDistribution(
@@ -253,6 +267,7 @@ export async function mockDistribution(
         greetingName: linked.greetingName,
         phone: linked.phone,
         url: linked.publicUrl,
+        deadlineAt: linked.deadlineAt,
       });
       if (request.method !== "GET" && !world.rows.includes(row))
         world.rows.push(row);
@@ -275,8 +290,9 @@ export async function mockDistribution(
       return send({
         ...state(row),
         recipientPhone: row.phone,
-        message: message(row),
+        message: message(row, session.email),
         publicUrl: publicUrl(row),
+        effectiveRsvpDeadlineAt: effectiveDeadline(row),
       });
     }
     if (!writes()) return fail(403, "CSRF_INVALID");

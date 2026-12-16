@@ -455,3 +455,154 @@ test("list: a late Tandai terkirim answer does not reopen a closed dialog", asyn
   await expect(dialog).toHaveCount(0);
   expect(writes).toHaveLength(1);
 });
+
+test("list: the owner sends an RSVP reminder, marks it once, and the send status stays", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const writes = statusWrites(page);
+  const marks: { operationId: string }[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/reminders"))
+      marks.push(request.postDataJSON());
+  });
+  await login(page, "owner-reminder@example.com");
+  await setPhone(page, 1, "0812-3456-7890");
+  await page.goto("/invitations");
+  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat…");
+  const dialog = page.getByRole("dialog", { name: "Kirim pengingat RSVP" });
+  const message = dialog.getByLabel("Pesan pengingat");
+  // Fixed wording: greeting, the invitation's own deadline in WIB, and its current link.
+  await expect(message).toHaveValue(/^Halo Greeting 1,\n/);
+  await expect(message).toHaveValue(
+    /sebelum 25 Desember 2026 pukul 23\.59 WIB melalui tautan berikut:\nhttp:\/\/localhost:3000\/i\/mock-aaaaaaaa-aaaa-4aaa-8aaa-000000000001-1\n/,
+  );
+  await expect(dialog.getByTestId("reminder-phone")).toHaveText(
+    "+6281234567890",
+  );
+  await expect(dialog).toContainText(
+    "Belum ada pengingat yang ditandai terkirim.",
+  );
+  const url = await handOff(page, opened, () =>
+    dialog.getByRole("button", { name: "Buka WhatsApp", exact: true }).click(),
+  );
+  expect(url.searchParams.get("phone")).toBe("6281234567890");
+  expect(url.searchParams.get("text")).toBe(await message.inputValue());
+
+  await returnFromApp(page);
+  const confirm = dialog.getByRole("group", { name: "Konfirmasi pengingat" });
+  await confirm
+    .getByRole("button", { name: "Tandai pengingat terkirim" })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(
+    toast(page, "Pengingat untuk Household 01 ditandai terkirim."),
+  ).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  await expect(
+    dialog.getByTestId("reminder-history").getByRole("listitem"),
+  ).toHaveCount(1);
+  expect(marks).toHaveLength(1);
+  expect(marks[0]!.operationId).toMatch(/^[0-9a-f-]{36}$/);
+
+  // A reload after a lost response must recognize the already-committed attempt.
+  await page.evaluate(
+    ({ id, operationId }) =>
+      sessionStorage.setItem("invitation-reminder:" + id, operationId),
+    { id: ID(1), operationId: marks[0]!.operationId },
+  );
+  await page.reload();
+  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat…");
+  await expect(
+    dialog.getByTestId("reminder-history").locator("time"),
+  ).toHaveCount(1);
+  await expect(confirm).toHaveCount(0);
+  // A second reminder is listed first; the invitation's send status never moves.
+  await handOff(page, opened, () =>
+    dialog.getByRole("button", { name: "Buka WhatsApp", exact: true }).click(),
+  );
+  await confirm
+    .getByRole("button", { name: "Tandai pengingat terkirim" })
+    .click();
+  const history = dialog.getByTestId("reminder-history").locator("time");
+  await expect(history).toHaveCount(2);
+  const [newest, older] = await history.evaluateAll((times) =>
+    times.map((time) => Date.parse(time.getAttribute("datetime")!)),
+  );
+  expect(newest).toBeGreaterThanOrEqual(older!);
+  expect(marks).toHaveLength(2);
+  expect(marks[1]!.operationId).not.toBe(marks[0]!.operationId);
+  expect(writes).toEqual([]);
+  await page.goto(`/invitations/${ID(1)}`);
+  await expect(page.getByTestId("send-status")).toContainText("Belum dikirim");
+});
+
+test("list: a reminder is offered only while waiting for an answer, and a refusal opens nothing", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  await login(page, "owner-reminder-closed@example.com");
+  await page.goto("/invitations");
+  // Household 03 already declined.
+  const menu = await openRowMenu(row(page, "Household 03"));
+  await expect(
+    menu.getByRole("menuitem", { name: "Kirim WhatsApp" }),
+  ).toBeVisible();
+  await expect(
+    menu.getByRole("menuitem", { name: "Kirim pengingat…" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  // The server says no (answered elsewhere or past the deadline): no message, no WhatsApp.
+  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat…");
+  const dialog = page.getByRole("dialog", { name: "Kirim pengingat RSVP" });
+  await expect(dialog).toContainText(
+    "Undangan ini tidak bisa diberi pengingat lagi.",
+  );
+  await expect(dialog.getByLabel("Pesan pengingat")).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", { name: /^Buka WhatsApp/ }),
+  ).toHaveCount(0);
+  expect(opened).toEqual([]);
+});
+
+test("detail: a message without the invitation link never opens WhatsApp or records an opening", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const openings: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/opened"))
+      openings.push(request.url());
+  });
+  // "nolink": the general template has no [LINK UNDANGAN].
+  await login(page, "owner-wa-nolink@example.com");
+  await page.goto(`/invitations/${ID(1)}`);
+  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await expect(page.getByLabel("Pratinjau pesan")).toHaveValue(
+    "Halo Greeting 1, sampai jumpa di hari bahagia kami.",
+  );
+  await page
+    .getByRole("button", { name: "Buka WhatsApp", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "Pesan belum memuat tautan undangan ini, jadi WhatsApp tidak dibuka.",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
+  await expect(
+    page.getByText(
+      "Pesan belum memuat tautan undangan ini, jadi tidak disalin.",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await expect(prompt(page)).toHaveCount(0);
+  await expect(page.getByTestId("send-status")).toContainText("Belum dikirim");
+  expect(opened).toEqual([]);
+  expect(openings).toEqual([]);
+});

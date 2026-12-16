@@ -930,6 +930,7 @@ export class AdminReadService {
 
   async getInvitationDetail(
     invitationId: string,
+    includeReminders = false,
   ): Promise<AdminInvitationDetailResponseDto> {
     const { hiddenMessages, invitation, totalMessages } =
       await this.prisma.$transaction(async (tx) => {
@@ -1001,6 +1002,10 @@ export class AdminReadService {
                 submittedAt: true,
                 version: true,
               },
+            },
+            reminders: includeReminders && {
+              select: { sentAt: true },
+              orderBy: { sentAt: "desc" },
             },
             rsvpDeadlineAt: true,
             side: true,
@@ -1074,6 +1079,13 @@ export class AdminReadService {
                 submittedAt: toIsoDate(invitation.rsvp.submittedAt),
                 version: invitation.rsvp.version,
               },
+        ...(includeReminders && invitation.reminders?.length
+          ? {
+              reminderSentAt: invitation.reminders.map(({ sentAt }) =>
+                toIsoDateRequired(sentAt),
+              ),
+            }
+          : {}),
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
         side: invitation.side,
         status: invitation.status,
@@ -1085,18 +1097,22 @@ export class AdminReadService {
   async getInvitationPublicUrl(
     invitationId: string,
   ): Promise<AdminInvitationPublicUrlResponseDto> {
-    const invitation = await this.prisma.invitation.findUnique({
-      where: { id: invitationId },
-      select: {
-        displayName: true,
-        greetingName: true,
-        id: true,
-        publicTokenHash: true,
-        publicTokenVersion: true,
-        referenceCode: true,
-        status: true,
-      },
-    });
+    const [invitation, generalDeadlineAt] = await Promise.all([
+      this.prisma.invitation.findUnique({
+        where: { id: invitationId },
+        select: {
+          displayName: true,
+          greetingName: true,
+          id: true,
+          publicTokenHash: true,
+          publicTokenVersion: true,
+          referenceCode: true,
+          rsvpDeadlineAt: true,
+          status: true,
+        },
+      }),
+      this.readGeneralRsvpDeadline(),
+    ]);
 
     if (invitation === null) {
       notFound();
@@ -1107,14 +1123,28 @@ export class AdminReadService {
     }
 
     return {
+      effectiveRsvpDeadlineAt: effectiveRsvpDeadline(
+        invitation.rsvpDeadlineAt,
+        generalDeadlineAt,
+      ),
       publicTokenVersion: invitation.publicTokenVersion,
       publicUrl: this.buildPublicUrl(invitation),
     };
   }
 
+  /** The general RSVP policy deadline; one read serves every row of a request. */
+  async readGeneralRsvpDeadline(): Promise<Date | null> {
+    const policy = await this.prisma.weddingRsvpPolicy.findUnique({
+      select: { initialDeadlineAt: true },
+      where: { id: 1 },
+    });
+    return policy?.initialDeadlineAt ?? null;
+  }
+
   // Bearer links for the matched invitations; the caller must not log them.
   async listInvitationLinks(where: Prisma.InvitationWhereInput): Promise<
     {
+      effectiveRsvpDeadlineAt: string | null;
       messageTemplate:
         (InvitationMessageTemplateSummaryDto & { body: string }) | null;
       name: string;
@@ -1123,24 +1153,32 @@ export class AdminReadService {
       side: AdminInvitationSide | null;
     }[]
   > {
-    const invitations = await this.prisma.invitation.findMany({
-      where,
-      orderBy: [{ displayName: "asc" }, { id: "asc" }],
-      select: {
-        displayName: true,
-        greetingName: true,
-        id: true,
-        messageTemplate: {
-          select: { ...messageTemplateSummarySelect, body: true },
+    const [invitations, generalDeadlineAt] = await Promise.all([
+      this.prisma.invitation.findMany({
+        where,
+        orderBy: [{ displayName: "asc" }, { id: "asc" }],
+        select: {
+          displayName: true,
+          greetingName: true,
+          id: true,
+          messageTemplate: {
+            select: { ...messageTemplateSummarySelect, body: true },
+          },
+          publicTokenHash: true,
+          publicTokenVersion: true,
+          recipientPhone: true,
+          referenceCode: true,
+          rsvpDeadlineAt: true,
+          side: true,
         },
-        publicTokenHash: true,
-        publicTokenVersion: true,
-        recipientPhone: true,
-        referenceCode: true,
-        side: true,
-      },
-    });
+      }),
+      this.readGeneralRsvpDeadline(),
+    ]);
     return invitations.map((invitation) => ({
+      effectiveRsvpDeadlineAt: effectiveRsvpDeadline(
+        invitation.rsvpDeadlineAt,
+        generalDeadlineAt,
+      ),
       messageTemplate: invitation.messageTemplate && {
         ...mapMessageTemplateSummary(invitation.messageTemplate)!,
         body: invitation.messageTemplate.body,
@@ -1317,4 +1355,12 @@ export class AdminReadService {
 
     return and.length === 0 ? {} : { AND: and };
   }
+}
+
+/** Same rule as the public invitation: the invitation's own deadline, else the general one. */
+export function effectiveRsvpDeadline(
+  own: Date | null,
+  general: Date | null,
+): string | null {
+  return (own ?? general)?.toISOString() ?? null;
 }

@@ -2,7 +2,11 @@ import { expect, it } from "vitest";
 import { fillMessageTemplate as fillInApi } from "../../api/src/admin/message-template";
 import { whatsappUrl, whatsappWebUrl } from "../src/distribution/contract";
 import { whatsappInvitationUrl } from "../src/invitations/create-workflow";
-import { fillMessageTemplate } from "../src/invitations/message-template";
+import {
+  fillMessageTemplate,
+  formatRsvpDeadline,
+  hasInvitationLink,
+} from "../src/invitations/message-template";
 
 const values = {
   name: "Budi & Sari",
@@ -26,9 +30,71 @@ it("inserts names literally, without replacement patterns", () => {
   );
 });
 
+it("fills [BATAS RSVP] in any letter case with the effective deadline in WIB", () => {
+  expect(
+    fillMessageTemplate(
+      "[BATAS RSVP] / [batas rsvp] / [Batas Rsvp] / [BATAS  RSVP]",
+      {
+        ...values,
+        deadlineAt: "2027-01-09T07:00:00.000Z",
+      },
+    ),
+  ).toBe(
+    "9 Januari 2027 pukul 14.00 WIB / 9 Januari 2027 pukul 14.00 WIB / 9 Januari 2027 pukul 14.00 WIB / [BATAS  RSVP]",
+  );
+  // Late evening UTC is already the next day in Jakarta.
+  expect(formatRsvpDeadline("2026-12-31T17:05:00Z")).toBe(
+    "1 Januari 2027 pukul 00.05 WIB",
+  );
+});
+
+it("says tanpa batas waktu when the deadline is missing or invalid", () => {
+  for (const deadlineAt of [undefined, null, "", "not a date"])
+    expect(
+      fillMessageTemplate("Batas: [BATAS RSVP]", { ...values, deadlineAt }),
+    ).toBe("Batas: tanpa batas waktu");
+});
+
+it("finds the exact invitation link, allowing sentence punctuation only", () => {
+  const link = values.link;
+  for (const message of [
+    link,
+    `Buka ${link}`,
+    `Buka ${link}.`,
+    `Buka ${link}!\nTerima kasih`,
+    `(${link}).`,
+    `"${link}"`,
+  ])
+    expect(hasInvitationLink(message, link), message).toBe(true);
+  for (const message of [
+    "",
+    "Tanpa tautan.",
+    "[LINK UNDANGAN]",
+    `${link}x`,
+    `${link}/lain`,
+    `${link}.html`,
+    `${link}?a=1`,
+    `x${link}`,
+    `https://invite.test/i/budi-1abcdefg`,
+    "https://invite.test/i/budi-1abcdefgH",
+  ])
+    expect(hasInvitationLink(message, link), message).toBe(false);
+  // No link to check means no link was sent; regex characters in the link match literally.
+  expect(hasInvitationLink("Buka ", "")).toBe(false);
+  expect(
+    hasInvitationLink("https://a.test/i/x+y", "https://a.test/i/x+y"),
+  ).toBe(true);
+  expect(hasInvitationLink("https://aXtest/i/x", "https://a.test/i/x")).toBe(
+    false,
+  );
+});
+
 // The copy button fills messages here; the Excel download fills them in the API.
 it("fills exactly like the API twin used for the Excel download", () => {
-  const cases: [string, { name: string; link: string }][] = [
+  const cases: [
+    string,
+    { name: string; link: string; deadlineAt?: string | null },
+  ][] = [
     ["Dear [Nama],\n\n[LINK UNDANGAN]\n😊🫶🏽", values],
     ["[nama][NAMA][Link Undangan][link undangan]", values],
     ["[Tanggal] [Nama ] [LINK  UNDANGAN] [Nama", values],
@@ -36,6 +102,12 @@ it("fills exactly like the API twin used for the Excel download", () => {
     ["=[Nama]", { name: '=HYPERLINK("x")', link: "" }],
     ["Tanpa placeholder.", values],
     ["", values],
+    [
+      "Batas [BATAS RSVP] [batas rsvp]",
+      { ...values, deadlineAt: "2027-01-09T07:00:00.000Z" },
+    ],
+    ["Batas [BATAS RSVP]", { ...values, deadlineAt: null }],
+    ["Batas [BATAS RSVP]", { ...values, deadlineAt: "bukan tanggal" }],
   ];
   for (const [template, input] of cases)
     expect(fillMessageTemplate(template, input)).toBe(

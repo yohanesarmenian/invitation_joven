@@ -17,8 +17,10 @@ import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import {
   fillMessageTemplate,
+  hasInvitationLink,
   isMessageTemplate,
   MAX_MESSAGE_TEMPLATE_LENGTH,
+  NO_RSVP_DEADLINE,
 } from "../src/invitations/message-template";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
@@ -33,6 +35,7 @@ const endpoint = "/api/admin/message-template";
 const sample = {
   name: "Bapak Budi & Ibu Sari",
   link: "https://undangan.contoh/i/budi-sari",
+  deadlineAt: "2027-01-09T07:00:00.000Z",
 };
 
 async function fetchTemplate(signal?: AbortSignal) {
@@ -128,7 +131,8 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
   }
 
   const tooLong = draft.length > MAX_MESSAGE_TEMPLATE_LENGTH;
-  const missingLink = !/\[link undangan\]/i.test(draft);
+  const preview = fillMessageTemplate(draft, sample);
+  const missingLink = !hasInvitationLink(preview, sample.link);
   const changed = stored !== null && draft !== stored;
 
   return (
@@ -189,11 +193,17 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   [Nama]
                 </code>{" "}
-                untuk nama tamu dan{" "}
+                untuk nama tamu,{" "}
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   [LINK UNDANGAN]
                 </code>{" "}
-                untuk tautan undangan. Keduanya terisi otomatis.
+                untuk tautan undangan, dan{" "}
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
+                  [BATAS RSVP]
+                </code>{" "}
+                untuk batas konfirmasi kehadiran. Semuanya terisi otomatis. Jika
+                undangan tidak punya batas RSVP, [BATAS RSVP] menjadi “
+                {NO_RSVP_DEADLINE}”.
               </p>
               <p
                 id="message-template-count"
@@ -208,8 +218,9 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             </div>
             {missingLink && draft.trim() !== "" && (
               <ActionFeedback tone="warning">
-                Template belum memuat [LINK UNDANGAN], jadi tamu tidak menerima
-                tautan undangan.
+                Template belum memuat [LINK UNDANGAN]. Tamu tidak akan menerima
+                tautan undangan, jadi tidak bisa membuka undangan atau
+                konfirmasi kehadiran. Template tetap bisa disimpan.
               </ActionFeedback>
             )}
             <FormActions>
@@ -244,7 +255,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
               <CardDescription>Contoh untuk {sample.name}.</CardDescription>
             </CardHeader>
             <div className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap">
-              {fillMessageTemplate(draft, sample)}
+              {preview}
             </div>
           </Card>
         </form>

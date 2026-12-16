@@ -137,7 +137,10 @@ export class AdminReadController {
     @Param("invitationId") invitationId: string,
     @Req() request: RequestWithAdminContext,
   ): Promise<AdminInvitationDetailResponseDto> {
-    const detail = await this.adminReadService.getInvitationDetail(invitationId);
+    const detail = await this.adminReadService.getInvitationDetail(
+      invitationId,
+      !usesManagerView(request),
+    );
 
     return usesManagerView(request)
       ? { ...detail, invitation: managerInvitationDetail(detail.invitation) }

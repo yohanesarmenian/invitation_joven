@@ -17,11 +17,13 @@ import { started } from "../../../../src/started";
 import { getGeneralDeadline } from "../../../../src/invitations/general-deadline";
 async function CreateContent({
   csrfToken,
+  owner,
   read,
   templates,
   generalDeadline,
 }: {
   csrfToken: string;
+  owner: boolean;
   read: ReturnType<typeof getEvents>;
   templates?: ReturnType<typeof getMessageTemplateOptions>;
   generalDeadline?: ReturnType<typeof getGeneralDeadline>;
@@ -39,6 +41,7 @@ async function CreateContent({
     <CreateInvitationForm
       events={result.data.events}
       csrfToken={csrfToken}
+      owner={owner}
       templates={await templates}
       generalDeadline={await generalDeadline}
     />
@@ -65,6 +68,7 @@ export default async function NewInvitationPage() {
       >
         <CreateContent
           csrfToken={session.auth.csrfToken}
+          owner={owner}
           read={read}
           templates={owner ? started(getMessageTemplateOptions()) : undefined}
           generalDeadline={owner ? started(getGeneralDeadline()) : undefined}

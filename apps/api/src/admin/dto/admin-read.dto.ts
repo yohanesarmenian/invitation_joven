@@ -689,6 +689,13 @@ export class AdminRsvpDetailResponseDto {
 }
 
 export class AdminInvitationDetailDto {
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      "Owner only. Manual RSVP reminder confirmations, newest first.",
+  })
+  reminderSentAt?: string[];
+
   @ApiProperty({ format: "uuid", type: String })
   id: string;
 
@@ -805,4 +812,13 @@ export class AdminInvitationPublicUrlResponseDto {
 
   @ApiProperty({ minimum: 1, type: Number })
   publicTokenVersion: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Effective RSVP deadline: the invitation's own, else the general policy's. null means none.",
+    format: "date-time",
+    nullable: true,
+    type: String,
+  })
+  effectiveRsvpDeadlineAt?: string | null;
 }

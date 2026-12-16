@@ -93,6 +93,9 @@ export function policyResponse(v: unknown): v is RsvpPolicy {
     [v.initialDeadlineAt, v.finalEditDeadlineAt].every(
       (date) => date === null || time(date),
     ) &&
+    (v.rsvpContactPhone === null ||
+      (typeof v.rsvpContactPhone === "string" &&
+        /^[1-9]\d{7,14}$/.test(v.rsvpContactPhone))) &&
     count(v.activeExceptionCount) &&
     Array.isArray(v.activeExceptions) &&
     v.activeExceptions.every(

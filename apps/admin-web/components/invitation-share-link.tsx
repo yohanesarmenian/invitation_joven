@@ -2,17 +2,21 @@
 import { ActionFeedback } from "./action-feedback";
 import { useState } from "react";
 import { toast } from "sonner";
-import { whatsappInvitationUrl } from "../src/invitations/create-workflow";
+import { safeInvitationUrl } from "../src/invitations/create-workflow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
 
-export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
+export function InvitationShareLink({
+  publicUrl,
+  primary = true,
+}: {
+  publicUrl: string;
+  /** False when a recorded WhatsApp send is the main action on the page. */
+  primary?: boolean;
+}) {
   const [message, setMessage] = useState("");
-  const [tone, setTone] = useState<"info" | "warning">("info");
-  const [handed, setHanded] = useState(false);
-  const share = whatsappInvitationUrl(publicUrl);
-  if (!share)
+  if (!safeInvitationUrl(publicUrl))
     return (
       <ActionFeedback tone="error">
         Tautan belum dapat diverifikasi. Buka detail undangan dan muat tautan
@@ -25,7 +29,6 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
       setMessage("");
       toast.success("Tautan undangan disalin.");
     } catch {
-      setTone("warning");
       setMessage(
         "Papan klip tidak tersedia. Pilih dan salin tautan undangan di bawah.",
       );
@@ -53,22 +56,12 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
         </FieldDescription>
       </Field>
       <div className="flex flex-wrap items-center gap-4 max-sm:flex-col max-sm:items-stretch">
-        <Button type="button" onClick={copy}>
+        <Button
+          type="button"
+          variant={primary ? "default" : "secondary"}
+          onClick={copy}
+        >
           Salin tautan
-        </Button>
-        <Button asChild variant="secondary">
-          <a
-            href={share.app}
-            onClick={() => {
-              setHanded(true);
-              setTone("info");
-              setMessage(
-                "WhatsApp dibuka. Periksa pesan sebelum mengirim; pengiriman ini tidak dicatat.",
-              );
-            }}
-          >
-            Bagikan lewat WhatsApp (tidak dicatat)
-          </a>
         </Button>
         <Button asChild variant="secondary">
           <a
@@ -81,22 +74,7 @@ export function InvitationShareLink({ publicUrl }: { publicUrl: string }) {
           </a>
         </Button>
       </div>
-      <ActionFeedback tone={tone}>{message}</ActionFeedback>
-      {handed && (
-        <p className="text-sm text-muted-foreground">
-          WhatsApp tidak terbuka?{" "}
-          <a
-            className="font-medium text-foreground underline underline-offset-4"
-            href={share.web}
-            target="_blank"
-            rel="noopener noreferrer"
-            referrerPolicy="no-referrer"
-          >
-            Bagikan lewat WhatsApp Web
-          </a>
-          .
-        </p>
-      )}
+      <ActionFeedback tone="warning">{message}</ActionFeedback>
     </div>
   );
 }

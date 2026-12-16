@@ -51,11 +51,10 @@ it("requires an explicit choice with multiple active sessions and ignores inacti
 });
 it("accepts only a usable bearer route and explicitly encoded WhatsApp sharing", () => {
   expect(safeInvitationUrl(publicUrl)).toBe(true);
-  const share = whatsappInvitationUrl(publicUrl)!;
+  const message = "Halo Dita, buka undangan: " + publicUrl;
+  const share = whatsappInvitationUrl(publicUrl, message)!;
   for (const href of [share.app, share.web])
-    expect(new URL(href).searchParams.get("text")).toBe(
-      "You are invited. Please open your invitation: " + publicUrl,
-    );
+    expect(new URL(href).searchParams.get("text")).toBe(message);
   for (const invalid of [
     "javascript:alert(1)",
     "https://user:secret@invite.example.com/i/" + "A".repeat(43),
@@ -66,7 +65,7 @@ it("accepts only a usable bearer route and explicitly encoded WhatsApp sharing",
     "http://invite.example.com/i/" + "A".repeat(43),
   ]) {
     expect(safeInvitationUrl(invalid)).toBe(false);
-    expect(whatsappInvitationUrl(invalid)).toBeNull();
+    expect(whatsappInvitationUrl(invalid, "Halo")).toBeNull();
   }
 });
 it("accepts named short links alongside legacy links", () => {

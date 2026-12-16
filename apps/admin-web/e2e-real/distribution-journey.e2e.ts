@@ -86,6 +86,66 @@ const cardTitle = (page: Page) => page.locator("#queue-card-title");
 const mainNav = (page: Page) =>
   page.getByRole("navigation", { name: "Navigasi utama" });
 
+test("OWNER confirms an RSVP reminder separately and sees its history after the deadline", async ({
+  page,
+}) => {
+  const fixture = await createWorkflowFixture();
+  const { prisma } = fixture;
+  try {
+    const target = await fixture.household("Synthetic RSVP Follow Up", {
+      pending: true,
+    });
+    await prisma.invitation.update({
+      where: { id: target.id },
+      data: {
+        recipientPhone: "6281234567890",
+        rsvpDeadlineAt: new Date("2099-01-08T17:30:00.000Z"),
+      },
+    });
+    const links = await interceptWhatsApp(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, fixture.owner.email, fixture.password);
+    await expect(page).toHaveURL(`${origins.admin}/`);
+    await page.goto("/invitations?status=ACTIVE&rsvpStatus=PENDING");
+    await page
+      .getByRole("button", { name: "Aksi untuk " + target.name })
+      .click();
+    await page.getByRole("menuitem", { name: /Kirim pengingat/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Kirim pengingat RSVP" });
+    await expect(dialog.getByTestId("reminder-message")).toHaveValue(
+      /9 Januari 2099 pukul 00.30 WIB/,
+    );
+    await dialog
+      .getByRole("button", { name: "Buka WhatsApp", exact: true })
+      .click();
+    await expect.poll(() => links.length).toBe(1);
+    expect(links[0]!.searchParams.get("phone")).toBe("6281234567890");
+    const where = { invitationId: target.id };
+    expect(await prisma.invitationReminder.count({ where })).toBe(0);
+    await dialog
+      .getByRole("button", { name: "Tandai pengingat terkirim" })
+      .click();
+    await expect(
+      dialog.getByTestId("reminder-history").locator("li"),
+    ).toHaveCount(1);
+    expect(await prisma.invitationReminder.count({ where })).toBe(1);
+    expect(await prisma.invitationDistribution.count({ where })).toBe(0);
+    await prisma.invitation.update({
+      where: { id: target.id },
+      data: { rsvpDeadlineAt: new Date("2000-01-01T00:00:00.000Z") },
+    });
+    await page.goto("/invitations/" + target.id + "#invitation-activity");
+    const activity = page.getByRole("tabpanel", { name: "Aktivitas" });
+    const history = activity.getByText("Pengingat ditandai terkirim", {
+      exact: true,
+    });
+    await expect(history).toBeVisible();
+    await expect(history.locator("..").getByRole("listitem")).toHaveCount(1);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff stays pending until confirmed", async ({
   page,
   browser,

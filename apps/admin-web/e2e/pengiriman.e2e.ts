@@ -159,6 +159,10 @@ test("an assigned template renders, the greeting names the recipient, and Tunda 
   await expect(page.getByTestId("queue-message")).toContainText(
     "Kepada Bapak Andi & Keluarga,",
   );
+  // [BATAS RSVP] is the invitation's effective deadline, in WIB.
+  await expect(page.getByTestId("queue-message")).toContainText(
+    "Mohon konfirmasi sebelum 9 Januari 2027 pukul 14.00 WIB.",
+  );
   // Tandai dilewati is persisted; the skipped list can put it back.
   await queueAction(page, "Tandai dilewati");
   await expect(
@@ -462,4 +466,32 @@ test("Nomor WhatsApp is validated by the server and shown on the detail", async 
   expect(patches).toHaveLength(2);
   expect(patches[0]).toHaveProperty("recipientPhone", null);
   expect(patches[1]).not.toHaveProperty("recipientPhone");
+});
+
+test("a prepared message without the invitation link cannot be opened or copied", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const openings: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/opened"))
+      openings.push(request.url());
+  });
+  // "nolink": every prepared message lacks [LINK UNDANGAN].
+  await login(page, "sender-queue-nolink@example.com");
+  await page.goto("/pengiriman/antrean");
+  await expect(card(page)).toContainText(
+    "Pesan belum memuat tautan undangan ini.",
+  );
+  await expect(
+    page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Salin pesan", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Muat ulang pesan", exact: true }),
+  ).toBeEnabled();
+  expect(opened).toEqual([]);
+  expect(openings).toEqual([]);
 });

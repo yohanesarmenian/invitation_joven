@@ -3,6 +3,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 // Report reads. Only "reports-server*" and list-owner sessions get data; other
 // specs (owner@example.com) keep stubbing the browser calls with page.route.
 const now = "2026-12-09T03:00:00.000Z";
+/** The general first-reply deadline; invitations without their own follow it. */
+export const MOCK_GENERAL_DEADLINE = "2026-12-25T16:59:00.000Z";
 const events = [
   { id: "event-1", name: "Sakramen Pernikahan", isActive: true },
   { id: "event-2", name: "Resepsi Pernikahan", isActive: true },
@@ -34,8 +36,9 @@ const reports: Record<string, unknown> = {
   "/api/admin/rsvp-policy": {
     version: 1,
     allowLateEdits: false,
-    initialDeadlineAt: "2026-12-25T16:59:00.000Z",
+    initialDeadlineAt: MOCK_GENERAL_DEADLINE,
     finalEditDeadlineAt: null,
+    rsvpContactPhone: null,
     activeExceptionCount: 0,
     activeExceptions: [],
   },
@@ -92,9 +95,11 @@ export async function mockReports(
   const path = request.url?.split("?")[0] ?? "";
   if (request.method !== "GET" || !(path in reports)) return false;
   // The import page reads only the RSVP policy for its deadline hint.
+  // "-batas" owners read the policy so the detail can name the general deadline.
   const manager =
-    session?.email === "invitation-manager@example.com" &&
-    path === "/api/admin/rsvp-policy";
+    path === "/api/admin/rsvp-policy" &&
+    (session?.email === "invitation-manager@example.com" ||
+      !!session?.email.includes("-batas"));
   if (
     !manager &&
     !session?.email.startsWith("reports-server") &&

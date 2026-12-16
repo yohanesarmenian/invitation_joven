@@ -14,6 +14,10 @@ import { AssignedSend } from "./send-confirmation";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailTabs } from "./invitation-detail-tabs";
 import { RsvpStatusBadge } from "./status-badge";
+import {
+  deadlineSummary,
+  type GeneralDeadline,
+} from "../src/invitations/deadline-help";
 import { TabsContent } from "./ui/tabs";
 import {
   Card,
@@ -65,6 +69,7 @@ export function InvitationDetail({
   owner,
   sender = false,
   publicInvitationOrigin,
+  generalDeadline,
 }: {
   csrfToken: string;
   events: EventOption[];
@@ -74,6 +79,8 @@ export function InvitationDetail({
   /** Admin undangan with the sender role: the assigned invitation goes through the queue's handoff. */
   sender?: boolean;
   publicInvitationOrigin?: string | null;
+  /** OWNER only; without it a deadline-less invitation just says it follows the general one. */
+  generalDeadline?: GeneralDeadline;
 }) {
   const rsvpStatus = (
     <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
@@ -250,6 +257,22 @@ export function InvitationDetail({
                       label: "RSVP",
                       value: invitation.rsvp ? rsvpStatus : "Belum ada RSVP",
                     },
+                    ...(owner && invitation.reminderSentAt?.length
+                      ? [
+                          {
+                            label: "Pengingat ditandai terkirim",
+                            value: (
+                              <ol>
+                                {invitation.reminderSentAt.map((at, index) => (
+                                  <li key={at + index}>
+                                    <DateValue value={at} empty="" />
+                                  </li>
+                                ))}
+                              </ol>
+                            ),
+                          },
+                        ]
+                      : []),
                     {
                       label: "Kehadiran sesuai RSVP tersimpan",
                       value: (
@@ -378,11 +401,11 @@ export function InvitationDetail({
                   },
                   {
                     label: "Batas waktu RSVP",
-                    value: (
-                      <DateValue
-                        value={invitation.rsvpDeadlineAt}
-                        empty="Ikuti batas waktu umum"
-                      />
+                    // Same wording as the create and edit forms' deadline summary.
+                    value: deadlineSummary(
+                      invitation.rsvpDeadlineAt,
+                      false,
+                      generalDeadline,
                     ),
                   },
                 ]}
