@@ -456,7 +456,11 @@ test("Nomor WhatsApp is validated by the server and shown on the detail", async 
   await expect(page).toHaveURL(/\?updated=1$/);
   await expect(page.getByText("+6281234567890")).toHaveCount(0);
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
-  await page.getByLabel("Catatan", { exact: false }).first().fill("synthetic");
+  // Notes live in the closed "Batas RSVP dan catatan" group of the simplified form.
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
+  await page.getByLabel("Catatan internal", { exact: true }).fill("synthetic");
   await page.getByRole("button", { name: /^Simpan/ }).click();
   await expect(page).toHaveURL(/\?updated=1$/);
   expect(patches).toHaveLength(2);

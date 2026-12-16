@@ -16,6 +16,7 @@ import { Button } from "./ui/button";
 import { FieldError } from "./ui/field";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
 import { FormSelect, type SelectOption } from "./form-select";
+import { ListToolbar } from "./list-toolbar";
 import { StatusTabs } from "./status-tabs";
 import { ToolbarSearch } from "./toolbar-search";
 
@@ -84,7 +85,7 @@ export function RsvpFilters({
         onChange={(status) => apply({ status: status ?? "" })}
       />
       {/* Phones: two rows of paired controls instead of three, so the first RSVP stays near the top. */}
-      <div className="grid grid-cols-2 gap-2 *:min-w-0 sm:flex sm:flex-wrap sm:items-center">
+      <ListToolbar className="grid grid-cols-2 gap-2 *:min-w-0 sm:flex sm:flex-wrap sm:items-center">
         <ToolbarSearch
           label="Cari RSVP"
           placeholder="Cari nama"
@@ -149,7 +150,7 @@ export function RsvpFilters({
             </Link>
           </Button>
         )}
-      </div>
+      </ListToolbar>
       <FieldError id="search-error">{error}</FieldError>
       <p className="sr-only" role="status">
         {pending ? "Memuat RSVP…" : ""}

@@ -149,7 +149,7 @@ test("same-origin login, HttpOnly session, refresh, login redirect, logout and d
   ).toBe(false);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Akun staf", exact: true }),
+    page.getByRole("heading", { name: "Akun Staf", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(ended)).toBeVisible();
   expect(requests.length).toBeGreaterThanOrEqual(2);
@@ -536,7 +536,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       ).toBeHidden();
     await signOutFromMenu(page);
     await expect(
-      page.getByRole("heading", { name: "Akun staf", exact: true }),
+      page.getByRole("heading", { name: "Akun Staf", exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`login-${width}.png`),
