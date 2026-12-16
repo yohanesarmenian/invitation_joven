@@ -347,13 +347,14 @@
   text-decoration: underline;
 }
 
-/* Every scroll into view (keyboard focus, RSVP jump) clears the fixed audio control and the heading's focus ring. */
+/* Every scroll into view (keyboard focus, RSVP jump) clears the fixed audio control and a 7px focus ring. */
 :root:has(.invitation-music-toggle) {
-  scroll-padding-block-start: calc(80px + env(safe-area-inset-top, 0px));
+  scroll-padding-block-start: calc(68px + env(safe-area-inset-top, 0px));
 }
 
-.rsvp-section-copy #rsvp-title,
-.invitation-rsvp-jump-target {
+/* Without the audio control the RSVP heading's focus ring still needs room above it. */
+:root:not(:has(.invitation-music-toggle))
+  :is(.rsvp-section-copy #rsvp-title, .invitation-rsvp-jump-target) {
   scroll-margin-block-start: 12px;
 }
 

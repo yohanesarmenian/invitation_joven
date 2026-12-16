@@ -34,7 +34,7 @@ export default async function LoginPage({
           <CardHeader className="text-center">
             <CardTitle asChild>
               <h1 id="login-title" className="text-xl">
-                Akun staf
+                Akun Staf
               </h1>
             </CardTitle>
           </CardHeader>

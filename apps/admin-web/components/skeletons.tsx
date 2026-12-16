@@ -99,8 +99,12 @@ export function InvitationListSkeleton({ header }: { header?: ReactNode }) {
     <LoadingState label="Memuat undangan…">
       {header}
       {/* Phones show the totals below the list, so the table keeps its place. */}
-      <div className="mb-6 grid grid-cols-2 gap-3 max-sm:hidden lg:grid-cols-4 lg:gap-4">
-        {tiles(4, "h-[110px] lg:h-[114px] rounded-lg")}
+      <div className="mb-6 max-sm:hidden">
+        {/* The "Semua undangan" title above the totals. */}
+        <Skeleton className="mb-3 h-5 w-32" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {tiles(4, "h-[110px] lg:h-[114px] rounded-lg")}
+        </div>
       </div>
       <ToolbarSkeleton tabs controls={["w-full sm:w-72", "w-36"]} />
       <DataTableSkeleton rows={8} />
