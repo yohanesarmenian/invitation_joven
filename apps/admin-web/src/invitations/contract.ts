@@ -1,3 +1,4 @@
+import { isInviter } from "./inviter";
 import type {
   AdminEventsResponse,
   AdminInviteeMutationResponse,
@@ -149,6 +150,7 @@ export function isInvitationDetail(
     (i.greetingName === null || typeof i.greetingName === "string") &&
     (i.status === "ACTIVE" || i.status === "ARCHIVED") &&
     isNullableSide(i.side) &&
+    (i.inviter == null || isInviter(i.inviter)) &&
     typeof i.allowPlusOne === "boolean" &&
     count(i.maxAdditionalChildren) &&
     nullableDate(i.rsvpDeadlineAt) &&

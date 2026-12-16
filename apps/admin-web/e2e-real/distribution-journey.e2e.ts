@@ -127,7 +127,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     const list = book.getWorksheet("Daftar tamu")!;
     const empty = [null, null, null, null, null, null];
     list.addRow([ayu, "Ayu", session, ...empty, "+62 812-0000-0001"]);
-    list.addRow([bima, "Bima", session, ...empty, 81200000002]);
+    list.addRow([bima, "Bima", session, ...empty, 81200000002, "Ibu"]);
     list.addRow([citra, "Citra", session]);
     await book.xlsx.writeFile(file);
 
@@ -154,6 +154,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     const bimaRow = page.getByRole("listitem").filter({
       has: page.getByRole("heading", { name: bima, exact: true }),
     });
+    await expect(bimaRow).toContainText("Pengundang · Ibu");
     await expect(bimaRow).toContainText("+" + bimaDigits);
     await expect(bimaRow).toContainText("Excel menghapus angka 0 di depan");
     await bimaRow
@@ -175,8 +176,16 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     const imported = await prisma.invitation.findMany({
       where: { displayName: { startsWith: `WA ${code}` } },
       orderBy: { displayName: "asc" },
-      select: { id: true, displayName: true, recipientPhone: true },
+      select: {
+        id: true,
+        displayName: true,
+        recipientPhone: true,
+        inviter: true,
+      },
     });
+    expect(imported.find((row) => row.displayName === bima)?.inviter).toBe(
+      "MOTHER",
+    );
     expect(
       imported.map(({ displayName, recipientPhone }) => [
         displayName,

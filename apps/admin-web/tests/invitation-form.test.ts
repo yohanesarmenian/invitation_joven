@@ -119,3 +119,10 @@ it("sends the chosen side and null when none is chosen", () => {
     prepareInvitation({ ...fields, side: undefined }, events).body.side,
   ).toBeNull();
 });
+
+it("sends the inviter independently from the side and message template", () => {
+  expect(
+    prepareInvitation({ ...fields, side: "BRIDE", inviter: "MOTHER" }, events)
+      .body,
+  ).toMatchObject({ side: "BRIDE", inviter: "MOTHER" });
+});

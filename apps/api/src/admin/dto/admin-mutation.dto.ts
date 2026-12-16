@@ -1,3 +1,6 @@
+import { inviters } from "../inviter.js";
+import type { InvitationInviter } from "../../generated/prisma/client.js";
+import { AssignMessageTemplateInvitationDto } from "./message-templates.dto.js";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { MAX_PAGE_SIZE } from "../../common/admin-query.js";
 import { MAX_INVITATION_SESSIONS } from "../../invitations/eligibility-policy.js";
@@ -62,6 +65,8 @@ export class CreateAdminInvitationRequestDto {
     type: String,
   })
   side?: AdminInvitationSide | null;
+  @ApiPropertyOptional({ enum: inviters, type: String, nullable: true })
+  inviter?: InvitationInviter | null;
 
   @ApiPropertyOptional({
     description:
@@ -133,6 +138,8 @@ export class UpdateAdminInvitationRequestDto {
     type: String,
   })
   side?: AdminInvitationSide | null;
+  @ApiPropertyOptional({ enum: inviters, type: String, nullable: true })
+  inviter?: InvitationInviter | null;
 
   @ApiPropertyOptional({
     description:
@@ -158,6 +165,17 @@ export class ArchiveAdminInvitationSummaryDto {
 export class ArchiveAdminInvitationResponseDto {
   @ApiProperty({ type: () => ArchiveAdminInvitationSummaryDto })
   invitation: ArchiveAdminInvitationSummaryDto;
+}
+
+export class AssignInviterRequestDto {
+  @ApiProperty({
+    minItems: 1,
+    maxItems: 100,
+    type: () => [AssignMessageTemplateInvitationDto],
+  })
+  invitations!: AssignMessageTemplateInvitationDto[];
+  @ApiProperty({ enum: inviters, type: String, nullable: true })
+  inviter!: InvitationInviter | null;
 }
 
 class AdminBulkSelectionDto {

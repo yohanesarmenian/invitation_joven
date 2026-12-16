@@ -1,5 +1,6 @@
 "use client";
 
+import { inviterFilterOptions } from "../src/invitations/inviter";
 import { ChevronDown, Download } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -40,20 +41,27 @@ async function readTemplates(signal?: AbortSignal) {
 }
 
 /** The export and its summary take the same query, so the count shown is what the file holds. */
-export const exportQuery = (side: string, messageTemplate: string) => {
+export const exportQuery = (
+  side: string,
+  messageTemplate: string,
+  inviter = "",
+) => {
   const query = new URLSearchParams();
   if (side) query.set("side", side);
+  if (inviter) query.set("inviter", inviter);
   if (messageTemplate) query.set("messageTemplate", messageTemplate);
   const text = query.toString();
   return text ? `?${text}` : "";
 };
 
-/** The list's File menu: `children` items, then the download, which opens with the list's Pihak and Templat filters. */
+/** The list's File menu: `children` items, then the download, which opens with the list's side, inviter and template filters. */
 export function InvitationMessagesDownload({
+  inviter: listInviter = "",
   side: listSide = "",
   messageTemplate: listTemplate = "",
   children,
 }: {
+  inviter?: string;
   side?: string;
   messageTemplate?: string;
   children?: ReactNode;
@@ -61,6 +69,7 @@ export function InvitationMessagesDownload({
   // A click before hydration would be lost, so the trigger waits like the row menus.
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
+  const [inviter, setInviter] = useState("");
   const [side, setSide] = useState("");
   const [template, setTemplate] = useState("");
   // Undefined while loading, null when the read did not succeed.
@@ -68,7 +77,7 @@ export function InvitationMessagesDownload({
   const [summary, setSummary] = useState<{ query: string; count: Count }>();
   const [busy, setBusy] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const query = exportQuery(side, template);
+  const query = exportQuery(side, template, inviter);
   const count: Count = summary?.query === query ? summary.count : "loading";
 
   useEffect(() => {
@@ -157,7 +166,9 @@ export function InvitationMessagesDownload({
           {children}
           <DropdownMenuItem
             onSelect={() => {
+              setSummary(undefined);
               setSide(listSide);
+              setInviter(listInviter);
               setTemplate(listTemplate);
               if (templates === null) setTemplates(undefined);
               setOpen(true);
@@ -170,6 +181,7 @@ export function InvitationMessagesDownload({
       </DropdownMenu>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
         <DialogContent
+          className="max-h-[90dvh] overflow-y-auto"
           aria-describedby="messages-download-description"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -181,18 +193,33 @@ export function InvitationMessagesDownload({
             id="messages-download-description"
             className="mb-4 text-sm text-muted-foreground"
           >
-            Excel berisi pesan WhatsApp tiap undangan, diisi dengan template
-            masing-masing.
+            Excel berisi tautan pribadi dan pesan WhatsApp untuk semua undangan
+            aktif yang sesuai dengan pilihan di bawah. Pencarian dan filter lain
+            tidak berlaku.
           </p>
           <div className="flex flex-col gap-4">
             <Field>
               <FieldLabel htmlFor="messages-download-side">Pihak</FieldLabel>
               <FormSelect
                 id="messages-download-side"
+                disabled={busy}
                 value={side}
                 emptyLabel="Semua pihak"
                 options={sideOptions}
                 onValueChange={setSide}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="messages-download-inviter">
+                Pengundang
+              </FieldLabel>
+              <FormSelect
+                id="messages-download-inviter"
+                value={inviter}
+                emptyLabel="Semua pengundang"
+                options={inviterFilterOptions}
+                onValueChange={setInviter}
+                disabled={busy}
               />
             </Field>
             {templates === null ? (
@@ -218,7 +245,7 @@ export function InvitationMessagesDownload({
                 <FormSelect
                   id="messages-download-template"
                   value={template}
-                  disabled={!templates}
+                  disabled={busy || !templates}
                   emptyLabel="Semua template"
                   options={templateFilterOptions(templates ?? [], template)}
                   onValueChange={setTemplate}

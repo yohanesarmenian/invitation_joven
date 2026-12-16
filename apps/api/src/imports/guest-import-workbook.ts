@@ -61,6 +61,7 @@ export type WorkbookRow = {
   invitees?: GuestImportParsedInviteeDto[];
   messageTemplateName?: string;
   recipientPhone?: string;
+  inviter?: import("../generated/prisma/client.js").InvitationInviter;
   side?: "GROOM" | "BRIDE" | "SHARED";
   warnings?: GuestImportIssueDto[];
 };
