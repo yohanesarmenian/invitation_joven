@@ -6,27 +6,35 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import { cn } from "../../lib/utils";
 import { actionRow } from "./form-actions";
 
-// Trimmed shadcn AlertDialog: no animations, sized and coloured like the former native confirm <dialog>.
+// Trimmed shadcn AlertDialog: sized and coloured like the former native confirm <dialog>. No animations
+// unless a caller opts into `fade`: a short opacity entrance; closing stays immediate.
 function AlertDialog(
   props: React.ComponentProps<typeof AlertDialogPrimitive.Root>,
 ) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
 }
 
+const fadeIn =
+  "motion-safe:transition-opacity motion-safe:duration-150 starting:opacity-0";
+
 function AlertDialogContent({
   className,
+  fade = false,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+  fade?: boolean;
+}) {
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay
         data-slot="alert-dialog-overlay"
-        className="fixed inset-0 z-50 bg-black/30"
+        className={cn("fixed inset-0 z-50 bg-black/30", fade && fadeIn)}
       />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
           "fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(100%,32rem)] max-w-[calc(100%-2rem)] overflow-auto overscroll-contain rounded-lg border bg-background p-6 text-foreground shadow-lg",
+          fade && fadeIn,
           className,
         )}
         {...props}

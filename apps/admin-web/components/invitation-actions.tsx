@@ -42,10 +42,12 @@ export function archiveFailure(
 }
 
 export function ArchiveInvitationDialog({
+  fade,
   onCancel,
   onConfirm,
   pending,
 }: {
+  fade?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   pending: boolean;
@@ -55,6 +57,7 @@ export function ArchiveInvitationDialog({
       confirmLabel="Arsipkan undangan"
       destructive
       describedBy="archive-desc"
+      fade={fade}
       heading="Arsipkan undangan?"
       id="archive-title"
       onCancel={onCancel}

@@ -36,6 +36,7 @@ export function ConfirmationDialog({
   cancelLabel = "Batal",
   confirmLabel,
   describedBy,
+  fade = false,
   heading,
   id,
   onCancel,
@@ -51,6 +52,7 @@ export function ConfirmationDialog({
   cancelLabel?: string;
   confirmLabel: string;
   describedBy: string;
+  fade?: boolean;
   heading: string;
   id: string;
   onCancel: () => void;
@@ -81,6 +83,7 @@ export function ConfirmationDialog({
       }}
     >
       <AlertDialogContent
+        fade={fade}
         onEscapeKeyDown={(event) => {
           if (pending) event.preventDefault();
         }}
