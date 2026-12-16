@@ -150,7 +150,7 @@ After OWNER review and merge, require a successful `push` CI on the new `master`
 
 The target file `ops/deploy/production-target.json` contains only non-secret identity and public origins. Wrong UUID/server, repository, branch, domains, version, non-immutable images, active deployments, unexpected startup hooks/commands, webhook mode, raw deployment mode or missing health evidence stops the release. Core services must match the reviewed production Compose; unrelated tunnel services/settings are preserved, not rewritten.
 
-The plan captures previous immutable references, their verified common source revision, deployment IDs and keyed integrity seals. It contains no raw env values, Compose content, database credentials or log/API responses. The plan is uploaded **before** any Coolify write. Previous source must be an ancestor of or identical to the new source; divergent/newer production cannot be overwritten. Current master/OWNER approval and all protected state are rechecked immediately before mutation and again before deployment. A protected-state change or master moving after env update yields `UPDATED_NOT_DEPLOYED`/reconciliation evidence, not a blind deployment or automatic compensation.
+The plan captures previous immutable references, their verified common source revision, deployment IDs and keyed integrity seals. It contains no raw env values, Compose content, database credentials or log/API responses. The plan is uploaded **before** any Coolify write. Previous source must be an ancestor of or identical to the new source; divergent/newer production cannot be overwritten. The only exception is an OWNER-approved history transition for this run (see [Rewritten history transitions](#rewritten-history-transitions)). Current master/OWNER approval, the history check and all protected state are rechecked immediately before mutation and again before deployment. A protected-state change, history evidence change or master moving after env update yields `UPDATED_NOT_DEPLOYED`/reconciliation evidence, not a blind deployment or automatic compensation.
 
 Only `API_IMAGE`, `ADMIN_WEB_IMAGE`, `INVITATION_WEB_IMAGE` change. No application settings, source refs, domains, Cloudflare configuration, PostgreSQL role/URL/password, `CREDENTIAL_SECRET`, OWNER, Event, invitation or volume is mutated. Database work is exclusively the existing approved image's migration gate:
 
@@ -180,7 +180,7 @@ The Actions prepare summary shows the verified source, CI/publisher links and ar
   - `PREVIOUS_IMAGES_MISMATCH`: compare the three current immutable image values with the plan's expected configured references.
     The codes expose no observed configuration values. Keep the original plan and resolve the reported difference before approving another release.
 - `ENV_UPDATE_REQUESTING` without complete readback, or any partial trio: inspect the three values in the existing resource and compare against the captured previous/next references. A timed-out request may still finish. Do not deploy while values are mixed.
-- `ENV_UPDATE_VERIFIED` without deployment: envs changed but deployment was deliberately withheld (for example, master/approval drift). Inspect for in-flight operations before deciding whether to restore the previous trio or approve a newer coordinated release.
+- `ENV_UPDATE_VERIFIED` without deployment: envs changed but deployment was deliberately withheld (for example, master, approval or history evidence drift). Coolify still serves the previous source. Inspect for in-flight operations before deciding whether to restore the previous trio or approve a newer coordinated release. A fresh run refuses to plan while the configured trio differs from the serving release. After an ordinary plan, restoring the receipt's `previousImages` on the same resource returns planning to normal. If the stopped plan recorded `configuredImages` (it was recovering an interrupted rollout), the configured trio before the update was that plan's `configuredImages`. Investigate before restoring anything.
 - `DEPLOY_REQUESTING`/`OUTCOME_UNCERTAIN`: inspect that exact application's deployment history and the captured known IDs before doing anything. Do not blindly resend the POST. A queue response may have been lost.
 - `DEPLOY_QUEUED`/failed/timeout: the next fresh, OWNER-approved run can recover a failed or cancelled Coolify rollout that demonstrably stopped before container changes (`deploy_started_at` is null). Its Coolify record must contain the resolved commit SHA, with one pre-checkout exception: history and detail both report literal `HEAD`, the operation failed, and Coolify recorded its SSH exit-255 failure on stderr. Missing or malformed logs close that exception. GitHub source identity still comes from the verified immutable image trio and the sealed prior release receipt matched to this exact deployment UUID; a finished rollout always requires the actual SHA. The last applied hash, protected configuration, deployment history, full configured image trio and checksum-verified GitHub outcome must all match the earlier sealed plan. This also applies when the failed rollout and the applied release share a commit but have different digests. The new plan keeps the last applied image trio for rollback. It updates the three image values only if the approved release needs different digests and queues one rollout. If evidence is missing, an update was partial, or container changes may have started, leave the failure blocked for investigation. A blocked recovery ends with `Failed checks:` and fixed codes only: `NOT_FAILED_OR_CANCELLED`, `RECORD_IDENTITY_MISMATCH`, `COMMIT_MISMATCH`, `PULL_REQUEST_DEPLOYMENT`, `NOT_API_DEPLOYMENT` (for example a deployment started from the Coolify UI on top of the interrupted one), `RESTART_OR_ROLLBACK` and `DEPLOY_STARTED`. The workflow does not cancel, restart or roll back automatically.
 - `DEPLOY_QUEUED` with "Deployed Git source does not match the approved release.": Coolify cloned a newer `master` commit because something merged during the rollout. The approved images are running. The next fresh, OWNER-approved run can reconcile this finished rollout without a separate step. Every check below must pass:
@@ -210,12 +210,48 @@ Only `diagnostic-receipt/result.json` is published, along with an equivalent Act
 
 Use the reported category to investigate semantics before changing the fingerprint. An order-only observation requires matching membership and record contents. A computed value, missing field, or timestamp still requires evidence that it cannot affect deployment. Matching samples leave an earlier incident unconfirmed. The diagnostic does not publish images, build a rollback plan, or invoke the deployment entry point.
 
+## Rewritten history transitions
+
+Production normally moves forward along Git ancestry. When `master` was rewritten, for example to remove commit metadata, the serving commit and the new `master` commit can have diverged histories with byte-identical trees. The release refuses that move unless the OWNER authorizes the exact pair for this run.
+
+Approval format. In the native **Review deployments → Approve and deploy** comment for the `production` environment of this run, write one line:
+
+```text
+history-transition <previous-full-sha> <next-full-sha>
+```
+
+- `previous` is the commit Coolify currently serves. `next` is the release on current `master`. Both are full 40-character lowercase SHAs.
+- The pair is directional. A forward approval never authorizes the reverse.
+- The approval belongs to one run. Another run, another reviewer or another environment does not count.
+- Any second `history-transition` line, malformed line or abbreviated SHA disables the exception for the run.
+- GitHub must report the two histories as diverged, and both commits must have the same tree. Ancestor and descendant moves use the ordinary rule, and a pair line does not change them.
+
+The release rereads the approval and both commits at planning, before the image update and immediately before the deploy request. A missing, unreadable or different answer stops the run. A refusal before the image update makes no Coolify write. A refusal after it stops at `ENV_UPDATE_VERIFIED` (or `ENV_UPDATE_RECONCILED` after a lost update response) with `RECONCILIATION_REQUIRED` and keeps `previousImages` in the outcome. The next ordinary release from `next` needs no pair line.
+
+Order of operations for a forward transition:
+
+1. Back up the repository and confirm production serves `previous`.
+2. Move `master` to `next` with a lease on `previous`. Wait for push CI and the publisher on `next`.
+3. Approve the prepared deployment run with the pair line. Approve nothing else in that window.
+
+Abort:
+
+- Before approval, reject or leave the run unapproved. Nothing changes in Coolify.
+- A submitted approval comment cannot be edited or withdrawn. To stop after approval, cancel the run. If it already stopped after the image update, follow the `ENV_UPDATE_VERIFIED` entry above.
+- To abandon the transition, move `master` back to `previous` with a lease on `next` before anything else deploys. Production still serves `previous`.
+
+Rollback after a completed transition:
+
+1. Align Git first. Move `master` back to `previous` with a lease on `next`, then wait for push CI and the publisher on `previous`.
+2. Approve that fresh run with `history-transition <next> <previous>`, the reverse direction.
+3. Never restore image references across the transition while `master` points to the other history. Coolify clones `master`, and the rollout would not match its images.
+
 ## Rollback without data loss
 
 1. Stop further release approvals and coordinate a maintenance window. Preserve the failed run's plan/outcome and exact deployment UUID. Confirm no queued/in-flight operation can overwrite recovery.
 2. Review the previous image trio in `production-plan-<run>-1` against the last known successful rollout. A recovered plan records the separately verified last applied trio as `previousImages` and the interrupted rollout's configured trio as `configuredImages`.
 3. Review schema compatibility and current database migration state privately. Image rollback does not reverse migrations; an incompatible application may require a reviewed forward fix instead. Keep the existing database, roles, credential secret and volume.
-4. With explicit OWNER recovery approval, restore only the three reviewed previous immutable references on the **same** Coolify resource and deploy through the same complete Compose dependency graph. This exceptional rollback is manual; the normal automation deliberately rejects stale publisher SHAs. Do not use mutable tags, selective starts, `--no-deps`, `down -v`, seeds, resets or OWNER bootstrap.
+4. With explicit OWNER recovery approval, restore only the three reviewed previous immutable references on the **same** Coolify resource and deploy through the same complete Compose dependency graph. This exceptional rollback is manual; the normal automation deliberately rejects stale publisher SHAs. If the previous trio was built from the other side of a history transition, use [Rewritten history transitions](#rewritten-history-transitions) instead and align `master` before any image changes. Do not use mutable tags, selective starts, `--no-deps`, `down -v`, seeds, resets or OWNER bootstrap.
 5. Verify migration exit, healthy API/webs, HTTPS and the authorized guest/Admin flows. Keep data backups/off-server recovery available under the existing production runbook. Never automatically restore a database backup over live RSVP writes. Any data restore requires separate approval, an isolated restore test and explicit cutover.
 
 ## Validation and activation boundary
