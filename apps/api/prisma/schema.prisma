@@ -73,6 +73,14 @@ enum InvitationStatus {
   @@map("invitation_status")
 }
 
+enum InvitationInviter {
+  FATHER
+  MOTHER
+  COUPLE
+
+  @@map("invitation_inviter")
+}
+
 enum InvitationSide {
   GROOM
   BRIDE
@@ -279,6 +287,7 @@ model Invitation {
   publicTokenHash       String            @unique @map("public_token_hash")
   status                InvitationStatus  @default(ACTIVE)
   side                  InvitationSide?
+  inviter               InvitationInviter?
   /// WhatsApp number as E.164 digits without "+" (CHECK invitations_recipient_phone_format). Never log it.
   recipientPhone        String?           @map("recipient_phone")
   messageTemplateId     String?           @map("message_template_id") @db.Uuid

@@ -189,7 +189,7 @@ describe("guest import with message templates", () => {
         template,
       ].slice(0, width);
     });
-    if (width < 10) sheet.spliceColumns(width + 1, 10 - width);
+    if (width < 11) sheet.spliceColumns(width + 1, 11 - width);
     if (width < 9)
       book.removeWorksheet(book.getWorksheet("Pilihan templat")!.id);
     return Buffer.from(await book.xlsx.writeBuffer());
@@ -274,6 +274,36 @@ describe("guest import with message templates", () => {
     await prisma.$disconnect();
   });
 
+  it("commits the inviter from column K independently of the message template", async () => {
+    const book = await download();
+    const sheet = book.getWorksheet("Daftar tamu")!;
+    expect(sheet.getCell("K2").dataValidation?.type).toBe("list");
+    sheet.getRow(2).values = [
+      "Keluarga Uji",
+      "Uji",
+      EVENT_NAME,
+      "",
+      "",
+      "",
+      "",
+      "Wanita",
+      "",
+      "",
+      "Ibu",
+    ];
+    const response = await validate(Buffer.from(await book.xlsx.writeBuffer()));
+    expect(response.statusCode, response.body).toBe(201);
+    expect(response.json().rows[0].parsed).toMatchObject({
+      inviter: "MOTHER",
+      side: "BRIDE",
+    });
+    expect((await commit(response.json().previewId, [2])).statusCode).toBe(200);
+    expect(
+      await prisma.invitation.findFirst({
+        where: { displayName: "Keluarga Uji" },
+      }),
+    ).toMatchObject({ inviter: "MOTHER", messageTemplateId: null });
+  });
   it("imports workbooks downloaded before templates existed, older 7-, 8- and 9-column ones, and CSV", async () => {
     const fresh = await download();
     expect(fresh.worksheets.map((sheet) => sheet.name)).toEqual([

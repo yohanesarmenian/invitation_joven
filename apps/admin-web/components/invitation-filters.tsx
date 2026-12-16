@@ -1,4 +1,5 @@
 "use client";
+import { inviterFilterOptions } from "../src/invitations/inviter";
 import { ListFilterIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,6 +53,7 @@ function filtersOf(query: InvitationQuery): Filters {
     eventId: query.eventId ?? "",
     secondEventId: query.secondEventId ?? "",
     side: query.side ?? "",
+    inviter: query.inviter ?? "",
     messageTemplate: query.messageTemplate ?? "",
     sortBy: query.sortBy,
     sortOrder: query.sortOrder,
@@ -137,6 +139,7 @@ export function InvitationFilters({
   ];
   const more = [
     current.status,
+    current.inviter,
     current.opening,
     current.eligibility,
     current.messageTemplate,
@@ -207,6 +210,14 @@ export function InvitationFilters({
             collisionPadding={16}
             className="max-h-(--radix-popover-content-available-height) w-80 max-w-(--radix-popover-content-available-width) gap-4 overflow-y-auto p-4"
           >
+            <Field>
+              <FieldLabel htmlFor="inviter">Pengundang</FieldLabel>
+              <FormSelect
+                {...select("inviter")}
+                emptyLabel="Semua pengundang"
+                options={inviterFilterOptions}
+              />
+            </Field>
             <Field>
               <FieldLabel htmlFor="status">Status undangan</FieldLabel>
               <FormSelect

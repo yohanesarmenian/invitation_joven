@@ -989,6 +989,7 @@ describe("manual WhatsApp distribution", () => {
       "Link undangan",
       "Pesan",
       "Nomor WhatsApp",
+      "Pengundang",
     ]);
     expect(values.find((row) => row[0] === "Keluarga Excel")?.[5]).toBe(
       `+${PHONE}`,

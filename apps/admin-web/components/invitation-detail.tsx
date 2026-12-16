@@ -1,3 +1,4 @@
+import { inviterLabel } from "../src/invitations/inviter";
 import { formatWib } from "../src/forms/wib-date-time";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -121,6 +122,10 @@ export function InvitationDetail({
                         empty="Belum ada acara dalam undangan ini"
                       />
                     ),
+                  },
+                  {
+                    label: "Pengundang",
+                    value: inviterLabel(invitation.inviter),
                   },
                   {
                     label: "Nomor WhatsApp",

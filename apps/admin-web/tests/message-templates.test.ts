@@ -203,6 +203,7 @@ it("never resends a write after a CSRF rejection, even if another account now ho
 
 it("builds one export query for the count and the download", () => {
   expect(exportQuery("", "")).toBe("");
+  expect(exportQuery("BRIDE", "", "FATHER")).toBe("?side=BRIDE&inviter=FATHER");
   expect(exportQuery("UNASSIGNED", groom.id)).toBe(
     `?side=UNASSIGNED&messageTemplate=${groom.id}`,
   );

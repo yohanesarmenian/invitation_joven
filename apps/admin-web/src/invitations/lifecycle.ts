@@ -2,6 +2,7 @@
 import { latestCsrf } from "../auth/csrf";
 import {
   createInvitationApiClient,
+  type ApiComponents,
   type AdminInviteeMutationResponse,
   type AdminInvitationDetailResponse,
   type AdminInvitationPublicUrlResponse,
@@ -437,4 +438,38 @@ export async function replaceInvitationEvents(
   } catch {
     return { kind: "uncertain" };
   }
+}
+
+export async function assignInviter(
+  body: ApiComponents["schemas"]["AssignInviterRequestDto"],
+  csrfToken: string,
+) {
+  try {
+    const { data, error, response } = await client().POST(
+      "/api/admin/invitations/inviter",
+      { body, headers: { "X-CSRF-Token": latestCsrf(csrfToken) } },
+    );
+    if (
+      response.status === 200 &&
+      data &&
+      Number.isSafeInteger(data.updatedCount)
+    )
+      return { kind: "saved", count: data.updatedCount } as const;
+    if (response.status === 401) return { kind: "session-ended" } as const;
+    if (response.status === 403 && errorCode(error) === "CSRF_INVALID")
+      return csrfRecovery();
+    if (response.status === 403)
+      return { kind: "rejected", message: FORBIDDEN } as const;
+    if (response.status === 400)
+      return {
+        kind: "rejected",
+        message:
+          "Pilih maksimal 100 undangan aktif dan periksa kembali pengundang.",
+      } as const;
+    if (response.status === 409 || response.status === 404)
+      return { kind: "conflict" } as const;
+  } catch {
+    // A transport failure does not establish whether the update committed.
+  }
+  return { kind: "uncertain" } as const;
 }

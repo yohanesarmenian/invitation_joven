@@ -1,3 +1,4 @@
+import { inviterLabels, inviters } from "../admin/inviter.js";
 import ExcelJS from "exceljs";
 import { normalizeWhatsappNumber } from "../admin/whatsapp-number.js";
 import {
@@ -24,6 +25,7 @@ export const simpleHeaders = [
   "Pihak",
   "Templat Pesan",
   "Nomor WhatsApp",
+  "Pengundang",
 ];
 // Template rows written before the Pihak column existed keep importing.
 const legacyWidth = 7;
@@ -72,7 +74,7 @@ export async function createSimpleWorkbook(
     book,
     simpleSheet,
     simpleHeaders,
-    [32, 32, 34, 34, 16, 16, 18, 16, 28, 20],
+    [32, 32, 34, 34, 16, 16, 18, 16, 28, 20, 18],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -107,6 +109,14 @@ export async function createSimpleWorkbook(
     // A warning, not an error, so a template that does not exist yet can still be typed.
     dropdown(sheet, "I", maxRows + 1, "PilihanTemplat", "warning");
   }
+  dropdown(
+    sheet,
+    "K",
+    maxRows + 1,
+    '"' + Object.values(inviterLabels).join(",") + '"',
+  );
+  sheet.getCell("K1").note =
+    "Opsional. Pilih Ayah, Ibu, atau Mempelai di baris pertama undangan. Kosongkan jika belum ditentukan.";
   sheet.getCell("A1").note =
     "Isi untuk memulai undangan baru. Kosongkan untuk menambahkan tamu ke undangan tepat di atasnya.";
   sheet.getCell("C1").note =
@@ -145,7 +155,7 @@ export function readSimpleSheet(
   }
   let size = 0;
   // getCell would create H1, so count the header cells instead.
-  // Older downloads have 7 (no Pihak), 8 (no Templat Pesan) or 9 (no Nomor WhatsApp) columns.
+  // Older downloads have 7 (no Pihak), 8 (no Templat Pesan), 9 (no Nomor WhatsApp) or 10 (no Pengundang) columns.
   const headers = simpleHeaders.slice(
     0,
     Math.min(
@@ -227,6 +237,7 @@ export function simpleGuestRows(
       side = "",
       template = "",
       phone = "",
+      inviter = "",
     ] = values;
     const starts = !!household || !group || last !== rowNumber - 1;
     if (starts || !group) {
@@ -289,6 +300,18 @@ export function simpleGuestRows(
         "Tambahan anak",
         "Isi jumlah anak tambahan dengan bilangan bulat nol atau lebih.",
       );
+    if (inviter) {
+      const picked = inviters.find(
+        (item) => key(inviterLabels[item]) === key(inviter),
+      );
+      if (!picked) error("Pengundang", "Pilih Ayah, Ibu, atau Mempelai.");
+      else if (starts) group.inviter = picked;
+      else if (picked !== group.inviter)
+        error(
+          "Pengundang",
+          "Samakan pengundang dengan baris pertama atau mulai undangan baru.",
+        );
+    }
     if (side) {
       const picked = sides.get(key(side).replace(/^pihak\s+/, ""));
       if (!picked) error("Pihak", "Pilih Pria, Wanita, atau Bersama.");

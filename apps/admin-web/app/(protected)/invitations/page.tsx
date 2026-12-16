@@ -65,6 +65,7 @@ export default async function InvitationsPage({
             {owner ? (
               <InvitationMessagesDownload
                 side={query?.side}
+                inviter={query?.inviter}
                 messageTemplate={query?.messageTemplate}
               >
                 <DropdownMenuItem asChild>

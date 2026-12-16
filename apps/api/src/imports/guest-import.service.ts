@@ -117,6 +117,7 @@ type RawRow = {
   messageTemplateName?: string;
   recipientPhone?: string;
   rowNumber: number;
+  inviter?: import("../generated/prisma/client.js").InvitationInviter;
   side?: "GROOM" | "BRIDE" | "SHARED";
   warnings?: GuestImportIssueDto[];
 };
@@ -1943,6 +1944,7 @@ export class GuestImportService {
             notes,
             recipientPhone: rawRow.recipientPhone ?? null,
             rsvpDeadlineAt: rsvpDeadline.at?.toISOString() ?? null,
+            inviter: rawRow.inviter ?? null,
             side: rawRow.side ?? null,
           }),
         };
@@ -1960,6 +1962,7 @@ export class GuestImportService {
           rsvpDeadlineAt:
             row.normalized.input.rsvpDeadlineAt?.toISOString() ?? null,
           rsvpDeadlineLocal: rsvpDeadline.local,
+          ...(rawRow.inviter ? { inviter: rawRow.inviter } : {}),
           ...(rawRow.side ? { side: rawRow.side } : {}),
           ...(rawRow.recipientPhone
             ? { recipientPhone: rawRow.recipientPhone }

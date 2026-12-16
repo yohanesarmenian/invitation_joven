@@ -1,4 +1,5 @@
 "use client";
+import { inviterLabel, inviterOptions } from "../src/invitations/inviter";
 import { ActionFeedback } from "./action-feedback";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
@@ -845,6 +846,18 @@ export function CreateInvitationForm({
                   }
                 />
               </Field>
+              <Field>
+                <FieldLabel htmlFor="inviter">Pengundang</FieldLabel>
+                <FormSelect
+                  id="inviter"
+                  options={inviterOptions}
+                  emptyLabel="Belum ditentukan"
+                  value={fields.inviter ?? ""}
+                  onValueChange={(value) =>
+                    field("inviter", (value || null) as CreateFields["inviter"])
+                  }
+                />
+              </Field>
               {templates === null && (
                 <TemplateOptionsUnavailable onRetry={retry}>
                   Isian Anda tetap ada; undangan bisa dibuat setelah daftar
@@ -961,6 +974,12 @@ export function CreateInvitationForm({
                 <div>
                   <dt>Pihak</dt>
                   <dd>{sideLabel(fields.side)}</dd>
+                </div>
+              )}
+              {fields.inviter && (
+                <div>
+                  <dt>Pengundang</dt>
+                  <dd>{inviterLabel(fields.inviter)}</dd>
                 </div>
               )}
               {templateName && (

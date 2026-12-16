@@ -1,3 +1,5 @@
+import { inviterLabels } from "./inviter.js";
+import type { InvitationInviter } from "../generated/prisma/client.js";
 import ExcelJS from "exceljs";
 import { dropdown, worksheet } from "../imports/guest-import-workbook.js";
 import type { AdminInvitationSide } from "./dto/admin-read.dto.js";
@@ -20,6 +22,7 @@ export async function buildInvitationMessageWorkbook(
     name: string;
     side: AdminInvitationSide | null;
     publicUrl: string;
+    inviter: InvitationInviter | null;
     recipientPhone: string | null;
   }[],
 ) {
@@ -27,8 +30,16 @@ export async function buildInvitationMessageWorkbook(
   const sheet = worksheet(
     book,
     "Daftar undangan",
-    ["Nama", "Pihak", "Template", "Link undangan", "Pesan", "Nomor WhatsApp"],
-    [32, 14, 28, 56, 80, 20],
+    [
+      "Nama",
+      "Pihak",
+      "Template",
+      "Link undangan",
+      "Pesan",
+      "Nomor WhatsApp",
+      "Pengundang",
+    ],
+    [32, 14, 28, 56, 80, 20, 18],
   );
   for (const {
     effectiveRsvpDeadlineAt,
@@ -36,6 +47,7 @@ export async function buildInvitationMessageWorkbook(
     name,
     side,
     publicUrl,
+    inviter,
     recipientPhone,
   } of invitations) {
     // Plain strings in "@"-formatted columns stay text, so a leading "=" is never a formula.
@@ -54,6 +66,7 @@ export async function buildInvitationMessageWorkbook(
         link: publicUrl,
       }),
       recipientPhone === null ? "" : `+${recipientPhone}`,
+      inviter ? inviterLabels[inviter] : "",
     ]);
     row.alignment = { vertical: "top" };
     row.getCell(5).alignment = { vertical: "top", wrapText: true };

@@ -690,6 +690,7 @@ describe("admin invitation mutations HTTP integration", () => {
     const created = await inject("POST", "/api/admin/invitations", {
       ...validCreateBody([event.id]),
       side: "BRIDE",
+      inviter: "MOTHER",
     });
     const unassigned = await inject(
       "POST",
@@ -705,6 +706,7 @@ describe("admin invitation mutations HTTP integration", () => {
     const toGroom = await inject("PATCH", url, {
       expectedUpdatedAt: created.json().invitation.updatedAt,
       side: "GROOM",
+      inviter: "FATHER",
     });
     const invalidEdit = await inject("PATCH", url, {
       expectedUpdatedAt: toGroom.json().invitation.updatedAt,
@@ -713,6 +715,7 @@ describe("admin invitation mutations HTTP integration", () => {
     const cleared = await inject("PATCH", url, {
       expectedUpdatedAt: toGroom.json().invitation.updatedAt,
       side: null,
+      inviter: null,
     });
     const publicLookup = await app
       .getHttpAdapter()
@@ -723,6 +726,10 @@ describe("admin invitation mutations HTTP integration", () => {
       });
 
     expect(created.statusCode).toBe(201);
+    expect(created.json().invitation.inviter).toBe("MOTHER");
+    expect(toGroom.json().invitation.inviter).toBe("FATHER");
+    expect(cleared.json().invitation.inviter).toBeNull();
+    expect(responseKeys(publicLookup.json())).not.toContain("inviter");
     expect(created.json().invitation.side).toBe("BRIDE");
     expect(unassigned.json().invitation.side).toBeNull();
     expect(invalidCreate.statusCode).toBe(400);
