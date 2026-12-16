@@ -1,3 +1,5 @@
+import { inviterFilters, inviters, type InviterFilter } from "../inviter.js";
+import type { InvitationInviter } from "../../generated/prisma/client.js";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export const adminInvitationStatuses = ["ACTIVE", "ARCHIVED"] as const;
@@ -183,6 +185,8 @@ export class AdminInvitationListQueryDto {
 
   @ApiPropertyOptional({ enum: adminInvitationSideFilters, type: String })
   side?: AdminInvitationSideFilter;
+  @ApiPropertyOptional({ enum: inviterFilters, type: String })
+  inviter?: InviterFilter;
 
   @ApiPropertyOptional({
     description:
@@ -240,6 +244,8 @@ export class AdminInvitationListItemDto {
     type: String,
   })
   recipientPhone: string | null;
+  @ApiProperty({ enum: inviters, type: String, nullable: true })
+  inviter: InvitationInviter | null;
 
   @ApiProperty({ enum: adminInvitationStatuses, type: String })
   status: AdminInvitationStatus;
@@ -704,6 +710,8 @@ export class AdminInvitationDetailDto {
     type: String,
   })
   recipientPhone: string | null;
+  @ApiProperty({ enum: inviters, type: String, nullable: true })
+  inviter: InvitationInviter | null;
 
   @ApiProperty({ enum: adminInvitationStatuses, type: String })
   status: AdminInvitationStatus;

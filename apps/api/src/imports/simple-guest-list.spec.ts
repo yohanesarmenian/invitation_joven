@@ -88,6 +88,41 @@ describe("simple guest list", () => {
       parse([["Rina", "Rina", "Sesi lain"]])[0]?.errors?.length,
     ).toBeGreaterThan(0);
   });
+  it("keeps the inviter per household and rejects conflicting or unknown values", () => {
+    const guest = (name: string, inviter: string) => [
+      name,
+      "Rina",
+      name ? "Resepsi" : "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      inviter,
+    ];
+    const rows = parse(
+      [
+        guest("One", " ayah "),
+        guest("", ""),
+        guest("Two", "Ibu"),
+        guest("", "Ayah"),
+        guest("Three", "Lain"),
+        guest("Four", "Mempelai"),
+      ],
+      simpleHeaders,
+    );
+    expect(rows.map((row) => row.inviter)).toEqual([
+      "FATHER",
+      "MOTHER",
+      undefined,
+      "COUPLE",
+    ]);
+    expect(rows[0]?.errors).toEqual([]);
+    expect(rows[1]?.errors?.[0]?.column).toBe("Pengundang");
+    expect(rows[2]?.errors?.[0]?.column).toBe("Pengundang");
+  });
   it("reads the optional Pihak column case-insensitively per household", () => {
     const rows = parse(
       [

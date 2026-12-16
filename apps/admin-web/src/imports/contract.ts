@@ -1,3 +1,4 @@
+import { isInviter } from "../invitations/inviter";
 import type {
   GuestImportValidateResponse,
   GuestImportCommitResponse,
@@ -55,6 +56,7 @@ function parsed(v: unknown) {
         /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(v.rsvpDeadlineLocal))) &&
     (v.rsvpDeadlineAt === null || instant(v.rsvpDeadlineAt)) &&
     (v.rsvpDeadlineLocal === null) === (v.rsvpDeadlineAt === null) &&
+    (v.inviter === undefined || isInviter(v.inviter)) &&
     (v.side === undefined || isSide(v.side)) &&
     (v.recipientPhone === undefined ||
       (text(v.recipientPhone) && /^[1-9]\d{7,14}$/.test(v.recipientPhone))) &&

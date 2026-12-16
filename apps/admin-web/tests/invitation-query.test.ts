@@ -80,3 +80,13 @@ it("keeps a template filter: a lowercased uuid or UNASSIGNED", () => {
     parseInvitationQuery({ messageTemplate: "UNASSIGNED" })?.messageTemplate,
   ).toBe("UNASSIGNED");
 });
+
+it("keeps side and inviter together across pages and rejects unknown inviters", () => {
+  const q = parseInvitationQuery({ side: "BRIDE", inviter: "MOTHER" })!;
+  expect(q?.inviter).toBe("MOTHER");
+  expect(listHref(q, 2)).toContain("inviter=MOTHER");
+  expect(parseInvitationQuery({ inviter: "UNASSIGNED" })?.inviter).toBe(
+    "UNASSIGNED",
+  );
+  expect(parseInvitationQuery({ inviter: "invalid" })).toBeNull();
+});

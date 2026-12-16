@@ -1,3 +1,4 @@
+import { isInviter } from "./inviter";
 import { formatWib } from "../forms/wib-date-time";
 import "server-only";
 import { cookies } from "next/headers";
@@ -94,6 +95,7 @@ export function isInvitationList(v: unknown): v is AdminInvitationListResponse {
         (row.greetingName === null || typeof row.greetingName === "string") &&
         (row.status === "ACTIVE" || row.status === "ARCHIVED") &&
         isNullableSide(row.side) &&
+        (row.inviter == null || isInviter(row.inviter)) &&
         optional(
           row.rsvpStatus,
           (s) => s === "PENDING" || s === "ACCEPTED" || s === "DECLINED",

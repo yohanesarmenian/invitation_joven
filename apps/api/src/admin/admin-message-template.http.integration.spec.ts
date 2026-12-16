@@ -254,14 +254,23 @@ describe("admin message template HTTP integration", () => {
       [plain, bride, formula].map(publicUrl),
     );
     expect(rows).toEqual([
-      ["Nama", "Pihak", "Template", "Link undangan", "Pesan", "Nomor WhatsApp"],
-      ["Budi", "", "Pesan umum", budi, `Halo Budi 😊\n\n${budi}`, ""],
+      [
+        "Nama",
+        "Pihak",
+        "Template",
+        "Link undangan",
+        "Pesan",
+        "Nomor WhatsApp",
+        "Pengundang",
+      ],
+      ["Budi", "", "Pesan umum", budi, `Halo Budi 😊\n\n${budi}`, "", ""],
       [
         "Bapak Andi",
         "Wanita",
         "Pesan umum",
         andi,
         `Halo Bapak Andi 😊\n\n${andi}`,
+        "",
         "",
       ],
       [
@@ -270,6 +279,7 @@ describe("admin message template HTTP integration", () => {
         "Pesan umum",
         zed,
         `Halo =HYPERLINK("x") 😊\n\n${zed}`,
+        "",
         "",
       ],
     ]);

@@ -716,6 +716,7 @@ describe("message template library HTTP integration", () => {
           { link, name },
         ),
         "",
+        "",
       ]);
     }
 
@@ -767,6 +768,131 @@ describe("message template library HTTP integration", () => {
     }
   });
 
+  it("narrows a side and inviter to one template in the count and Excel file", async () => {
+    const formal = await createTemplate({ name: "Formal" });
+    const family = await createTemplate({ name: "Keluarga" });
+    const first = await createInvitation({
+      displayName: "Tamu A",
+      side: "BRIDE",
+      messageTemplateId: formal.id,
+    });
+    const second = await createInvitation({
+      displayName: "Tamu B",
+      side: "BRIDE",
+      messageTemplateId: family.id,
+    });
+    const third = await createInvitation({
+      displayName: "Tamu C",
+      side: "GROOM",
+      messageTemplateId: family.id,
+    });
+    await createInvitation({
+      displayName: "Tamu D",
+      side: "BRIDE",
+      messageTemplateId: family.id,
+    });
+    await prisma.invitation.updateMany({
+      where: { id: { in: [first.id, second.id, third.id] } },
+      data: { inviter: "MOTHER" },
+    });
+    const query = `?side=BRIDE&inviter=MOTHER&messageTemplate=${family.id}`;
+    expect(
+      (await inject("GET", EXPORT + "/summary" + query, owner)).json(),
+    ).toEqual({ count: 1 });
+    const response = await inject("GET", EXPORT + ".xlsx" + query, owner);
+    expect(response.statusCode).toBe(200);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(response.rawPayload as unknown as ExcelJS.Buffer);
+    const sheet = book.getWorksheet("Daftar undangan")!;
+    expect(sheet.rowCount).toBe(2);
+    expect(sheet.getCell("A2").value).toBe("Tamu B");
+    expect(sheet.getCell("C2").value).toBe("Keluarga");
+    expect(sheet.getCell("G2").value).toBe("Ibu");
+  });
+
+  it("assigns inviters atomically and filters active Excel rows by side and inviter independently", async () => {
+    const bride = await createInvitation({
+      displayName: "Wanita A",
+      side: "BRIDE",
+    });
+    const groom = await createInvitation({
+      displayName: "Pria A",
+      side: "GROOM",
+    });
+    await createInvitation({ displayName: "Wanita B", side: "BRIDE" });
+    const url = "/api/admin/invitations/inviter";
+    const invitations = [bride, groom].map((row) => ({
+      id: row.id,
+      expectedUpdatedAt: row.updatedAt.toISOString(),
+    }));
+    const assign = (inviter: string | null) =>
+      inject("POST", url, owner, { inviter, invitations });
+    expect((await assign("invalid")).statusCode).toBe(400);
+    expect(
+      (
+        await inject(
+          "POST",
+          url,
+          await createSession(AdminRole.INVITATION_MANAGER),
+          { inviter: "FATHER", invitations },
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect((await assign("FATHER")).json()).toEqual({ updatedCount: 2 });
+    expect((await assign("MOTHER")).statusCode).toBe(409);
+    const q = "?side=BRIDE&inviter=FATHER";
+    expect(
+      (await inject("GET", "/api/admin/invitations" + q, owner))
+        .json()
+        .items.map((r: { id: string }) => r.id),
+    ).toEqual([bride.id]);
+    expect(
+      (await inject("GET", EXPORT + "/summary" + q, owner)).json(),
+    ).toEqual({ count: 1 });
+    expect(
+      (
+        await inject("GET", EXPORT + "/summary?inviter=UNASSIGNED", owner)
+      ).json(),
+    ).toEqual({ count: 1 });
+    expect(
+      (await inject("GET", EXPORT + ".xlsx?inviter=bad", owner)).statusCode,
+    ).toBe(400);
+    const result = await inject("GET", EXPORT + ".xlsx" + q, owner);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(result.rawPayload as unknown as ExcelJS.Buffer);
+    const sheet = book.getWorksheet("Daftar undangan")!;
+    expect(sheet.rowCount).toBe(2);
+    expect(sheet.getCell("A2").value).toBe("Wanita A");
+    expect(
+      (
+        await inject(
+          "GET",
+          EXPORT + "/summary" + q + "&messageTemplate=UNASSIGNED",
+          owner,
+        )
+      ).json(),
+    ).toEqual({ count: 1 });
+    const current = await prisma.invitation.findUniqueOrThrow({
+      where: { id: bride.id },
+    });
+    expect(
+      (
+        await inject("POST", url, owner, {
+          invitations: [
+            {
+              id: bride.id,
+              expectedUpdatedAt: current.updatedAt.toISOString(),
+            },
+          ],
+          inviter: null,
+        })
+      ).json(),
+    ).toEqual({ updatedCount: 1 });
+    expect(
+      (await inject("GET", EXPORT + "/summary" + q, owner)).json(),
+    ).toEqual({ count: 0 });
+    expect(sheet.getCell("G2").value).toBe("Ayah");
+  });
   it("keeps every new route, field and filter OWNER-only", async () => {
     const manager = await createSession(AdminRole.INVITATION_MANAGER);
     const template = await createTemplate({ name: "Rahasia" });

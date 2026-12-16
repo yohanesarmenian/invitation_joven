@@ -1,3 +1,4 @@
+import { inviters } from "../../admin/inviter.js";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   adminInvitationSides,
@@ -132,6 +133,8 @@ export class GuestImportParsedRowDto {
     type: String,
   })
   side?: AdminInvitationSide;
+  @ApiPropertyOptional({ enum: inviters, type: String })
+  inviter?: import("../../generated/prisma/client.js").InvitationInviter;
 
   @ApiPropertyOptional({
     description:

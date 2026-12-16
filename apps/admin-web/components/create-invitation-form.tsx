@@ -1,4 +1,5 @@
 "use client";
+import { inviterLabel, inviterOptions } from "../src/invitations/inviter";
 import { ActionFeedback } from "./action-feedback";
 import Link from "next/link";
 import Image from "next/image";
@@ -701,6 +702,18 @@ export function CreateInvitationForm({
                   }
                 />
               </Field>
+              <Field>
+                <FieldLabel htmlFor="inviter">Pengundang</FieldLabel>
+                <FormSelect
+                  id="inviter"
+                  options={inviterOptions}
+                  emptyLabel="Belum ditentukan"
+                  value={fields.inviter ?? ""}
+                  onValueChange={(value) =>
+                    field("inviter", (value || null) as CreateFields["inviter"])
+                  }
+                />
+              </Field>
               <Field data-invalid={Boolean(errors.recipientPhone) || undefined}>
                 <FieldLabel htmlFor="recipientPhone">Nomor WhatsApp</FieldLabel>
                 <Input
@@ -876,6 +889,10 @@ export function CreateInvitationForm({
                 <div>
                   <dt>Pihak tamu</dt>
                   <dd>{sideLabel(fields.side ?? null)}</dd>
+                </div>
+                <div>
+                  <dt>Pengundang</dt>
+                  <dd>{inviterLabel(fields.inviter)}</dd>
                 </div>
                 {templates && (
                   <div>

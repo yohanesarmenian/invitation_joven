@@ -1,3 +1,4 @@
+import { inviterLabel } from "../src/invitations/inviter";
 import { ListFooter } from "./list-footer";
 import { ReadError } from "./page-error";
 import Link from "next/link";
@@ -38,6 +39,7 @@ import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { sideLabel } from "../src/invitations/side";
 import { formatWib, formatWibShort } from "../src/forms/wib-date-time";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { InviterBulkAssign } from "./inviter-bulk-assign";
 import { MessageTemplateBulkAssign } from "./message-template-bulk-assign";
 import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 import type { TemplateOption } from "../src/invitations/message-templates";
@@ -131,6 +133,7 @@ export function InvitationList({
     query.rsvpStatus ||
     query.eligibility ||
     query.side ||
+    query.inviter ||
     query.messageTemplate ||
     query.opening,
   );
@@ -196,19 +199,30 @@ export function InvitationList({
           previousHref={listHref(query, page.number - 1)}
           csrfToken={csrfToken}
           actions={
-            owner &&
-            templates.length > 0 && (
-              <MessageTemplateBulkAssign
-                rows={items.map((item) => ({
-                  id: item.id,
-                  name: item.displayName,
-                  side: item.side,
-                  updatedAt: item.updatedAt,
-                  messageTemplate: item.messageTemplate ?? null,
-                }))}
-                templates={templates}
-                csrfToken={csrfToken}
-              />
+            owner && (
+              <>
+                <InviterBulkAssign
+                  rows={items.map(({ id, updatedAt, inviter }) => ({
+                    id,
+                    updatedAt,
+                    inviter,
+                  }))}
+                  csrfToken={csrfToken}
+                />
+                {templates.length > 0 && (
+                  <MessageTemplateBulkAssign
+                    rows={items.map((item) => ({
+                      id: item.id,
+                      name: item.displayName,
+                      side: item.side,
+                      updatedAt: item.updatedAt,
+                      messageTemplate: item.messageTemplate ?? null,
+                    }))}
+                    templates={templates}
+                    csrfToken={csrfToken}
+                  />
+                )}
+              </>
             )
           }
         >
@@ -323,13 +337,20 @@ export function InvitationList({
                       >
                         {item.displayName}
                       </Link>
-                      <span className="block text-xs text-muted-foreground md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80">
+                      <span className="block text-xs text-muted-foreground md:flex md:max-w-48 md:items-baseline md:gap-1 xl:max-w-40 2xl:max-w-80">
                         {/* The Status column only shows from xl; first, so truncation never cuts it. */}
                         {item.status === "ARCHIVED" && (
                           <span className="xl:hidden">Diarsipkan · </span>
                         )}
-                        {item.greetingName && `${item.greetingName} · `}
-                        {sideLabel(item.side)}
+                        {item.greetingName && (
+                          <span className="min-w-0 wrap-anywhere md:truncate">
+                            {item.greetingName} ·{" "}
+                          </span>
+                        )}
+                        <span className="max-w-full shrink-0">
+                          {sideLabel(item.side)}
+                          {item.inviter && ` · ${inviterLabel(item.inviter)}`}
+                        </span>
                       </span>
                     </TableHead>
                     <TableCell role="cell" className="hidden xl:table-cell">
