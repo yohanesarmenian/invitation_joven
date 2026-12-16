@@ -1146,7 +1146,10 @@ export async function deployProduction({
       updateError ? "ENV_UPDATE_RECONCILED" : "ENV_UPDATE_VERIFIED",
       "UPDATED_NOT_DEPLOYED",
     );
+    // Approval and history evidence must still hold for the deploy request
+    // itself. A refusal here leaves the verified update for reconciliation.
     await assertAuthority();
+    await comparePrevious(plan.previousSourceSha, plan.sourceSha);
     noActiveDeployment(updated);
     await save("DEPLOY_REQUESTING", "OUTCOME_UNCERTAIN");
     const knownDeployments = new Set([

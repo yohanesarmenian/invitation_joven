@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { stringify, parse } from "yaml";
 import { releaseManifest } from "./image-release.mjs";
 import { diagnose } from "./production-preflight-diagnostic.mjs";
 import { execute, restoreReceipt } from "./production-release.mjs";
-import { repository, apps, imageKeys } from "./release-authority.mjs";
+import { repository, apps, imageKeys, owner } from "./release-authority.mjs";
 import {
   target,
   sourceImages,
@@ -1945,4 +1947,464 @@ test("unexpected transport or library exceptions cannot put secrets into a recei
     f.receipts.at(-1).reason,
     "Authority or external verification failed; sensitive details omitted.",
   );
+});
+
+// Diverged-history guard through the checked-in plan/deploy entry point.
+// Synthetic commit graph: O is served, N is its rewritten same-tree copy.
+const O = previous,
+  N = sha,
+  rewrittenRoot = "c0".repeat(20),
+  N2 = "c".repeat(40),
+  O2 = "d".repeat(40),
+  I = "e".repeat(40),
+  X = "f".repeat(40),
+  // An empty commit on top of N: same tree, but N is behind it.
+  E = "a1".repeat(20);
+const graph = {
+  ["0".repeat(40)]: { tree: "10".repeat(20), parents: [] },
+  [O]: { tree: "11".repeat(20), parents: ["0".repeat(40)] },
+  [rewrittenRoot]: { tree: "10".repeat(20), parents: [] },
+  [N]: { tree: "11".repeat(20), parents: [rewrittenRoot] },
+  [N2]: { tree: "12".repeat(20), parents: [N] },
+  [O2]: { tree: "13".repeat(20), parents: [O] },
+  [I]: { tree: "11".repeat(20), parents: ["0".repeat(40)] },
+  [X]: { tree: "14".repeat(20), parents: [rewrittenRoot] },
+  [E]: { tree: "11".repeat(20), parents: [N] },
+};
+const lineage = (commit) => [commit, ...graph[commit].parents.flatMap(lineage)];
+const pair = (from, to) => `history-transition ${from} ${to}`;
+const approval = (
+  comment,
+  {
+    user = owner,
+    environment = { id: 7, name: "production" },
+    state = "approved",
+  } = {},
+) => ({ state, comment, user: { ...user }, environments: [environment] });
+const leak = /synthetic-secret|private\.invalid|synthetic-coolify/;
+
+function fakeGitHub(world) {
+  return (path) => {
+    world.reads.push(path);
+    const override = world.override?.(path);
+    if (override === 500) return new Response(leak.source, { status: 500 });
+    if (override) return override;
+    if (path === "/environments/production")
+      return {
+        id: 7,
+        name: "production",
+        protection_rules: [
+          {
+            type: "required_reviewers",
+            reviewers: [{ type: "User", reviewer: owner }],
+          },
+        ],
+        deployment_branch_policy: {
+          protected_branches: false,
+          custom_branch_policies: true,
+        },
+      };
+    if (path === "/environments/production/deployment-branch-policies")
+      return { branch_policies: [{ name: "master", type: "branch" }] };
+    let match = path.match(/^\/actions\/runs\/(\d+)$/);
+    if (match)
+      return {
+        path: ".github/workflows/production-deploy.yml",
+        head_branch: "master",
+        head_repository: { full_name: repository },
+        event: "workflow_run",
+        run_attempt: 1,
+      };
+    match = path.match(/^\/actions\/runs\/(\d+)\/approvals$/);
+    if (match) return world.approvals(match[1]);
+    if (path === "/git/ref/heads/master")
+      return {
+        ref: "refs/heads/master",
+        object: { type: "commit", sha: world.next },
+      };
+    match = path.match(/^\/compare\/([a-f0-9]{40})\.\.\.([a-f0-9]{40})$/);
+    if (match && graph[match[1]] && graph[match[2]]) {
+      const [, base, head] = match;
+      let status = "diverged";
+      if (base === head) status = "identical";
+      else if (lineage(head).includes(base)) status = "ahead";
+      else if (lineage(base).includes(head)) status = "behind";
+      return { base_commit: { sha: base }, status };
+    }
+    if (path.startsWith("/actions/workflows/ci.yml/runs?"))
+      return {
+        workflow_runs: [
+          {
+            id: 123,
+            head_sha: world.next,
+            head_branch: "master",
+            event: "push",
+            status: "completed",
+            conclusion: "success",
+            head_repository: { full_name: repository },
+          },
+        ],
+      };
+    if (path === "/actions/runs/123/jobs?per_page=100")
+      return {
+        jobs: ["validate", "containers", "ready"].map((name) => ({
+          name,
+          status: "completed",
+          conclusion: "success",
+        })),
+      };
+    match = path.match(/^\/git\/commits\/([a-f0-9]{40})$/);
+    if (match && graph[match[1]])
+      return { sha: match[1], tree: { sha: graph[match[1]].tree } };
+    return new Response("{}", { status: 404 });
+  };
+}
+
+// One production workflow run (one GITHUB_RUN_ID) against a Coolify fake that
+// serves world.serving. Steps are actions or callbacks between jobs.
+async function runRelease(t, world, f, steps = ["plan", "deploy"]) {
+  const directory = await mkdtemp(join(tmpdir(), "invitation-history-test-"));
+  t.after(() => rm(directory, { recursive: true }));
+  await writeFile(
+    join(directory, "event.json"),
+    JSON.stringify({
+      workflow_run: {
+        id: 456,
+        head_branch: "master",
+        head_repository: { full_name: repository },
+        path: ".github/workflows/image-release.yml",
+        status: "completed",
+        conclusion: "success",
+      },
+    }),
+  );
+  const env = {
+    GITHUB_REPOSITORY: repository,
+    GITHUB_REF: "refs/heads/master",
+    GITHUB_RUN_ATTEMPT: "1",
+    GITHUB_EVENT_NAME: "workflow_run",
+    GITHUB_EVENT_PATH: join(directory, "event.json"),
+    GITHUB_STEP_SUMMARY: join(directory, "summary"),
+    GITHUB_RUN_ID: "789",
+    RELEASE_RUN_ID: "456",
+    GH_TOKEN: "synthetic-secret",
+    PRODUCTION_DEPLOYMENT_ENABLED: "true",
+    COOLIFY_API_TOKEN: secret,
+  };
+  const release = releaseManifest({
+    repository,
+    sha: world.next,
+    workflowSha: world.next,
+    runId: 456,
+    runAttempt: 1,
+    ciRunId: 123,
+    digests: {
+      api: `sha256:${"1".repeat(64)}`,
+      "admin-web": `sha256:${"2".repeat(64)}`,
+      "invitation-web": `sha256:${"3".repeat(64)}`,
+    },
+  });
+  const dependencies = {
+    loadRelease: async () => ({
+      manifest: release,
+      artifactDigest: `sha256:${"b".repeat(64)}`,
+    }),
+    verifyRegistry: async () => {},
+    inspect: async (reference) => ({
+      revision: Object.values(previousImages).includes(reference)
+        ? world.serving
+        : world.next,
+    }),
+  };
+  const gh = fakeGitHub(world);
+  const githubPrefix = `https://api.github.com/repos/${repository}`;
+  const coolifyPrefix = `${target.coolifyOrigin}/api/v1`;
+  const network = t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.startsWith(githubPrefix)) {
+      const value = gh(url.slice(githubPrefix.length));
+      return value instanceof Response ? value : Response.json(value);
+    }
+    if (url.startsWith(coolifyPrefix)) {
+      const path = url.slice(coolifyPrefix.length);
+      const value = await f.api(
+        path,
+        init.method === "GET"
+          ? {}
+          : { method: init.method, body: JSON.parse(init.body) },
+      );
+      return path === "/version"
+        ? new Response(value)
+        : Response.json(value, { status: init.method === "PATCH" ? 201 : 200 });
+    }
+    if (url === `${target.adminOrigin}/api/admin/auth/me`)
+      return Response.json(
+        { error: { code: "UNAUTHENTICATED" } },
+        { status: 401 },
+      );
+    if ([`${target.adminOrigin}/login`, target.invitationOrigin].includes(url))
+      return new Response("ok");
+    assert.fail("Unexpected network");
+  });
+  const cwd = process.cwd();
+  process.chdir(directory);
+  let error;
+  try {
+    for (const step of steps)
+      await (typeof step === "function"
+        ? step()
+        : execute(step, env, dependencies));
+  } catch (caught) {
+    error = caught;
+  } finally {
+    process.chdir(cwd);
+    network.mock.restore();
+  }
+  const receipt = (name) =>
+    readFile(join(directory, "production-receipt", name), "utf8").then(
+      JSON.parse,
+      () => undefined,
+    );
+  return {
+    error,
+    plan: await receipt("plan.json"),
+    outcome: await receipt("outcome.json"),
+    summary: await readFile(env.GITHUB_STEP_SUMMARY, "utf8").catch(() => ""),
+  };
+}
+
+function production(serving, next, approvals, options = {}) {
+  const f = fixture({ ...options, record: { commit: next } });
+  f.history[0].commit = serving;
+  const world = {
+    serving,
+    next,
+    reads: [],
+    approvals: typeof approvals === "function" ? approvals : () => approvals,
+  };
+  return { f, world };
+}
+
+const writes = (f) =>
+  f.calls.filter((call) => call.method).map((call) => call.method);
+
+test("ordinary releases deploy by ancestry and never read history-transition evidence", async (t) => {
+  const { f, world } = production(O, O2, [approval("")]);
+  const result = await runRelease(t, world, f);
+  assert.equal(result.error, undefined);
+  assert.equal(result.outcome.status, "SUCCESS");
+  assert.deepEqual(writes(f), ["PATCH", "POST"]);
+  assert.ok(world.reads.every((path) => !path.startsWith("/git/commits/")));
+});
+
+test("an approved forward transition and its reverse on a separate run each permit the next ordinary release", async (t) => {
+  for (const [serving, next, comment, expected] of [
+    [O, N, pair(O, N), "SUCCESS"],
+    [N, N2, "", "SUCCESS"],
+    // The forward approval never authorizes the reverse direction.
+    [N, O, pair(O, N), "REFUSED"],
+    [N, O, pair(N, O), "SUCCESS"],
+    [O, O2, "", "SUCCESS"],
+  ]) {
+    const { f, world } = production(serving, next, [approval(comment)]);
+    const result = await runRelease(t, world, f);
+    if (expected === "SUCCESS") {
+      assert.equal(result.error, undefined);
+      assert.equal(result.outcome.status, "SUCCESS");
+      assert.deepEqual(writes(f), ["PATCH", "POST"]);
+    } else {
+      assert.match(result.error.message, /exact OWNER-approved same-tree/);
+      assert.equal(result.plan, undefined);
+      assert.deepEqual(writes(f), []);
+    }
+  }
+});
+
+test("wrong pair, impostor, direction, run, reviewer, environment, ambiguity or tree refuse before any write", async (t) => {
+  const stranger = { login: "someone-else", id: 1 };
+  const commit = (sha, body) => (path) =>
+    path === `/git/commits/${sha}` ? body : undefined;
+  for (const [serving, next, approvals, override] of [
+    [O, I, [approval(pair(O, N))]],
+    [I, N, [approval(pair(O, N))]],
+    [O, N, [approval(pair(N, O))]],
+    [O, N, [approval("")]],
+    [O, N, [approval(null)]],
+    [O, N, (run) => [approval(run === "790" ? pair(O, N) : "")]],
+    [O, N, [approval(""), approval(pair(O, N), { user: stranger })]],
+    [O, N, [approval(pair(O, N), { user: { ...owner, id: 2 } })]],
+    [
+      O,
+      N,
+      [
+        approval(""),
+        approval(pair(O, N), { environment: { id: 8, name: "staging" } }),
+      ],
+    ],
+    [O, N, [approval(`${pair(O, N)}\n${pair(O, N)}`)]],
+    [O, N, [approval(pair(O, N)), approval(pair(O, N))]],
+    [O, N, [approval(`${pair(O, N)}\n${pair(O, I)}`)]],
+    [O, N, [approval(pair(O.slice(0, 12), N))]],
+    [O, N, [approval(pair(O.toUpperCase(), N))]],
+    [O, N, [approval(`${pair(O, N)} please`)]],
+    [O, N, [approval(pair(O, N), { state: "rejected" })]],
+    [O, X, [approval(pair(O, X))]],
+    [N2, N, [approval(pair(N2, N))]],
+    [E, N, [approval(pair(E, N))]],
+    [O, N, [approval(""), approval(pair(O, N), { user: { ...owner, id: 2 } })]],
+    [
+      O,
+      N,
+      [approval(pair(O, N))],
+      (path) =>
+        path === `/compare/${O}...${N}` && {
+          base_commit: { sha: I },
+          status: "diverged",
+        },
+    ],
+    [
+      O,
+      N,
+      [approval(pair(O, N))],
+      commit(O, { sha: I, tree: { sha: graph[O].tree } }),
+    ],
+    [
+      O,
+      N,
+      [approval(pair(O, N))],
+      commit(N, { sha: I, tree: { sha: graph[N].tree } }),
+    ],
+    [
+      O,
+      N,
+      [approval(pair(O, N))],
+      (path) =>
+        path.startsWith("/git/commits/")
+          ? { sha: path.slice(-40), tree: { sha: "malformed" } }
+          : undefined,
+    ],
+    [O, N, [approval(pair(O, N))], commit(O, 500)],
+    [
+      O,
+      N,
+      [approval(pair(O, N))],
+      (path) => path.endsWith("/approvals") && 500,
+    ],
+  ]) {
+    const { f, world } = production(serving, next, approvals);
+    world.override = override;
+    const result = await runRelease(t, world, f);
+    assert.ok(result.error, `${serving}...${next} must be refused`);
+    assert.match(
+      result.error.message,
+      /exact OWNER-approved same-tree|approval from OWNER|response details omitted/,
+    );
+    assert.doesNotMatch(String(result.error.stack) + result.summary, leak);
+    assert.equal(result.plan, undefined);
+    assert.deepEqual(writes(f), []);
+  }
+});
+
+test("history evidence that changes or disappears before the image update leaves production untouched", async (t) => {
+  for (const change of [
+    (world) => (world.approvals = () => [approval("")]),
+    (world) => (world.override = (path) => path.endsWith("/approvals") && 500),
+    (world) =>
+      (world.override = (path) => path.startsWith("/git/commits/") && 500),
+  ]) {
+    const { f, world } = production(O, N, [approval(pair(O, N))]);
+    const result = await runRelease(t, world, f, [
+      "plan",
+      () => change(world),
+      "deploy",
+    ]);
+    assert.ok(result.plan);
+    assert.ok(result.error);
+    assert.deepEqual(writes(f), []);
+    if (result.outcome)
+      assert.deepEqual(
+        [result.outcome.stage, result.outcome.status],
+        ["PREFLIGHT", "BLOCKED"],
+      );
+    assert.doesNotMatch(
+      String(result.error.stack) +
+        result.summary +
+        JSON.stringify(result.outcome),
+      leak,
+    );
+  }
+});
+
+test("history evidence that changes after the image update never starts deployment and keeps rollback evidence", async (t) => {
+  for (const [change, reason] of [
+    [
+      (world, patched) =>
+        (world.approvals = () => [approval(patched() ? "" : pair(O, N))]),
+      /exact OWNER-approved same-tree/,
+    ],
+    [
+      (world, patched) =>
+        (world.override = (path) =>
+          patched() && path.endsWith("/approvals") && 500),
+      /sensitive details omitted/,
+    ],
+    [
+      (world, patched) =>
+        (world.override = (path) =>
+          patched() && path.startsWith("/git/commits/") && 500),
+      /sensitive details omitted/,
+    ],
+  ]) {
+    const { f, world } = production(O, N, [approval(pair(O, N))]);
+    change(world, () => writes(f).includes("PATCH"));
+    const result = await runRelease(t, world, f);
+    assert.deepEqual(writes(f), ["PATCH"]);
+    assert.deepEqual(
+      [
+        result.outcome.stage,
+        result.outcome.status,
+        result.outcome.deploymentUuid,
+      ],
+      ["ENV_UPDATE_VERIFIED", "RECONCILIATION_REQUIRED", null],
+    );
+    assert.match(result.outcome.reason, reason);
+    assert.deepEqual(result.outcome.previousImages, previousImages);
+    assert.deepEqual(result.outcome.nextImages, nextImages);
+    assert.match(result.summary, /reconciliation required/);
+    assert.doesNotMatch(result.summary + JSON.stringify(result.outcome), leak);
+    // Configured images moved while Coolify still serves O.
+    assert.equal(f.history[0].commit, O);
+
+    // A fresh run may not deploy over the unreconciled configuration.
+    world.approvals = () => [approval(pair(O, N))];
+    world.override = undefined;
+    const blocked = await runRelease(t, world, f);
+    assert.ok(blocked.error);
+    assert.equal(blocked.plan, undefined);
+    assert.deepEqual(writes(f), ["PATCH"]);
+
+    // Restoring the recorded previous digests returns planning to normal.
+    for (const app of apps)
+      f.envs.find((row) => row.key === imageKeys[app]).value =
+        result.outcome.previousImages[app];
+    const recovered = await runRelease(t, world, f);
+    assert.equal(recovered.error, undefined);
+    assert.equal(recovered.outcome.status, "SUCCESS");
+    assert.deepEqual(writes(f), ["PATCH", "PATCH", "POST"]);
+  }
+});
+
+test("lost responses during an approved transition start one deployment and a fresh run reconciles without writes", async (t) => {
+  const { f, world } = production(O, N, [approval(pair(O, N))], {
+    updateLost: true,
+    postLost: true,
+  });
+  const first = await runRelease(t, world, f);
+  assert.equal(first.error, undefined);
+  assert.equal(first.outcome.status, "SUCCESS");
+  assert.deepEqual(writes(f), ["PATCH", "POST"]);
+  world.serving = N;
+  const again = await runRelease(t, world, f);
+  assert.equal(again.error, undefined);
+  assert.equal(again.outcome.status, "ALREADY_DEPLOYED");
+  assert.deepEqual(writes(f), ["PATCH", "POST"]);
 });
