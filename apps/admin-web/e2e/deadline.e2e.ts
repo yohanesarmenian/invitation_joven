@@ -25,6 +25,9 @@ async function edit(page: Page, email = "list-owner@example.com") {
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expect(wibDateTimeField(page, DEADLINE).date).toBeEnabled();
 }
 
@@ -388,6 +391,9 @@ test.describe("browser outside WIB", () => {
     expect(bodies.at(-1)?.rsvpDeadlineAt).toBe("2027-01-09T12:30:00.000Z");
 
     await page.goto(editUrl);
+    await page
+      .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+      .click();
     const deadline = wibDateTimeField(page, DEADLINE);
     await expect(deadline.date).toHaveText("9 Jan 2027");
     await expect(deadline.time).toHaveValue("19.30");

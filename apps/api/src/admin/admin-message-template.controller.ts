@@ -47,7 +47,7 @@ Sabtu, 9 Januari 2027
 Informasi lengkap mengenai waktu, tempat, dan detail acara dapat dilihat melalui link berikut:
 [LINK UNDANGAN]
 
-Harap konfirmasi kehadiran kalian paling lambat tanggal 25 Desember 2026. dan jangan lupa tunjukkan konfirmasi kehadiran nanti ya! 😊
+Mohon konfirmasi kehadiran melalui tautan undangan di atas. Jangan lupa tunjukkan konfirmasi kehadiran saat acara ya! 😊
 
 Terima kasih dan sampai jumpa di hari bahagia kami! 🫶🏽`;
 

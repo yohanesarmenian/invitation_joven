@@ -81,11 +81,19 @@ test("complete workflow, actual download and multipart wire request, exact selec
 }) => {
   await login(page);
   await page.goto("/invitations");
-  await page.getByRole("link", { name: "Impor undangan" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Impor undangan" }).click();
   // The list's RSVP tabs also mark a current link; wait until the import page replaces them.
   await expect(
     page.getByRole("heading", { name: "Impor Undangan", exact: true }),
   ).toBeVisible();
+  // The picker accepts CSV too, and the file step comes before the format help.
+  await expect(
+    page.locator("[data-dropzone]").getByText("Pilih file", { exact: true }),
+  ).toBeVisible();
+  const headings = page.getByRole("heading", { level: 2 });
+  await expect(headings.nth(0)).toHaveText("Pilih dan periksa file");
+  await expect(headings.nth(1)).toHaveText("Panduan file tamu");
   // Next's development tooling may own an IndexedDB database already.
   const databasesBefore = await page.evaluate(async () =>
     (await indexedDB.databases()).map((db) => db.name),

@@ -7,7 +7,14 @@ import { PageHeader } from "../../../../components/page-header";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { ListFooter } from "../../../../components/list-footer";
 import { ReadError } from "../../../../components/page-error";
+import { ChevronDownIcon } from "lucide-react";
 import { Badge } from "../../../../components/ui/badge";
+import { Button } from "../../../../components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "../../../../components/ui/collapsible";
 import { InfoTip } from "../../../../components/info-tip";
 import {
   Empty,
@@ -138,90 +145,95 @@ async function readActivity(page: number) {
   return { kind: "unavailable" } as const;
 }
 
-/** Only safe IDs, counts and template names: the API never returns guest names, filenames, or links. IDs sit behind an info button for tracing, so rows stay one name tall. */
-function Target({ item }: { item: Item }) {
+const muted = (text: ReactNode) => (
+  <span className="block text-xs text-muted-foreground">{text}</span>
+);
+
+const actionText = (item: Item) =>
+  item.action === "GUEST_MESSAGES_DELETED"
+    ? `Menghapus ${item.deletedCount} ucapan`
+    : actionLabels[item.action];
+
+/** Only safe IDs, counts and template names: the API never returns guest names, filenames, or links. IDs sit behind an info button for tracing, so rows stay one name tall. The name leads; the detail lines are secondary. */
+function target(item: Item): { name: ReactNode; detail?: ReactNode } | null {
   const id = (label: string, value: string, name: ReactNode) => (
-    <span className="flex items-center gap-1 wrap-anywhere">
+    <span className="inline-flex items-center gap-1 wrap-anywhere">
       {name}
       <InfoTip label={label} text={value} />
     </span>
   );
   if (item.targetAdminUser)
-    return (
-      <>
-        <span className="block wrap-anywhere">
-          {item.targetAdminUser.email}
-        </span>
-        {(item.previousRoles.length > 0 || item.newRoles.length > 0) && (
-          <span className="block text-xs text-muted-foreground">
-            {roleNames(item.previousRoles) || "Tanpa peran"} →{" "}
-            {roleNames(item.newRoles) || "Tanpa peran"}
-          </span>
-        )}
-      </>
-    );
+    return {
+      name: <span className="wrap-anywhere">{item.targetAdminUser.email}</span>,
+      detail:
+        item.previousRoles.length > 0 || item.newRoles.length > 0
+          ? muted(
+              `${roleNames(item.previousRoles) || "Tanpa peran"} → ${
+                roleNames(item.newRoles) || "Tanpa peran"
+              }`,
+            )
+          : undefined,
+    };
   if (item.importBatch) {
     const batch = item.importBatch;
-    return (
-      <>
-        {id(
-          "ID batch impor",
-          batch.id,
-          <span>
-            {batch.createdInvitationCount} undangan, {batch.createdInviteeCount}{" "}
-            tamu
-          </span>,
-        )}
-        <span className="block text-xs text-muted-foreground">
-          {batch.rowCount} baris · {batch.warningCount} peringatan
-        </span>
-      </>
-    );
+    return {
+      name: id(
+        "ID batch impor",
+        batch.id,
+        <span>
+          {batch.createdInvitationCount} undangan, {batch.createdInviteeCount}{" "}
+          tamu
+        </span>,
+      ),
+      detail: muted(
+        `${batch.rowCount} baris · ${batch.warningCount} peringatan`,
+      ),
+    };
   }
   // The API records bulk message deletes without an invitation: they can span several.
   if (item.action === "GUEST_MESSAGES_DELETED")
-    return <span className="block">Ucapan tamu</span>;
+    return { name: <span>Ucapan tamu</span> };
   if (item.messageTemplate?.deleted)
-    return (
-      <>
-        {id(
-          "ID template",
-          item.messageTemplate.id,
-          <span>{item.messageTemplate.name}</span>,
-        )}
-        <span className="block text-xs text-muted-foreground">
-          Template sudah dihapus
-        </span>
-      </>
-    );
+    return {
+      name: id(
+        "ID template",
+        item.messageTemplate.id,
+        <span>{item.messageTemplate.name}</span>,
+      ),
+      detail: muted("Template sudah dihapus"),
+    };
   if (item.messageTemplate)
-    return id(
-      "ID template",
-      item.messageTemplate.id,
-      <Link
-        className="underline underline-offset-4"
-        href={`/settings/message-template/${item.messageTemplate.id}`}
-        prefetch={false}
-      >
-        {item.messageTemplate.name}
-      </Link>,
-    );
+    return {
+      name: id(
+        "ID template",
+        item.messageTemplate.id,
+        <Link
+          className="underline underline-offset-4"
+          href={`/settings/message-template/${item.messageTemplate.id}`}
+          prefetch={false}
+        >
+          {item.messageTemplate.name}
+        </Link>,
+      ),
+    };
   if (!item.invitationId) return null;
-  return id(
-    "ID undangan",
-    item.invitationId,
-    item.action === "INVITATION_DELETED" ? (
-      <span>Undangan sudah dihapus</span>
-    ) : (
-      <Link
-        className="underline underline-offset-4"
-        href={`/invitations/${item.invitationId}`}
-        prefetch={false}
-      >
-        Buka undangan
-      </Link>
+  return {
+    name: id(
+      "ID undangan",
+      item.invitationId,
+      item.action === "INVITATION_DELETED" ? (
+        <span>Undangan sudah dihapus</span>
+      ) : (
+        <Link
+          className="underline underline-offset-4"
+          href={`/invitations/${item.invitationId}`}
+          prefetch={false}
+        >
+          Buka undangan
+        </Link>
+      ),
     ),
-  );
+  };
 }
 
 function Actor({ item }: { item: Item }) {
@@ -318,56 +330,90 @@ export default async function ActivityPage({
               </TableRow>
             </TableHeader>
             <TableBody role="rowgroup">
-              {result.data.items.map((item) => (
-                <TableRow key={item.id} role="row">
-                  <TableCell
-                    role="cell"
-                    className="hidden align-top whitespace-nowrap md:table-cell"
-                  >
-                    <time dateTime={item.occurredAt}>
-                      {formatWib(item.occurredAt)}
-                    </time>
-                  </TableCell>
-                  <TableCell
-                    role="cell"
-                    className="hidden align-top md:table-cell"
-                  >
-                    <Actor item={item} />
-                  </TableCell>
-                  <TableCell role="cell" className="align-top">
-                    <span className="block font-medium">
-                      {item.action === "GUEST_MESSAGES_DELETED"
-                        ? `Menghapus ${item.deletedCount} ucapan`
-                        : actionLabels[item.action]}
-                    </span>
-                    {item.changedFields.length > 0 && (
-                      <span className="block text-xs text-muted-foreground">
-                        {changedText(item.changedFields)}
-                      </span>
-                    )}
-                    <div className="mt-2 flex flex-col gap-2 text-sm md:hidden">
-                      <time
-                        dateTime={item.occurredAt}
-                        className="text-muted-foreground"
-                      >
+              {result.data.items.map((item) => {
+                const about = target(item);
+                return (
+                  <TableRow key={item.id} role="row">
+                    <TableCell
+                      role="cell"
+                      className="hidden align-top whitespace-nowrap md:table-cell"
+                    >
+                      <time dateTime={item.occurredAt}>
                         {formatWib(item.occurredAt)}
                       </time>
-                      <div>
-                        <Actor item={item} />
-                      </div>
-                      <div>
-                        <Target item={item} />
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    role="cell"
-                    className="hidden align-top md:table-cell"
-                  >
-                    <Target item={item} />
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell
+                      role="cell"
+                      className="hidden align-top md:table-cell"
+                    >
+                      <Actor item={item} />
+                    </TableCell>
+                    <TableCell role="cell" className="align-top">
+                      {/* Phones: action and item on one line, time and actor below, the rest behind Rincian. */}
+                      <span className="flex flex-wrap items-center gap-x-1.5">
+                        <span className="font-medium">{actionText(item)}</span>
+                        {about && (
+                          <span className="contents md:hidden">
+                            <span aria-hidden="true">·</span>
+                            {about.name}
+                          </span>
+                        )}
+                      </span>
+                      {item.changedFields.length > 0 && (
+                        <span className="hidden text-xs text-muted-foreground md:block">
+                          {changedText(item.changedFields)}
+                        </span>
+                      )}
+                      <span className="mt-0.5 block text-xs text-muted-foreground wrap-anywhere md:hidden">
+                        <time dateTime={item.occurredAt}>
+                          {formatWib(item.occurredAt)}
+                        </time>{" "}
+                        · {item.actor.email}
+                      </span>
+                      <Collapsible className="md:hidden">
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="-ml-2 px-2 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-180"
+                          >
+                            Rincian
+                            <span className="sr-only">
+                              {" "}
+                              {actionText(item)}, {formatWib(item.occurredAt)}
+                            </span>
+                            <ChevronDownIcon aria-hidden="true" />
+                          </Button>
+                        </CollapsibleTrigger>
+                        {/* Mounted while closed so the row text stays searchable. */}
+                        <CollapsibleContent
+                          forceMount
+                          className="flex flex-col items-start gap-1 pb-1 data-[state=closed]:hidden"
+                        >
+                          <Badge variant="outline">
+                            {roleLabels[item.actorRole]}
+                          </Badge>
+                          {item.changedFields.length > 0 &&
+                            muted(changedText(item.changedFields))}
+                          {about?.detail}
+                        </CollapsibleContent>
+                      </Collapsible>
+                    </TableCell>
+                    <TableCell
+                      role="cell"
+                      className="hidden align-top md:table-cell"
+                    >
+                      {about && (
+                        <>
+                          <span className="block">{about.name}</span>
+                          {about.detail}
+                        </>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
           <ListFooter

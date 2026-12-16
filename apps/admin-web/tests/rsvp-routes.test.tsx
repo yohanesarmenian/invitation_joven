@@ -39,6 +39,23 @@ beforeEach(() => {
   read.mockReset();
 });
 
+it("gives the owner a settings link and an active-only follow-up link apart from the tabs", async () => {
+  session.mockResolvedValue({ kind: "authenticated", auth });
+  const html = renderToStaticMarkup(
+    await RsvpsPage({
+      searchParams: Promise.resolve({ status: "invalid" }),
+    }),
+  );
+  // Phones show "Atur batas"; the accessible name stays "Atur batas RSVP".
+  expect(html).toMatch(
+    /href="\/reports\?tab=rsvp"[^>]*>Atur batas<span class="max-sm:sr-only"> RSVP<\/span><\/a>/,
+  );
+  expect(html).toMatch(
+    /href="\/invitations\?status=ACTIVE&amp;rsvpStatus=PENDING"[^>]*>Tindak lanjuti undangan aktif<\/a>/,
+  );
+  expect(html).toContain("termasuk undangan yang diarsipkan");
+});
+
 it("invalid RSVP URL does not request backend data or echo contents", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
   const html = renderToStaticMarkup(
@@ -221,15 +238,18 @@ it("withholds override form when supporting invitation context is unavailable", 
 
 it("renders RSVP detail as one summary card plus the tables and history", () => {
   const html = renderToStaticMarkup(<RsvpDetail rsvp={rsvpDetail.rsvp} />);
-  for (const heading of [
+  // Sessions and guests come before history, in this order.
+  const order = [
     "Ringkasan RSVP",
-    "Tamu dalam RSVP ini",
     "Pilihan acara",
+    "Tamu dalam RSVP ini",
     "Riwayat perubahan RSVP",
-  ])
-    expect(html).toMatch(
+  ].map((heading) =>
+    html.search(
       new RegExp(`<h2 [^>]*data-slot="card-title"[^>]*>${heading}</h2>`),
-    );
+    ),
+  );
+  expect(order.every((at, index) => at > (order[index - 1] ?? -1))).toBe(true);
   for (const merged of [
     "Undangan terkait",
     "Catatan",
@@ -237,21 +257,33 @@ it("renders RSVP detail as one summary card plus the tables and history", () => 
     "Ubah RSVP sebagai pemilik",
   ])
     expect(html).not.toMatch(new RegExp(`<h2[^>]*>${merged}</h2>`));
-  // Every fact from the old single-fact cards stays in the summary.
+  // The summary keeps what the owner acts on; timestamps and the actor move into the history.
+  const [summary, history] = html.split("Riwayat perubahan RSVP</h2>") as [
+    string,
+    string,
+  ];
   for (const label of [
-    "Status",
-    "Dikirim",
-    "Dibuat",
-    "Diperbarui",
     "Nama undangan",
+    "Status",
     "Status undangan",
     "Catatan makanan",
     "Catatan tamu",
+  ])
+    expect(summary).toContain(`>${label}</dt>`);
+  for (const label of [
+    "Dikirim",
+    "Dibuat",
+    "Diperbarui",
     "Diubah oleh pemilik",
     "Email pengubah",
     "Alasan perubahan",
-  ])
-    expect(html).toContain(`>${label}</dt>`);
+  ]) {
+    expect(summary).not.toContain(`>${label}</dt>`);
+    expect(history).toContain(`>${label}</dt>`);
+  }
+  expect(history).toMatch(
+    new RegExp(`datetime="${rsvpDetail.rsvp.updatedAt}"`, "i"),
+  );
   expect(html).toContain(
     `href="/invitations/${rsvpDetail.rsvp.invitation.id}"`,
   );

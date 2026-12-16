@@ -441,9 +441,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       exact: true,
     });
     await expect(
-      sessionPicker.getByText("Tanggal dan jam mulai belum diisi"),
+      sessionPicker.getByText(/Jadwal.*lokasi.*belum diisi/i),
     ).toBeVisible();
-    await expect(sessionPicker.getByText("Lokasi belum diisi")).toBeVisible();
     await expect(
       sessionPicker.getByText(/2 Jan 2027.*10\.00.*12\.00 WIB/),
     ).toBeVisible();
@@ -453,15 +452,13 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(ceremonyOption).toBeChecked();
     await receptionOption.check();
     await expect(third).toBeDisabled();
-    await expect(sessionPicker.getByRole("status")).toHaveText(
-      "2 dari 2 dipilih",
-    );
+    await expect(sessionPicker.getByRole("status")).toHaveText("2 dipilih");
     await receptionOption.uncheck();
     await third.check();
     await expect(receptionOption).toBeDisabled();
     await third.uncheck();
     await receptionOption.check();
-    const review = page.getByRole("region", { name: "Periksa undangan" });
+    const review = page.getByRole("region", { name: "Ringkasan" });
     await expect(review).toContainText(ceremonyName);
     await expect(review).toContainText(receptionName);
     await expect(review).not.toContainText(unrelated.name);
@@ -470,13 +467,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await page.locator("#invitee-0").fill("Synthetic Named A");
     await page.getByRole("button", { name: "Tambah tamu" }).click();
     await page.locator("#invitee-1").fill("Synthetic Named B");
-    await page.getByText("Nama undangan (opsional)", { exact: true }).click();
+    await page.getByText("Nama di undangan dan pesan", { exact: true }).click();
     await page.getByLabel("Nama undangan", { exact: true }).fill(householdName);
-    await page
-      .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
-        exact: true,
-      })
-      .click();
+    await page.getByText("Pendamping dan anak", { exact: true }).click();
     await page.getByLabel("Izinkan satu pendamping").check();
     await page
       .getByRole("button", { name: "Buat undangan", exact: true })
@@ -611,7 +604,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
         .getByRole("button", { name: "Simpan perubahan", exact: true })
         .click();
     const dietary = guest.getByLabel(
-      "Kebutuhan dan preferensi makanan (opsional)",
+      "Ada alergi atau kebutuhan makanan khusus? (opsional)",
     );
     await edit();
     await expect(namedA).not.toBeChecked();

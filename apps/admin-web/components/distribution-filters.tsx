@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
@@ -14,8 +15,10 @@ import { useHydrated } from "../src/invitations/use-hydrated";
 import { FormSelect, type SelectOption } from "./form-select";
 import { ListToolbar } from "./list-toolbar";
 import { ToolbarSearch } from "./toolbar-search";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { FieldError } from "./ui/field";
+import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 const sideOptions: SelectOption[] = [
   ...Object.entries(sideLabels),
@@ -67,16 +70,21 @@ export function DistributionFilters({
   const filtered = Object.entries(shown).some(
     ([key, value]) => key !== "page" && value !== undefined,
   );
+  const more = [
+    shown.assignee,
+    shown.phone,
+    shown.side,
+    shown.messageTemplate,
+  ].filter(Boolean).length;
   const select = (
     key: "side" | "messageTemplate" | "assignee" | "status" | "phone",
-    label: string,
     emptyLabel: string,
     options: SelectOption[],
+    props: { "aria-label"?: string; className?: string } = {},
   ) => (
     <FormSelect
       id={`distribution-${key}`}
-      aria-label={label}
-      className="w-auto sm:min-w-36"
+      {...props}
       disabled={!hydrated}
       value={shown[key] ?? ""}
       onValueChange={(value) => apply({ [key]: value })}
@@ -87,6 +95,17 @@ export function DistributionFilters({
           : options
       }
     />
+  );
+  const field = (
+    key: "side" | "messageTemplate" | "assignee" | "phone",
+    label: string,
+    emptyLabel: string,
+    options: SelectOption[],
+  ) => (
+    <Field>
+      <FieldLabel htmlFor={`distribution-${key}`}>{label}</FieldLabel>
+      {select(key, emptyLabel, options)}
+    </Field>
   );
 
   return (
@@ -105,19 +124,48 @@ export function DistributionFilters({
           errorId={error ? "distribution-search-error" : undefined}
           onSearch={(search) => apply({ search })}
         />
-        {select("status", "Status", "Semua status", statusOptions)}
-        {select("assignee", "Pengirim", "Semua pengirim", [
-          ["ME", "Saya"],
-          ...senders,
-          ["UNASSIGNED", "Belum ditetapkan"],
-        ])}
-        {select("phone", "Nomor", "Semua nomor", phoneOptions)}
-        {select("side", "Pihak", "Semua pihak", sideOptions)}
-        {templates &&
-          select("messageTemplate", "Template", "Semua template", [
-            ...templates,
-            ["UNASSIGNED", "Pesan umum"],
-          ])}
+        {select("status", "Semua status", statusOptions, {
+          "aria-label": "Status",
+          className: "w-auto sm:min-w-36",
+        })}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!hydrated}
+              aria-label={
+                more ? `Filter lainnya, ${more} aktif` : "Filter lainnya"
+              }
+            >
+              <ListFilterIcon aria-hidden="true" />
+              Filter
+              {more > 0 && (
+                <Badge variant="secondary" className="tabular-nums">
+                  {more}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            collisionPadding={16}
+            className="max-h-(--radix-popover-content-available-height) w-80 max-w-(--radix-popover-content-available-width) gap-4 overflow-y-auto p-4"
+          >
+            {field("assignee", "Pengirim", "Semua pengirim", [
+              ["ME", "Saya"],
+              ...senders,
+              ["UNASSIGNED", "Belum ditetapkan"],
+            ])}
+            {field("phone", "Nomor", "Semua nomor", phoneOptions)}
+            {field("side", "Pihak", "Semua pihak", sideOptions)}
+            {templates &&
+              field("messageTemplate", "Template", "Semua template", [
+                ...templates,
+                ["UNASSIGNED", "Pesan umum"],
+              ])}
+          </PopoverContent>
+        </Popover>
         {filtered && (
           <Button asChild variant="ghost">
             <Link

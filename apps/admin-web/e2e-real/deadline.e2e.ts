@@ -73,9 +73,16 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
       where: { id: invitationId },
     });
   const disabledUntilHydrated = async (value: string) => {
-    await expect(deadline.date).toBeVisible();
-    await expect(deadline.date).toHaveText(value);
-    for (const control of [deadline.date, deadline.time, deadline.clear])
+    // The section starts closed. Check its visible summary and the mounted SSR controls before hydration.
+    await expect(page.locator("#deadline-notes-value")).toBeVisible();
+    await expect(page.locator("#deadline-notes-value")).toContainText(value);
+    const field = page.locator('[aria-labelledby="deadline-label"]');
+    await expect(field.locator("#deadline")).toHaveText(value);
+    for (const control of [
+      field.locator("#deadline"),
+      field.locator('input[aria-label="Jam (WIB)"]'),
+      field.locator("button[title]"),
+    ])
       await expect(control).toBeDisabled();
   };
   let writes = 0;
@@ -90,6 +97,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await editBeforeHydration(page, path, () =>
     disabledUntilHydrated("1 Jun 2027"),
   );
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, DEADLINE, "2027-06-01T18:30");
   await expect(deadline.date).toBeEnabled();
   const beforeInvalid = await saved();
@@ -115,6 +125,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect(writes).toBe(0);
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, DEADLINE, "2027-06-01T18:30");
   await notes.fill("Preserve canonical precision");
   await save.click();
@@ -123,6 +136,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   );
   expect((await saved()).rsvpDeadlineAt?.toISOString()).toBe(original);
   await page.goto(path);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, DEADLINE, "2027-06-01T18:30");
   await setWibDateTime(page, DEADLINE, "2027-06-02T00:15");
   const before = writes;
@@ -153,6 +169,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   await editBeforeHydration(page, path, () =>
     disabledUntilHydrated("2 Jun 2027"),
   );
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await setWibDateTime(page, DEADLINE, "2027-06-03T00:45");
   await notes.fill("Unrelated draft edit after hydration");
   const rejected = page.waitForResponse(
@@ -184,6 +203,9 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
     "2027-06-02T18:00:00.000Z",
   );
   await page.goto(path);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, DEADLINE, "2027-06-03T01:00");
   // A date without a time is incomplete.
   const beforePartial = writes;
@@ -221,5 +243,8 @@ test("deadline invalid input never mutates PostgreSQL and untouched timestamps v
   expect((await saved()).rsvpDeadlineAt).toBeNull();
   expect(writes - beforeClear).toBe(1);
   await page.goto(path);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, DEADLINE, "");
 });

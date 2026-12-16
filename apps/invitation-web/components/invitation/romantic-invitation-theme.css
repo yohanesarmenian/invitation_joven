@@ -307,12 +307,6 @@
   font-weight: 400;
 }
 
-.invitation-hero-message {
-  margin: 0;
-  max-width: 360px;
-  font: 400 1rem/1.8 var(--romantic-serif);
-}
-
 .invitation-opening-flow .invitation-hero-title:focus-visible {
   outline: 3px solid #fffaf3;
   outline-offset: 3px;
@@ -353,9 +347,14 @@
   text-decoration: underline;
 }
 
-/* Every scroll into view (keyboard focus, RSVP jump) clears the fixed audio control. */
+/* Every scroll into view (keyboard focus, RSVP jump) clears the fixed audio control and the heading's focus ring. */
 :root:has(.invitation-music-toggle) {
-  scroll-padding-block-start: calc(68px + env(safe-area-inset-top, 0px));
+  scroll-padding-block-start: calc(80px + env(safe-area-inset-top, 0px));
+}
+
+.rsvp-section-copy #rsvp-title,
+.invitation-rsvp-jump-target {
+  scroll-margin-block-start: 12px;
 }
 
 .rsvp-section-copy #rsvp-title:focus,
@@ -811,12 +810,6 @@
   text-wrap: balance;
 }
 
-.rsvp-section-copy .deadline-copy {
-  margin-top: 8px;
-  color: var(--romantic-muted);
-  font: var(--type-support);
-}
-
 .public-rsvp-form,
 .guest-message-form {
   min-width: 0;
@@ -967,6 +960,11 @@
   background: #fffdfa;
 }
 
+/* Bordered options in a stacked list need air between them, like the attendance pair. */
+.public-rsvp-form .rsvp-group > .rsvp-choice + .rsvp-choice {
+  margin-top: 8px;
+}
+
 .public-rsvp-form .rsvp-choice:has(input[type="radio"]:checked) {
   border-color: var(--romantic-accent);
   background: var(--romantic-tint);
@@ -1039,17 +1037,17 @@
   gap: 10px;
 }
 
-.rsvp-dietary h3 {
-  margin: 0;
+.rsvp-dietary label {
   font: var(--type-subheading);
 }
 
-.rsvp-dietary-help p {
-  margin: 0;
+.rsvp-dietary label span {
+  color: var(--romantic-muted);
+  font: var(--type-support);
 }
 
-.rsvp-dietary-help p + p {
-  margin-top: 8px;
+.rsvp-dietary-help {
+  margin: 0;
 }
 
 .invitation-section .rsvp-dietary-help,
@@ -1907,28 +1905,6 @@ html:has(.gallery-dialog[open]) {
 
   .invitation-hero-title > :is(span, i) {
     display: block;
-  }
-
-  .invitation-hero-message {
-    margin-inline: auto;
-  }
-
-  .invitation-hero:not([data-fallback="true"]) .invitation-hero-message {
-    position: relative;
-    isolation: isolate;
-    width: fit-content;
-  }
-
-  .invitation-hero:not([data-fallback="true"])
-    .invitation-hero-message::before {
-    position: absolute;
-    z-index: -1;
-    inset: -6px -12px;
-    border-radius: 20px;
-    background: rgb(32 31 29 / 50%);
-    filter: blur(12px);
-    pointer-events: none;
-    content: "";
   }
 
   .invitation-hero-foot {

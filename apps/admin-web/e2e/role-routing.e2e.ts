@@ -360,7 +360,7 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await signOutFromMenu(page);
   await expect(page).toHaveURL("http://localhost:3001/login");
   await expect(
-    page.getByRole("heading", { name: "Masuk", exact: true }),
+    page.getByRole("heading", { name: "Akun staf", exact: true }),
   ).toBeVisible();
   await signIn(page, "staff@example.com");
   navigations = 0;
@@ -371,7 +371,7 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/login");
   await expect(
-    page.getByRole("heading", { name: "Masuk", exact: true }),
+    page.getByRole("heading", { name: "Akun staf", exact: true }),
   ).toBeVisible();
   await signIn(page, "owner-change@example.com");
   navigations = 0;

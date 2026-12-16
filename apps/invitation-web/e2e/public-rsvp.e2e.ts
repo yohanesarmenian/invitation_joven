@@ -238,10 +238,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     });
     await open(page);
     await expect(page.locator(".rsvp-reply-date")).toHaveText(
-      "Mohon konfirmasi sebelum 25 Desember 2026",
-    );
-    await expect(page.locator(".deadline-copy")).toHaveText(
-      "Pengisian dan perubahan RSVP tersedia sampai 8 Januari 2027 pukul 23.59 WIB.",
+      "Paling lambat 8 Januari 2027 pukul 23.59 WIB.",
     );
     await expect(rsvpShortcut(page, "Konfirmasi kehadiran")).toBeAttached();
     await expectNoCheckin(page);
@@ -268,7 +265,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
       .fill("2");
     const dietary = page.getByRole("textbox", {
-      name: "Kebutuhan dan preferensi makanan (opsional)",
+      name: "Ada alergi atau kebutuhan makanan khusus? (opsional)",
     });
     await dietary.fill("No seafood");
     await expect(
@@ -622,9 +619,7 @@ for (const width of [320, 375, 412, 1280]) {
     await expect(alert).toContainText("RSVP sudah ditutup");
     await expect(alert).toBeFocused();
     await expect(
-      page.getByText(
-        "Pengisian dan perubahan RSVP tersedia sampai 8 November 2031 pukul 23.59 WIB.",
-      ),
+      page.getByText("Paling lambat 8 November 2031 pukul 23.59 WIB."),
     ).toBeVisible();
     await expect(send).toBeDisabled();
     await expect(dietary).toBeDisabled();
@@ -687,7 +682,7 @@ test("temporary server failure requires reload before an explicit new edit", asy
   await open(page);
   await editSaved(page);
   await page
-    .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
+    .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
     .fill("Reviewed dietary notes");
   await page
     .getByRole("button", { name: "Simpan perubahan", exact: true })
@@ -706,7 +701,7 @@ test("temporary server failure requires reload before an explicit new edit", asy
   await expectNoCheckin(page);
   await editSaved(page);
   await page
-    .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
+    .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
     .fill("Reviewed dietary notes");
   await page
     .getByRole("button", { name: "Simpan perubahan", exact: true })
@@ -748,7 +743,7 @@ test("a throttled save says nothing was stored and lets the guest retry later", 
   await open(page);
   await editSaved(page);
   await page
-    .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
+    .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
     .fill("Retried dietary notes");
   await page
     .getByRole("button", { name: "Simpan perubahan", exact: true })
@@ -761,7 +756,7 @@ test("a throttled save says nothing was stored and lets the guest retry later", 
     alert.getByRole("button", { name: "Muat ulang RSVP" }),
   ).toHaveCount(0);
   await expect(
-    page.getByLabel("Kebutuhan dan preferensi makanan (opsional)"),
+    page.getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)"),
   ).toHaveValue("Retried dietary notes");
 
   await configure(request, {});
@@ -822,7 +817,7 @@ test("a lost save response recovers the committed result through GET without ano
   await open(page);
   await editSaved(page);
   await page
-    .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
+    .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
     .fill("Saved but response lost");
   await page
     .getByRole("button", { name: "Simpan perubahan", exact: true })
@@ -1281,7 +1276,7 @@ for (const width of [320, 375, 412]) {
     await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);
     await editSaved(page);
     await page
-      .getByLabel("Kebutuhan dan preferensi makanan (opsional)")
+      .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
       .fill("Unsaved draft");
     await page.getByRole("button", { name: "Batal", exact: true }).click();
     await expect(page.getByRole("form", { name: "RSVP Anda" })).toHaveCount(0);

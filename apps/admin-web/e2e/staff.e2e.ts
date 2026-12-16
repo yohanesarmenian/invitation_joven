@@ -124,7 +124,7 @@ test("the primary owner sees protected rows and can change additional owners", a
   await expect(self.getByText("Pemilik utama", { exact: true })).toBeVisible();
   await expect(self.getByText("Anda", { exact: true })).toBeVisible();
   await expect(
-    self.getByText("Akun pemilik utama dilindungi dan tidak dapat diubah."),
+    self.getByText("Akun utama dilindungi.", { exact: true }),
   ).toBeVisible();
   await expect(self.getByRole("button", { name: /^Aksi untuk / })).toHaveCount(
     0,
@@ -165,14 +165,16 @@ test("an additional owner cannot change owners or promote anyone", async ({
     primary.getByText("Pemilik utama", { exact: true }),
   ).toBeVisible();
   await expect(
-    primary.getByText("Akun pemilik utama dilindungi dan tidak dapat diubah."),
+    primary.getByText("Akun utama dilindungi.", { exact: true }),
   ).toBeVisible();
   const self = staffRow(page, "additional-owner-view@example.com");
   await expect(
     self.getByText("Pemilik tambahan", { exact: true }),
   ).toBeVisible();
   await expect(
-    self.getByText("Akun Anda sendiri tidak dapat diubah dari halaman ini."),
+    self.getByText("Akun Anda tidak dapat diubah di sini.", {
+      exact: true,
+    }),
   ).toBeVisible();
   const menu = await openRowMenu(
     staffRow(page, "eligible-manager@example.com"),

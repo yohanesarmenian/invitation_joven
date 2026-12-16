@@ -75,6 +75,10 @@ function InvitationOverview({
   return (
     // Phones put search and the first rows on the first screen; these totals (no links) follow the list.
     <div className="mb-6 max-sm:order-last">
+      {/* Titled so the totals never read as counts of the filtered list below. */}
+      <h2 className="mb-3 text-sm font-medium text-muted-foreground">
+        Semua undangan
+      </h2>
       <StatGrid label="Ringkasan undangan aktif">
         <StatCard
           label="Undangan"
@@ -541,6 +545,9 @@ export async function InvitationResults({
         }))}
         rsvp={result.data.overview.rsvp}
         templates={templates}
+        noMatches={
+          !result.data.items.length && result.data.page.totalItems === 0
+        }
       />
       <InvitationList
         data={result.data}

@@ -1,7 +1,7 @@
 "use client";
 
-import { Download } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Download } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
@@ -11,9 +11,16 @@ import {
   type TemplateOption,
 } from "../src/invitations/message-templates";
 import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
+import { useHydrated } from "../src/invitations/use-hydrated";
 import { FormSelect, type SelectOption } from "./form-select";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { Field, FieldLabel } from "./ui/field";
 import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 
@@ -41,14 +48,18 @@ export const exportQuery = (side: string, messageTemplate: string) => {
   return text ? `?${text}` : "";
 };
 
-/** Opens with the list's current Pihak and Templat filters. */
+/** The list's File menu: `children` items, then the download, which opens with the list's Pihak and Templat filters. */
 export function InvitationMessagesDownload({
   side: listSide = "",
   messageTemplate: listTemplate = "",
+  children,
 }: {
   side?: string;
   messageTemplate?: string;
+  children?: ReactNode;
 }) {
+  // A click before hydration would be lost, so the trigger waits like the row menus.
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState("");
   const [template, setTemplate] = useState("");
@@ -132,19 +143,31 @@ export function InvitationMessagesDownload({
 
   return (
     <>
-      <Button
-        ref={opener}
-        variant="secondary"
-        onClick={() => {
-          setSide(listSide);
-          setTemplate(listTemplate);
-          if (templates === null) setTemplates(undefined);
-          setOpen(true);
-        }}
-      >
-        <Download aria-hidden="true" />
-        Unduh daftar (Excel)
-      </Button>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button ref={opener} variant="secondary" disabled={!hydrated}>
+            File
+            <ChevronDown aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-max max-w-[calc(100vw-2rem)] min-w-(--radix-dropdown-menu-trigger-width)"
+        >
+          {children}
+          <DropdownMenuItem
+            onSelect={() => {
+              setSide(listSide);
+              setTemplate(listTemplate);
+              if (templates === null) setTemplates(undefined);
+              setOpen(true);
+            }}
+          >
+            <Download aria-hidden="true" />
+            Unduh daftar (Excel)
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
         <DialogContent
           aria-describedby="messages-download-description"

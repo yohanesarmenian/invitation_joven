@@ -46,14 +46,14 @@ for (const width of [320, 375, 412, 768, 1024, 1280, 1440]) {
     await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
     await page.locator("#invitee-0").fill("Sample Wedding Guest");
     await page
-      .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+      .getByText("Batas RSVP dan catatan", {
         exact: true,
       })
       .click();
     await setWibDateTime(page, DEADLINE, "2027-01-02T00:30");
-    await expect(
-      page.getByRole("region", { name: "Periksa undangan" }),
-    ).toContainText("2 Jan 2027, 00.30 WIB");
+    await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(
+      "2 Jan 2027, 00.30 WIB",
+    );
     const submit = page.getByRole("button", {
       name: "Buat undangan",
       exact: true,
@@ -76,7 +76,7 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
   await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
   await page.locator("#invitee-0").fill("Sample Deadline Guest");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Batas RSVP dan catatan", {
       exact: true,
     })
     .click();
@@ -145,7 +145,7 @@ for (const zoom of [1.25, 2]) {
       }, zoom);
       if (path.includes("invitations")) {
         await page
-          .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+          .getByText("Batas RSVP dan catatan", {
             exact: true,
           })
           .click();

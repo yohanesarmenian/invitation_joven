@@ -296,7 +296,9 @@ export function SendConfirmation({
           </p>
         )
       ) : (
-        <p className="text-muted-foreground">{NO_PHONE}</p>
+        <p className="text-muted-foreground">
+          {phone ? NO_PHONE : "Pilih kontak saat WhatsApp terbuka."}
+        </p>
       )}
       <div aria-live="polite">
         {notice && <ActionFeedback tone="warning">{notice}</ActionFeedback>}

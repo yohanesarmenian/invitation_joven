@@ -3,6 +3,7 @@ import { isOwner, managesInvitations } from "../../../src/auth/roles";
 import { accountHome } from "../../../src/auth/navigation";
 import { PageHeader } from "../../../components/page-header";
 import { SessionUnavailable } from "../../../components/session-unavailable";
+import { Upload } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import {
 import { InvitationResults } from "../../../components/invitation-list";
 import { InvitationMessagesDownload } from "../../../components/invitation-messages-download";
 import { Button } from "../../../components/ui/button";
+import { DropdownMenuItem } from "../../../components/ui/dropdown-menu";
 import { PageError } from "../../../components/page-error";
 import { SuccessToast } from "../../../components/success-toast";
 import { InvitationListSkeleton } from "../../../components/skeletons";
@@ -47,25 +49,38 @@ export default async function InvitationsPage({
     <>
       <PageHeader
         title="Undangan"
-        description="Kelola undangan dan bagikan tautannya ke tamu."
+        // Phones skip the description so the first rows reach the first screen.
+        description={
+          <span className="max-sm:hidden">
+            Kelola undangan dan bagikan tautannya ke tamu.
+          </span>
+        }
         actions={
           <>
-            {owner && (
-              <InvitationMessagesDownload
-                side={query?.side}
-                messageTemplate={query?.messageTemplate}
-              />
-            )}
-            <Button asChild variant="secondary">
-              <Link href="/invitations/import" prefetch={false}>
-                Impor undangan
-              </Link>
-            </Button>
             <Button asChild>
               <Link href="/invitations/new" prefetch={false}>
                 Buat undangan
               </Link>
             </Button>
+            {owner ? (
+              <InvitationMessagesDownload
+                side={query?.side}
+                messageTemplate={query?.messageTemplate}
+              >
+                <DropdownMenuItem asChild>
+                  <Link href="/invitations/import" prefetch={false}>
+                    <Upload aria-hidden="true" />
+                    Impor undangan
+                  </Link>
+                </DropdownMenuItem>
+              </InvitationMessagesDownload>
+            ) : (
+              <Button asChild variant="secondary">
+                <Link href="/invitations/import" prefetch={false}>
+                  Impor undangan
+                </Link>
+              </Button>
+            )}
           </>
         }
       />

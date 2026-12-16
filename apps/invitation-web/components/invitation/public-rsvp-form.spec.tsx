@@ -39,7 +39,7 @@ describe("PublicRsvpForm rendering", () => {
     expect(html).toContain("Konfirmasi Kehadiran");
     expect(html).not.toContain("Sesi mana yang akan Anda hadiri?");
     expect(html).not.toContain("Siapa yang akan hadir?");
-    expect(html).not.toContain("Kebutuhan dan preferensi makanan");
+    expect(html).not.toContain("kebutuhan makanan khusus");
     expect(html).not.toContain("guest-checkin-pass");
     expect(html).toContain("Dengan senang hati hadir");
     expect(html).toContain("Mohon maaf, tidak dapat hadir");

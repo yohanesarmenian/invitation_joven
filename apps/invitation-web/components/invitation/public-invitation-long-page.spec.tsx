@@ -115,7 +115,7 @@ describe("PublicInvitationLongPage", () => {
       "Momen Istimewa",
       "Dress Code",
       "Konfirmasi Kehadiran &amp; Informasi Makanan",
-      "Pengisian dan perubahan RSVP tersedia sampai 25 Desember 2026 pukul 07.00 WIB.",
+      "Paling lambat",
       "RSVP form",
       "Our Photos",
       "Kita mengasihi, karena Allah lebih dahulu mengasihi kita.",
@@ -296,23 +296,30 @@ describe("PublicInvitationLongPage", () => {
     expect(greeting).not.toContain("Mrs.");
   });
 
-  it("keeps the requested RSVP date separate from the technical cutoff", () => {
+  it("asks for a reply by the effective deadline only, in WIB", () => {
     const withDeadline = renderInvitation({
       rsvpDeadlineAt: "2027-01-09T07:00:00.000Z",
     });
-    const withoutDeadline = renderInvitation({ rsvpDeadlineAt: null });
+    expect(withDeadline).toContain(
+      'Paling lambat <time dateTime="2027-01-09T07:00:00.000Z">9 Januari 2027 pukul 14.00 WIB</time>.',
+    );
+    expect(withDeadline.match(/lambat/g)).toHaveLength(1);
+    expect(withDeadline.match(/Mohon konfirmasi/g)).toHaveLength(1);
 
-    for (const html of [withDeadline, withoutDeadline]) {
-      expect(html).toContain(
-        'Mohon konfirmasi sebelum <time dateTime="2026-12-25">25 Desember 2026</time>',
+    for (const html of [
+      withDeadline,
+      renderInvitation({ rsvpDeadlineAt: null }),
+      renderInvitation({ rsvpDeadlineAt: "not-a-date" }),
+    ]) {
+      expect(html).not.toContain("25 Desember 2026");
+      expect(html).not.toContain("perubahan RSVP");
+      expect(html).toContain("Mohon konfirmasi kehadiran Anda");
+    }
+    for (const rsvpDeadlineAt of [null, "not-a-date"]) {
+      expect(renderInvitation({ rsvpDeadlineAt })).not.toContain(
+        "rsvp-reply-date",
       );
     }
-    expect(withDeadline).toContain(
-      "Pengisian dan perubahan RSVP tersedia sampai 9 Januari 2027 pukul 14.00 WIB.",
-    );
-    expect(withoutDeadline).not.toContain(
-      "Pengisian dan perubahan RSVP tersedia sampai",
-    );
   });
 
   it("keeps the RSVP slot independent and renders the wishes gallery in section 11", () => {

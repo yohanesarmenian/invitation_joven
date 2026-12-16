@@ -89,6 +89,9 @@ test("edit keeps the saved template while the list is unavailable", async ({
     "Template tersimpan (Keluarga Pria) tidak berubah saat Anda menyimpan.",
   );
   await expect(field(page)).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await page.getByLabel("Catatan internal").fill("Disimpan tanpa daftar");
   const patch = page.waitForRequest(
     (candidate) => candidate.method() === "PATCH",
@@ -101,6 +104,9 @@ test("edit keeps the saved template while the list is unavailable", async ({
 
   // The next read loads; the saved assignment was not overwritten.
   await page.goto(editPath);
+  await page
+    .getByRole("button", { name: "Nama di undangan dan pesan", exact: true })
+    .click();
   await expect(field(page)).toHaveText("Keluarga Pria");
 });
 
@@ -113,6 +119,9 @@ test("edit retry brings back the select with the saved template and keeps other 
   await expect(unavailable(page)).toContainText(
     "Template tersimpan (Teman Kantor)",
   );
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   const notes = page.getByLabel("Catatan internal");
   await notes.fill("Belum disimpan");
   await retry(page).click();
@@ -189,7 +198,8 @@ test("lists say the template list did not load instead of offering no templates"
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
   const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
   await expect(
     dialog
@@ -205,5 +215,12 @@ test("lists say the template list did not load instead of offering no templates"
   await expect(unavailable(page)).toContainText(
     "Filter template muncul setelah daftar dimuat.",
   );
-  await expect(page.getByRole("combobox", { name: "Template" })).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Filter lainnya", exact: true })
+    .click();
+  await expect(page.getByRole("combobox", { name: "Nomor" })).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Template", exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
 });

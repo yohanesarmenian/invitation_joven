@@ -116,6 +116,7 @@ export function MessageTemplateForm({
   const [busy, setBusy] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [discarded, setDiscarded] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const saving = useRef(false);
 
   const trimmed = name.trim();
@@ -224,7 +225,7 @@ export function MessageTemplateForm({
       noValidate
       onSubmit={submit}
       aria-busy={busy}
-      className="grid min-w-0 grid-cols-1 gap-6 min-[1100px]:grid-cols-2"
+      className="grid min-w-0 grid-cols-1 gap-6 min-[1100px]:grid-cols-2 min-[1100px]:grid-rows-[auto_1fr]"
     >
       <div className="flex min-w-0 flex-col gap-4">
         {problem?.field === "form" && (
@@ -306,7 +307,7 @@ export function MessageTemplateForm({
           <FieldLabel htmlFor="message-template-body">Isi pesan</FieldLabel>
           <Textarea
             id="message-template-body"
-            rows={14}
+            rows={6}
             value={body}
             readOnly={busy}
             aria-invalid={Boolean(fieldProblem("body")) || tooLong || undefined}
@@ -347,6 +348,47 @@ export function MessageTemplateForm({
             tautan undangan.
           </ActionFeedback>
         )}
+      </div>
+      {/* Below 1100px the example sits between the editor and Simpan, folded so Simpan stays near. */}
+      <section
+        aria-labelledby="message-template-preview-heading"
+        className="flex min-w-0 flex-col gap-2 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1"
+      >
+        <h2
+          id="message-template-preview-heading"
+          className="text-base font-semibold max-[1099px]:sr-only"
+        >
+          Pratinjau
+        </h2>
+        <Button
+          type="button"
+          variant="secondary"
+          className="self-start min-[1100px]:hidden"
+          aria-expanded={previewOpen}
+          aria-controls="message-template-preview-panel"
+          onClick={() => setPreviewOpen((open) => !open)}
+        >
+          {previewOpen ? "Sembunyikan contoh pesan" : "Lihat contoh pesan"}
+        </Button>
+        <div
+          id="message-template-preview-panel"
+          className={cn(
+            "flex flex-col gap-2",
+            !previewOpen && "max-[1099px]:hidden",
+          )}
+        >
+          <p className="text-sm text-muted-foreground">
+            Contoh untuk {sample.name}.
+          </p>
+          <div
+            data-testid="message-template-preview"
+            className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere max-[1099px]:min-h-24"
+          >
+            {fillMessageTemplate(body, sample)}
+          </div>
+        </div>
+      </section>
+      <div className="flex min-w-0 flex-col gap-4 min-[1100px]:col-start-1">
         <FormActions>
           {onCancel && (
             <Button
@@ -387,26 +429,6 @@ export function MessageTemplateForm({
           </ConfirmationDialog>
         )}
       </div>
-      <section
-        aria-labelledby="message-template-preview-heading"
-        className="flex min-w-0 flex-col gap-2"
-      >
-        <h2
-          id="message-template-preview-heading"
-          className="text-base font-semibold"
-        >
-          Pratinjau
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Contoh untuk {sample.name}.
-        </p>
-        <div
-          data-testid="message-template-preview"
-          className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere"
-        >
-          {fillMessageTemplate(body, sample)}
-        </div>
-      </section>
     </form>
   );
 }

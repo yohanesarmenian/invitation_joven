@@ -76,23 +76,24 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
       ),
     ).toBeVisible();
     await expect(
-      page.getByText("Mohon konfirmasi sebelum 25 Desember 2026", {
+      page.getByText("Paling lambat 25 Desember 2026 pukul 07.00 WIB.", {
         exact: true,
       }),
     ).toBeVisible();
+    // The focus outline extends 7px beyond the heading, even without music.
+    expect(
+      (await page.locator("#rsvp-title").boundingBox())!.y,
+    ).toBeGreaterThanOrEqual(7);
     await capture("04-rsvp.png");
     await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
     await page.getByRole("radio", { name: "Kedua sesi" }).check();
     await page.getByRole("radio", { name: "Saya hadir sendiri" }).check();
     await expect(
-      page.getByRole("heading", { name: "Kebutuhan & Preferensi Makanan" }),
-    ).toBeVisible();
-    await expect(
       page.getByRole("textbox", {
-        name: "Kebutuhan dan preferensi makanan (opsional)",
+        name: "Ada alergi atau kebutuhan makanan khusus? (opsional)",
       }),
     ).toHaveAccessibleDescription(
-      /Seluruh makanan yang disajikan pada resepsi kami 100% halal\. Mohon informasikan jika Anda atau keluarga memiliki alergi atau kebutuhan makanan khusus\./,
+      /Seluruh makanan yang disajikan pada resepsi kami 100% halal\./,
     );
     await expect(
       page.getByRole("group", { name: "Pilih nama tamu yang diundang" }),
