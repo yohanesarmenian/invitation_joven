@@ -10,6 +10,7 @@ import {
   loadInterruptedRelease,
   verifyProductionProtection,
   productionProtectionDiagnostic,
+  shaPattern,
 } from "./release-authority.mjs";
 import { inspectImage, verifyImages } from "./verify-images.mjs";
 import {
@@ -34,6 +35,38 @@ export function restoreReceipt(env, event, sha) {
       "Manual OVH restore attestation missing or mismatched. No write allowed.",
     );
   return requested;
+}
+
+// Production may only move forward along Git ancestry. Diverged (rewritten)
+// history may cross only with this run's OWNER-approved exact directional pair
+// and byte-identical trees.
+export async function comparePrevious(get, runId, previous, next) {
+  if (!shaPattern.test(previous ?? "") || !shaPattern.test(next ?? ""))
+    throw new DeploymentError("Release history identity is invalid.");
+  const comparison = await get(`/compare/${previous}...${next}`);
+  const fromPrevious = comparison.base_commit?.sha === previous;
+  if (fromPrevious && ["ahead", "identical"].includes(comparison.status))
+    return;
+  if (fromPrevious && comparison.status === "diverged") {
+    const { historyTransition } = await verifyProductionProtection(get, runId);
+    if (
+      historyTransition?.previous === previous &&
+      historyTransition.next === next
+    ) {
+      const before = await get(`/git/commits/${previous}`);
+      const after = await get(`/git/commits/${next}`);
+      if (
+        before.sha === previous &&
+        after.sha === next &&
+        shaPattern.test(before.tree?.sha ?? "") &&
+        before.tree.sha === after.tree?.sha
+      )
+        return;
+    }
+  }
+  throw new DeploymentError(
+    "Current production is newer or diverged. An older release may not replace it without this run's exact OWNER-approved same-tree history transition.",
+  );
 }
 
 const prepareStages = [
@@ -96,6 +129,7 @@ async function executeRelease(
     loadRelease = loadPublishedRelease,
     verifyRegistry = verifyImages,
     verifyProtection = verifyProductionProtection,
+    inspect = (reference, app) => inspectImage({ reference, app, repository }),
   } = {},
 ) {
   if (
@@ -175,18 +209,8 @@ async function executeRelease(
     onReadFailure:
       action === "deploy" ? (message) => console.error(message) : undefined,
   });
-  const inspect = (reference, app) =>
-    inspectImage({ reference, app, repository });
-  const comparePrevious = async (previous, next) => {
-    const comparison = await get(`/compare/${previous}...${next}`);
-    if (
-      comparison.base_commit?.sha !== previous ||
-      !["ahead", "identical"].includes(comparison.status)
-    )
-      throw Error(
-        "Current production is newer or diverged. An older release may not replace it.",
-      );
-  };
+  const compareHistory = (previous, next) =>
+    comparePrevious(get, env.GITHUB_RUN_ID, previous, next);
   await mkdir("production-receipt", { recursive: true });
   if (action === "plan") {
     const plan = await planDeployment({
@@ -212,7 +236,7 @@ async function executeRelease(
         }
       },
     });
-    await comparePrevious(plan.previousSourceSha, manifest.sourceSha);
+    await compareHistory(plan.previousSourceSha, manifest.sourceSha);
     await writeFile(
       "production-receipt/plan.json",
       `${JSON.stringify(plan, null, 2)}\n`,
@@ -243,7 +267,7 @@ async function executeRelease(
       secret: env.COOLIFY_API_TOKEN,
       runId: env.GITHUB_RUN_ID,
       assertAuthority,
-      comparePrevious,
+      comparePrevious: compareHistory,
       onReceipt,
       externalHealth: () => checkPublicAvailability(),
     });

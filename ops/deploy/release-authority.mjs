@@ -198,6 +198,28 @@ export async function verifyProductionProtection(get, runId) {
       )
     )
       throw Error("This run has no verified production approval from OWNER.");
+    // Rewritten history is never implied. The OWNER's approval of this exact
+    // run may name one directional pair; any other or extra line disables it.
+    const transitions = relevant.flatMap((review) =>
+      (typeof review.comment === "string" ? review.comment : "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith("history-transition"))
+        .map((line) => ({
+          pair: line.match(
+            /^history-transition ([a-f0-9]{40}) ([a-f0-9]{40})$/,
+          ),
+          byOwner:
+            review.user?.id === owner.id && review.user?.login === owner.login,
+        })),
+    );
+    const [only] = transitions;
+    if (transitions.length === 1 && only.byOwner && only.pair)
+      return {
+        environmentId: environment.id,
+        requiredReviewer: owner.login,
+        historyTransition: { previous: only.pair[1], next: only.pair[2] },
+      };
   }
   return { environmentId: environment.id, requiredReviewer: owner.login };
 }
