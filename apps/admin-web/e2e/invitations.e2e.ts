@@ -1182,6 +1182,94 @@ test("row menu archives an active invitation after the same confirmation", async
     menu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
   ).toHaveCount(0);
 });
+test("cancelling a row archive mid-fade keeps the invitation and returns to its menu", async ({
+  page,
+}) => {
+  await login(page, "row-archive-cancel@example.com");
+  await page.goto("/invitations?status=ACTIVE");
+  const row = (name: string) =>
+    page.getByRole("row").filter({
+      has: page.getByRole("link", { name, exact: true }),
+    });
+  // Household 03 is the second visible row, so focus must not fall back to the first.
+  await expect(row("Household 01")).toBeVisible();
+  const target = row("Household 03");
+  const trigger = rowMenuTrigger(target);
+  const menu = page
+    .getByRole("menu", { name: "Aksi untuk Household 03", exact: true })
+    .and(page.locator('[data-state="open"]'));
+  const dialog = page.getByRole("alertdialog", { name: "Arsipkan undangan" });
+  const cancel = dialog.getByRole("button", { name: "Batal", exact: true });
+  let archivePosts = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/archive"))
+      archivePosts++;
+  });
+  // Hydration and late fonts can still shift the page, so measure scroll once both settle.
+  await expect(trigger).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  await trigger.evaluate((element) =>
+    element.scrollIntoView({ block: "center" }),
+  );
+  const listUrl = page.url();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  // Stretch the entrance fade so every cancellation below lands mid-transition.
+  await page.addStyleTag({
+    content:
+      '@media (prefers-reduced-motion: no-preference) { [data-slot="alert-dialog-content"] { transition-duration: 60s !important; } }',
+  });
+  const closingMenu = page.locator('[role="menu"][data-state="closed"]');
+  for (const dismiss of [
+    () => cancel.click(),
+    () => page.keyboard.press("Escape"),
+    () => page.keyboard.press("Enter"),
+  ]) {
+    // Hold the row menu in its exit animation so the cancel and reopen below overlap it.
+    const slowMenuExit = await page.addStyleTag({
+      content:
+        '[data-slot="dropdown-menu-content"][data-state="closed"] { animation-duration: 60s !important; }',
+    });
+    await chooseRowAction(target, "Arsipkan");
+    await expect(dialog).toHaveCount(1);
+    await expect(cancel).toBeFocused();
+    expect(
+      Number(
+        await dialog.evaluate((element) => getComputedStyle(element).opacity),
+      ),
+    ).toBeLessThan(1);
+    await expect(closingMenu).toHaveCount(1);
+    await dismiss();
+    await expect(dialog).toHaveCount(0);
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    // One key press reopens the same row's menu and moves focus into it.
+    await page.keyboard.press("Enter");
+    await expect(menu.getByRole("menuitem").first()).toBeFocused();
+    // Radix returns focus once the menu unmounts, so let this close run at normal speed.
+    await slowMenuExit.evaluate((style) => (style as Element).remove());
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
+  // Reduced motion: the confirmation is fully opaque from its first frame.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await chooseRowAction(target, "Arsipkan");
+  await expect(cancel).toBeFocused();
+  expect(
+    await dialog.evaluate((element) => getComputedStyle(element).opacity),
+  ).toBe("1");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  expect(archivePosts).toBe(0);
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+  await expect(target).not.toContainText("Diarsipkan");
+  expect(page.url()).toBe(listUrl);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  const reopened = await openRowMenu(target);
+  await expect(
+    reopened.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toBeVisible();
+});
 test("client validation focuses errors without POST, dynamic remove retains rows", async ({
   page,
 }) => {

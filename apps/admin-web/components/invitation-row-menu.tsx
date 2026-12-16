@@ -95,6 +95,7 @@ export function InvitationRowMenu({
       </InvitationRowSharing>
       {open && (
         <ArchiveInvitationDialog
+          fade
           onCancel={() => setOpen(false)}
           onConfirm={() => void confirm()}
           pending={pending}
