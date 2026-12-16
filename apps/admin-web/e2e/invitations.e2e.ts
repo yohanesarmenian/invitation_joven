@@ -66,7 +66,7 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
   await expect(
     page.getByRole("rowheader", {
-      name: "Household 01 Greeting 1 · Pihak Pria",
+      name: "Household 01 Pihak Pria · Greeting 1",
       exact: true,
     }),
   ).toBeVisible();
@@ -797,7 +797,10 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     .last()
     .click();
   await expect(
-    page.getByRole("rowheader", { name: "New sample household Dear guests" }),
+    page.getByRole("rowheader", {
+      name: "New sample household Belum ditentukan · Dear guests",
+      exact: true,
+    }),
   ).toHaveCount(1);
 });
 test("detail maps safe projections and loads public link only on demand", async ({

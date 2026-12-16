@@ -1,3 +1,4 @@
+import { inviterLabel } from "../src/invitations/inviter";
 import { formatWib } from "../src/forms/wib-date-time";
 import type { ReactNode } from "react";
 import { ChevronDownIcon } from "lucide-react";
@@ -193,6 +194,12 @@ export function ImportPreview({
                     <strong>Acara untuk seluruh undangan</strong> ·{" "}
                     {row.parsed.eligibleEventNames?.join(" dan ")}
                   </p>
+                  {row.parsed.inviter && (
+                    <p>
+                      <strong>Pengundang</strong> ·{" "}
+                      {inviterLabel(row.parsed.inviter)}
+                    </p>
+                  )}
                   {row.parsed.recipientPhone && (
                     <p>
                       <strong>Nomor WhatsApp</strong> ·{" "}

@@ -391,6 +391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/invitations/inviter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign, replace, or clear the inviter of invitations */
+        post: operations["AdminMutationController_assignInviter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/invitations/message-template": {
         parameters: {
             query?: never;
@@ -1974,6 +1991,8 @@ export interface components {
             notes: string | null;
             /** @enum {string|null} */
             side?: "GROOM" | "BRIDE" | "SHARED" | null;
+            /** @enum {string|null} */
+            inviter?: "FATHER" | "MOTHER" | "COUPLE" | null;
             /**
              * Format: uuid
              * @description OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.
@@ -2046,6 +2065,8 @@ export interface components {
             greetingName: string | null;
             /** @description WhatsApp number as E.164 digits without "+", or null. */
             recipientPhone: string | null;
+            /** @enum {string|null} */
+            inviter: "FATHER" | "MOTHER" | "COUPLE" | null;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
@@ -2096,6 +2117,14 @@ export interface components {
             /** Format: date-time */
             expectedUpdatedAt: string;
         };
+        AssignInviterRequestDto: {
+            invitations: components["schemas"]["AssignMessageTemplateInvitationDto"][];
+            /** @enum {string|null} */
+            inviter: "FATHER" | "MOTHER" | "COUPLE" | null;
+        };
+        AssignMessageTemplateResponseDto: {
+            updatedCount: number;
+        };
         AssignMessageTemplateRequestDto: {
             invitations: components["schemas"]["AssignMessageTemplateInvitationDto"][];
             /**
@@ -2103,9 +2132,6 @@ export interface components {
              * @description null clears the assignment.
              */
             messageTemplateId: string | null;
-        };
-        AssignMessageTemplateResponseDto: {
-            updatedCount: number;
         };
         UpdateAdminInvitationRequestDto: {
             /** Format: date-time */
@@ -2121,6 +2147,8 @@ export interface components {
             notes?: string | null;
             /** @enum {string|null} */
             side?: "GROOM" | "BRIDE" | "SHARED" | null;
+            /** @enum {string|null} */
+            inviter?: "FATHER" | "MOTHER" | "COUPLE" | null;
             /**
              * Format: uuid
              * @description OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.
@@ -2357,6 +2385,8 @@ export interface components {
             greetingName: string | null;
             /** @description WhatsApp number as E.164 digits without "+", or null. */
             recipientPhone: string | null;
+            /** @enum {string|null} */
+            inviter: "FATHER" | "MOTHER" | "COUPLE" | null;
             /** @enum {string} */
             status: "ACTIVE" | "ARCHIVED";
             /** @enum {string|null} */
@@ -2797,6 +2827,8 @@ export interface components {
              * @enum {string}
              */
             side?: "GROOM" | "BRIDE" | "SHARED";
+            /** @enum {string} */
+            inviter?: "FATHER" | "MOTHER" | "COUPLE";
             /** @description Present only when the row's Nomor WhatsApp is filled: E.164 digits without "+". */
             recipientPhone?: string;
             /** @description Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports. */
@@ -4517,6 +4549,7 @@ export interface operations {
                 /** @description Message template id, or UNASSIGNED. */
                 messageTemplate?: string;
                 side?: "GROOM" | "BRIDE" | "SHARED" | "UNASSIGNED";
+                inviter?: "FATHER" | "MOTHER" | "COUPLE" | "UNASSIGNED";
             };
             header?: never;
             path?: never;
@@ -4564,6 +4597,7 @@ export interface operations {
                 /** @description Message template id, or UNASSIGNED. */
                 messageTemplate?: string;
                 side?: "GROOM" | "BRIDE" | "SHARED" | "UNASSIGNED";
+                inviter?: "FATHER" | "MOTHER" | "COUPLE" | "UNASSIGNED";
             };
             header?: never;
             path?: never;
@@ -4898,6 +4932,7 @@ export interface operations {
                 status?: string;
                 rsvpStatus?: string;
                 side?: string;
+                inviter?: string;
                 /** @description Message template id, or UNASSIGNED. OWNER only; INVITATION_MANAGER gets 403. */
                 messageTemplate?: string;
                 search?: string;
@@ -4976,6 +5011,69 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_assignInviter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignInviterRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignMessageTemplateResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -29,6 +29,78 @@ function countPosts(page: Page, path: string) {
   return posts;
 }
 
+test("OWNER assigns an inviter and exports that side and inviter on mobile", async ({
+  page,
+}) => {
+  const fixture = await createWorkflowFixture();
+  const code = randomUUID().slice(0, 8);
+  try {
+    const first = await fixture.household(`Inviter ${code} A`, {
+      pending: true,
+    });
+    const second = await fixture.household(`Inviter ${code} B`, {
+      pending: true,
+    });
+    await fixture.prisma.invitation.updateMany({
+      where: { id: { in: [first.id, second.id] } },
+      data: {
+        side: "BRIDE",
+        greetingName: "Keluarga Besar dengan Nama Sapaan yang Sangat Panjang",
+      },
+    });
+    await signIn(page, fixture.owner.email, fixture.password);
+    await page.goto(`/invitations?search=${code}&side=BRIDE`);
+    await rowNamed(page, first.name).getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Pengundang…" }).click();
+    await page.locator("#bulk-inviter").click();
+    await page.getByRole("option", { name: "Ayah", exact: true }).click();
+    await page.getByRole("button", { name: "Simpan pengundang" }).click();
+    await expect(rowNamed(page, first.name)).toContainText("Ayah");
+    const metadata = rowNamed(page, first.name)
+      .getByTestId("invitation-name")
+      .locator("..")
+      .locator(":scope > span")
+      .first();
+    // The long greeting may be ellipsized. The side and inviter must stay visible.
+    const label = "Pihak Wanita · Ayah";
+    await expect(metadata).toContainText(label);
+    expect(
+      await metadata.evaluate((element, text) => {
+        const range = document.createRange();
+        const start = element.textContent!.indexOf(text);
+        const node = element.firstChild!;
+        range.setStart(node, start);
+        range.setEnd(node, start + text.length);
+        return (
+          range.getBoundingClientRect().right <=
+          element.getBoundingClientRect().right
+        );
+      }, label),
+    ).toBe(true);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.getByRole("button", { name: "Filter lainnya" }).click();
+    await page.locator("#inviter").click();
+    await page.getByRole("option", { name: "Ayah", exact: true }).click();
+    await expect(page).toHaveURL(/inviter=FATHER/);
+    await page.keyboard.press("Escape");
+    await expect(rowNamed(page, second.name)).toHaveCount(0);
+    await expect(rowNamed(page, first.name)).toBeVisible();
+    await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+    await expect(page.locator("#messages-download-inviter")).toHaveText("Ayah");
+    await expect(page.getByTestId("messages-download-count")).toHaveText(
+      "1 undangan aktif akan diunduh.",
+    );
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Unduh", exact: true })
+      .click();
+    expect((await download).suggestedFilename()).toBe("daftar-undangan.xlsx");
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test("OWNER archives a page of active invitations in one confirmed request and keeps the other page", async ({
   page,
 }) => {

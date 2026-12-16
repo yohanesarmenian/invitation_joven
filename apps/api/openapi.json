@@ -1583,6 +1583,20 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "inviter",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "FATHER",
+                "MOTHER",
+                "COUPLE",
+                "UNASSIGNED"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1655,6 +1669,20 @@
                 "GROOM",
                 "BRIDE",
                 "SHARED",
+                "UNASSIGNED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "inviter",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "FATHER",
+                "MOTHER",
+                "COUPLE",
                 "UNASSIGNED"
               ],
               "type": "string"
@@ -2234,6 +2262,14 @@
             }
           },
           {
+            "required": false,
+            "name": "inviter",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Message template id, or UNASSIGNED. OWNER only; INVITATION_MANAGER gets 403.",
             "required": false,
             "name": "messageTemplate",
@@ -2320,6 +2356,88 @@
           }
         },
         "summary": "List admin invitations and the active invitation overview",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/invitations/inviter": {
+      "post": {
+        "operationId": "AdminMutationController_assignInviter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignInviterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignMessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign, replace, or clear the inviter of invitations",
         "tags": [
           "Admin"
         ]
@@ -8989,6 +9107,15 @@
             ],
             "nullable": true
           },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
+            ],
+            "nullable": true
+          },
           "messageTemplateId": {
             "type": "string",
             "description": "OWNER only; INVITATION_MANAGER sending this key gets 403. Must be active and fit the side.",
@@ -9249,6 +9376,15 @@
             "description": "WhatsApp number as E.164 digits without \"+\", or null.",
             "nullable": true
           },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
+            ],
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -9368,6 +9504,7 @@
           "displayName",
           "greetingName",
           "recipientPhone",
+          "inviter",
           "status",
           "side",
           "allowPlusOne",
@@ -9419,6 +9556,44 @@
           "expectedUpdatedAt"
         ]
       },
+      "AssignInviterRequestDto": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignMessageTemplateInvitationDto"
+            }
+          },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "invitations",
+          "inviter"
+        ]
+      },
+      "AssignMessageTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "updatedCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "updatedCount"
+        ]
+      },
       "AssignMessageTemplateRequestDto": {
         "type": "object",
         "properties": {
@@ -9440,18 +9615,6 @@
         "required": [
           "invitations",
           "messageTemplateId"
-        ]
-      },
-      "AssignMessageTemplateResponseDto": {
-        "type": "object",
-        "properties": {
-          "updatedCount": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "updatedCount"
         ]
       },
       "UpdateAdminInvitationRequestDto": {
@@ -9495,6 +9658,15 @@
               "GROOM",
               "BRIDE",
               "SHARED"
+            ],
+            "nullable": true
+          },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
             ],
             "nullable": true
           },
@@ -10397,6 +10569,15 @@
             "description": "WhatsApp number as E.164 digits without \"+\", or null.",
             "nullable": true
           },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
+            ],
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -10472,6 +10653,7 @@
           "displayName",
           "greetingName",
           "recipientPhone",
+          "inviter",
           "status",
           "side",
           "inviteeCount",
@@ -12115,6 +12297,14 @@
               "GROOM",
               "BRIDE",
               "SHARED"
+            ]
+          },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
             ]
           },
           "recipientPhone": {

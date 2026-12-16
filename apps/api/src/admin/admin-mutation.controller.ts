@@ -46,6 +46,7 @@ import {
   AdminRsvpDetailResponseDto,
 } from "./dto/admin-read.dto.js";
 import {
+  AssignInviterRequestDto,
   AdminBulkArchiveRequestDto,
   AdminBulkArchiveResponseDto,
   AdminBulkDeleteRequestDto,
@@ -98,6 +99,25 @@ export class AdminMutationController {
     return usesManagerView(request)
       ? { ...created, invitation: managerInvitationDetail(created.invitation) }
       : created;
+  }
+
+  @Post("inviter")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Assign, replace, or clear the inviter of invitations",
+  })
+  @ApiBody({ type: AssignInviterRequestDto })
+  @ApiOkResponse({ type: AssignMessageTemplateResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  assignInviter(
+    @Body() body: AssignInviterRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AssignMessageTemplateResponseDto> {
+    return this.adminMutationService.assignInviter(body, adminActor(request));
   }
 
   @Post("message-template")

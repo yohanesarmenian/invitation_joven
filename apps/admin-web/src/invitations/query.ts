@@ -1,3 +1,4 @@
+import { isInviter, type Inviter } from "./inviter";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
 
 type Item = AdminInvitationListResponse["items"][number];
@@ -23,6 +24,7 @@ export type InvitationQuery = {
   eventId?: string;
   secondEventId?: string;
   opening?: "opened" | "unopened";
+  inviter?: Inviter | "UNASSIGNED";
   side?: InvitationSide | "UNASSIGNED";
   /** OWNER only: a template id, or UNASSIGNED for invitations on Templat umum. */
   messageTemplate?: string;
@@ -43,6 +45,7 @@ export function parseInvitationQuery(
     "eventId",
     "secondEventId",
     "opening",
+    "inviter",
     "side",
     "messageTemplate",
     "created",
@@ -105,6 +108,9 @@ export function parseInvitationQuery(
     return null;
   if (opening !== undefined && opening !== "opened" && opening !== "unopened")
     return null;
+  const inviter = params.inviter || undefined;
+  if (inviter !== undefined && inviter !== "UNASSIGNED" && !isInviter(inviter))
+    return null;
   const side = params.side || undefined;
   if (side !== undefined && !isSideFilter(side)) return null;
   const messageTemplate =
@@ -143,6 +149,7 @@ export function parseInvitationQuery(
         : undefined,
     opening,
     side,
+    inviter,
     messageTemplate:
       messageTemplate === "UNASSIGNED"
         ? messageTemplate

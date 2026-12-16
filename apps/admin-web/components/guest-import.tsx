@@ -328,6 +328,11 @@ export function GuestImport({
                 Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris
                 pertama setiap undangan. Kosongkan jika belum ditentukan.
               </p>
+              <p>
+                Di kolom Pengundang, pilih Ayah, Ibu, atau Mempelai pada baris
+                pertama setiap undangan. Kosongkan jika belum ditentukan.
+                Pilihan ini tidak mengubah template pesan.
+              </p>
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="lama">
@@ -344,7 +349,7 @@ export function GuestImport({
                     download(
                       new Blob(
                         [
-                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak\r\n",
+                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
                         ],
                         { type: "text/csv;charset=utf-8" },
                       ),

@@ -1,3 +1,4 @@
+import { inviterFilters } from "./inviter.js";
 import {
   Body,
   Controller,
@@ -109,6 +110,7 @@ export class AdminMessageTemplateController {
   // Public URLs are bearer credentials: OWNER-only like public-url, never cached or logged.
   @Get("export.xlsx")
   @Header("Cache-Control", "no-store")
+  @ApiQuery({ enum: inviterFilters, name: "inviter", required: false })
   @ApiQuery({ enum: adminInvitationSideFilters, name: "side", required: false })
   @ApiQuery({
     description: "Message template id, or UNASSIGNED.",
@@ -141,6 +143,7 @@ export class AdminMessageTemplateController {
 
   @Get("export/summary")
   @Header("Cache-Control", "no-store")
+  @ApiQuery({ enum: inviterFilters, name: "inviter", required: false })
   @ApiQuery({ enum: adminInvitationSideFilters, name: "side", required: false })
   @ApiQuery({
     description: "Message template id, or UNASSIGNED.",

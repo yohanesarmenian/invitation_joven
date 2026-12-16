@@ -1,4 +1,5 @@
 "use client";
+import { inviterOptions, type Inviter } from "../src/invitations/inviter";
 import { useRef, useState, type FormEvent } from "react";
 import type {
   AdminInvitationDetailResponse,
@@ -54,6 +55,7 @@ type EditFields = {
   allowPlusOne: boolean;
   children: string;
   notes: string;
+  inviter: Inviter | "";
   side: InvitationSide | "";
 };
 
@@ -84,6 +86,9 @@ function prepare(
       maxAdditionalChildren,
       rsvpDeadlineAt,
       notes: nullable(fields.notes),
+      ...(fields.inviter !== initial.inviter && {
+        inviter: fields.inviter || null,
+      }),
       side: fields.side || null,
       // Sent only when edited, so an untouched form never re-validates a stored number.
       ...(fields.recipientPhone !== initial.recipientPhone && {
@@ -118,6 +123,7 @@ export function EditInvitationForm({
     allowPlusOne: invitation.allowPlusOne,
     children: String(invitation.maxAdditionalChildren),
     notes: invitation.notes ?? "",
+    inviter: invitation.inviter ?? "",
     side: invitation.side ?? "",
   }));
   const [fields, setFields] = useState(initialFields);
@@ -316,6 +322,18 @@ export function EditInvitationForm({
                 value={fields.side}
                 onValueChange={(side) =>
                   field("side", side as EditFields["side"])
+                }
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="inviter">Pengundang</FieldLabel>
+              <FormSelect
+                id="inviter"
+                options={inviterOptions}
+                emptyLabel="Belum ditentukan"
+                value={fields.inviter}
+                onValueChange={(value) =>
+                  field("inviter", value as EditFields["inviter"])
                 }
               />
             </Field>
