@@ -7,6 +7,7 @@
     "e2e/import.e2e.ts",
     "e2e/invitations.e2e.ts",
     "e2e/messages.e2e.ts",
+    "e2e/mobile-first-screen.e2e.ts",
     "e2e/pengiriman.e2e.ts",
     "e2e/staff.e2e.ts"
   ],
@@ -17,6 +18,7 @@
     "e2e/catering-freeze.e2e.ts",
     "e2e/dashboard.e2e.ts",
     "e2e/detail-import-reports.e2e.ts",
+    "e2e/dirty-navigation.e2e.ts",
     "e2e/filter-query.e2e.ts",
     "e2e/invitee-hydration.e2e.ts",
     "e2e/list-pattern.e2e.ts",
@@ -25,6 +27,8 @@
     "e2e/role-routing.e2e.ts",
     "e2e/rsvp-policy.e2e.ts",
     "e2e/rsvps.e2e.ts",
-    "e2e/session.e2e.ts"
+    "e2e/session.e2e.ts",
+    "e2e/template-options-unavailable.e2e.ts",
+    "e2e/wa-confirm.e2e.ts"
   ]
 }

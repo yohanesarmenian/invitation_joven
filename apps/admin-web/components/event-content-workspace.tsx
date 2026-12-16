@@ -315,9 +315,14 @@ export function EventContentWorkspace({
       setTimesChecked(true);
       setMessage("Periksa waktu kegiatan yang ditandai sebelum menyimpan.");
       setConfirm(null);
-      rundownFields.current
-        ?.querySelector<HTMLElement>(`#rundown-start-${invalidTime.editorKey}`)
-        ?.focus();
+      // After render: a missing date marks the date, a dated bad time only the time.
+      requestAnimationFrame(() =>
+        rundownFields.current
+          ?.querySelector<HTMLElement>(
+            `[aria-labelledby="rundown-start-${invalidTime.editorKey}-label"] [aria-invalid="true"]:not(:disabled)`,
+          )
+          ?.focus(),
+      );
       return;
     }
     lock.current = true;
