@@ -44,9 +44,7 @@ async function open(page: Page, email?: string) {
 }
 async function validate(page: Page) {
   await page.locator('input[type="file"]').setInputFiles(fixture);
-  await page
-    .getByRole("button", { name: "Periksa berkas", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Periksa file", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Pratinjau undangan" }),
   ).toBeVisible();
@@ -99,7 +97,7 @@ test("complete workflow, actual download and multipart wire request, exact selec
   await page
     .getByRole("button", { name: "Format CSV dan XLSX lama", exact: true })
     .click();
-  await page.getByRole("button", { name: "Unduh templat CSV" }).click();
+  await page.getByRole("button", { name: "Unduh contoh CSV" }).click();
   const result = await download;
   expect(result.suggestedFilename()).toBe("invitation-import-template.csv");
   const csv = await readFile((await result.path())!, "utf8");
@@ -242,7 +240,7 @@ for (const code of [
       page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toHaveCount(0);
     expect(uploads).toBe(1);
-    await page.getByRole("button", { name: "Periksa ulang berkas" }).click();
+    await page.getByRole("button", { name: "Periksa ulang file" }).click();
     await expect(
       page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toBeVisible();
@@ -272,7 +270,7 @@ for (const operation of ["validate", "commit"] as const)
     if (operation === "validate") {
       await page.locator('input[type="file"]').setInputFiles(fixture);
       await page
-        .getByRole("button", { name: "Periksa berkas", exact: true })
+        .getByRole("button", { name: "Periksa file", exact: true })
         .click();
     } else {
       await validate(page);
@@ -286,7 +284,7 @@ for (const operation of ["validate", "commit"] as const)
     expect(posts).toBe(1);
     expect(reads).toBe(1);
     if (operation === "validate") {
-      await page.getByRole("button", { name: "Periksa ulang berkas" }).click();
+      await page.getByRole("button", { name: "Periksa ulang file" }).click();
       await expect(
         page.getByRole("heading", { name: "Pratinjau undangan" }),
       ).toBeVisible();
@@ -334,7 +332,7 @@ test("file policy, replacement reset, validate rejection and double validation",
     mimeType: "application/octet-stream",
     buffer: Buffer.from("bad"),
   });
-  await expect(page.getByText("Pilih berkas .csv atau .xlsx.")).toBeVisible();
+  await expect(page.getByText("Pilih file .csv atau .xlsx.")).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({
     name: "large.csv",
     mimeType: "text/csv",
@@ -342,7 +340,7 @@ test("file policy, replacement reset, validate rejection and double validation",
   });
   await expect(
     page.getByText(
-      "Tidak dapat memakai berkas ini karena ukurannya melebihi 5 MB.",
+      "Tidak dapat memakai file ini karena ukurannya melebihi 5 MB.",
     ),
   ).toBeVisible();
   let posts = 0;
@@ -355,11 +353,11 @@ test("file policy, replacement reset, validate rejection and double validation",
   });
   await page.locator('input[type="file"]').setInputFiles(fixture);
   await page
-    .getByRole("button", { name: "Periksa berkas", exact: true })
+    .getByRole("button", { name: "Periksa file", exact: true })
     .dblclick();
   await expect(page.getByText(/Validasi ditolak/)).toBeVisible();
   expect(posts).toBe(1);
-  await page.getByRole("button", { name: "Periksa ulang berkas" }).click();
+  await page.getByRole("button", { name: "Periksa ulang file" }).click();
   await expect(
     page.getByRole("heading", { name: "Pratinjau undangan" }),
   ).toBeVisible();
@@ -375,9 +373,7 @@ test("file policy, replacement reset, validate rejection and double validation",
     page.getByRole("heading", { name: "Pratinjau undangan" }),
   ).toHaveCount(0);
   expect(posts).toBe(2);
-  await page
-    .getByRole("button", { name: "Periksa berkas", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Periksa file", exact: true }).click();
   await expect(
     page.getByLabel("Saya sudah memeriksa peringatan pada baris 5"),
   ).not.toBeChecked();
@@ -397,7 +393,7 @@ for (const operation of ["validate", "commit"] as const)
     if (operation === "validate") {
       await page.locator('input[type="file"]').setInputFiles(fixture);
       await page
-        .getByRole("button", { name: "Periksa berkas", exact: true })
+        .getByRole("button", { name: "Periksa file", exact: true })
         .click();
     } else {
       await validate(page);
@@ -539,7 +535,7 @@ test("malformed and unavailable previews remain explicit revalidation failures",
     );
     await page.locator('input[type="file"]').setInputFiles(fixture);
     await page
-      .getByRole("button", { name: /^Periksa (?:ulang )?berkas$/ })
+      .getByRole("button", { name: /^Periksa (?:ulang )?file$/ })
       .click();
     await expect(
       page.getByTestId("import-outcome").locator("[role=alert]"),
@@ -548,7 +544,7 @@ test("malformed and unavailable previews remain explicit revalidation failures",
       page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Periksa ulang berkas" }),
+      page.getByRole("button", { name: "Periksa ulang file" }),
     ).toBeEnabled();
   }
 });
@@ -561,7 +557,7 @@ test("known expired preview cannot commit and permits explicit validation", asyn
   await open(page);
   await validate(page);
   await expect(
-    page.getByText("Pratinjau sudah kedaluwarsa. Periksa kembali berkas."),
+    page.getByText("Pratinjau sudah kedaluwarsa. Periksa kembali file."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Periksa impor" }),
@@ -628,14 +624,12 @@ test("owner import defaults, unresolved template mapping and a new template re-c
   });
   await open(page, "msgtpl-import@example.com");
   await chooseOption(page, "Pihak bawaan", "Pihak Wanita");
-  await chooseOption(page, "Templat bawaan", "Teman Kantor · Semua pihak");
+  await chooseOption(page, "Template default", "Teman Kantor · Semua pihak");
   await expect(
     page.getByText("Hanya dipakai untuk baris yang kolomnya kosong."),
   ).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(fixture);
-  await page
-    .getByRole("button", { name: "Periksa berkas", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Periksa file", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Pratinjau undangan" }),
   ).toBeVisible();
@@ -648,18 +642,18 @@ test("owner import defaults, unresolved template mapping and a new template re-c
     page.locator("li").filter({ has: page.getByRole("heading", { name }) });
   await expect(
     card("Keluarga Cedar").getByTestId("import-row-template"),
-  ).toHaveText("Templat · Keluarga Pria (dari berkas)");
+  ).toHaveText("Template · Keluarga Pria (dari file)");
   await expect(
     card("Keluarga Birch").getByTestId("import-row-side"),
   ).toHaveText("Pihak · Pihak Wanita");
   await expect(
     card("Keluarga Birch").getByTestId("import-row-template"),
-  ).toHaveText("Templat · Teman Kantor (templat bawaan impor)");
+  ).toHaveText("Template · Teman Kantor (template default impor)");
 
   const panel = page.getByTestId("unresolved-templates");
   const group = (name: string) =>
     panel.getByTestId("unresolved-template").filter({ hasText: name });
-  await expect(panel).toContainText("2 nama templat di berkas belum dikenali.");
+  await expect(panel).toContainText("2 nama template di file belum dikenali.");
   await expect(group("Keluarga Pria Lama")).toContainText("Baris 5.");
   await group("Keluarga Pria Lama")
     .getByRole("button", { name: "Pakai “Keluarga Pria”" })
@@ -674,12 +668,12 @@ test("owner import defaults, unresolved template mapping and a new template re-c
   );
   await expect(
     card("Keluarga Maple").getByTestId("import-row-template"),
-  ).toHaveText("Templat · Keluarga Pria (dari pemetaan)");
+  ).toHaveText("Template · Keluarga Pria (dari pemetaan)");
 
   // A wrong-side mapping fails again; correcting it clears that warning at once.
   await chooseOption(
     group("Kerabat Baru"),
-    "Pakai templat",
+    "Pakai template",
     "Keluarga Pria · Pria",
   );
   await expect.poll(() => sent.length).toBe(3);
@@ -687,48 +681,46 @@ test("owner import defaults, unresolved template mapping and a new template re-c
     "tidak cocok dengan pihak undangannya.",
   );
   await expect(group("Kerabat Baru")).not.toContainText("Sudah dipetakan.");
-  await expect(panel).toContainText("1 nama templat di berkas belum dikenali.");
+  await expect(panel).toContainText("1 nama template di file belum dikenali.");
   await chooseOption(
     group("Kerabat Baru"),
-    "Pakai templat",
-    "Kosongkan (Templat umum)",
+    "Pakai template",
+    "Kosongkan (pesan umum)",
   );
   await expect.poll(() => sent.length).toBe(4);
   expect(JSON.parse(sent[3]!.messageTemplateMappings!)).toMatchObject({
     "Kerabat Baru": null,
   });
-  await expect(panel).toContainText("Semua nama templat sudah dipetakan.");
+  await expect(panel).toContainText("Semua nama template sudah dipetakan.");
   await expect(group("Kerabat Baru")).toContainText("Sudah dipetakan.");
   await expect(group("Kerabat Baru")).not.toContainText("tidak cocok");
   await expect(group("Kerabat Baru")).not.toContainText("tidak ditemukan");
   await expect(
     card("Keluarga Oak").getByTestId("import-row-template"),
-  ).toHaveText("Templat · Templat umum (dari pemetaan)");
+  ).toHaveText("Template · Pesan umum (dari pemetaan)");
 
   // A template made from the panel is mapped at once and the file is checked again.
   await group("Kerabat Baru")
-    .getByRole("button", { name: "Buat templat" })
+    .getByRole("button", { name: "Buat template" })
     .click();
-  const dialog = page.getByRole("dialog", { name: "Buat templat" });
-  await expect(dialog.getByLabel("Nama templat")).toHaveValue("Kerabat Baru");
+  const dialog = page.getByRole("dialog", { name: "Buat template" });
+  await expect(dialog.getByLabel("Nama template")).toHaveValue("Kerabat Baru");
   await dialog
     .getByLabel("Isi pesan")
     .fill("Halo [Nama], datang ya: [LINK UNDANGAN]");
-  await dialog.getByRole("button", { name: "Simpan templat" }).click();
+  await dialog.getByRole("button", { name: "Simpan template" }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => sent.length).toBe(5);
   const created = JSON.parse(sent[4]!.messageTemplateMappings!)["Kerabat Baru"];
   expect(created).toMatch(/^[0-9a-f-]{36}$/);
   await expect(
     card("Keluarga Oak").getByTestId("import-row-template"),
-  ).toHaveText("Templat · Kerabat Baru (dari pemetaan)");
+  ).toHaveText("Template · Kerabat Baru (dari pemetaan)");
 
   // A new file starts without the old mappings; the defaults stay.
   await page.getByRole("button", { name: "Mulai impor baru" }).click();
   await page.locator('input[type="file"]').setInputFiles(fixture);
-  await page
-    .getByRole("button", { name: "Periksa berkas", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Periksa file", exact: true }).click();
   await expect.poll(() => sent.length).toBe(6);
   expect(sent[5]).toEqual({
     defaultSide: "BRIDE",
@@ -763,11 +755,11 @@ test("a manager's import never sends template choices and sees ignored template 
             warnings: [
               {
                 rowNumber: 2,
-                column: "Templat",
+                column: "Templat Pesan",
                 field: "messageTemplate",
                 code: "MESSAGE_TEMPLATE_IGNORED",
                 message:
-                  "Kolom Templat diabaikan; pemilik akun yang mengatur templat.",
+                  "Kolom Template diabaikan; pemilik akun yang mengatur template.",
               },
             ],
             parsed,
@@ -791,16 +783,14 @@ test("a manager's import never sends template choices and sees ignored template 
     page.getByRole("combobox", { name: "Pihak bawaan" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("combobox", { name: "Templat bawaan" }),
+    page.getByRole("combobox", { name: "Template default" }),
   ).toHaveCount(0);
   await chooseOption(page, "Pihak bawaan", "Bersama");
   await page.locator('input[type="file"]').setInputFiles(fixture);
-  await page
-    .getByRole("button", { name: "Periksa berkas", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Periksa file", exact: true }).click();
   await expect(
     page.getByText(
-      "Kolom Templat diabaikan; pemilik akun yang mengatur templat.",
+      "Kolom Template diabaikan; pemilik akun yang mengatur template.",
     ),
   ).toBeVisible();
   await expect(

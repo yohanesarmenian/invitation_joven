@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ApiComponents } from "@wedding-invitation/api-client/src/index";
+import { invitationFor } from "./mock-invitations";
 
 type Schemas = ApiComponents["schemas"];
 type Status = Schemas["DistributionStateDto"]["status"];
@@ -18,6 +19,8 @@ type Row = {
   sentByEmail: string | null;
   /** Bumped by test hooks that change the card under the sender. */
   edits: number;
+  /** Rows backed by a mock invitation use its link. */
+  url?: string;
 };
 type World = {
   rows: Row[];
@@ -101,6 +104,7 @@ function seed(viewerId: string): World {
 }
 
 const publicUrl = (row: Row) =>
+  row.url ??
   `https://undangan.example.test/i/${row.id.slice(-4)}v${row.edits + 1}`;
 function message(row: Row) {
   const name = row.greetingName ?? row.name;
@@ -220,8 +224,39 @@ export async function mockDistribution(
 
   const item = /^\/([0-9a-f-]{36})\/(prepared|opened|status)$/.exec(path);
   if (item) {
-    const row = world.rows.find((r) => r.id === item[1]);
+    // A list or detail invitation: its row joins this world (and its counts) on the first write.
+    const itemId = item[1]!;
+    const linked = invitationFor(session.email, itemId);
+    const row =
+      world.rows.find((r) => r.id === itemId) ??
+      (linked && {
+        id: itemId,
+        name: linked.name,
+        greetingName: null,
+        phone: null,
+        template: null,
+        // Non-owners are assigned Household 01 only, so 03 stays share-only.
+        assigneeId:
+          owner || !itemId.endsWith("000000000001") ? null : session.id,
+        status: "PENDING" as Status,
+        version: 0,
+        openedAt: null,
+        sentAt: null,
+        sentByEmail: null,
+        edits: 0,
+      });
     if (!row || (!owner && !mine(row))) return fail(404, "NOT_FOUND");
+    if (linked) {
+      if (!linked.active) return fail(409, "CONFLICT");
+      Object.assign(row, {
+        name: linked.name,
+        greetingName: linked.greetingName,
+        phone: linked.phone,
+        url: linked.publicUrl,
+      });
+      if (request.method !== "GET" && !world.rows.includes(row))
+        world.rows.push(row);
+    }
     if (item[2] === "prepared" && request.method === "GET") {
       // The owner (or a manager) edits the number while the card is open: the re-read before opening sees it.
       const shown = `queue-changed:${row.id}`;

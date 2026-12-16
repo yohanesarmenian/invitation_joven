@@ -27,7 +27,7 @@ import { WibDateTimeField } from "./wib-date-time-field";
 
 const saveFailures: Record<string, string> = {
   CONFLICT:
-    "Data ini baru diubah di tempat lain. Muat ulang pengaturan, lalu ulangi perubahan Anda.",
+    "Data ini sudah berubah. Muat ulang pengaturan untuk melihat versi terbaru, lalu ulangi perubahan Anda.",
   VALIDATION_ERROR:
     "Tidak dapat menyimpan karena batas waktunya tidak valid. Periksa lagi isiannya.",
   FORBIDDEN,
@@ -162,7 +162,7 @@ export function RsvpPolicySettings({
     } else {
       setFeedback(
         saveFailures[result.code] ??
-          "Penyimpanan belum dapat dipastikan. Muat ulang pengaturan untuk melihat data terbaru.",
+          "Pengaturan mungkin sudah tersimpan. Muat ulang pengaturan untuk memeriksanya sebelum mencoba lagi.",
       );
     }
   }

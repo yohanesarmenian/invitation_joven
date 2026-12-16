@@ -5,10 +5,10 @@ import { toast } from "sonner";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { useHydrated } from "../src/invitations/use-hydrated";
-import {
-  safeInvitationUrl,
-  whatsappInvitationUrl,
-} from "../src/invitations/create-workflow";
+import { safeInvitationUrl } from "../src/invitations/create-workflow";
+import { loadPrepared } from "../src/distribution/client";
+import type { DistributionPrepared } from "../src/distribution/contract";
+import { openWhatsApp } from "../src/distribution/handoff";
 import {
   loadMessageContext,
   loadPublicUrl,
@@ -26,6 +26,12 @@ import {
   ShareTemplatePicker,
 } from "./share-template-picker";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
+import {
+  SendConfirmation,
+  phoneChanged,
+  sendFailure,
+  useHandoffReturn,
+} from "./send-confirmation";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Field, FieldLabel } from "./ui/field";
@@ -48,6 +54,8 @@ type PreparedLink =
       context: ShareContext;
       /** One-time template override; never saved. */
       choice: string;
+      /** The send state and number the handoff goes to. */
+      send: DistributionPrepared;
     };
 
 export function InvitationRowSharing({
@@ -58,6 +66,8 @@ export function InvitationRowSharing({
   menuLabel = "",
   children,
   after,
+  csrfToken,
+  resume = false,
 }: {
   invitationId: string;
   /** Unset when the invitation cannot be shared: list rows keep the menu with sharing disabled. */
@@ -70,6 +80,10 @@ export function InvitationRowSharing({
   children?: ReactNode;
   /** List rows: menu items placed after the sharing ones. */
   after?: ReactNode;
+  /** Needed with `messages`: "Kirim WhatsApp" records "WhatsApp dibuka". */
+  csrfToken?: string;
+  /** List rows: offer "Tandai terkirim" when the tab comes back from this row's handoff. */
+  resume?: boolean;
 }) {
   const request = useRef<AbortController | null>(null);
   const hydrated = useHydrated();
@@ -81,6 +95,7 @@ export function InvitationRowSharing({
     tone: FeedbackTone;
     message: string;
   }>();
+  useHandoffReturn(invitationId, resume ? csrfToken : undefined);
 
   useEffect(() => {
     function clear() {
@@ -148,11 +163,12 @@ export function InvitationRowSharing({
         20_000,
       );
       // Messages use the saved template and current name, read alongside the link.
-      const [result, context] = await Promise.all([
+      const [result, context, send] = await Promise.all([
         loadPublicUrl(invitationId, controller.signal),
         action === "copy"
           ? undefined
           : loadMessageContext(invitationId, controller.signal),
+        action === "whatsapp" ? loadPrepared(invitationId) : undefined,
       ]).finally(() => window.clearTimeout(timeout));
       if (controller.signal.aborted) {
         if (
@@ -197,12 +213,18 @@ export function InvitationRowSharing({
       const version = result.data.publicTokenVersion;
       const shared = context?.kind === "loaded" ? context.data : undefined;
       if (action === "whatsapp") {
-        if (!shared) return;
+        if (!shared || !send) return;
+        if (send.kind !== "ok") {
+          const text = sendFailure(send);
+          if (text) report({ tone: "error", message: text });
+          return;
+        }
         setPrepared({
           link,
           version,
           context: shared,
           choice: AS_ASSIGNED,
+          send: send.data,
           action,
         });
         setFeedback({
@@ -229,6 +251,7 @@ export function InvitationRowSharing({
               change === "choice" || change === "assignment"
                 ? AS_ASSIGNED
                 : prepared.choice,
+            send: prepared.send,
             action: "whatsapp",
           });
           setFeedback({
@@ -237,19 +260,26 @@ export function InvitationRowSharing({
           });
           return;
         }
-        const href = whatsappInvitationUrl(
-          link,
-          fillMessageTemplate(resolved.body, { name: shared.name, link }),
+        const handoff = await openWhatsApp(
+          invitationId,
+          csrfToken ?? "",
+          prepared.send.recipientPhone,
+          () => fillMessageTemplate(resolved.body, { name: shared.name, link }),
+          controller.signal,
         );
-        if (!href) return;
-
-        // Same-tab navigation works after the authorized read without a popup.
-        const handoff = document.createElement("a");
-        handoff.href = href;
-        handoff.target = "_self";
-        handoff.rel = "noopener noreferrer";
-        setPrepared(undefined);
-        handoff.click();
+        // The app opens over this tab: keep the dialog for "Tandai terkirim" and the fallback links.
+        if (handoff.kind === "opened")
+          setPrepared({ ...prepared, send: handoff.data });
+        else if (handoff.kind === "phone-changed") {
+          setPrepared({ ...prepared, send: handoff.data });
+          setFeedback({
+            tone: "warning",
+            message: phoneChanged(handoff.data.recipientPhone),
+          });
+        } else if (handoff.kind !== "aborted") {
+          const text = sendFailure(handoff);
+          if (text) setFeedback({ tone: "error", message: text });
+        }
         return;
       }
       // Row "Salin pesan" uses the invitation's own template; the override lives in the WhatsApp dialog.
@@ -263,7 +293,7 @@ export function InvitationRowSharing({
           if (action === "copy") toast.success("Tautan undangan disalin.");
           else
             toast.success("Pesan WhatsApp disalin.", {
-              description: `Templat: ${assigned?.label}. ${NOT_PROOF_OF_DELIVERY}`,
+              description: `Template: ${assigned?.label}. ${NOT_PROOF_OF_DELIVERY}`,
             });
       } catch {
         if (controller.signal.aborted) return;
@@ -416,6 +446,14 @@ export function InvitationRowSharing({
           <div className="flex flex-col gap-3">
             {message}
             {linkField}
+            {prepared?.action === "whatsapp" && (
+              <SendConfirmation
+                phone
+                prepared={prepared.send}
+                csrfToken={csrfToken ?? ""}
+                onChange={(send) => setPrepared({ ...prepared, send })}
+              />
+            )}
             {prepared?.action === "whatsapp" && (
               <ShareTemplatePicker
                 id={`share-template-${invitationId}`}

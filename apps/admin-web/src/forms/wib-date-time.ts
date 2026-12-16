@@ -44,6 +44,27 @@ export function wibMinuteEdit(date: string, time: string): WibMinuteEdit {
     : { kind: "invalid", input };
 }
 
+/** The part of an unfinished WIB date and time to fix, or null when it is complete or empty. */
+export function wibMinuteProblem(
+  date: string,
+  time: string,
+): { date: boolean; time: boolean; message: string } | null {
+  if (wibMinuteEdit(date, time).kind !== "invalid") return null;
+  const typed = time.trim();
+  const badTime = !parseWibTime(typed);
+  if (!date)
+    return badTime
+      ? { date: true, time: true, message: wibMinuteError }
+      : { date: true, time: false, message: "Pilih tanggal." };
+  return {
+    date: false,
+    time: true,
+    message: typed
+      ? "Jam tidak dikenali. Isi antara 00.00 dan 23.59, misalnya 19.30."
+      : "Pilih atau ketik jam, misalnya 19.30.",
+  };
+}
+
 const wibParts = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "numeric",

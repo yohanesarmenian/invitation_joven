@@ -1314,7 +1314,7 @@ export class GuestImportService {
             "Templat Pesan",
             "messageTemplateId",
             "MESSAGE_TEMPLATE_IGNORED",
-            `Templat Pesan "${rawName}" diabaikan, hanya pemilik yang menetapkan templat.`,
+            `Nama "${rawName}" di kolom Templat Pesan diabaikan. Hanya pemilik yang dapat menetapkan template.`,
           ),
         );
         row.status = rowStatus(row);

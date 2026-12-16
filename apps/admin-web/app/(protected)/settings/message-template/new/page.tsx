@@ -7,7 +7,7 @@ import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../../components/session-unavailable";
 import { MessageTemplateEditor } from "../../../../../components/message-template-editor";
 
-export const metadata = { title: "Buat Templat Pesan" };
+export const metadata = { title: "Buat Template Pesan" };
 
 export default async function NewMessageTemplatePage({
   searchParams,
@@ -25,8 +25,8 @@ export default async function NewMessageTemplatePage({
   return (
     <>
       <PageHeader
-        title={from ? "Duplikat Templat Pesan" : "Buat Templat Pesan"}
-        description="Nama dan tautan terisi otomatis untuk tiap undangan yang memakai templat ini."
+        title={from ? "Duplikat Template Pesan" : "Buat Template Pesan"}
+        description="Nama dan tautan terisi otomatis untuk tiap undangan yang memakai template ini."
       />
       <MessageTemplateEditor
         csrfToken={session.auth.csrfToken}

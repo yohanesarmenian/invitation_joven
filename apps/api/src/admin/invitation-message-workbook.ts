@@ -4,7 +4,7 @@ import type { AdminInvitationSide } from "./dto/admin-read.dto.js";
 import { fillMessageTemplate } from "./message-template.js";
 
 export const INVITATION_MESSAGES_FILENAME = "daftar-undangan.xlsx";
-export const GENERAL_TEMPLATE_LABEL = "Templat umum";
+export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
 
 const sideLabels: Record<AdminInvitationSide, string> = {
   GROOM: "Pria",
@@ -26,7 +26,7 @@ export async function buildInvitationMessageWorkbook(
   const sheet = worksheet(
     book,
     "Daftar undangan",
-    ["Nama", "Pihak", "Templat", "Link undangan", "Pesan", "Nomor WhatsApp"],
+    ["Nama", "Pihak", "Template", "Link undangan", "Pesan", "Nomor WhatsApp"],
     [32, 14, 28, 56, 80, 20],
   );
   for (const {

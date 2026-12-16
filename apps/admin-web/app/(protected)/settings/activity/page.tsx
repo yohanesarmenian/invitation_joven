@@ -1,4 +1,5 @@
 import { formatWib } from "../../../../src/forms/wib-date-time";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { AdminActivityListResponse } from "@wedding-invitation/api-client/src/index";
@@ -7,6 +8,7 @@ import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { ListFooter } from "../../../../components/list-footer";
 import { ReadError } from "../../../../components/page-error";
 import { Badge } from "../../../../components/ui/badge";
+import { InfoTip } from "../../../../components/info-tip";
 import {
   Empty,
   EmptyDescription,
@@ -47,11 +49,11 @@ const actionLabels: Record<Item["action"], string> = {
   INVITEE_DELETED: "Menghapus tamu",
   IMPORT_COMMITTED: "Mengimpor undangan",
   GUEST_MESSAGES_DELETED: "Menghapus ucapan",
-  MESSAGE_TEMPLATE_CREATED: "Membuat templat pesan",
-  MESSAGE_TEMPLATE_UPDATED: "Mengubah templat pesan",
-  MESSAGE_TEMPLATE_ARCHIVED: "Mengarsipkan templat pesan",
-  MESSAGE_TEMPLATE_RESTORED: "Memulihkan templat pesan",
-  MESSAGE_TEMPLATE_DELETED: "Menghapus templat pesan",
+  MESSAGE_TEMPLATE_CREATED: "Membuat template pesan",
+  MESSAGE_TEMPLATE_UPDATED: "Mengubah template pesan",
+  MESSAGE_TEMPLATE_ARCHIVED: "Mengarsipkan template pesan",
+  MESSAGE_TEMPLATE_RESTORED: "Memulihkan template pesan",
+  MESSAGE_TEMPLATE_DELETED: "Menghapus template pesan",
   STAFF_CREATED: "Membuat akun staf",
   STAFF_ROLES_CHANGED: "Mengubah peran staf",
   STAFF_DISABLED: "Menonaktifkan akun",
@@ -82,9 +84,9 @@ const fieldLabels: Record<string, string> = {
   fullName: "nama tamu",
   category: "kategori tamu",
   label: "label tamu",
-  messageTemplateId: "templat pesan",
-  sideDefault: "templat bawaan pihak",
-  name: "nama templat",
+  messageTemplateId: "template pesan",
+  sideDefault: "template default pihak",
+  name: "nama template",
   body: "isi pesan",
 };
 
@@ -136,11 +138,12 @@ async function readActivity(page: number) {
   return { kind: "unavailable" } as const;
 }
 
-/** Only safe IDs, counts and template names: the API never returns guest names, filenames, or links. The ID stays as a muted reference, not the label. */
+/** Only safe IDs, counts and template names: the API never returns guest names, filenames, or links. IDs sit behind an info button for tracing, so rows stay one name tall. */
 function Target({ item }: { item: Item }) {
-  const id = (label: string, value: string) => (
-    <span className="block font-mono text-xs text-muted-foreground wrap-anywhere">
-      {label} {value}
+  const id = (label: string, value: string, name: ReactNode) => (
+    <span className="flex items-center gap-1 wrap-anywhere">
+      {name}
+      <InfoTip label={label} text={value} />
     </span>
   );
   if (item.targetAdminUser)
@@ -161,14 +164,17 @@ function Target({ item }: { item: Item }) {
     const batch = item.importBatch;
     return (
       <>
-        <span className="block">
-          {batch.createdInvitationCount} undangan, {batch.createdInviteeCount}{" "}
-          tamu
-        </span>
+        {id(
+          "ID batch impor",
+          batch.id,
+          <span>
+            {batch.createdInvitationCount} undangan, {batch.createdInviteeCount}{" "}
+            tamu
+          </span>,
+        )}
         <span className="block text-xs text-muted-foreground">
           {batch.rowCount} baris · {batch.warningCount} peringatan
         </span>
-        {id("Batch", batch.id)}
       </>
     );
   }
@@ -178,42 +184,43 @@ function Target({ item }: { item: Item }) {
   if (item.messageTemplate?.deleted)
     return (
       <>
-        <span className="block wrap-anywhere">{item.messageTemplate.name}</span>
+        {id(
+          "ID template",
+          item.messageTemplate.id,
+          <span>{item.messageTemplate.name}</span>,
+        )}
         <span className="block text-xs text-muted-foreground">
-          Templat sudah dihapus
+          Template sudah dihapus
         </span>
-        {id("ID", item.messageTemplate.id)}
       </>
     );
   if (item.messageTemplate)
-    return (
-      <>
-        <Link
-          className="underline underline-offset-4 wrap-anywhere"
-          href={`/settings/message-template/${item.messageTemplate.id}`}
-          prefetch={false}
-        >
-          {item.messageTemplate.name}
-        </Link>
-        {id("ID", item.messageTemplate.id)}
-      </>
+    return id(
+      "ID template",
+      item.messageTemplate.id,
+      <Link
+        className="underline underline-offset-4"
+        href={`/settings/message-template/${item.messageTemplate.id}`}
+        prefetch={false}
+      >
+        {item.messageTemplate.name}
+      </Link>,
     );
   if (!item.invitationId) return null;
-  return (
-    <>
-      {item.action === "INVITATION_DELETED" ? (
-        <span className="block">Undangan sudah dihapus</span>
-      ) : (
-        <Link
-          className="underline underline-offset-4"
-          href={`/invitations/${item.invitationId}`}
-          prefetch={false}
-        >
-          Buka undangan
-        </Link>
-      )}
-      {id("ID", item.invitationId)}
-    </>
+  return id(
+    "ID undangan",
+    item.invitationId,
+    item.action === "INVITATION_DELETED" ? (
+      <span>Undangan sudah dihapus</span>
+    ) : (
+      <Link
+        className="underline underline-offset-4"
+        href={`/invitations/${item.invitationId}`}
+        prefetch={false}
+      >
+        Buka undangan
+      </Link>
+    ),
   );
 }
 
@@ -280,7 +287,7 @@ export default async function ActivityPage({
             role="table"
           >
             <TableCaption className="sr-only">
-              Waktu, pelaku, tindakan, dan target setiap perubahan
+              Waktu, pelaku, tindakan, dan item terkait setiap perubahan
             </TableCaption>
             <TableHeader role="rowgroup">
               <TableRow role="row" className="hover:bg-transparent">
@@ -296,7 +303,7 @@ export default async function ActivityPage({
                   role="columnheader"
                   className="hidden md:table-cell"
                 >
-                  Pelaku
+                  Dilakukan oleh
                 </TableHead>
                 <TableHead scope="col" role="columnheader">
                   Tindakan
@@ -306,7 +313,7 @@ export default async function ActivityPage({
                   role="columnheader"
                   className="hidden md:table-cell"
                 >
-                  Target
+                  Item terkait
                 </TableHead>
               </TableRow>
             </TableHeader>

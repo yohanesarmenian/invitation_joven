@@ -44,9 +44,7 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
     page.getByText("Halaman diperbarui. Simpan sekali lagi."),
   ).toBeVisible();
   await save.click();
-  await expect(
-    page.getByText("Data ini baru diubah di tempat lain."),
-  ).toBeVisible();
+  await expect(page.getByText("Data ini sudah berubah.")).toBeVisible();
   await save.click();
   await expect(
     page.getByRole("alertdialog", { name: "Masuk kembali" }),

@@ -122,7 +122,9 @@ test("admin undangan works only in the invitation workspace and OWNER sees the a
       const entry = owner
         .getByRole("region", { name: "Tabel aktivitas" })
         .getByRole("row")
-        .filter({ hasText: household.id });
+        .filter({
+          has: owner.locator(`a[href="/invitations/${household.id}"]`),
+        });
       await expect(entry).toContainText(manager.email);
       await expect(entry).toContainText("Admin undangan");
       await expect(entry).toContainText("Mengubah undangan");

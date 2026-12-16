@@ -25,7 +25,7 @@ export default async function EventContentPage({
     <>
       <PageHeader
         title="Materi Acara"
-        description="Simpan draf terlebih dahulu, lalu terbitkan saat siap dilihat tamu. Waktu dalam WIB."
+        description="Simpan draf. Saat siap membagikannya ke tamu, pilih Terbitkan. Waktu dalam WIB."
       />
       <EventContentWorkspace
         csrfToken={session.auth.csrfToken}

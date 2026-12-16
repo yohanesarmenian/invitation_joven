@@ -215,10 +215,12 @@ export function InvitationFilters({
             </Field>
             {templates && (
               <Field>
-                <FieldLabel htmlFor="messageTemplate">Templat pesan</FieldLabel>
+                <FieldLabel htmlFor="messageTemplate">
+                  Template pesan
+                </FieldLabel>
                 <FormSelect
                   {...select("messageTemplate")}
-                  emptyLabel="Semua templat"
+                  emptyLabel="Semua template"
                   options={templateFilterOptions(
                     templates,
                     current.messageTemplate,
@@ -240,9 +242,7 @@ export function InvitationFilters({
               </Field>
             )}
             <FieldSet className="gap-3">
-              <FieldLegend variant="label">
-                Acara yang dapat dihadiri
-              </FieldLegend>
+              <FieldLegend variant="label">Acara dalam undangan</FieldLegend>
               <Field>
                 <FieldLabel htmlFor="eligibility">Kriteria acara</FieldLabel>
                 <FormSelect

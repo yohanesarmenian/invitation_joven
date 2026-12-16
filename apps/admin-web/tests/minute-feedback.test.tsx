@@ -9,9 +9,11 @@ import {
   formatWibShort,
   parseWibTime,
   wibMinuteEdit,
+  wibMinuteError,
+  wibMinuteProblem,
   wibMinuteTimestamp,
 } from "../src/forms/wib-date-time";
-import { WibDateTimeField } from "../components/wib-date-time-field";
+import { dialValue, WibDateTimeField } from "../components/wib-date-time-field";
 describe("minute editing and confirmed-action feedback", () => {
   it("converts midnight and WIB minutes independently of host timezone", () => {
     expect(toWibMinute("2027-01-02T17:30:45.678Z")).toBe("2027-01-03T00:30");
@@ -27,10 +29,27 @@ describe("minute editing and confirmed-action feedback", () => {
       ["7.30", "07:30"],
       [" 730 ", "07:30"],
       ["00.00", "00:00"],
+      ["0000", "00:00"],
       ["23.59", "23:59"],
+      ["23:59", "23:59"],
+      [" 19:30 ", "19:30"],
+      ["\t19.30\n", "19:30"],
     ])
       expect(parseWibTime(typed!)).toBe(minute);
-    for (const typed of ["24.00", "19.60", "19", "7.3", "19.30.00", "", "ab"])
+    for (const typed of [
+      "24.00",
+      "24:00",
+      "19.60",
+      "1960",
+      "19",
+      "7.3",
+      "7.5",
+      "19.30.00",
+      "",
+      "ab",
+      "19.3a",
+      "jam 7",
+    ])
       expect(parseWibTime(typed)).toBeNull();
   });
   it("builds a minute edit from a WIB date and typed time", () => {
@@ -48,6 +67,44 @@ describe("minute editing and confirmed-action feedback", () => {
     expect(wibMinuteEdit("2027-01-09", "").kind).toBe("invalid");
     expect(wibMinuteEdit("", "19.30").kind).toBe("invalid");
     expect(wibMinuteEdit("2027-01-09", "24.00").kind).toBe("invalid");
+    expect(wibMinuteEdit("2027-01-09", "00.00")).toMatchObject({
+      timestamp: "2027-01-08T17:00:00.000Z",
+    });
+    expect(wibMinuteEdit("2027-01-09", "2359")).toMatchObject({
+      input: "2027-01-09T23:59",
+      timestamp: "2027-01-09T16:59:00.000Z",
+    });
+    // The picker's hour and minute lists commit "HH.MM", any minute included.
+    expect(wibMinuteEdit("2027-01-09", "19.47")).toEqual({
+      kind: "valid",
+      input: "2027-01-09T19:47",
+      timestamp: "2027-01-09T12:47:00.000Z",
+    });
+  });
+  it("names only the missing or unreadable part of an unfinished entry", () => {
+    expect(wibMinuteProblem("", "")).toBeNull();
+    expect(wibMinuteProblem("2027-01-09", "19.30")).toBeNull();
+    expect(wibMinuteProblem("2027-01-09", "")).toEqual({
+      date: false,
+      time: true,
+      message: "Pilih atau ketik jam, misalnya 19.30.",
+    });
+    expect(wibMinuteProblem("2027-01-09", "24.00")).toEqual({
+      date: false,
+      time: true,
+      message:
+        "Jam tidak dikenali. Isi antara 00.00 dan 23.59, misalnya 19.30.",
+    });
+    expect(wibMinuteProblem("", "19.30")).toEqual({
+      date: true,
+      time: false,
+      message: "Pilih tanggal.",
+    });
+    expect(wibMinuteProblem("", "1")).toEqual({
+      date: true,
+      time: true,
+      message: wibMinuteError,
+    });
   });
   it.each(["UTC", "America/Los_Angeles", "Asia/Jakarta"])(
     "formats and converts WIB independently of a %s host",
@@ -105,8 +162,65 @@ describe("minute editing and confirmed-action feedback", () => {
     );
     expect(html).toContain("9 Jan 2027");
     expect(html).toContain('value="19.30"');
-    expect(html).toContain('aria-label="Kosongkan batas waktu RSVP"');
-    expect(html.match(/disabled=""/g)).toHaveLength(3);
+    expect(html).toContain('placeholder="--.--"');
+    // Date, time, picker and clear controls.
+    for (const control of [
+      /<button[^>]*id="deadline"[^>]*>/,
+      /<input[^>]*aria-label="Jam \(WIB\)"[^>]*>/,
+      /<button[^>]*aria-label="Pilih jam"[^>]*>/,
+      /<button[^>]*aria-label="Kosongkan batas waktu RSVP"[^>]*>/,
+    ])
+      expect(html.match(control)?.[0]).toContain('disabled=""');
+  });
+  it("explains a save error on the unfinished part and drops it once the entry is valid", () => {
+    const render = (edit: ReturnType<typeof wibMinuteEdit>) =>
+      renderToStaticMarkup(
+        <WibDateTimeField
+          id="deadline"
+          label="Batas waktu RSVP"
+          clearLabel="Kosongkan batas waktu RSVP"
+          original={null}
+          edit={edit}
+          onEdit={() => {}}
+          error={wibMinuteError}
+        />,
+      );
+    const missing = render(wibMinuteEdit("2027-01-09", ""));
+    expect(missing).toContain("Pilih atau ketik jam, misalnya 19.30.");
+    expect(missing).not.toContain(wibMinuteError);
+    expect(missing.match(/<button[^>]*id="deadline"[^>]*>/)?.[0]).toContain(
+      'aria-invalid="false"',
+    );
+    expect(missing.match(/<input[^>]*>/)?.[0]).toContain('aria-invalid="true"');
+    const fixed = render(wibMinuteEdit("2027-01-09", "19.30"));
+    expect(fixed).not.toContain("deadline-error");
+    expect(fixed).not.toContain('aria-invalid="true"');
+  });
+  it("reads the clock dial's hour rings and 60 minute positions", () => {
+    // Points in dial radii from the centre, y down; 0.8 outer ring, 0.5 inner.
+    const at = (turn: number, radius: number) =>
+      [
+        radius * Math.sin(turn * 2 * Math.PI),
+        -radius * Math.cos(turn * 2 * Math.PI),
+      ] as const;
+    for (const [turn, outer, inner] of [
+      [0, 12, 0],
+      [3 / 12, 3, 15],
+      [7 / 12, 7, 19],
+      [11 / 12, 11, 23],
+      [0.99, 12, 0],
+    ] as const) {
+      expect(dialValue("hour", ...at(turn, 0.8))).toBe(outer);
+      expect(dialValue("hour", ...at(turn, 0.5))).toBe(inner);
+    }
+    for (const [turn, minute] of [
+      [0, 0],
+      [47 / 60, 47],
+      [59 / 60, 59],
+      [0.995, 0],
+      [0.25, 15],
+    ] as const)
+      expect(dialValue("minute", ...at(turn, 0.9))).toBe(minute);
   });
   it("announces persisted success politely and rejected operations assertively", () => {
     expect(renderToStaticMarkup(<ActionFeedback>{""}</ActionFeedback>)).toBe(

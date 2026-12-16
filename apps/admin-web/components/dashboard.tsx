@@ -199,7 +199,7 @@ export function Dashboard({
                         href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
                         prefetch={false}
                       >
-                        Tinjau yang belum menjawab
+                        Lihat undangan yang belum menjawab
                       </Link>
                     </Button>
                   </li>

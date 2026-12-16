@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
 import { chooseRowAction } from "../e2e/helpers/row-menu";
+import { interceptWhatsApp } from "../e2e/helpers/whatsapp";
 const { admin: ADMIN_ORIGIN } = runnerOrigins();
 // exceljs is an API dependency only; borrow it to read the real download.
 const ExcelJS = createRequire(resolve(process.cwd(), "../api/package.json"))(
@@ -60,10 +61,10 @@ test("personal message reads the current link without recording an open and dete
   await page.goto("/settings/message-template");
   // The household has no named template, so it uses Templat umum.
   await page
-    .getByRole("textbox", { name: "Templat umum" })
+    .getByRole("textbox", { name: "Pesan umum" })
     .fill("Halo [nama],\nBuka [Link Undangan] ya.");
-  await page.getByRole("button", { name: "Simpan Templat umum" }).click();
-  await expect(page.getByText("Templat umum disimpan.")).toBeVisible();
+  await page.getByRole("button", { name: "Simpan pesan umum" }).click();
+  await expect(page.getByText("Pesan umum disimpan.")).toBeVisible();
   await page.goto(`/invitations/${household.id}`);
   await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
@@ -102,7 +103,7 @@ test("personal message reads the current link without recording an open and dete
   expect(rows[1]).toEqual([
     "Nama",
     "Pihak",
-    "Templat",
+    "Template",
     "Link undangan",
     "Pesan",
     "Nomor WhatsApp",
@@ -110,7 +111,7 @@ test("personal message reads the current link without recording an open and dete
   expect(rows).toContainEqual([
     household.name,
     "",
-    "Templat umum",
+    "Pesan umum",
     link,
     `Halo ${household.name},\nBuka ${link} ya.`,
     "",
@@ -169,18 +170,14 @@ test("personal message reads the current link without recording an open and dete
   await expect
     .poll(() => page.evaluate(() => Reflect.get(window, "copiedMessages")))
     .toEqual([expected]);
-  let sent: string | null = null;
-  await page.context().route("https://wa.me/**", async (route) => {
-    sent = new URL(route.request().url()).searchParams.get("text");
-    await route.fulfill({ body: "Intercepted WhatsApp handoff" });
-  });
+  const opened = await interceptWhatsApp(page);
   await chooseRowAction(row, "Kirim WhatsApp");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Buka WhatsApp" })
     .click();
-  await expect(page.getByText("Intercepted WhatsApp handoff")).toBeVisible();
-  expect(sent).toBe(expected);
+  await expect.poll(() => opened.length).toBe(1);
+  expect(opened[0]!.searchParams.get("text")).toBe(expected);
 });
 test("real OWNER reset and disable revoke staff sessions; first sign-in enforces password change", async ({
   page,

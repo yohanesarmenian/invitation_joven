@@ -117,7 +117,7 @@ function mutationMessage(
   if (result.kind === "validation")
     return "Tidak dapat menyimpan karena isian tidak valid. Periksa lagi isiannya.";
   if (result.kind === "rejected") return result.message;
-  return "Penyimpanan belum dapat dipastikan. Muat ulang detail untuk melihat data terbaru.";
+  return "Perubahan acara mungkin sudah tersimpan. Muat ulang detail untuk memeriksanya sebelum mencoba lagi.";
 }
 
 function eventOptions(
@@ -465,7 +465,7 @@ export function InviteeEventManagement({
         <CardHeader>
           <CardTitle asChild className="text-base">
             <h2 id="eligible-events-title" tabIndex={-1}>
-              Acara yang dapat dihadiri
+              Acara dalam undangan ini
             </h2>
           </CardTitle>
           <CardDescription id="edit-session-limit">

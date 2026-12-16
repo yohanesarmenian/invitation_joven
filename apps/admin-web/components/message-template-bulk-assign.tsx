@@ -39,17 +39,17 @@ function failure(
     case "conflict":
       if (result.code === "MESSAGE_TEMPLATE_INCOMPATIBLE")
         return {
-          message: `Pihak salah satu undangan baru saja diubah dan tidak cocok lagi dengan templat ini. ${REFRESHED}`,
+          message: `Pihak salah satu undangan baru saja diubah dan tidak cocok lagi dengan template ini. ${REFRESHED}`,
           refresh: true,
         };
       if (result.code === "MESSAGE_TEMPLATE_ARCHIVED")
         return {
-          message: `Templat ini baru saja diarsipkan. ${REFRESHED}`,
+          message: `Template ini baru saja diarsipkan. ${REFRESHED}`,
           refresh: true,
         };
       if (result.code === "MESSAGE_TEMPLATE_LOCK_BUSY")
         return {
-          message: "Templat sedang diubah. Tunggu sebentar lalu coba lagi.",
+          message: "Template sedang diubah. Tunggu sebentar lalu coba lagi.",
           refresh: false,
         };
       return {
@@ -58,7 +58,7 @@ function failure(
       };
     case "not-found":
       return {
-        message: `Sebagian undangan atau templat sudah tidak ada, jadi belum ada yang diubah. ${REFRESHED}`,
+        message: `Sebagian undangan atau template sudah tidak ada, jadi belum ada yang diubah. ${REFRESHED}`,
         refresh: true,
       };
     case "forbidden":
@@ -106,12 +106,12 @@ export function MessageTemplateBulkAssign({
         (t) => !t.archived && rows.every((row) => compatible(t.side, row.side)),
       )
       .map((t) => [t.id, t.name] as const),
-    [GENERAL_CHOICE, `${GENERAL_TEMPLATE_LABEL} (kosongkan templat)`] as const,
+    [GENERAL_CHOICE, `${GENERAL_TEMPLATE_LABEL} (kosongkan template)`] as const,
   ];
   const clearing = chosen === GENERAL_CHOICE;
   const template = templates.find((t) => t.id === chosen) ?? null;
   const plan = chosen ? bulkAssignPlan(rows, template) : null;
-  const target = template?.name ?? GENERAL_TEMPLATE_LABEL;
+  const target = template?.name ?? "pesan umum";
 
   async function apply() {
     if (plan?.kind !== "ready" || pending) return;
@@ -136,7 +136,7 @@ export function MessageTemplateBulkAssign({
         toast.success(
           template
             ? `${template.name} ditetapkan untuk ${plan.affected} undangan.`
-            : `${plan.affected} undangan kembali memakai ${GENERAL_TEMPLATE_LABEL}.`,
+            : `${plan.affected} undangan kembali memakai pesan umum.`,
         );
         setOpen(false);
         setSelected([]);
@@ -163,28 +163,28 @@ export function MessageTemplateBulkAssign({
           setOpen(true);
         }}
       >
-        Templat…
+        Template…
       </Button>
       <Dialog
         open={open}
         onOpenChange={(next) => !next && !pending && setOpen(false)}
       >
         <DialogContent aria-describedby="bulk-template-description">
-          <DialogTitle>Templat pesan</DialogTitle>
+          <DialogTitle>Template pesan</DialogTitle>
           <p
             id="bulk-template-description"
             className="mb-4 text-sm text-muted-foreground"
           >
-            Untuk {rows.length} undangan terpilih. Hanya templat aktif yang
+            Untuk {rows.length} undangan terpilih. Hanya template aktif yang
             cocok dengan pihak semua undangan ini yang ditampilkan.
           </p>
           <div className="flex flex-col gap-4">
             <Field>
-              <FieldLabel htmlFor="bulk-template">Templat</FieldLabel>
+              <FieldLabel htmlFor="bulk-template">Template</FieldLabel>
               <FormSelect
                 id="bulk-template"
                 value={chosen}
-                placeholder="Pilih templat"
+                placeholder="Pilih template"
                 options={options}
                 disabled={pending}
                 onValueChange={(value) => {
@@ -204,8 +204,8 @@ export function MessageTemplateBulkAssign({
                   </li>
                   {plan.replaced > 0 && (
                     <li>
-                      {plan.replaced} di antaranya sudah punya templat lain yang{" "}
-                      {template ? "akan diganti" : "akan dikosongkan"}.
+                      {plan.replaced} di antaranya sudah punya template lain
+                      yang {template ? "akan diganti" : "akan dikosongkan"}.
                     </li>
                   )}
                   {plan.unchanged > 0 && (

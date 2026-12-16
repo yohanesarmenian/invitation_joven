@@ -6,7 +6,7 @@ import {
 export default function Loading() {
   return (
     <CardsSkeleton
-      label="Memuat templat pesan…"
+      label="Memuat template pesan…"
       header={<PageHeaderSkeleton description />}
     />
   );

@@ -49,18 +49,18 @@ const routes: [{ title: unknown }, string, string?][] = [
   [rsvp, "Detail RSVP", `/rsvps/${id}`],
   [music, "Musik Undangan", "/settings/music"],
   [staff, "Staf", "/settings/staff"],
-  [messageTemplate, "Templat Pesan", "/settings/message-template"],
-  [newMessageTemplate, "Buat Templat Pesan", "/settings/message-template/new"],
+  [messageTemplate, "Template Pesan", "/settings/message-template"],
+  [newMessageTemplate, "Buat Template Pesan", "/settings/message-template/new"],
   [
     editMessageTemplate,
-    "Ubah Templat Pesan",
+    "Ubah Template Pesan",
     `/settings/message-template/${id}`,
   ],
   [activity, "Aktivitas", "/settings/activity"],
   [password, "Ubah Kata Sandi"],
-  [checkin, "Akses Belum Aktif"],
+  [checkin, "Belum Punya Akses"],
   [login, "Masuk"],
-  [reception, "Akses Belum Aktif"],
+  [reception, "Belum Punya Akses"],
 ];
 
 // Owner rule 2026-12-13 (glossary §1): titles, menus and breadcrumbs are Title Case.

@@ -1,29 +1,34 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useUnsavedChanges } from "../../components/unsaved-changes";
 
 type EditorState = { pending: boolean; blocked: boolean; dirty: boolean };
 
+/**
+ * Asks before a dirty or busy editor is left by an in-app link, browser Back,
+ * refresh or tab close. Returns `release`, to call right before a deliberate
+ * full-page navigation after a confirmed save.
+ */
 export function useEditorNavigation(
   getState: () => EditorState,
   onBlocked: () => void,
 ) {
   const router = useRouter();
   const { register, guard } = useUnsavedChanges();
-  // Editors pass fresh closures each render; the listeners and their leaving flag must outlive renders.
+  // Editors pass fresh closures each render; the listeners must outlive renders.
   const latest = useRef({ getState, onBlocked });
+  // Set once an exit is confirmed (or nothing needs saving) so the way out is not guarded again.
+  const leaving = useRef(false);
   useEffect(() => {
     latest.current = { getState, onBlocked };
   });
   useEffect(() => {
     const getState = () => latest.current.getState();
     const onBlocked = () => latest.current.onBlocked();
-    // Set once an exit is confirmed (or nothing needs saving) so the way out is not guarded again.
-    let leaving = false;
     const warn = (event: BeforeUnloadEvent) => {
-      if (leaving) return;
+      if (leaving.current) return;
       const { pending, blocked, dirty } = getState();
       if (pending || blocked || dirty) {
         event.preventDefault();
@@ -55,7 +60,7 @@ export function useEditorNavigation(
       else {
         const href = anchor.pathname + anchor.search + anchor.hash;
         guard(() => {
-          leaving = true;
+          leaving.current = true;
           router.push(href);
         });
       }
@@ -64,10 +69,10 @@ export function useEditorNavigation(
     const sentinel = () => history.pushState({ adminEditorSentinel: true }, "");
     if (!history.state?.adminEditorSentinel) sentinel();
     const protectBack = (event: PopStateEvent) => {
-      if (leaving || event.state?.adminEditorSentinel) return;
+      if (leaving.current || event.state?.adminEditorSentinel) return;
       const { pending, blocked, dirty } = getState();
       const leave = () => {
-        leaving = true;
+        leaving.current = true;
         if (!(pending || blocked || dirty)) return history.go(-1);
         // Skip the entry under the sentinel too; a tab opened on this page has none, so discard in place.
         if (history.length < 3) location.reload();
@@ -81,7 +86,7 @@ export function useEditorNavigation(
     const unregister = register(() => getState().dirty);
     // A confirmed sign-out or account change has already cleared the drafts; never hold the old page open.
     const signedOut = () => {
-      leaving = true;
+      leaving.current = true;
     };
     window.addEventListener("admin:session-ended", signedOut);
     window.addEventListener("beforeunload", warn);
@@ -95,4 +100,7 @@ export function useEditorNavigation(
       document.removeEventListener("click", protectLink, true);
     };
   }, [guard, register, router]);
+  return useCallback(() => {
+    leaving.current = true;
+  }, []);
 }

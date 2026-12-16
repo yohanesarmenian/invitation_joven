@@ -16,11 +16,11 @@ import {
 import {
   GENERAL_TEMPLATE,
   MANUAL_CONFIRMATION,
-  whatsappUrl,
   type DistributionPrepared,
   type DistributionQueue as Queue,
   type DistributionState,
 } from "../src/distribution/contract";
+import { launchWhatsApp } from "../src/distribution/handoff";
 import { formatWibShort } from "../src/forms/wib-date-time";
 import { displayPhone } from "../src/invitations/phone";
 import { useHydrated } from "../src/invitations/use-hydrated";
@@ -30,9 +30,12 @@ import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Progress } from "./ui/progress";
 import { Skeleton } from "./ui/skeleton";
+import { WhatsAppFallback } from "./whatsapp-fallback";
 
 const NOT_ASSIGNED = "Undangan ini tidak lagi ditugaskan ke Anda.";
 const NOT_SAVED = "Belum tersimpan. Periksa koneksi lalu tekan Coba lagi.";
+const UNKNOWN_SAVE =
+  "Belum pasti tersimpan. Periksa koneksi lalu tekan Coba lagi, status tidak akan tercatat dua kali.";
 
 type Busy = "open" | "SENT" | "SKIPPED" | null;
 /** A message about one card; `next` offers "Lanjut" (the card is done elsewhere), `retry` repeats the same attempt. */
@@ -44,12 +47,12 @@ type Notice = {
   retry?: "SENT" | "SKIPPED";
 };
 
-function doneElsewhere(details: ChangedDetails) {
+export function doneElsewhere(details: ChangedDetails) {
   if (details.status === "SENT")
     return `Sudah ditandai terkirim${details.sentByEmail ? ` oleh ${details.sentByEmail}` : ""}${details.sentAt ? ` (${formatWibShort(details.sentAt)})` : ""}.`;
   if (details.status === "SKIPPED")
     return "Undangan ini sudah dilewati di tempat lain.";
-  return "Undangan ini baru saja diubah di tempat lain.";
+  return "Undangan ini sudah berubah. Muat ulang untuk melihat versi terbaru.";
 }
 
 function stored(key: string): string[] {
@@ -75,7 +78,7 @@ export function DistributionQueue({
   userId: string;
 }) {
   const [queue, setQueue] = useState(initial);
-  // "Nanti saja" lasts for this browser session only; null until read after hydration.
+  // "Tunda" lasts for this tab only (sessionStorage); null until read after hydration.
   const storageKey = `pengiriman:nanti:${userId}`;
   const hydrated = useHydrated();
   const [picked, setDeferred] = useState<string[] | null>(null);
@@ -209,7 +212,9 @@ export function DistributionQueue({
           tone: "error",
           text:
             retry === "SENT" || retry === "SKIPPED"
-              ? NOT_SAVED
+              ? result.kind === "uncertain"
+                ? UNKNOWN_SAVE
+                : NOT_SAVED
               : "Belum dapat memuat pesan. Periksa koneksi lalu coba lagi.",
           retry: retry === "SENT" || retry === "SKIPPED" ? retry : undefined,
         });
@@ -258,12 +263,7 @@ export function DistributionQueue({
         return;
       }
       setOpened((ids) => [...ids, id]);
-      // Same-tab navigation after the authorized read works without a popup.
-      const handoff = document.createElement("a");
-      handoff.href = whatsappUrl(fresh.recipientPhone, fresh.message);
-      handoff.target = "_self";
-      handoff.rel = "noopener noreferrer";
-      handoff.click();
+      launchWhatsApp(id, fresh.recipientPhone, fresh.message);
     } finally {
       setBusy(null);
     }
@@ -272,6 +272,8 @@ export function DistributionQueue({
   async function record(status: "SENT" | "SKIPPED") {
     if (!prepared || busy) return;
     const id = prepared.invitationId;
+    // Named before the refresh moves the queue on.
+    const invitationName = current?.name ?? prepared.recipientName;
     const key = `${id}:${status}:${prepared.version}`;
     if (attempt.current?.key !== key)
       attempt.current = { key, operationId: crypto.randomUUID() };
@@ -302,7 +304,10 @@ export function DistributionQueue({
         duration: 10_000,
         action: { label: "Urungkan", onClick: () => void undo(result.data) },
       });
-    else toast(`${name} dilewati.`);
+    else
+      toast(`${invitationName} ditandai dilewati.`, {
+        description: "Bisa dikembalikan ke antrean dari daftar Dilewati.",
+      });
     await refreshQueue();
   }
 
@@ -415,7 +420,7 @@ export function DistributionQueue({
                       <span className="font-medium">Tanpa nomor</span>
                     )}
                   </dd>
-                  <dt className="text-muted-foreground">Templat</dt>
+                  <dt className="text-muted-foreground">Template</dt>
                   <dd className="wrap-anywhere">
                     {prepared.messageTemplate?.name ?? GENERAL_TEMPLATE}
                   </dd>
@@ -499,6 +504,7 @@ export function DistributionQueue({
                     <p className="text-sm text-muted-foreground">
                       {MANUAL_CONFIRMATION}
                     </p>
+                    <WhatsAppFallback invitationId={prepared.invitationId} />
                   </div>
                 )}
                 {/* Phones: the main actions stay in reach at the bottom of the screen. */}
@@ -554,26 +560,29 @@ export function DistributionQueue({
                       </Button>
                     </>
                   )}
-                  <div className="flex gap-2 max-sm:*:flex-1">
+                  <div className="flex gap-2 max-sm:*:flex-1 sm:ml-auto">
                     <Button
                       type="button"
                       variant="ghost"
                       className="min-h-11"
                       disabled={!!busy}
-                      onClick={() =>
-                        saveDeferred([...deferred, prepared.invitationId])
-                      }
+                      onClick={() => {
+                        saveDeferred([...deferred, prepared.invitationId]);
+                        toast(
+                          `${current.name} ditunda sampai tab ini ditutup.`,
+                        );
+                      }}
                     >
-                      Nanti saja
+                      Tunda di sesi ini
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="secondary"
                       className="min-h-11"
                       disabled={!!busy}
                       onClick={() => void record("SKIPPED")}
                     >
-                      {busy === "SKIPPED" ? "Menyimpan…" : "Lewati"}
+                      {busy === "SKIPPED" ? "Menyimpan…" : "Tandai dilewati"}
                     </Button>
                   </div>
                 </div>

@@ -38,7 +38,7 @@ export function archiveFailure(
       ? "Undangan belum dapat diarsipkan. Muat ulang detail terbaru sebelum mencoba lagi."
       : result.kind === "rejected"
         ? result.message
-        : "Pengarsipan belum dapat dipastikan. Muat ulang halaman untuk melihat data terbaru.";
+        : "Undangan mungkin sudah diarsipkan. Muat ulang halaman untuk memeriksanya sebelum mencoba lagi.";
 }
 
 export function ArchiveInvitationDialog({
@@ -191,7 +191,7 @@ export function InvitationActions({
     }
     if (result.kind === "conflict") {
       notify(
-        "Tautan undangan baru diubah di tempat lain. Muat ulang tautan, lalu ulangi penggantian.",
+        "Tautan undangan sudah berubah. Muat ulang tautan untuk melihat versi terbaru, lalu ulangi penggantian.",
       );
       return;
     }

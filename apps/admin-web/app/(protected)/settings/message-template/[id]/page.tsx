@@ -7,7 +7,7 @@ import { SESSION_ENDED_PATH } from "../../../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../../../components/session-unavailable";
 import { MessageTemplateEditor } from "../../../../../components/message-template-editor";
 
-export const metadata = { title: "Ubah Templat Pesan" };
+export const metadata = { title: "Ubah Template Pesan" };
 
 export default async function EditMessageTemplatePage({
   params,
@@ -25,8 +25,8 @@ export default async function EditMessageTemplatePage({
   return (
     <>
       <PageHeader
-        title="Ubah Templat Pesan"
-        description="Perubahan berlaku untuk semua undangan yang memakai templat ini."
+        title="Ubah Template Pesan"
+        description="Perubahan berlaku untuk semua undangan yang memakai template ini."
       />
       <MessageTemplateEditor csrfToken={session.auth.csrfToken} id={id} />
     </>

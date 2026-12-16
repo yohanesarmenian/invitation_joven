@@ -16,9 +16,8 @@ import {
   isUuid,
 } from "./contract";
 import {
-  isMessageTemplateLibrary,
-  templateOption,
-  type TemplateOption,
+  templateOptionsRead,
+  type TemplateOptionsRead,
 } from "./message-templates";
 import type { InvitationQuery } from "./query";
 import { isInvitationOrigin } from "./create-workflow";
@@ -247,16 +246,15 @@ export async function getInvitationDetail(
   }
 }
 
-/** OWNER filter and export choices; a failed read leaves only "Belum ada templat". */
-export async function getMessageTemplateOptions(): Promise<TemplateOption[]> {
+/** OWNER form, filter and export choices. A 401 is "unavailable" here: the page's own session check signs out. */
+export async function getMessageTemplateOptions(): Promise<TemplateOptionsRead> {
   try {
     const { data, response } = await (
       await clientForRead()
     ).GET("/api/admin/message-templates");
-    if (response.status === 200 && isMessageTemplateLibrary(data))
-      return data.templates.map(templateOption);
+    return templateOptionsRead(response.status, data);
   } catch (error) {
     logReadFailure("getMessageTemplateOptions", error);
+    return { kind: "unavailable" };
   }
-  return [];
 }

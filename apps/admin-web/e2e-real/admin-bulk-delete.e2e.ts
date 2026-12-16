@@ -229,11 +229,27 @@ test("OWNER deletes one invitation from its row menu and archived ones in bulk",
     ).toBe(2);
 
     await page.goto("/settings/activity");
-    const activity = page.getByRole("region", { name: "Tabel aktivitas" });
-    for (const id of [single.id, archived[0]!.id, archived[1]!.id])
-      await expect(
-        activity.getByRole("row").filter({ hasText: id }),
-      ).toContainText("Menghapus undangan");
+    const deleted = page
+      .getByRole("region", { name: "Tabel aktivitas" })
+      .getByRole("row")
+      .filter({ hasText: "Menghapus undangan" })
+      .filter({ hasText: fixture.owner.email });
+    await expect(deleted).toHaveCount(3);
+    // The rows read "Undangan sudah dihapus"; each ID stays one click away.
+    const ids: string[] = [];
+    for (const row of await deleted.all()) {
+      await row
+        .getByRole("button", { name: "ID undangan" })
+        .filter({ visible: true })
+        .click();
+      const tip = page.getByRole("dialog", { name: "ID undangan" });
+      ids.push((await tip.innerText()).trim());
+      await page.keyboard.press("Escape");
+      await expect(tip).toBeHidden();
+    }
+    expect(ids.sort()).toEqual(
+      [single.id, archived[0]!.id, archived[1]!.id].sort(),
+    );
   } finally {
     await fixture.cleanup();
   }

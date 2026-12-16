@@ -23,9 +23,9 @@ import {
   withGuestDisplayName,
 } from "../src/invitations/create-workflow";
 import { formatWib } from "../src/forms/wib-date-time";
+import { useEditorNavigation } from "../src/forms/use-editor-navigation";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { sessionEnded } from "../src/auth/session-expiry";
-import { useDraftProtection } from "../src/auth/draft-protection";
 import { InvitationShareLink } from "./invitation-share-link";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import {
@@ -58,10 +58,14 @@ import { ChevronDownIcon } from "lucide-react";
 import { sideLabel, sideLabels } from "../src/invitations/side";
 import {
   GENERAL_TEMPLATE_LABEL,
-  formTemplateProblem,
-  type TemplateOption,
+  formTemplateRequest,
+  type TemplateOptionsRead,
 } from "../src/invitations/message-templates";
 import { InvitationTemplateField } from "./invitation-template-field";
+import {
+  TemplateOptionsUnavailable,
+  useTemplateOptions,
+} from "./template-options-unavailable";
 import { Card } from "./ui/card";
 import { FormActions } from "./ui/form-actions";
 import { PageError } from "./page-error";
@@ -99,13 +103,14 @@ const step = (number: number, label: string) => (
 export function CreateInvitationForm({
   events,
   csrfToken,
-  templates,
+  templates: read,
 }: {
   events: AdminEventsResponse["events"];
   csrfToken: string;
   /** OWNER only; managers never see the template choice. */
-  templates?: TemplateOption[];
+  templates?: TemplateOptionsRead;
 }) {
+  const { templates, retry } = useTemplateOptions(read, "messageTemplateId");
   const [template, setTemplate] = useState("");
   const [initialFields] = useState(() => initialCreateFields(events));
   const [fields, setFields] = useState<CreateFields>(initialFields);
@@ -124,10 +129,17 @@ export function CreateInvitationForm({
   const nextKey = useRef(1);
   const busy = useRef(false);
   const token = useRef(csrfToken);
-  useDraftProtection(
-    !locked &&
-      (template !== "" ||
-        JSON.stringify(fields) !== JSON.stringify(initialFields)),
+  // Pending is the create request in flight: leaving is held with a notice, as in the event editors.
+  useEditorNavigation(
+    () => ({
+      pending,
+      blocked: false,
+      dirty:
+        !locked &&
+        (template !== "" ||
+          JSON.stringify(fields) !== JSON.stringify(initialFields)),
+    }),
+    () => feedback("Tunggu sampai undangan selesai dibuat."),
   );
   const formRef = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLDivElement>(null);
@@ -202,16 +214,15 @@ export function CreateInvitationForm({
     // The primary guest field explains the derived backend display name.
     if (prepared.errors.displayName && !fields.displayName.trim())
       delete prepared.errors.displayName;
-    if (templates) {
-      const problem = formTemplateProblem(
-        templates,
-        fields.side ?? null,
-        template,
-        null,
-      );
-      if (problem) prepared.errors.messageTemplateId = problem;
-      if (template) prepared.body.messageTemplateId = template;
-    }
+    const choice = formTemplateRequest(
+      templates,
+      fields.side ?? null,
+      template,
+      null,
+    );
+    if (choice.problem) prepared.errors.messageTemplateId = choice.problem;
+    if (choice.messageTemplateId)
+      prepared.body.messageTemplateId = choice.messageTemplateId;
     setErrors(prepared.errors);
     if (Object.keys(prepared.errors).length) {
       setMessage("Periksa data tamu yang ditandai.");
@@ -228,6 +239,13 @@ export function CreateInvitationForm({
         trigger?.click();
         requestAnimationFrame(() => invalid?.focus());
       });
+      return;
+    }
+    // Without the list the API would silently store pesan umum, so creating waits for a real choice.
+    if (templates === null) {
+      feedback(
+        "Undangan belum dibuat. Muat daftar template dengan Coba lagi, lalu buat undangan.",
+      );
       return;
     }
     busy.current = true;
@@ -445,7 +463,7 @@ export function CreateInvitationForm({
             <FieldLegend className="sr-only">Acara</FieldLegend>
             {step(1, "Acara")}
             <h2 className="text-base font-semibold">
-              Acara mana yang boleh dihadiri?
+              Tamu ini diundang ke acara mana?
             </h2>
             <FieldDescription id="create-session-limit">
               Pilih satu atau dua acara yang boleh dihadiri tamu. Untuk
@@ -701,6 +719,12 @@ export function CreateInvitationForm({
                 </FieldDescription>
                 {error("recipientPhone")}
               </Field>
+              {templates === null && (
+                <TemplateOptionsUnavailable onRetry={retry}>
+                  Isian Anda tetap ada; undangan bisa dibuat setelah daftar
+                  dimuat.
+                </TemplateOptionsUnavailable>
+              )}
               {templates && (
                 <InvitationTemplateField
                   templates={templates}
@@ -855,7 +879,7 @@ export function CreateInvitationForm({
                 </div>
                 {templates && (
                   <div>
-                    <dt>Templat pesan</dt>
+                    <dt>Template pesan</dt>
                     <dd>
                       {templates.find((t) => t.id === template)?.name ??
                         GENERAL_TEMPLATE_LABEL}
@@ -887,7 +911,7 @@ export function CreateInvitationForm({
                         ))}
                       </ul>
                     ) : (
-                      placeholder("Pilih minimal satu acara")
+                      placeholder("Pilih setidaknya satu acara")
                     )}
                   </dd>
                 </div>

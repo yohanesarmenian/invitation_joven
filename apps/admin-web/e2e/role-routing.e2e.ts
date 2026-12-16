@@ -101,7 +101,7 @@ async function expectCheckinHoldingRoute(
   await expect(page).toHaveURL("http://localhost:3001/checkin");
   await expect(
     page.getByRole("heading", {
-      name: "Akses Belum Aktif",
+      name: "Belum Punya Akses",
       exact: true,
       level: 1,
     }),
@@ -297,8 +297,8 @@ test("password change catches a reused or mistyped new password before sending",
   await confirm.fill(replacementPassword + "x");
   await submit.click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "isi yang sama" }),
-  ).toHaveText("Ulangi kata sandi baru dengan isi yang sama.");
+    page.getByRole("alert").filter({ hasText: "belum sama" }),
+  ).toHaveText("Kata sandi baru dan konfirmasinya belum sama.");
   expect(posts).toBe(0);
 
   await expect(next).toHaveAttribute("type", "password");

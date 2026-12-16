@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { chooseOption } from "../e2e/helpers/choose-option";
 import { openDetailTab } from "../e2e/helpers/detail-tab";
+import { interceptWhatsApp } from "../e2e/helpers/whatsapp";
 import {
   chooseRowAction,
   openRowMenu,
@@ -633,7 +634,6 @@ test("applied eligibility controls follow the real query through delayed navigat
 
 test("WhatsApp handoff rechecks real rotation, archive and session expiry", async ({
   page,
-  context,
 }) => {
   const fixture = await createWorkflowFixture();
   try {
@@ -666,15 +666,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
     const lifecyclePath = (id: string, action: string) =>
       `/api/admin/invitations/${id}/${action}`;
     let validUrl = "";
-    let handoffs = 0;
-    await context.route("https://wa.me/**", async (route) => {
-      handoffs += 1;
-      expect(validUrl.length > 0).toBe(true);
-      const message = new URL(route.request().url()).searchParams.get("text");
-      expect(message?.includes(validUrl)).toBe(true);
-      expect(route.request().headers().referer).toBeUndefined();
-      await route.fulfill({ body: "Intercepted WhatsApp handoff" });
-    });
+    const opened = await interceptWhatsApp(page);
     await prepare(archiving.name);
     await expect(handoff()).toBeVisible();
     const archived = await page.request.post(
@@ -692,7 +684,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
         .filter({ hasText: "sudah diarsipkan" }),
     ).toBeVisible();
     await expect(handoff()).toHaveCount(0);
-    expect(handoffs).toBe(0);
+    expect(opened).toHaveLength(0);
 
     await prepare(rotating.name);
     await expect(handoff()).toBeVisible();
@@ -714,12 +706,13 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
         page.getByRole("dialog").getByText(/Tautan undangan berubah/),
       ).toBeVisible();
       await expect(handoff()).toBeEnabled();
-      expect(handoffs).toBe(0);
+      expect(opened).toHaveLength(0);
     }
     await handoff().click();
-    await expect(page.getByText("Intercepted WhatsApp handoff")).toBeVisible();
-    expect(handoffs).toBe(1);
-    await page.goBack();
+    await expect.poll(() => opened.length).toBe(1);
+    expect(opened[0]!.searchParams.get("text")?.includes(validUrl)).toBe(true);
+    // The app opens over the tab; the dialog stays for the confirmation until closed.
+    await page.keyboard.press("Escape");
     await expect(handoff()).toHaveCount(0);
     await prepare(rotating.name);
     await expect(handoff()).toBeVisible();
@@ -732,7 +725,7 @@ test("WhatsApp handoff rechecks real rotation, archive and session expiry", asyn
       page.getByRole("alertdialog", { name: "Masuk kembali" }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/invitations(\?|$)/);
-    expect(handoffs).toBe(1);
+    expect(opened).toHaveLength(1);
   } finally {
     await fixture.cleanup();
   }
@@ -757,7 +750,7 @@ test("streamed invitation detail reaches the current fragment without remounting
       has: page.getByRole("link", { name: household.name, exact: true }),
     });
     const eligibility = page.getByRole("heading", {
-      name: "Acara yang dapat dihadiri",
+      name: "Acara dalam undangan ini",
       exact: true,
     });
     const sharing = page.getByRole("heading", {

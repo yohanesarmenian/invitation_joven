@@ -67,7 +67,11 @@ export function DistributionOverview({
   const href = (query: Partial<DistributionQuery>) =>
     distributionHref({ page: 1, ...query });
   return (
-    <section aria-label="Ringkasan pengiriman" className="flex flex-col gap-4">
+    // Phones put the search and first rows on the first screen; the totals follow the list.
+    <section
+      aria-label="Ringkasan pengiriman"
+      className="flex flex-col gap-4 max-sm:order-last"
+    >
       <SentProgress sent={totals.sent} total={totals.total} />
       <StatGrid label="Status pengiriman">
         <StatCard
@@ -365,7 +369,7 @@ export function DistributionTable({
                   role="columnheader"
                   className="hidden xl:table-cell"
                 >
-                  Templat
+                  Template
                 </TableHead>
               </TableRow>
             </TableHeader>

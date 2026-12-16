@@ -114,7 +114,7 @@ export async function createSimpleWorkbook(
   sheet.getCell("H1").note =
     "Opsional. Pilih Pria, Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
   sheet.getCell("I1").note =
-    "Opsional. Nama templat pesan WhatsApp di baris pertama undangan. Kosongkan untuk memakai templat bawaan.";
+    "Opsional. Nama template pesan WhatsApp di baris pertama undangan. Kosongkan untuk memakai template default pihak ini atau pesan umum.";
   sheet.getCell("J1").note =
     "Opsional. Nomor WhatsApp di baris pertama undangan, misalnya 0812 3456 7890 atau +62 812 3456 7890. Nomor luar negeri diawali + dan kode negara.";
   return Buffer.from(await book.xlsx.writeBuffer());
@@ -200,7 +200,7 @@ export function simpleGuestRows(
     headers.length > simpleHeaders.length ||
     !headers.every((h, i) => h === simpleHeaders[i])
   )
-    workbookError("Gunakan nama dan urutan kolom dari templat Daftar tamu.");
+    workbookError("Gunakan nama dan urutan kolom dari contoh Excel.");
   const labels = sessionLabels(events).map(key);
   const result: WorkbookRow[] = [
     {
@@ -215,7 +215,7 @@ export function simpleGuestRows(
     const values = cells.map((v) => (v == null ? "" : String(v).trim()));
     if (values.every((v) => !v)) continue;
     if (++count > maxRows)
-      workbookError("Gunakan maksimal " + maxRows + " baris tamu per berkas.");
+      workbookError("Gunakan maksimal " + maxRows + " baris tamu per file.");
     const [
       household = "",
       guest = "",
@@ -247,7 +247,7 @@ export function simpleGuestRows(
       };
       result.push(group);
       if (result.length > MAX_IMPORT_ROWS + 1)
-        workbookError("Gunakan maksimal 500 undangan per berkas.");
+        workbookError("Gunakan maksimal 500 undangan per file.");
     }
     const family = group;
     const error = (col: string, message: string) =>
@@ -272,7 +272,7 @@ export function simpleGuestRows(
         );
     }
     if (cells.length > headers.length)
-      error("Daftar tamu", "Ada data di luar kolom templat.");
+      error("Daftar tamu", "Ada data di luar kolom contoh Excel.");
     if (starts && !household)
       error(
         simpleHeaders[0]!,
@@ -304,7 +304,7 @@ export function simpleGuestRows(
       else if (key(template) !== key(group.messageTemplateName ?? ""))
         error(
           "Templat Pesan",
-          "Anggota satu undangan mengikuti templat yang sama. Untuk templat berbeda, mulai undangan baru.",
+          "Anggota satu undangan memakai template yang sama. Untuk template berbeda, mulai undangan baru.",
         );
     }
     if (phone) {

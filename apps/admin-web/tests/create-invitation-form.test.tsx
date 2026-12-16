@@ -35,7 +35,7 @@ it("marks unfilled review values as placeholders, not data", () => {
   const html = renderToStaticMarkup(
     <CreateInvitationForm events={events} csrfToken="c" />,
   );
-  for (const hint of ["Masukkan nama tamu", "Pilih minimal satu acara"])
+  for (const hint of ["Masukkan nama tamu", "Pilih setidaknya satu acara"])
     expect(html).toMatch(
       new RegExp(
         `<span data-testid="create-summary-empty"[^>]*>${hint}</span>`,

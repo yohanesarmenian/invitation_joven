@@ -12,6 +12,7 @@ import {
 import { sideLabel, sideLabels } from "../src/invitations/side";
 import { FormSelect } from "./form-select";
 import { MessageTemplateForm } from "./message-template-form";
+import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
@@ -28,10 +29,10 @@ type Parsed = NonNullable<Preview["rows"][number]["parsed"]>;
 export type UnresolvedGroup = Preview["unresolvedMessageTemplates"][number];
 
 const sources = {
-  ROW: "dari berkas",
+  ROW: "dari file",
   MAPPING: "dari pemetaan",
-  IMPORT_DEFAULT: "templat bawaan impor",
-  SIDE_DEFAULT: "bawaan pihak",
+  IMPORT_DEFAULT: "template default impor",
+  SIDE_DEFAULT: "template default pihak",
 } as const;
 // Radix items cannot hold "", and "" already means "not mapped yet".
 const GENERAL = "general";
@@ -47,7 +48,7 @@ export function ImportResolved({ parsed }: { parsed: Parsed }) {
       </p>
       {parsed.messageTemplate !== undefined && (
         <p data-testid="import-row-template">
-          <strong>Templat</strong> ·{" "}
+          <strong>Template</strong> ·{" "}
           {parsed.messageTemplate?.name ?? GENERAL_TEMPLATE_LABEL}
           {parsed.messageTemplateSource && (
             <span className="text-muted-foreground">
@@ -68,12 +69,15 @@ export function ImportDefaults({
   options,
   disabled,
   onChange,
+  onRetry,
 }: {
   owner: boolean;
-  templates: TemplateOption[];
+  /** Null while the list is unavailable: no template choice is offered then. */
+  templates: TemplateOption[] | null;
   options: ImportOptions;
   disabled: boolean;
   onChange: (options: ImportOptions) => void;
+  onRetry: () => Promise<void>;
 }) {
   return (
     <FieldSet className="gap-3 rounded-lg border p-4">
@@ -83,7 +87,7 @@ export function ImportDefaults({
       <FieldDescription id="import-defaults-help">
         Hanya dipakai untuk baris yang kolomnya kosong.
         {owner &&
-          " Templat bawaan hanya dipakai bila cocok dengan pihak undangan."}
+          " Template default hanya dipakai bila cocok dengan pihak undangan."}
       </FieldDescription>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field>
@@ -103,15 +107,15 @@ export function ImportDefaults({
             }
           />
         </Field>
-        {owner && (
+        {owner && templates && (
           <Field>
             <FieldLabel htmlFor="import-default-template">
-              Templat bawaan
+              Template default
             </FieldLabel>
             <FormSelect
               id="import-default-template"
               value={options.defaultMessageTemplateId}
-              emptyLabel={`Tidak ada (${GENERAL_TEMPLATE_LABEL})`}
+              emptyLabel={`Tidak ada (pesan umum)`}
               options={templates
                 .filter((t) => !t.archived)
                 .map((t) => [t.id, `${t.name} · ${templateSideLabel(t.side)}`])}
@@ -124,15 +128,21 @@ export function ImportDefaults({
           </Field>
         )}
       </div>
+      {owner && !templates && (
+        <TemplateOptionsUnavailable onRetry={onRetry}>
+          Template bawaan dan pilihan untuk nama template di file tersedia
+          setelah daftar dimuat. File yang dipilih tetap ada.
+        </TemplateOptionsUnavailable>
+      )}
     </FieldSet>
   );
 }
 
 const reasonText = (group: UnresolvedGroup) =>
   ({
-    NOT_FOUND: "tidak ditemukan di daftar templat.",
+    NOT_FOUND: "tidak ditemukan di daftar template.",
     RENAMED: `telah diganti namanya menjadi “${group.suggestion?.name ?? ""}”.`,
-    AMBIGUOUS: "kini merujuk ke templat lain daripada saat berkas diunduh.",
+    AMBIGUOUS: "kini merujuk ke template yang berbeda dari saat file diunduh.",
     ARCHIVED: "sudah diarsipkan.",
     INCOMPATIBLE: "tidak cocok dengan pihak undangannya.",
   })[group.reason];
@@ -160,7 +170,7 @@ export function UnresolvedTemplates({
 }) {
   const [creating, setCreating] = useState<string | null>(null);
   const choices = [
-    [GENERAL, `Kosongkan (${GENERAL_TEMPLATE_LABEL})`] as const,
+    [GENERAL, `Kosongkan (pesan umum)`] as const,
     ...templates
       .filter((t) => !t.archived)
       .map((t) => [t.id, `${t.name} · ${templateSideLabel(t.side)}`] as const),
@@ -174,13 +184,13 @@ export function UnresolvedTemplates({
       <CardHeader>
         <CardTitle asChild>
           <h2 id="unresolved-templates-title" className="text-base">
-            Templat pesan yang perlu dipilih
+            Template pesan yang perlu dipilih
           </h2>
         </CardTitle>
         <CardDescription>
           {open.length
-            ? `${open.length} nama templat di berkas belum dikenali. Pilih templat untuk setiap nama; pilihan berlaku untuk semua baris yang memakainya.`
-            : "Semua nama templat sudah dipetakan."}
+            ? `${open.length} nama template di file belum dikenali. Pilih template untuk setiap nama; pilihan berlaku untuk semua baris yang memakainya.`
+            : "Semua nama template sudah dipetakan."}
         </CardDescription>
       </CardHeader>
       <ul className="flex flex-col gap-3">
@@ -209,11 +219,11 @@ export function UnresolvedTemplates({
               )}
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                 <Field className="min-w-0 sm:w-72">
-                  <FieldLabel htmlFor={id}>Pakai templat</FieldLabel>
+                  <FieldLabel htmlFor={id}>Pakai template</FieldLabel>
                   <FormSelect
                     id={id}
                     value={mapped ? (mappings[group.rawName] ?? GENERAL) : ""}
-                    placeholder="Pilih templat"
+                    placeholder="Pilih template"
                     options={choices}
                     disabled={disabled}
                     onValueChange={(value) =>
@@ -237,7 +247,7 @@ export function UnresolvedTemplates({
                   disabled={disabled}
                   onClick={() => setCreating(group.rawName)}
                 >
-                  Buat templat
+                  Buat template
                 </Button>
               </div>
             </li>
@@ -252,12 +262,12 @@ export function UnresolvedTemplates({
           aria-describedby="import-create-template-description"
           className="w-[min(100%,56rem)]"
         >
-          <DialogTitle>Buat templat</DialogTitle>
+          <DialogTitle>Buat template</DialogTitle>
           <p
             id="import-create-template-description"
             className="mb-4 text-sm text-muted-foreground"
           >
-            Templat baru langsung dipakai untuk baris dengan nama “{creating}”,
+            Template baru langsung dipakai untuk baris dengan nama “{creating}”,
             lalu pratinjau diperiksa ulang.
           </p>
           {creating !== null && (

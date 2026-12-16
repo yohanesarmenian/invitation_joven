@@ -233,7 +233,7 @@ test("roles edit replaces a retired role and filters keep their place in the URL
   await expect(save).toBeDisabled();
   await sheet.getByRole("checkbox", { name: /Pengelola tamu/ }).uncheck();
   await save.click();
-  await expect(sheet.getByText("Pilih minimal satu peran.")).toBeVisible();
+  await expect(sheet.getByText("Pilih setidaknya satu peran.")).toBeVisible();
   await sheet.getByRole("checkbox", { name: /Admin undangan/ }).check();
   await save.click();
   await expect(sheet).toHaveCount(0);
@@ -277,9 +277,7 @@ test("a change made elsewhere first is reported and the list reloads", async ({
   await confirmDialog(page)
     .getByRole("button", { name: "Atur ulang kata sandi", exact: true })
     .click();
-  await expect(
-    page.getByText(/Data ini baru diubah di tempat lain/),
-  ).toBeVisible();
+  await expect(page.getByText(/Data ini sudah berubah/)).toBeVisible();
   await expect(row.getByText("Nonaktif", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Akses sementara" }),

@@ -165,7 +165,7 @@ export function prepareOverridePayload(input: {
 }): { body?: OverrideAdminRsvpRequest; errors: FormErrors } {
   const reason = input.overrideReason.trim();
   const errors: FormErrors = {};
-  if (!reason) errors.reason = "Masukkan alasan perubahan.";
+  if (!reason) errors.reason = "Tulis alasan perubahan.";
   else if (cpLength(reason) > REASON_LIMIT)
     errors.reason = `Alasan maksimal ${REASON_LIMIT} karakter.`;
 
@@ -215,7 +215,7 @@ export function prepareOverridePayload(input: {
       quantity: children,
     });
   if (!attendees.length)
-    errors.attendee = "Pilih minimal satu tamu untuk RSVP hadir.";
+    errors.attendee = "Pilih setidaknya satu tamu yang akan hadir.";
 
   const eventSelections = Object.entries(input.eventFields)
     .filter(([, field]) => field.attending)
@@ -225,7 +225,7 @@ export function prepareOverridePayload(input: {
       expectedAttendeeCount: Number(field.expectedAttendeeCount || 0),
     }));
   if (!eventSelections.length)
-    errors.eventSelections = "Pilih minimal satu acara yang diizinkan.";
+    errors.eventSelections = "Pilih setidaknya satu acara yang diizinkan.";
   if (
     eventSelections.some(
       (selection) =>

@@ -36,9 +36,9 @@ export function ShareTemplatePicker({
         <dd className="wrap-anywhere">{context.name}</dd>
         <dt className="text-muted-foreground">Pihak</dt>
         <dd>{sideLabel(context.side)}</dd>
-        <dt className="text-muted-foreground">Templat</dt>
+        <dt className="text-muted-foreground">Template</dt>
         <dd className="wrap-anywhere" data-testid="share-template">
-          {resolved?.label ?? "Templat tidak tersedia"}
+          {resolved?.label ?? "Template tidak tersedia"}
           {choice !== AS_ASSIGNED && (
             <span className="text-muted-foreground">
               {" "}
@@ -46,12 +46,12 @@ export function ShareTemplatePicker({
             </span>
           )}
           {choice === AS_ASSIGNED && !context.assigned && (
-            <span className="text-muted-foreground"> · belum ada templat</span>
+            <span className="text-muted-foreground"> · belum ada template</span>
           )}
         </dd>
       </dl>
       <Field>
-        <FieldLabel htmlFor={id}>Templat untuk pesan ini</FieldLabel>
+        <FieldLabel htmlFor={id}>Template untuk pesan ini</FieldLabel>
         <FormSelect
           id={id}
           value={choice}
@@ -62,7 +62,7 @@ export function ShareTemplatePicker({
           aria-describedby={`${id}-hint`}
         />
         <FieldDescription id={`${id}-hint`}>
-          Pilihan ini tidak disimpan dan tidak mengubah templat undangan.
+          Pilihan ini tidak disimpan dan tidak mengubah template undangan.
         </FieldDescription>
       </Field>
     </div>

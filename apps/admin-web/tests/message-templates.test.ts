@@ -8,6 +8,7 @@ import {
   createMessageTemplate,
   formTemplateOptions,
   formTemplateProblem,
+  formTemplateRequest,
   GENERAL_CHOICE,
   isMessageTemplateLibrary,
   resolveShare,
@@ -85,20 +86,20 @@ it("lists template filters with unassigned first, archived marked, and an unknow
     { id: old.id, name: "Lama", archived: true, side: null },
   ];
   expect(templateFilterOptions(options)).toEqual([
-    ["UNASSIGNED", "Belum ada templat (Templat umum)"],
+    ["UNASSIGNED", "Belum ada template (pesan umum)"],
     [groom.id, "Pria"],
     [old.id, "Lama (diarsipkan)"],
   ]);
   expect(templateFilterOptions(options, bride.id)[1]).toEqual([
     bride.id,
-    "Templat tidak tersedia",
+    "Template tidak tersedia",
   ]);
 });
 
 describe("sharing", () => {
-  it("uses the assignment, even archived, else Templat umum", () => {
+  it("uses the assignment, even archived, else pesan umum", () => {
     expect(resolveShare(context(), AS_ASSIGNED)).toEqual({
-      label: "Templat umum",
+      label: "Pesan umum",
       body: "general",
     });
     expect(
@@ -106,12 +107,12 @@ describe("sharing", () => {
     ).toEqual({ label: "T4 (diarsipkan)", body: "body 4" });
   });
 
-  it("offers Templat umum, active compatible templates and the assignment as one-time choices", () => {
+  it("offers pesan umum, active compatible templates and the assignment as one-time choices", () => {
     expect(
       shareChoices(context({ assigned: assignedTo(old) })).map(([id]) => id),
     ).toEqual([GENERAL_CHOICE, groom.id, any.id, old.id]);
     expect(resolveShare(context(), bride.id)).toBeNull();
-    expect(resolveShare(context(), GENERAL_CHOICE)?.label).toBe("Templat umum");
+    expect(resolveShare(context(), GENERAL_CHOICE)?.label).toBe("Pesan umum");
   });
 
   it("goes stale on a new link, a new assignment, a vanished choice or new content", () => {
@@ -292,7 +293,7 @@ describe("invitation form template choice", () => {
 
   it("explains an incompatible choice instead of clearing it", () => {
     expect(formTemplateProblem(all, "BRIDE", groom.id, null)).toBe(
-      "T1 khusus pihak Pria. Pilih templat lain atau Templat umum.",
+      "T1 khusus pihak Pria. Pilih template lain atau pesan umum.",
     );
     expect(formTemplateProblem(all, "GROOM", groom.id, null)).toBeNull();
     expect(formTemplateProblem(all, "BRIDE", "", null)).toBeNull();
@@ -300,7 +301,35 @@ describe("invitation form template choice", () => {
       formTemplateProblem(all, "GROOM", old.id, assignedTo(old)),
     ).toBeNull();
     expect(formTemplateProblem(all, "GROOM", old.id, null)).toBe(
-      "T4 sudah diarsipkan. Pilih templat lain.",
+      "T4 sudah diarsipkan. Pilih template lain.",
+    );
+  });
+
+  it("sends a template only when it was chosen from a loaded list", () => {
+    // Unavailable (null) or manager (undefined): nothing is sent, so the saved assignment stays.
+    expect(formTemplateRequest(null, "GROOM", "", assignedTo(groom))).toEqual({
+      problem: null,
+    });
+    expect(formTemplateRequest(undefined, "BRIDE", "", null)).toEqual({
+      problem: null,
+    });
+    // Unchanged is left out; a change (also to pesan umum) is sent.
+    expect(
+      formTemplateRequest(all, "GROOM", groom.id, assignedTo(groom)),
+    ).toEqual({ problem: null });
+    expect(formTemplateRequest(all, "GROOM", "", assignedTo(groom))).toEqual({
+      problem: null,
+      messageTemplateId: null,
+    });
+    expect(formTemplateRequest(all, "GROOM", any.id, null)).toEqual({
+      problem: null,
+      messageTemplateId: any.id,
+    });
+    expect(formTemplateRequest(all, "BRIDE", "", null)).toEqual({
+      problem: null,
+    });
+    expect(formTemplateRequest(all, "BRIDE", groom.id, null).problem).toBe(
+      formTemplateProblem(all, "BRIDE", groom.id, null),
     );
   });
 });

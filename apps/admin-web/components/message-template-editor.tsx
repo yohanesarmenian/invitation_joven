@@ -55,14 +55,14 @@ export function MessageTemplateEditor({
     return () => request.abort();
   }, []);
 
-  if (!read) return <CardsSkeleton label="Memuat templat…" cards={[72]} />;
+  if (!read) return <CardsSkeleton label="Memuat template…" cards={[72]} />;
   if (read.kind !== "loaded")
     return read.kind === "forbidden" ? (
       <PageError title="Akses tidak tersedia" link={homeLink}>
-        Hanya pemilik yang dapat mengelola templat pesan.
+        Hanya pemilik yang dapat mengelola template pesan.
       </PageError>
     ) : (
-      <PageError title="Belum dapat memuat templat pesan" retry={load}>
+      <PageError title="Belum dapat memuat template pesan" retry={load}>
         Periksa koneksi Anda, lalu coba lagi.
       </PageError>
     );
@@ -72,7 +72,7 @@ export function MessageTemplateEditor({
   const source = from ? templates.find((item) => item.id === from) : undefined;
   const back = (
     <Button asChild variant="secondary" className="self-start">
-      <Link href={PAGE}>Kembali ke daftar templat</Link>
+      <Link href={PAGE}>Kembali ke daftar template</Link>
     </Button>
   );
 
@@ -80,7 +80,7 @@ export function MessageTemplateEditor({
     return (
       <div className="flex flex-col gap-3">
         <ActionFeedback tone="warning">
-          Templat ini tidak ditemukan. Mungkin alamatnya salah.
+          Template ini tidak ditemukan. Mungkin alamatnya salah.
         </ActionFeedback>
         {back}
       </div>
@@ -89,7 +89,7 @@ export function MessageTemplateEditor({
     return (
       <div className="flex flex-col gap-3">
         <ActionFeedback tone="info">
-          {template.name} sudah diarsipkan. Pulihkan dari daftar templat untuk
+          {template.name} sudah diarsipkan. Pulihkan dari daftar template untuk
           mengubahnya.
         </ActionFeedback>
         {back}
@@ -99,8 +99,8 @@ export function MessageTemplateEditor({
     return (
       <div className="flex flex-col gap-3">
         <ActionFeedback tone="warning">
-          Sudah ada {MAX_MESSAGE_TEMPLATES} templat, termasuk yang diarsipkan.
-          Ubah templat yang ada sebagai gantinya.
+          Sudah ada {MAX_MESSAGE_TEMPLATES} template, termasuk yang diarsipkan.
+          Ubah template yang ada sebagai gantinya.
         </ActionFeedback>
         {back}
       </div>
@@ -110,7 +110,7 @@ export function MessageTemplateEditor({
     <>
       {from && !source && (
         <ActionFeedback tone="info" className="mb-4">
-          Templat yang ingin diduplikat tidak ditemukan. Mulai dari templat
+          Template yang ingin diduplikat tidak ditemukan. Mulai dari template
           kosong.
         </ActionFeedback>
       )}
@@ -128,7 +128,7 @@ export function MessageTemplateEditor({
         }
         onSaved={(saved) => {
           toast.success(
-            template ? "Perubahan templat disimpan." : `${saved.name} dibuat.`,
+            template ? "Perubahan template disimpan." : `${saved.name} dibuat.`,
           );
           router.push(PAGE);
           router.refresh();

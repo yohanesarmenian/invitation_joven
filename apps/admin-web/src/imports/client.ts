@@ -95,26 +95,26 @@ async function rejection(
     return {
       kind: "rejected",
       message:
-        "Validasi ditolak. Periksa format berkas dan pilihan baris sebelum mencoba lagi.",
+        "Validasi ditolak. Periksa format file dan pilihan baris sebelum mencoba lagi.",
     };
   if (status === 404)
     return {
       kind: "rejected",
       message:
-        "Templat yang dipilih untuk impor tidak ditemukan. Muat ulang halaman lalu pilih templat lagi.",
+        "Template yang dipilih untuk impor tidak ditemukan. Muat ulang halaman lalu pilih template lagi.",
     };
   if (status === 409 && code === "MESSAGE_TEMPLATE_ARCHIVED")
     return {
       kind: "rejected",
       message:
-        "Templat bawaan yang dipilih sudah diarsipkan. Pilih templat lain lalu periksa ulang.",
+        "Template default yang dipilih sudah diarsipkan. Pilih template lain lalu periksa ulang.",
     };
   if (status === 409) {
     const messages: Record<string, string> = {
       IMPORT_PREVIEW_STALE:
-        "Pratinjau sudah tidak sesuai dengan data terbaru. Periksa kembali berkas dan pratinjau baru.",
+        "Pratinjau sudah tidak sesuai dengan data terbaru. Periksa kembali file dan pratinjau baru.",
       IMPORT_PREVIEW_EXPIRED:
-        "Pratinjau sudah kedaluwarsa. Periksa kembali berkas.",
+        "Pratinjau sudah kedaluwarsa. Periksa kembali file.",
       IMPORT_PREVIEW_ALREADY_COMMITTED:
         "Pratinjau ini sudah diimpor dengan pilihan berbeda. Periksa daftar undangan untuk memastikan hasilnya sebelum memulai impor lain.",
     };
@@ -150,7 +150,7 @@ export async function downloadGuestWorkbook(
   return {
     kind: "rejected",
     message:
-      "Templat Excel belum dapat diunduh. Coba lagi atau periksa menu Acara.",
+      "Contoh Excel belum dapat diunduh. Coba lagi atau periksa menu Acara.",
   };
 }
 export async function validateImport(
@@ -180,14 +180,14 @@ export async function validateImport(
       (await rejection(response.status, error)) ?? {
         kind: "rejected",
         message:
-          "Pratinjau belum dapat dimuat. Periksa berkas lalu ulangi pemeriksaan.",
+          "Pratinjau belum dapat dimuat. Periksa file lalu ulangi pemeriksaan.",
       }
     );
   } catch {
     return {
       kind: "rejected",
       message:
-        "Pratinjau belum terkonfirmasi. Pemeriksaan berkas tidak membuat undangan. Periksa berkas kembali.",
+        "Pratinjau belum terkonfirmasi. Pemeriksaan file tidak membuat undangan. Periksa file kembali.",
     };
   }
 }

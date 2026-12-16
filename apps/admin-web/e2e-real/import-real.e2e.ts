@@ -204,7 +204,7 @@ test.describe.serial("real guest import integration", () => {
     );
     await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Unduh templat CSV" }).click();
+    await page.getByRole("button", { name: "Unduh contoh CSV" }).click();
     const template = await download;
     const templateText = await readFile((await template.path())!, "utf8");
     expect(templateText.trim().split(/\r?\n/)).toHaveLength(1);
@@ -225,7 +225,7 @@ test.describe.serial("real guest import integration", () => {
       name: "phase9e-live.csv",
     });
     await page
-      .getByRole("button", { name: "Periksa berkas", exact: true })
+      .getByRole("button", { name: "Periksa file", exact: true })
       .click();
     await expect(
       page.getByRole("heading", { name: "Pratinjau undangan" }),
@@ -390,7 +390,7 @@ test.describe.serial("real guest import integration", () => {
     );
     await page.locator('input[type="file"]').setInputFiles(xlsxPath);
     await page
-      .getByRole("button", { name: "Periksa berkas", exact: true })
+      .getByRole("button", { name: "Periksa file", exact: true })
       .click();
     await expect(
       page.getByRole("heading", { name: "Pratinjau undangan" }),
@@ -456,13 +456,16 @@ test.describe.serial("real guest import integration", () => {
           height: 844,
         });
         await openImport(page);
+        // The CSV download sits with the legacy formats.
+        if (format === "csv")
+          await page
+            .getByText("Format CSV dan XLSX lama", { exact: true })
+            .click();
         const download = page.waitForEvent("download");
         await page
           .getByRole("button", {
             name:
-              format === "xlsx"
-                ? "Unduh Excel sederhana"
-                : "Unduh CSV sederhana",
+              format === "xlsx" ? "Unduh contoh Excel" : "Unduh CSV sederhana",
           })
           .click();
         const file = testInfo.outputPath("daftar-tamu." + format);
@@ -488,7 +491,7 @@ test.describe.serial("real guest import integration", () => {
         }
         const before = helper<Snapshot>("snapshot", fixture.runId);
         await page
-          .getByRole("button", { name: "Periksa berkas", exact: true })
+          .getByRole("button", { name: "Periksa file", exact: true })
           .click();
         await expect(
           page.getByText("2 undangan · 3 tamu dipilih."),
@@ -547,9 +550,7 @@ test.describe.serial("real guest import integration", () => {
     await openImport(page);
     const pendingDownload = page.waitForEvent("download");
     await page.getByText("Format CSV dan XLSX lama", { exact: true }).click();
-    await page
-      .getByRole("button", { name: "Unduh templat Excel lama" })
-      .click();
+    await page.getByRole("button", { name: "Unduh contoh Excel lama" }).click();
     const downloaded = await pendingDownload;
     expect(downloaded.suggestedFilename()).toBe("guest-import-template.xlsx");
     const path = testInfo.outputPath("guests.xlsx");
@@ -558,7 +559,7 @@ test.describe.serial("real guest import integration", () => {
 
     const before = helper<Snapshot>("snapshot", fixture.runId);
     await page.locator("#import-file").setInputFiles(path);
-    await page.getByRole("button", { name: "Periksa berkas" }).click();
+    await page.getByRole("button", { name: "Periksa file" }).click();
     await expect(
       page.getByRole("heading", { name: "Pratinjau undangan" }),
     ).toBeVisible();

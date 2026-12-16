@@ -35,10 +35,21 @@ export const templateOption = ({
   side,
 });
 
+/** An OWNER read of the choices; "unavailable" must never look like an empty library. */
+export type TemplateOptionsRead =
+  { kind: "loaded"; templates: TemplateOption[] } | { kind: "unavailable" };
+export const templateOptionsRead = (
+  status: number,
+  data: unknown,
+): TemplateOptionsRead =>
+  status === 200 && isMessageTemplateLibrary(data)
+    ? { kind: "loaded", templates: data.templates.map(templateOption) }
+    : { kind: "unavailable" };
+
 export const MAX_MESSAGE_TEMPLATE_NAME_LENGTH = 80;
 export const MAX_MESSAGE_TEMPLATES = 200;
-export const GENERAL_TEMPLATE_LABEL = "Templat umum";
-export const UNASSIGNED_TEMPLATE_LABEL = "Belum ada templat";
+export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
+export const UNASSIGNED_TEMPLATE_LABEL = "Belum ada template";
 
 export const templateSideLabels = {
   GROOM: "Pria",
@@ -64,11 +75,11 @@ export const templateFilterOptions = (
   templates: readonly TemplateOption[],
   selected = "",
 ): [value: string, label: string][] => [
-  ["UNASSIGNED", `${UNASSIGNED_TEMPLATE_LABEL} (${GENERAL_TEMPLATE_LABEL})`],
+  ["UNASSIGNED", `${UNASSIGNED_TEMPLATE_LABEL} (pesan umum)`],
   ...(selected &&
   selected !== "UNASSIGNED" &&
   !templates.some(({ id }) => id === selected)
-    ? [[selected, "Templat tidak tersedia"] as [string, string]]
+    ? [[selected, "Template tidak tersedia"] as [string, string]]
     : []),
   ...templates.map(
     ({ id, name, archived }) =>
@@ -214,11 +225,11 @@ export function shareChange(
 export const shareChangeMessage = {
   link: "Tautan undangan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
   assignment:
-    "Templat undangan ini baru saja diganti. Periksa pratinjau terbaru sebelum membagikannya.",
+    "Template undangan ini baru saja diganti. Periksa pratinjau terbaru sebelum membagikannya.",
   choice:
-    "Templat yang dipilih tidak lagi tersedia untuk undangan ini. Pesan kembali memakai templat undangan.",
+    "Template yang dipilih tidak lagi tersedia untuk undangan ini. Pesan kembali memakai template undangan.",
   content:
-    "Nama undangan atau templat pesan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
+    "Nama undangan atau template pesan berubah. Periksa pratinjau terbaru sebelum membagikannya.",
 } as const;
 
 // ---- Client calls -------------------------------------------------------------------------------
@@ -431,11 +442,11 @@ export function bulkAssignPlan(
   template: TemplateOption | null,
 ): BulkPlan {
   if (!rows.length)
-    return { kind: "blocked", reason: "Pilih minimal satu undangan." };
+    return { kind: "blocked", reason: "Pilih setidaknya satu undangan." };
   if (template?.archived)
     return {
       kind: "blocked",
-      reason: `${template.name} sudah diarsipkan. Pilih templat lain.`,
+      reason: `${template.name} sudah diarsipkan. Pilih template lain.`,
     };
   const misfit = template
     ? rows.filter((row) => !compatible(template.side, row.side)).length
@@ -443,7 +454,7 @@ export function bulkAssignPlan(
   if (template && misfit)
     return {
       kind: "blocked",
-      reason: `${template.name} khusus pihak ${templateSideLabel(template.side)}, sedangkan ${misfit} undangan terpilih pihak lain. Pilih templat lain atau ubah pilihan.`,
+      reason: `${template.name} khusus pihak ${templateSideLabel(template.side)}, sedangkan ${misfit} undangan terpilih pihak lain. Pilih template lain atau ubah pilihan.`,
     };
   const target = template?.id ?? null;
   const unchanged = rows.filter(
@@ -457,7 +468,7 @@ export function bulkAssignPlan(
       kind: "blocked",
       reason: template
         ? `Semua undangan terpilih sudah memakai ${template.name}.`
-        : `Semua undangan terpilih sudah memakai ${GENERAL_TEMPLATE_LABEL}.`,
+        : `Semua undangan terpilih sudah memakai pesan umum.`,
     };
   return {
     kind: "ready",
@@ -512,10 +523,28 @@ export function formTemplateProblem(
     (current?.id === chosen ? current : undefined);
   if (!template) return null;
   if (!compatible(template.side, side))
-    return `${template.name} khusus pihak ${templateSideLabel(template.side)}. Pilih templat lain atau ${GENERAL_TEMPLATE_LABEL}.`;
+    return `${template.name} khusus pihak ${templateSideLabel(template.side)}. Pilih template lain atau pesan umum.`;
   if (template.archived && chosen !== current?.id)
-    return `${template.name} sudah diarsipkan. Pilih templat lain.`;
+    return `${template.name} sudah diarsipkan. Pilih template lain.`;
   return null;
+}
+
+/**
+ * The template part of a create or edit request. `templates` is undefined for managers and null
+ * while the list is unavailable: then nothing is sent, so the saved (or server default) choice stays.
+ * Sent only when changed, so an untouched form never re-asserts the assignment.
+ */
+export function formTemplateRequest(
+  templates: readonly TemplateOption[] | null | undefined,
+  side: TemplateSide,
+  chosen: string,
+  current: AssignedTemplate | null,
+): { problem: string | null; messageTemplateId?: string | null } {
+  if (!templates) return { problem: null };
+  const problem = formTemplateProblem(templates, side, chosen, current);
+  return chosen === (current?.id ?? "")
+    ? { problem }
+    : { problem, messageTemplateId: chosen || null };
 }
 
 /** A manager's side change met the owner's side-specific template, which managers never see. */
@@ -525,9 +554,9 @@ export const MANAGER_SIDE_LOCKED =
 /** Create and edit refusals caused by the chosen template; nothing was saved. */
 export const invitationTemplateRefusals: Partial<Record<string, string>> = {
   MESSAGE_TEMPLATE_INCOMPATIBLE:
-    "Templat pesan tidak cocok dengan pihak undangan. Pilih templat lain atau Templat umum, lalu simpan kembali.",
+    "Template pesan tidak cocok dengan pihak undangan. Pilih template lain atau pesan umum, lalu simpan kembali.",
   MESSAGE_TEMPLATE_ARCHIVED:
-    "Templat pesan yang dipilih baru saja diarsipkan. Pilih templat lain, lalu simpan kembali.",
+    "Template pesan yang dipilih baru saja diarsipkan. Pilih template lain, lalu simpan kembali.",
   MESSAGE_TEMPLATE_LOCK_BUSY:
-    "Templat pesan sedang diubah di tempat lain. Tunggu sebentar, lalu simpan kembali.",
+    "Template pesan sedang diubah di tempat lain. Tunggu sebentar, lalu simpan kembali.",
 };

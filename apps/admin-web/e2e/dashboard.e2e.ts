@@ -61,7 +61,7 @@ test("real DTO fields, exact navigation and backend event order", async ({
     nav.getByRole("link", { name: "Dashboard", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
-    page.getByRole("link", { name: "Tinjau yang belum menjawab" }),
+    page.getByRole("link", { name: "Lihat undangan yang belum menjawab" }),
   ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
 });
 test("KPI cards link to their filtered lists with a visible focus ring", async ({

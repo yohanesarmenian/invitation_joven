@@ -67,7 +67,7 @@ test("Impor has exactly one primary button and a dropzone", async ({
   await login(page, "import-owner@example.com");
   await page.goto("/invitations/import");
   await expect(
-    page.getByRole("button", { name: "Periksa berkas" }),
+    page.getByRole("button", { name: "Periksa file" }),
   ).toBeVisible();
   await expect(primaries(page)).toHaveCount(1);
   const dropzone = page.locator("[data-dropzone]");
@@ -75,18 +75,21 @@ test("Impor has exactly one primary button and a dropzone", async ({
   await expect(input).toHaveCount(1);
   // The native control is visually hidden but keeps its label and keyboard reach.
   expect((await input.boundingBox())?.width).toBeLessThanOrEqual(1);
-  await expect(page.getByLabel("Berkas CSV/XLSX")).toHaveAttribute(
+  await expect(page.getByLabel("File CSV/XLSX")).toHaveAttribute(
     "id",
     "import-file",
   );
-  await expect(dropzone.getByText("Pilih berkas")).toBeVisible();
-  await expect(dropzone.getByText("Belum ada berkas dipilih")).toBeVisible();
+  await expect(dropzone.getByText("Pilih file Excel")).toBeVisible();
+  await expect(dropzone.getByText("Belum ada file dipilih")).toBeVisible();
   await input.setInputFiles({
     name: "tamu.csv",
     mimeType: "text/csv",
     buffer: Buffer.from("a,b\n"),
   });
   await expect(dropzone.getByText("tamu.csv")).toBeVisible();
+  // With a file chosen, checking it becomes the one primary step.
+  await expect(primaries(page)).toHaveCount(1);
+  await expect(primaries(page)).toHaveText("Periksa file");
   await input.focus();
   await expect(input).toBeFocused();
 });

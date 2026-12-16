@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { interceptWhatsApp } from "./helpers/whatsapp";
 import { signOutFromMenu } from "./helpers/user-menu";
 
 async function login(page: Page, email = "owner@example.com") {
@@ -109,7 +110,7 @@ test("personal message feedback announces preview, successful copy and read fail
   });
   await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "templat pesan berubah" }),
+    page.getByRole("status").filter({ hasText: "template pesan berubah" }),
   ).toBeVisible();
   await expect(preview).toHaveValue(/^Halo Greeting 1, buka http/);
 
@@ -183,9 +184,7 @@ test("personal message clipboard fallback uses a nonfatal warning", async ({
 test("WhatsApp receives the template preview only after explicit handoff", async ({
   page,
 }) => {
-  await page.route("https://wa.me/**", (route) =>
-    route.fulfill({ body: "Synthetic WhatsApp destination" }),
-  );
+  const opened = await interceptWhatsApp(page);
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
@@ -193,10 +192,9 @@ test("WhatsApp receives the template preview only after explicit handoff", async
   const preview = page.getByLabel("Pratinjau pesan");
   await expect(preview).toHaveValue(/^Dear Greeting 1,\n\nhttp/);
   const text = await preview.inputValue();
-  const handoff = page.waitForRequest("https://wa.me/**");
   await page.getByRole("button", { name: "Buka WhatsApp" }).click();
-  const url = new URL((await handoff).url());
-  expect(url.searchParams.get("text")).toBe(text);
+  await expect.poll(() => opened.length).toBe(1);
+  expect(opened[0]!.searchParams.get("text")).toBe(text);
 });
 
 test("a sharing composer mounted during sign-out stays locked", async ({

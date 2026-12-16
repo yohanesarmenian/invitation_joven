@@ -116,10 +116,10 @@ export function templatePreview(fields: Record<string, string>) {
           errors: [
             {
               rowNumber: line.rowNumber,
-              column: "Templat",
+              column: "Templat Pesan",
               field: "messageTemplate",
               code: "UNRESOLVED_MESSAGE_TEMPLATE" as const,
-              message: `Templat "${open.rawName}" belum dikenali.`,
+              message: `Template "${open.rawName}" belum dikenali.`,
             },
           ],
           warnings: [],

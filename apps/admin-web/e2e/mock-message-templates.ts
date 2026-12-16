@@ -15,6 +15,8 @@ const defaults = new Map<string, Record<Side, string | null>>();
 const assignments = new Map<string, string>();
 /** msgtpl-stale-*: the first save of each template meets someone else's edit. */
 const staleSaves = new Set<string>(); // keyed `${email}:${templateId}`
+/** msgtpl-down-once-*: the first library read fails (503); "Coba lagi" then loads it. */
+const downOnce = new Set<string>(); // keyed by email
 
 const at = "2026-12-01T00:00:00.000Z";
 export const mockTemplateIds = {
@@ -177,6 +179,10 @@ export async function mockMessageTemplates(
 
   if (request.method === "GET" && !match[2]) {
     if (email.startsWith("msgtpl-error")) return fail(500, "INTERNAL_ERROR");
+    if (email.startsWith("msgtpl-down-once") && !downOnce.has(email)) {
+      downOnce.add(email);
+      return fail(503, "SERVICE_UNAVAILABLE");
+    }
     response.end(
       JSON.stringify({
         general: { template: generalTemplate(email) },

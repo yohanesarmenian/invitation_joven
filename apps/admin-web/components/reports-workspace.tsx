@@ -132,8 +132,8 @@ export function ReportsWorkspace({
           result.code === "REPORT_TOO_LARGE"
             ? "Tidak dapat mengunduh karena datanya terlalu banyak. Pilih satu acara, lalu coba lagi."
             : excel
-              ? "Belum dapat mengunduh berkas Excel. Coba lagi."
-              : "Belum dapat mengunduh berkas CSV. Coba lagi.",
+              ? "Belum dapat mengunduh file Excel. Coba lagi."
+              : "Belum dapat mengunduh file CSV. Coba lagi.",
         );
       return;
     }
@@ -158,8 +158,8 @@ export function ReportsWorkspace({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success(
       excel
-        ? "Berkas Excel diunduh. Jaga kerahasiaan catatan makanan."
-        : "Berkas CSV diunduh. Jaga kerahasiaan catatan makanan dan data staf.",
+        ? "File Excel diunduh. Jaga kerahasiaan catatan makanan."
+        : "File CSV diunduh. Jaga kerahasiaan catatan makanan dan data staf.",
     );
   }
   return (
@@ -231,7 +231,7 @@ export function ReportsWorkspace({
       {!loading && summary && rows && (
         <>
           <p className="text-sm text-muted-foreground">
-            Ringkasan diperbarui pada {formatWib(summary.generatedAt)}. Berkas
+            Ringkasan diperbarui pada {formatWib(summary.generatedAt)}. File
             yang diunduh kemudian dapat memuat RSVP terbaru.
           </p>
           <Card className="flex flex-col gap-4">

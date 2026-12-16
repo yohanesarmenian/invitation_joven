@@ -159,7 +159,7 @@ export function InvitationMusicSettings({
     ) {
       setFeedback({
         type: "error",
-        text: "Pilih berkas MP3 yang ukurannya maksimal 5 MB.",
+        text: "Pilih file MP3 yang ukurannya maksimal 5 MB.",
       });
       if (fileInput.current) fileInput.current.value = "";
       return;
@@ -214,7 +214,7 @@ export function InvitationMusicSettings({
         setRequiresReload(true);
         setFeedback({
           type: "error",
-          text: "Data ini baru diubah di tempat lain. Muat ulang, lalu ulangi perubahan Anda.",
+          text: "Data ini sudah berubah. Muat ulang untuk melihat versi terbaru, lalu ulangi perubahan Anda.",
         });
         return;
       }
@@ -238,7 +238,7 @@ export function InvitationMusicSettings({
         setFeedback({
           type: "error",
           text: form
-            ? "Tidak dapat memakai berkas ini. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
+            ? "Tidak dapat memakai file ini. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
             : "Periksa pilihan lagu dan volume awal.",
         });
         return;
@@ -255,7 +255,7 @@ export function InvitationMusicSettings({
       setRequiresReload(true);
       setFeedback({
         type: "error",
-        text: "Penyimpanan belum dapat dipastikan. Muat ulang untuk melihat pengaturan terakhir.",
+        text: "Pengaturan musik mungkin sudah tersimpan. Muat ulang untuk memeriksanya sebelum mencoba lagi.",
       });
     } finally {
       saving.current = false;
@@ -372,7 +372,7 @@ export function InvitationMusicSettings({
                   onClick={() => fileInput.current?.click()}
                   className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
                 >
-                  {upload ? "Ganti berkas" : "Pilih berkas"}
+                  {upload ? "Ganti file" : "Pilih file"}
                 </Button>
                 <p className="max-w-full min-w-0 text-sm break-all">
                   {upload ? (
@@ -380,13 +380,13 @@ export function InvitationMusicSettings({
                   ) : stored?.uploadedId ? (
                     "Ada MP3 tersimpan"
                   ) : (
-                    "Belum ada berkas dipilih"
+                    "Belum ada file dipilih"
                   )}
                 </p>
               </div>
               <FieldDescription id="invitation-music-upload-hint">
-                Maksimal 5 MB. Berkas baru menggantikan MP3 yang tersimpan saat
-                pengaturan disimpan.
+                Maksimal 5 MB. MP3 lama akan diganti saat Anda memilih Simpan
+                pengaturan.
               </FieldDescription>
             </Field>
             <Field>
@@ -437,12 +437,12 @@ export function InvitationMusicSettings({
             </FormActions>
             {draft.track === "uploaded" && !previewSource && (
               <p className="text-sm text-muted-foreground">
-                Pilih berkas MP3 untuk memakai musik sendiri.
+                Pilih file MP3 untuk memakai musik sendiri.
               </p>
             )}
             {previewFailed && (
               <ActionFeedback tone="error">
-                Belum dapat memutar pratinjau. Periksa berkas, lalu coba lagi.
+                Belum dapat memutar pratinjau. Periksa file, lalu coba lagi.
               </ActionFeedback>
             )}
             {/* Preview starts only through the explicit preview control. */}

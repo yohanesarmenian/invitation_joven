@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { interceptWhatsApp } from "../e2e/helpers/whatsapp";
 import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture";
 import { runnerOrigins } from "./origins";
 
@@ -30,21 +31,6 @@ type Workbook = {
 const { Workbook } = createRequire(
   resolve(process.cwd(), "../api/package.json"),
 )("exceljs") as { Workbook: new () => Workbook };
-
-// No test reaches WhatsApp: every Click to Chat handoff lands on a local test double.
-async function interceptWhatsApp(page: Page) {
-  const opened: URL[] = [];
-  for (const pattern of ["https://wa.me/**", "https://api.whatsapp.com/**"])
-    await page.route(pattern, async (route) => {
-      opened.push(new URL(route.request().url()));
-      await route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "<!doctype html><title>WhatsApp test double</title><p>test double</p>",
-      });
-    });
-  return opened;
-}
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -125,7 +111,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     // a. Excel import through the simple template, with the phone column filled.
     await page.goto("/invitations/import");
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Unduh Excel sederhana" }).click();
+    await page.getByRole("button", { name: "Unduh contoh Excel" }).click();
     const file = testInfo.outputPath("daftar-tamu.xlsx");
     await (await download).saveAs(file);
     const book = new Workbook();
@@ -150,7 +136,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
       response.url().endsWith("/api/admin/imports/guest/validate"),
     );
     await page
-      .getByRole("button", { name: "Periksa berkas", exact: true })
+      .getByRole("button", { name: "Periksa file", exact: true })
       .click();
     const preview = (await (await validated).json()) as {
       rows: { rowNumber: number; warnings: { code: string }[] }[];
@@ -315,12 +301,9 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
       .getByRole("button", { name: "Buka WhatsApp", exact: true })
       .click();
     await expect.poll(() => opened.length).toBe(1);
-    await expect(senderPage).toHaveTitle("WhatsApp test double");
-    expect(opened[0]!.origin + opened[0]!.pathname).toBe(
-      `https://wa.me/${ayuDigits}`,
-    );
+    expect(opened[0]!.href).toMatch(/^whatsapp:\/\/send\?/);
+    expect(opened[0]!.searchParams.get("phone")).toBe(ayuDigits);
     expect(opened[0]!.searchParams.get("text")).toBe(message);
-    await senderPage.goBack();
     await expect(senderPage).toHaveURL(`${origins.admin}/pengiriman/antrean`);
 
     // e. Opening WhatsApp records nothing: after a reload the card asks, the row stays PENDING.
@@ -351,8 +334,11 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     });
     expect(await distribution(bima)).toMatchObject({ status: "PENDING" });
     await senderPage
-      .getByRole("button", { name: "Nanti saja", exact: true })
+      .getByRole("button", { name: "Tunda di sesi ini", exact: true })
       .click();
+    await expect(
+      senderPage.getByText(`${bima} ditunda sampai tab ini ditutup.`),
+    ).toBeVisible();
     await expect(cardTitle(senderPage)).toHaveText(citra);
     await expect(senderPage.getByTestId("queue-phone")).toHaveText(
       "Tanpa nomor",

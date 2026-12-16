@@ -20,10 +20,10 @@ export const statusLabels: Record<DistributionStatus | "NEEDS_CHECK", string> =
     SKIPPED: "Dilewati",
     NEEDS_CHECK: "Perlu dicek",
   };
-export const GENERAL_TEMPLATE = "Templat umum";
+export const GENERAL_TEMPLATE = "Pesan umum";
 /** Said wherever a send is recorded: the dashboard only knows what the sender confirmed. */
 export const MANUAL_CONFIRMATION =
-  "Dasbor tidak tahu apakah pesan benar-benar terkirim atau dibaca. Tandai setelah Anda menekan Kirim di WhatsApp.";
+  "Sistem tidak tahu apakah pesan benar-benar terkirim atau dibaca. Tandai terkirim setelah Anda menekan Kirim di WhatsApp.";
 
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -31,7 +31,8 @@ const count = (v: unknown): v is number =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 const text = (v: unknown): v is string => typeof v === "string";
 const date = (v: unknown) => text(v) && Number.isFinite(Date.parse(v));
-const status = (v: unknown) => v === "PENDING" || v === "SENT" || v === "SKIPPED";
+const status = (v: unknown) =>
+  v === "PENDING" || v === "SENT" || v === "SKIPPED";
 /** E.164 digits without "+", as the API stores them. */
 const phone = (v: unknown) => text(v) && /^[1-9]\d{7,14}$/.test(v);
 const nullable = (v: unknown, valid: (v: unknown) => boolean) =>
@@ -143,7 +144,18 @@ export const isDistributionPrepared = (v: unknown): v is DistributionPrepared =>
   text((v as DistributionPrepared).message) &&
   text((v as DistributionPrepared).publicUrl);
 
-/** Official Click to Chat. Without a number WhatsApp asks the sender to pick a contact. */
+const sendQuery = (phone: string | null, message: string) =>
+  `${phone ? `phone=${phone}&` : ""}text=${encodeURIComponent(message)}`;
+
+/**
+ * Straight to the WhatsApp app. wa.me's redirect turned emoji into U+FFFD (reproduced 2026-12-16),
+ * so no WhatsApp web hop sits between this text and the app. Without a number WhatsApp asks for a contact.
+ */
 export function whatsappUrl(recipientPhone: string | null, message: string) {
-  return `https://wa.me/${recipientPhone ?? ""}?text=${encodeURIComponent(message)}`;
+  return `whatsapp://send?${sendQuery(recipientPhone, message)}`;
+}
+
+/** The visible fallback when no app takes whatsapp:// (a computer without WhatsApp Desktop). */
+export function whatsappWebUrl(recipientPhone: string | null, message: string) {
+  return `https://web.whatsapp.com/send?${sendQuery(recipientPhone, message)}`;
 }

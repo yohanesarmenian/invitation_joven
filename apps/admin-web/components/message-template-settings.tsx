@@ -108,7 +108,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
       }
       if (response.status === 400) {
         setError(
-          `Templat tidak boleh kosong dan maksimal ${MAX_MESSAGE_TEMPLATE_LENGTH} karakter.`,
+          `Template tidak boleh kosong dan maksimal ${MAX_MESSAGE_TEMPLATE_LENGTH} karakter.`,
         );
         return;
       }
@@ -116,10 +116,10 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
       if (!isMessageTemplate(body)) throw new Error("Save unconfirmed");
       setStored(body.template);
       setDraft(body.template);
-      toast.success("Templat umum disimpan.");
+      toast.success("Pesan umum disimpan.");
     } catch {
       setError(
-        "Penyimpanan belum dapat dipastikan. Muat ulang untuk melihat templat terakhir.",
+        "Pesan umum mungkin sudah tersimpan. Muat ulang untuk memeriksanya sebelum mencoba lagi.",
       );
     } finally {
       saving.current = false;
@@ -136,10 +136,10 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
       {error && <ActionFeedback tone="error">{error}</ActionFeedback>}
       {stored === null ? (
         busy ? (
-          <CardsSkeleton label="Memuat templat pesan…" cards={[100]} />
+          <CardsSkeleton label="Memuat template pesan…" cards={[100]} />
         ) : (
           <PageError
-            title="Belum dapat memuat templat pesan"
+            title="Belum dapat memuat template pesan"
             retry={() => {
               setBusy(true);
               read();
@@ -161,16 +161,16 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             <CardHeader>
               <CardTitle asChild>
                 <h2 id="message-template-heading" className="text-base">
-                  Templat umum
+                  Pesan umum
                 </h2>
               </CardTitle>
               <CardDescription>
-                Dipakai untuk undangan yang belum punya templat: Salin pesan,
+                Dipakai untuk undangan yang belum punya template: Salin pesan,
                 Kirim WhatsApp, dan daftar undangan yang diunduh.
               </CardDescription>
             </CardHeader>
             <Label htmlFor="message-template" className="sr-only">
-              Templat umum
+              Pesan umum
             </Label>
             <Textarea
               id="message-template"
@@ -185,7 +185,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             {/* The counter reads first, right under the textarea it counts. */}
             <div className="flex flex-col gap-1 text-sm text-muted-foreground">
               <p id="message-template-placeholders">
-                Penanda yang diisi otomatis:{" "}
+                Tulis
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   [Nama]
                 </code>{" "}
@@ -193,7 +193,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   [LINK UNDANGAN]
                 </code>{" "}
-                untuk tautan undangan masing-masing.
+                untuk tautan undangan. Keduanya terisi otomatis.
               </p>
               <p
                 id="message-template-count"
@@ -208,7 +208,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             </div>
             {missingLink && draft.trim() !== "" && (
               <ActionFeedback tone="warning">
-                Templat belum memuat [LINK UNDANGAN], jadi tamu tidak menerima
+                Template belum memuat [LINK UNDANGAN], jadi tamu tidak menerima
                 tautan undangan.
               </ActionFeedback>
             )}
@@ -227,7 +227,7 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 type="submit"
                 disabled={busy || !changed || tooLong || !draft.trim()}
               >
-                {busy ? "Menyimpan…" : "Simpan Templat umum"}
+                {busy ? "Menyimpan…" : "Simpan pesan umum"}
               </Button>
             </FormActions>
           </Card>

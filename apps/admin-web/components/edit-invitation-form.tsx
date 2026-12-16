@@ -5,7 +5,6 @@ import type {
   UpdateAdminInvitationRequest,
 } from "@wedding-invitation/api-client/src/index";
 import { sessionEnded } from "../src/auth/session-expiry";
-import { useDraftProtection } from "../src/auth/draft-protection";
 import type { FormErrors } from "../src/invitations/form-state";
 import { updateInvitation } from "../src/invitations/lifecycle";
 import {
@@ -18,6 +17,7 @@ import {
   wibMinuteTimestamp,
   type WibMinuteEdit,
 } from "../src/forms/wib-date-time";
+import { useEditorNavigation } from "../src/forms/use-editor-navigation";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { Button } from "./ui/button";
@@ -36,11 +36,15 @@ import {
 import { FormSelect } from "./form-select";
 import { sideLabels, type InvitationSide } from "../src/invitations/side";
 import {
-  formTemplateProblem,
+  formTemplateRequest,
   MANAGER_SIDE_LOCKED,
-  type TemplateOption,
+  type TemplateOptionsRead,
 } from "../src/invitations/message-templates";
 import { InvitationTemplateField } from "./invitation-template-field";
+import {
+  TemplateOptionsUnavailable,
+  useTemplateOptions,
+} from "./template-options-unavailable";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -52,6 +56,8 @@ type EditFields = {
   notes: string;
   side: InvitationSide | "";
 };
+
+const CHECK_FIELDS = "Periksa kolom yang ditandai.";
 
 function prepare(
   fields: EditFields,
@@ -90,13 +96,14 @@ function prepare(
 export function EditInvitationForm({
   csrfToken,
   invitation,
-  templates,
+  templates: read,
 }: {
   csrfToken: string;
   invitation: Invitation;
   /** OWNER only; managers never see the template choice. */
-  templates?: TemplateOption[];
+  templates?: TemplateOptionsRead;
 }) {
+  const { templates, retry } = useTemplateOptions(read, "messageTemplateId");
   const savedTemplate = invitation.messageTemplate ?? null;
   const [template, setTemplate] = useState(savedTemplate?.id ?? "");
   const expectedUpdatedAt = useRef(invitation.updatedAt);
@@ -119,10 +126,14 @@ export function EditInvitationForm({
   const [message, setMessage] = useState("");
   const [conflict, setConflict] = useState(false);
   const [deadlineEdit, setDeadlineEdit] = useState<WibMinuteEdit>();
-  const release = useDraftProtection(
+  const dirty =
     deadlineEdit !== undefined ||
-      template !== (savedTemplate?.id ?? "") ||
-      JSON.stringify(fields) !== JSON.stringify(initialFields),
+    template !== (savedTemplate?.id ?? "") ||
+    JSON.stringify(fields) !== JSON.stringify(initialFields);
+  // Pending is the save request in flight: leaving is held with a notice, as in the event editors.
+  const release = useEditorNavigation(
+    () => ({ pending, blocked: false, dirty }),
+    () => feedback("Tunggu sampai perubahan selesai disimpan."),
   );
 
   function field<K extends keyof EditFields>(key: K, value: EditFields[K]) {
@@ -143,22 +154,19 @@ export function EditInvitationForm({
     );
     if (deadlineEdit?.kind === "invalid")
       prepared.errors.deadline = wibMinuteError;
-    if (templates) {
-      const problem = formTemplateProblem(
-        templates,
-        fields.side || null,
-        template,
-        savedTemplate,
-      );
-      if (problem) prepared.errors.messageTemplateId = problem;
-      // Sent only when changed, so an untouched form never re-asserts the assignment.
-      if (template !== (savedTemplate?.id ?? ""))
-        prepared.body.messageTemplateId = template || null;
-    }
+    const choice = formTemplateRequest(
+      templates,
+      fields.side || null,
+      template,
+      savedTemplate,
+    );
+    if (choice.problem) prepared.errors.messageTemplateId = choice.problem;
+    if (choice.messageTemplateId !== undefined)
+      prepared.body.messageTemplateId = choice.messageTemplateId;
     setErrors(prepared.errors);
     setConflict(false);
     if (Object.keys(prepared.errors).length) {
-      feedback("Periksa kolom yang ditandai.");
+      feedback(CHECK_FIELDS);
       requestAnimationFrame(() =>
         form.current
           ?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
@@ -199,7 +207,7 @@ export function EditInvitationForm({
     }
     if (result.kind === "validation" && result.field === RECIPIENT_PHONE) {
       setErrors({ recipientPhone: RECIPIENT_PHONE_ERROR });
-      feedback("Periksa kolom yang ditandai.");
+      feedback(CHECK_FIELDS);
       return;
     }
     feedback(
@@ -208,10 +216,10 @@ export function EditInvitationForm({
         : result.kind === "not-found"
           ? "Undangan tidak ditemukan."
           : result.kind === "rejected"
-            ? !templates && result.code === "MESSAGE_TEMPLATE_INCOMPATIBLE"
+            ? !read && result.code === "MESSAGE_TEMPLATE_INCOMPATIBLE"
               ? MANAGER_SIDE_LOCKED
               : result.message
-            : "Hasil perubahan belum dapat dipastikan. Muat ulang detail sebelum mencoba lagi.",
+            : "Perubahan mungkin sudah tersimpan. Muat ulang detail untuk memeriksanya sebelum mencoba lagi.",
     );
   }
   const errorProps = (id: string) => ({
@@ -233,10 +241,14 @@ export function EditInvitationForm({
       ref={form}
     >
       <div ref={notice} tabIndex={-1} className="scroll-mt-4 empty:hidden">
-        {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
+        {message &&
+          (message !== CHECK_FIELDS || Object.keys(errors).length > 0) && (
+            <ActionFeedback tone="error">{message}</ActionFeedback>
+          )}
         {conflict && (
           <Button asChild variant="secondary">
-            <a href={`/invitations/${invitation.id}/edit`}>
+            {/* A full reload replaces the stale form; the browser's leave prompt still guards the draft. */}
+            <a href={`/invitations/${invitation.id}/edit`} target="_self">
               Muat ulang data terbaru
             </a>
           </Button>
@@ -248,7 +260,7 @@ export function EditInvitationForm({
       >
         <CardHeader>
           <CardTitle asChild className="text-base">
-            <h2 id="edit-invitation-title">Data undangan yang dapat diubah</h2>
+            <h2 id="edit-invitation-title">Detail undangan</h2>
           </CardTitle>
           <CardDescription>
             Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
@@ -307,6 +319,11 @@ export function EditInvitationForm({
                 }
               />
             </Field>
+            {templates === null && (
+              <TemplateOptionsUnavailable onRetry={retry}>
+                {`Template tersimpan (${savedTemplate?.name ?? "pesan umum"}) tidak berubah saat Anda menyimpan.`}
+              </TemplateOptionsUnavailable>
+            )}
             {templates && (
               <InvitationTemplateField
                 templates={templates}
@@ -339,7 +356,12 @@ export function EditInvitationForm({
               clearLabel="Kosongkan batas waktu RSVP"
               original={invitation.rsvpDeadlineAt}
               edit={deadlineEdit}
-              onEdit={setDeadlineEdit}
+              onEdit={(edit) => {
+                setDeadlineEdit(edit);
+                // A valid or cleared time drops the stale save error, and with it the banner.
+                if (edit.kind !== "invalid")
+                  setErrors(({ deadline, ...rest }) => (void deadline, rest));
+              }}
               error={errors.deadline}
               help="Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum."
             />

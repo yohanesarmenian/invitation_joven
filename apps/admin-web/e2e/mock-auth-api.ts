@@ -73,7 +73,7 @@ createServer(async (request, response) => {
     // sender-<hook>@example.com: a sender whose queue scripts one failure (see mock-distribution).
     if (email === "sender@example.com" || email.startsWith("sender-"))
       return account(6, ["INVITATION_SENDER"]);
-    if (email === "manager-sender@example.com")
+    if (email.startsWith("manager-sender"))
       return account(7, ["INVITATION_MANAGER", "INVITATION_SENDER"]);
     if (email.includes("additional-owner")) return account(2, ["OWNER"]);
     return account(1, ["OWNER"], false, true);

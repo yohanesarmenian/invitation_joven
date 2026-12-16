@@ -21,8 +21,9 @@ export function wibDateTimeField(scope: Page | Locator, name: string) {
   const group = scope.getByRole("group", { name, exact: true });
   return {
     group,
-    date: group.locator('button[aria-haspopup="dialog"]'),
+    date: group.locator('button[aria-haspopup="dialog"]:not([aria-label])'),
     time: group.getByRole("textbox", { name: "Jam (WIB)", exact: true }),
+    picker: group.getByRole("button", { name: "Pilih jam", exact: true }),
     clear: group.locator("button[title]"),
   };
 }
@@ -33,7 +34,19 @@ export async function setWibDateTime(
   name: string,
   value: string,
 ) {
-  const target = parse(value);
+  await pickWibDate(scope, name, value.slice(0, 10));
+  const field = wibDateTimeField(scope, name);
+  await field.time.fill(parse(value).time);
+  await field.time.blur();
+}
+
+/** Picks only the date in the calendar, e.g. "2027-01-09". */
+export async function pickWibDate(
+  scope: Page | Locator,
+  name: string,
+  date: string,
+) {
+  const target = parse(`${date}T00:00`);
   const field = wibDateTimeField(scope, name);
   const page = "page" in scope ? scope.page() : scope;
   const calendar = page.locator("[data-slot=popover-content]");
@@ -51,8 +64,6 @@ export async function setWibDateTime(
     .click();
   await expect(calendar).toHaveCount(0);
   await expect(field.date).toBeFocused();
-  await field.time.fill(target.time);
-  await field.time.blur();
 }
 
 export async function clearWibDateTime(scope: Page | Locator, name: string) {
@@ -69,4 +80,53 @@ export async function expectWibDateTime(
   const shown = value ? parse(value) : { label: "Pilih tanggal", time: "" };
   await expect(field.date).toHaveText(shown.label);
   await expect(field.time).toHaveValue(shown.time);
+}
+
+/** The clock dial inside the field's open picker. */
+export function wibClockDial(scope: Page | Locator) {
+  const page = "page" in scope ? scope.page() : scope;
+  const panel = page.getByRole("dialog", { name: "Pilih jam (WIB)" });
+  return { panel, dial: panel.getByRole("slider") };
+}
+
+/** Viewport point of an hour (face "Jam") or minute ("Menit") on the dial. */
+export async function wibDialPoint(
+  dial: Locator,
+  face: "Jam" | "Menit",
+  value: number,
+) {
+  const box = (await dial.boundingBox())!;
+  const radius = box.width / 2;
+  // Hours 00 and 13-23 sit on the inner ring, the rest on the outer one.
+  const inner = face === "Jam" && (value === 0 || value > 12);
+  const angle = (face === "Jam" ? (value % 12) / 12 : value / 60) * 2 * Math.PI;
+  const distance = (inner ? 0.45 : 0.85) * radius;
+  return {
+    x: box.x + radius + distance * Math.sin(angle),
+    y: box.y + radius - distance * Math.cos(angle),
+  };
+}
+
+/** Picks "HH:MM" on the clock dial by pointer: the hour, then the minute. */
+export async function pickWibTime(
+  scope: Page | Locator,
+  name: string,
+  value: string,
+) {
+  const [hour, minute] = value.split(":").map(Number);
+  const page = "page" in scope ? scope.page() : scope;
+  const field = wibDateTimeField(scope, name);
+  const { panel, dial } = wibClockDial(scope);
+  await expect(page.locator("[data-slot=popover-content]")).toHaveCount(0);
+  await field.picker.click();
+  for (const [face, target] of [
+    ["Jam", hour!],
+    ["Menit", minute!],
+  ] as const) {
+    await expect(dial).toHaveAccessibleName(face);
+    const point = await wibDialPoint(dial, face, target);
+    await page.mouse.click(point.x, point.y);
+  }
+  await expect(panel).toHaveCount(0);
+  await expect(field.picker).toBeFocused();
 }

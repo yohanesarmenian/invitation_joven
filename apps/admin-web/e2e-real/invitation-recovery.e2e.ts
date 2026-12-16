@@ -147,10 +147,10 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     ),
   ).toBe(true);
   const share = await page
-    .getByRole("link", { name: "Bagikan melalui WhatsApp" })
+    .getByRole("link", { name: "Bagikan lewat WhatsApp (tidak dicatat)" })
     .getAttribute("href");
   expect(
-    new URL(share!).origin === "https://wa.me" &&
+    share!.startsWith("whatsapp://send?") &&
       new URL(share!).searchParams.get("text")!.endsWith(publicUrl),
   ).toBe(true);
   expect(

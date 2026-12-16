@@ -95,7 +95,8 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
-  await expect(date).toBeFocused();
+  // The date is kept; only the missing time is named and focused.
+  await expect(time).toBeFocused();
   await expect(page.locator("#deadline-error")).toBeVisible();
   expect(posts).toBe(0);
   await date.focus();
@@ -105,7 +106,7 @@ test("deadline requires both fields, supports keyboard focus and sends exact Jak
     time.locator("xpath=ancestor::*[@data-slot='input-group'][1]"),
   ).toHaveCSS("outline-style", "solid");
   await page.keyboard.type("0030");
-  // Time, then its clear button, then the next field.
+  // Time, its picker, its clear button, then the next field.
   for (let step = 0; step < 4; step++) {
     await page.keyboard.press("Tab");
     if (

@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseRowAction } from "./helpers/row-menu";
-import { expectWibDateTime, wibDateTimeField } from "./helpers/wib-date-time";
+import {
+  expectWibDateTime,
+  pickWibTime,
+  wibDateTimeField,
+} from "./helpers/wib-date-time";
 
 // Audit O10/F07/F18: Acara is a table with a sheet editor and server-provided data.
 async function login(page: Page) {
@@ -110,6 +114,54 @@ test("Kosongkan waktu is an icon button on the same row as its date and time", a
     await field.clear.click();
     await expectWibDateTime(sheet, name, "");
   }
+});
+
+test("event end time: any minute from the lists, and a fixed time drops its error", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/events");
+  await chooseRowAction(row(page, "Resepsi"), "Ubah");
+  const sheet = page.getByRole("dialog", { name: "Ubah acara" });
+  const bodies: Array<{ startsAt: string | null; endsAt: string | null }> = [];
+  await page.route("**/api/admin/event-management/*", async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 409,
+      json: { error: { code: "CONFLICT", message: "Synthetic conflict" } },
+    });
+  });
+  const end = wibDateTimeField(sheet, "Selesai (WIB)");
+  const error = sheet.locator("#managed-endsAt-error");
+  const save = sheet.getByRole("button", {
+    name: "Simpan perubahan",
+    exact: true,
+  });
+  await end.time.fill("25.99");
+  await end.time.blur();
+  await expect(end.time).toHaveAttribute("aria-invalid", "true");
+  await save.click();
+  await expect(error).toHaveText(
+    "Jam tidak dikenali. Isi antara 00.00 dan 23.59, misalnya 19.30.",
+  );
+  await expect(end.date).toHaveAttribute("aria-invalid", "false");
+  await expect(end.time).toBeFocused();
+  expect(bodies).toHaveLength(0);
+
+  await pickWibTime(sheet, "Selesai (WIB)", "13:47");
+  await expect(end.time).toHaveValue("13.47");
+  await expect(error).toHaveCount(0);
+  await expect(end.time).toHaveAttribute("aria-invalid", "false");
+  const put = page.waitForResponse(
+    (response) => response.request().method() === "PUT",
+  );
+  await save.click();
+  await put;
+  expect(bodies.at(-1)).toMatchObject({
+    startsAt: "2027-02-14T03:00:00Z",
+    endsAt: "2027-02-14T06:47:00.000Z",
+  });
 });
 
 test("cancelling the deactivation dialog sends no save request", async ({

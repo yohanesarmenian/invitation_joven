@@ -981,7 +981,7 @@ describe("manual WhatsApp distribution", () => {
     expect(values[0]).toEqual([
       "Nama",
       "Pihak",
-      "Templat",
+      "Template",
       "Link undangan",
       "Pesan",
       "Nomor WhatsApp",

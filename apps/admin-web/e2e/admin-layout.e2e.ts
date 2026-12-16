@@ -95,7 +95,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
         "Acara",
         "Materi Acara",
         "Musik",
-        "Templat Pesan",
+        "Template Pesan",
         "Staf",
       ]) {
         await expect(
@@ -622,8 +622,19 @@ for (const width of [375, 1280]) {
         .getByText("Ucapan tamu", { exact: true })
         .filter({ visible: true }),
     ).toHaveCount(1);
-    // The ID stays as a reference; the visible target leads with words.
+    // The visible target leads with words; the ID stays one click away.
     const archived = row("Mengarsipkan undangan");
+    await expect(archived).not.toContainText(
+      "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+    );
+    await archived
+      .getByRole("button", { name: "ID undangan" })
+      .filter({ visible: true })
+      .click();
+    await expect(page.getByRole("dialog", { name: "ID undangan" })).toHaveText(
+      "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+    );
+    await page.keyboard.press("Escape");
     await expect(
       archived
         .getByRole("link", { name: "Buka undangan" })
@@ -647,8 +658,8 @@ for (const width of [375, 1280]) {
       "22 undangan, 51 tamu",
     );
     // Changed fields read as Indonesian words, never API field names.
-    const edited = row("Mengubah templat pesan");
-    await expect(edited).toContainText("Isi pesan, nama templat, pihak");
+    const edited = row("Mengubah template pesan");
+    await expect(edited).toContainText("Isi pesan, nama template, pihak");
     await expect(edited).not.toContainText("body");
     await expect(
       edited
@@ -662,10 +673,13 @@ for (const width of [375, 1280]) {
       "Nama undangan, batas waktu RSVP",
     );
     // A permanently deleted template keeps its final name, without a dead link.
-    for (const action of ["Menghapus templat pesan", "Mengarsipkan templat"]) {
+    for (const action of [
+      "Menghapus template pesan",
+      "Mengarsipkan template",
+    ]) {
       const gone = row(action);
       await expect(gone).toContainText("Kerabat Lama");
-      await expect(gone).toContainText("Templat sudah dihapus");
+      await expect(gone).toContainText("Template sudah dihapus");
       await expect(gone.getByRole("link")).toHaveCount(0);
     }
     // Staff access changes name the account and the role sets, never enum names.

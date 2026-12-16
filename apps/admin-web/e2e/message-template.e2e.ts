@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { interceptWhatsApp } from "./helpers/whatsapp";
 import { chooseOption } from "./helpers/choose-option";
 import { deleteDialogLook } from "./helpers/delete-dialog";
 import { chooseRowAction, openRowMenu } from "./helpers/row-menu";
@@ -24,14 +25,14 @@ test("a saved message template drives the preview and the copied message", async
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await login(page, "template-owner@example.com");
   await page.goto("/settings/message-template");
-  const template = page.getByRole("textbox", { name: "Templat umum" });
+  const template = page.getByRole("textbox", { name: "Pesan umum" });
   await expect(template).toHaveValue("Dear [Nama],\n\n[LINK UNDANGAN]");
-  const save = page.getByRole("button", { name: "Simpan Templat umum" });
+  const save = page.getByRole("button", { name: "Simpan pesan umum" });
   await expect(save).toBeDisabled();
 
   await template.fill("Halo [nama]!");
   await expect(
-    page.getByText("Templat belum memuat [LINK UNDANGAN]"),
+    page.getByText("Template belum memuat [LINK UNDANGAN]"),
   ).toBeVisible();
   await template.fill("Halo [nama]! [Acara] [link undangan]");
   await expect(
@@ -43,7 +44,7 @@ test("a saved message template drives the preview and the copied message", async
   await expect(
     page
       .locator("[data-sonner-toast]")
-      .filter({ hasText: "Templat umum disimpan." }),
+      .filter({ hasText: "Pesan umum disimpan." }),
   ).toHaveAttribute("data-type", "success");
   await expect(save).toBeDisabled();
 
@@ -79,17 +80,13 @@ test("a saved message template drives the preview and the copied message", async
   ).toBeVisible();
   expect(await clipboard()).toBe(detailText);
 
-  let sent: string | null = null;
-  await context.route("https://wa.me/**", async (route) => {
-    sent = new URL(route.request().url()).searchParams.get("text");
-    await route.fulfill({ body: "Intercepted WhatsApp handoff" });
-  });
+  const opened = await interceptWhatsApp(page);
   await chooseRowAction(row, "Kirim WhatsApp");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Pratinjau pesan")).toHaveValue(detailText);
   await dialog.getByRole("button", { name: "Buka WhatsApp" }).click();
-  await expect(page.getByText("Intercepted WhatsApp handoff")).toBeVisible();
-  expect(sent).toBe(detailText);
+  await expect.poll(() => opened.length).toBe(1);
+  expect(opened[0]!.searchParams.get("text")).toBe(detailText);
 });
 
 test("the invitation list downloads the Excel list the API builds", async ({
@@ -123,7 +120,7 @@ test("the export dialog counts and downloads exactly the chosen side and templat
   const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
   const count = dialog.getByTestId("messages-download-count");
   await expect(count).toHaveText("14 undangan aktif akan diunduh.");
-  await chooseOption(dialog, "Templat", "Keluarga Pria");
+  await chooseOption(dialog, "Template", "Keluarga Pria");
   await expect(count).toHaveText("1 undangan aktif akan diunduh.");
   await chooseOption(dialog, "Pihak", "Pihak Wanita");
   await expect(count).toHaveText(
@@ -140,7 +137,7 @@ test("the export dialog counts and downloads exactly the chosen side and templat
     `mock daftar-undangan workbook?side=GROOM&messageTemplate=${mockTemplateIds.family}`,
   );
   await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
-  await chooseOption(dialog, "Templat", "Belum ada templat (Templat umum)");
+  await chooseOption(dialog, "Template", "Belum ada template (pesan umum)");
   await expect(count).toHaveText("11 undangan aktif akan diunduh.");
 });
 
@@ -157,15 +154,15 @@ test("the template library creates, duplicates, archives and sets side defaults"
   await expect(rows).toHaveCount(1);
   await expect(row("Kerabat Lama")).toContainText("Diarsipkan");
   await page.getByRole("link", { name: /^Aktif/ }).click();
-  await chooseOption(page, "Pihak templat", "Pria");
+  await chooseOption(page, "Pihak template", "Pria");
   await expect(rows).toHaveCount(1);
-  await chooseOption(page, "Pihak templat", "Pihak apa saja");
+  await chooseOption(page, "Pihak template", "Pihak apa saja");
   await expect(rows).toHaveCount(2);
 
   // Create: a taken name (also among archived templates) stays on the form.
-  await page.getByRole("link", { name: "Buat templat" }).first().click();
+  await page.getByRole("link", { name: "Buat template" }).first().click();
   await expect(page).toHaveURL(/\/settings\/message-template\/new$/);
-  const name = page.getByLabel("Nama templat");
+  const name = page.getByLabel("Nama template");
   await name.fill("kerabat lama");
   await page
     .getByLabel("Isi pesan")
@@ -173,12 +170,12 @@ test("the template library creates, duplicates, archives and sets side defaults"
   await expect(page.getByTestId("message-template-preview")).toHaveText(
     "Halo Bapak Budi & Ibu Sari, mampir ya: https://undangan.contoh/i/budi-sari",
   );
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan template" }).click();
   await expect(
-    page.getByText("Nama ini sudah dipakai templat lain"),
+    page.getByText("Nama ini sudah dipakai template lain"),
   ).toBeVisible();
   await name.fill("Tetangga");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan template" }).click();
   await expect(
     page.locator("[data-sonner-toast]").filter({ hasText: "Tetangga dibuat." }),
   ).toBeVisible();
@@ -187,7 +184,7 @@ test("the template library creates, duplicates, archives and sets side defaults"
   // Duplicate pre-fills a new template and never saves on its own.
   await chooseRowAction(row("Keluarga Pria"), "Duplikat");
   await expect(
-    page.getByRole("heading", { name: "Duplikat templat" }),
+    page.getByRole("heading", { name: "Duplikat template" }),
   ).toBeVisible();
   await expect(name).toHaveValue("Salinan Keluarga Pria");
   await expect(page.getByRole("combobox", { name: "Pihak" })).toHaveText(
@@ -217,16 +214,16 @@ test("the template library creates, duplicates, archives and sets side defaults"
 
   // Archive explains that assignments stay put.
   await chooseRowAction(row("Teman Kantor"), "Arsipkan");
-  const confirm = page.getByRole("alertdialog", { name: "Arsipkan templat?" });
+  const confirm = page.getByRole("alertdialog", { name: "Arsipkan template?" });
   await expect(confirm).toContainText("Dipakai 1 undangan");
-  await expect(confirm).toContainText("tidak dipindahkan ke templat lain");
+  await expect(confirm).toContainText("tidak dipindahkan ke template lain");
   await expect(
     confirm.getByRole("link", { name: "Lihat undangan" }),
   ).toHaveAttribute(
     "href",
     `/invitations?messageTemplate=${mockTemplateIds.friends}`,
   );
-  await confirm.getByRole("button", { name: "Arsipkan templat" }).click();
+  await confirm.getByRole("button", { name: "Arsipkan template" }).click();
   await expect(
     page
       .locator("[data-sonner-toast]")
@@ -264,7 +261,7 @@ test("a template changed elsewhere reloads before it can be saved", async ({
   const body = page.getByLabel("Isi pesan");
   await body.fill("Halo [Nama]: [LINK UNDANGAN]");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
-  await expect(page.getByText("baru saja diubah di tempat lain")).toBeVisible();
+  await expect(page.getByText("Template ini sudah berubah.")).toBeVisible();
   await page.getByRole("button", { name: "Muat versi terbaru" }).click();
   await expect(body).toHaveValue(/Salam hangat, keluarga besar\.$/);
   await body.fill("Halo [Nama]: [LINK UNDANGAN]");
@@ -272,7 +269,7 @@ test("a template changed elsewhere reloads before it can be saved", async ({
   await expect(
     page
       .locator("[data-sonner-toast]")
-      .filter({ hasText: "Perubahan templat disimpan." }),
+      .filter({ hasText: "Perubahan template disimpan." }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/settings\/message-template$/);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -284,7 +281,7 @@ test("cancelling a changed template asks first and keeps the draft unless it is 
   await login(page, "msgtpl-cancel@example.com");
   const library = /\/settings\/message-template$/;
   const rows = page.getByTestId("message-template-row");
-  const name = page.getByLabel("Nama templat");
+  const name = page.getByLabel("Nama template");
   const body = page.getByLabel("Isi pesan");
   const batal = page.getByRole("button", { name: "Batal", exact: true });
   const discard = page.getByRole("alertdialog", { name: "Buang perubahan?" });
@@ -358,18 +355,18 @@ test("sharing uses the assigned template and a one-time override that is never s
     results.getByRole("row").filter({ hasText: name });
   await expect(
     row("Household 01").getByTestId("invitation-template"),
-  ).toHaveAttribute("data-template", "Templat: Keluarga Pria");
+  ).toHaveAttribute("data-template", "Template: Keluarga Pria");
   await expect(
     row("Household 05").getByTestId("invitation-template"),
-  ).toHaveAttribute("data-template", "Templat: Kerabat Lama (diarsipkan)");
+  ).toHaveAttribute("data-template", "Template: Kerabat Lama (diarsipkan)");
   await expect(
     row("Household 09").getByTestId("invitation-template"),
-  ).toHaveAttribute("data-template", "Templat: Templat umum");
+  ).toHaveAttribute("data-template", "Template: Pesan umum");
 
   await page
     .getByRole("button", { name: "Filter lainnya", exact: true })
     .click();
-  await chooseOption(page, "Templat pesan", "Teman Kantor");
+  await chooseOption(page, "Template pesan", "Teman Kantor");
   await expect(page).toHaveURL(
     new RegExp(`messageTemplate=${mockTemplateIds.friends}`),
   );
@@ -385,9 +382,9 @@ test("sharing uses the assigned template and a one-time override that is never s
   await expect(dialog.getByLabel("Pratinjau pesan")).toHaveValue(
     /^Halo Greeting 1, keluarga pria mengundang Anda: http:\/\/localhost:3000\/i\//,
   );
-  await chooseOption(dialog, "Templat untuk pesan ini", "Templat umum");
+  await chooseOption(dialog, "Template untuk pesan ini", "Pesan umum");
   await expect(dialog.getByTestId("share-template")).toHaveText(
-    "Templat umum · hanya untuk pesan ini",
+    "Pesan umum · hanya untuk pesan ini",
   );
   await expect(dialog.getByLabel("Pratinjau pesan")).toHaveValue(
     /^Dear Greeting 1,/,
@@ -420,7 +417,7 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   const row = (name: string) =>
     results.getByRole("row").filter({ hasText: name });
   const toolbar = page.getByRole("region", { name: "Pilihan undangan" });
-  const templates = toolbar.getByRole("button", { name: "Templat…" });
+  const templates = toolbar.getByRole("button", { name: "Template…" });
   await expect(toolbar).toHaveCount(0);
 
   // An archived first pick locks the selection to permanent delete: no template action.
@@ -430,11 +427,11 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   await page.getByRole("checkbox", { name: "Pilih Household 02" }).uncheck();
   await expect(toolbar).toHaveCount(0);
 
-  const dialog = page.getByRole("dialog", { name: "Templat pesan" });
+  const dialog = page.getByRole("dialog", { name: "Template pesan" });
   const plan = dialog.getByTestId("bulk-template-plan");
   const offered = async (names: string[]) => {
     await dialog
-      .getByRole("combobox", { name: "Templat", exact: true })
+      .getByRole("combobox", { name: "Template", exact: true })
       .click();
     await expect(page.getByRole("option")).toHaveText(names);
     await page.keyboard.press("Escape");
@@ -447,7 +444,7 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   await offered([
     "Keluarga Pria",
     "Teman Kantor",
-    "Templat umum (kosongkan templat)",
+    "Pesan umum (kosongkan template)",
   ]);
   await dialog.getByRole("button", { name: "Batal" }).click();
   await expect(dialog).toBeHidden();
@@ -460,14 +457,14 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   ).toBeVisible();
   await templates.click();
   await expect(dialog).toContainText(
-    "Hanya templat aktif yang cocok dengan pihak semua undangan ini yang ditampilkan.",
+    "Hanya template aktif yang cocok dengan pihak semua undangan ini yang ditampilkan.",
   );
-  await offered(["Teman Kantor", "Templat umum (kosongkan templat)"]);
+  await offered(["Teman Kantor", "Pesan umum (kosongkan template)"]);
   await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeDisabled();
-  await chooseOption(dialog, "Templat", "Teman Kantor");
+  await chooseOption(dialog, "Template", "Teman Kantor");
   await expect(plan).toContainText("1 undangan akan memakai Teman Kantor.");
   await expect(plan).toContainText(
-    "1 di antaranya sudah punya templat lain yang akan diganti.",
+    "1 di antaranya sudah punya template lain yang akan diganti.",
   );
   await expect(plan).toContainText(
     "1 sudah memakai Teman Kantor dan tidak berubah.",
@@ -482,23 +479,23 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   await expect(toolbar).toHaveCount(0);
   await expect(
     row("Household 01").getByTestId("invitation-template"),
-  ).toHaveAttribute("data-template", "Templat: Teman Kantor");
+  ).toHaveAttribute("data-template", "Template: Teman Kantor");
 
   // Clearing returns every selected row to the general template.
   await page.getByRole("checkbox", { name: "Pilih Household 01" }).check();
   await page.getByRole("checkbox", { name: "Pilih Household 03" }).check();
   await templates.click();
-  await chooseOption(dialog, "Templat", "Templat umum (kosongkan templat)");
-  await expect(plan).toContainText("2 undangan akan memakai Templat umum.");
+  await chooseOption(dialog, "Template", "Pesan umum (kosongkan template)");
+  await expect(plan).toContainText("2 undangan akan memakai pesan umum.");
   await dialog.getByRole("button", { name: "Kosongkan 2 undangan" }).click();
   await expect(
     page.locator("[data-sonner-toast]").filter({
-      hasText: "2 undangan kembali memakai Templat umum.",
+      hasText: "2 undangan kembali memakai pesan umum.",
     }),
   ).toBeVisible();
   await expect(
     row("Household 03").getByTestId("invitation-template"),
-  ).toHaveAttribute("data-template", "Templat: Templat umum");
+  ).toHaveAttribute("data-template", "Template: Pesan umum");
 
   // A new list URL starts with nothing selected.
   await page.getByRole("checkbox", { name: "Pilih Household 05" }).check();
@@ -515,9 +512,9 @@ test("a bulk assignment that meets someone else's edit changes nothing and can b
   await page.getByRole("checkbox", { name: "Pilih Household 01" }).check();
   await page.getByRole("checkbox", { name: "Pilih Household 09" }).check();
   const toolbar = page.getByRole("region", { name: "Pilihan undangan" });
-  await toolbar.getByRole("button", { name: "Templat…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Templat pesan" });
-  await chooseOption(dialog, "Templat", "Teman Kantor");
+  await toolbar.getByRole("button", { name: "Template…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Template pesan" });
+  await chooseOption(dialog, "Template", "Teman Kantor");
   await dialog.getByRole("button", { name: "Tetapkan ke 2 undangan" }).click();
   await expect(dialog).toContainText(
     "Sebagian undangan baru saja diubah atau diarsipkan di tempat lain, jadi belum ada yang diubah.",
@@ -529,7 +526,7 @@ test("a bulk assignment that meets someone else's edit changes nothing and can b
       .locator("tbody tr")
       .filter({ hasText: "Household 01" })
       .getByTestId("invitation-template"),
-  ).toHaveAttribute("data-template", "Templat: Templat umum");
+  ).toHaveAttribute("data-template", "Template: Pesan umum");
   await expect(dialog.getByTestId("bulk-template-plan")).not.toContainText(
     "akan diganti",
   );
@@ -547,12 +544,12 @@ test("invitation forms offer only fitting templates and flag a side change", asy
 }) => {
   await login(page, "msgtpl-form@example.com");
   await page.goto("/invitations/new");
-  const template = page.getByRole("combobox", { name: "Templat pesan" });
-  await expect(template).toHaveText("Templat umum (tanpa templat)");
-  await chooseOption(page, "Templat pesan", "Keluarga Pria");
+  const template = page.getByRole("combobox", { name: "Template pesan" });
+  await expect(template).toHaveText("Pakai pesan umum");
+  await chooseOption(page, "Template pesan", "Keluarga Pria");
   await chooseOption(page, "Pihak", "Pihak Wanita");
   await expect(page.locator("#messageTemplateId-error")).toHaveText(
-    "Keluarga Pria khusus pihak Pria. Pilih templat lain atau Templat umum.",
+    "Keluarga Pria khusus pihak Pria. Pilih template lain atau pesan umum.",
   );
   await template.click();
   await expect(page.getByRole("option", { name: "Keluarga Pria" })).toHaveCount(
@@ -563,7 +560,7 @@ test("invitation forms offer only fitting templates and flag a side change", asy
   );
   await page.getByRole("option", { name: "Teman Kantor", exact: true }).click();
   await expect(page.locator("#messageTemplateId-error")).toHaveCount(0);
-  await page.getByLabel("Nama lengkap", { exact: true }).fill("Tamu templat");
+  await page.getByLabel("Nama lengkap", { exact: true }).fill("Tamu template");
   const sessions = page.getByRole("group", { name: "Acara", exact: true });
   await sessions.getByRole("checkbox", { name: "Ceremony" }).check();
   const request = page.waitForRequest(
@@ -590,7 +587,7 @@ test("invitation forms offer only fitting templates and flag a side change", asy
   expect((await patch).postDataJSON()).not.toHaveProperty("messageTemplateId");
   await expect(page).toHaveURL(/updated=1/);
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000005/edit");
-  await chooseOption(page, "Templat pesan", "Templat umum (tanpa templat)");
+  await chooseOption(page, "Template pesan", "Pakai pesan umum");
   patch = page.waitForRequest((candidate) => candidate.method() === "PATCH");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   expect((await patch).postDataJSON()).toMatchObject({
@@ -628,7 +625,7 @@ test("a manager's refused side change asks for the owner without naming a templa
   );
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
   await expect(
-    page.getByRole("combobox", { name: "Templat pesan" }),
+    page.getByRole("combobox", { name: "Template pesan" }),
   ).toHaveCount(0);
   await chooseOption(page, "Pihak", "Pihak Wanita");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
@@ -638,7 +635,7 @@ test("a manager's refused side change asks for the owner without naming a templa
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(page.getByText("Pilih templat lain")).toHaveCount(0);
+  await expect(page.getByText("Pilih template lain")).toHaveCount(0);
   await expect(page).toHaveURL(/\/edit$/);
 });
 
@@ -654,7 +651,7 @@ test("the export dialog starts from the list's side and template filters", async
   await expect(dialog.getByRole("combobox", { name: "Pihak" })).toHaveText(
     "Pihak Pria",
   );
-  await expect(dialog.getByRole("combobox", { name: "Templat" })).toHaveText(
+  await expect(dialog.getByRole("combobox", { name: "Template" })).toHaveText(
     "Keluarga Pria",
   );
   await expect(dialog.getByTestId("messages-download-count")).toHaveText(
@@ -681,7 +678,7 @@ test("the filter popover fits every screen width and scrolls when the screen is 
     await page.setViewportSize({ width, height: 900 });
     await trigger.click();
     await expect(
-      popover.getByRole("combobox", { name: "Templat pesan" }),
+      popover.getByRole("combobox", { name: "Template pesan" }),
     ).toBeInViewport({ ratio: 1 });
     await settled();
     const box = await popover.evaluate((el) => {
@@ -703,19 +700,20 @@ test("the filter popover fits every screen width and scrolls when the screen is 
   }
 
   // A short phone screen scrolls the panel instead of pushing filters off screen.
-  await page.setViewportSize({ width: 320, height: 480 });
+  // The phone list puts the totals last, so the trigger sits higher and needs a shorter screen.
+  await page.setViewportSize({ width: 320, height: 400 });
   await trigger.click();
   await settled();
   const fit = await popover.evaluate((el) => ({
     bottom: el.getBoundingClientRect().bottom,
     scrolls: el.scrollHeight > el.clientHeight,
   }));
-  expect(fit.bottom).toBeLessThanOrEqual(480);
+  expect(fit.bottom).toBeLessThanOrEqual(400);
   expect(fit.scrolls).toBe(true);
   const last = popover.getByRole("combobox", { name: "Kriteria acara" });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
-  await chooseOption(page, "Templat pesan", "Teman Kantor");
+  await chooseOption(page, "Template pesan", "Teman Kantor");
   await expect(page).toHaveURL(
     new RegExp(`messageTemplate=${mockTemplateIds.friends}`),
   );
@@ -727,16 +725,16 @@ async function archivedUnused(page: Page, name: string) {
     .getByTestId("message-template-row")
     .filter({ hasText: name });
   await page.goto("/settings/message-template/new");
-  await page.getByLabel("Nama templat").fill(name);
+  await page.getByLabel("Nama template").fill(name);
   await page.getByLabel("Isi pesan").fill("Halo [Nama]: [LINK UNDANGAN]");
-  await page.getByRole("button", { name: "Simpan templat" }).click();
+  await page.getByRole("button", { name: "Simpan template" }).click();
   await expect(
     page.locator("[data-sonner-toast]").filter({ hasText: `${name} dibuat.` }),
   ).toBeVisible();
   await chooseRowAction(row, "Arsipkan");
   await page
-    .getByRole("alertdialog", { name: "Arsipkan templat?" })
-    .getByRole("button", { name: "Arsipkan templat" })
+    .getByRole("alertdialog", { name: "Arsipkan template?" })
+    .getByRole("button", { name: "Arsipkan template" })
     .click();
   await expect(row).toHaveCount(0);
   await page.getByRole("link", { name: /^Diarsipkan/ }).click();
@@ -753,7 +751,7 @@ for (const width of [320, 375, 1280]) {
     await page.goto("/settings/message-template");
     const rows = page.getByTestId("message-template-row");
     const row = (name: string) => rows.filter({ hasText: name });
-    const capacity = page.getByText(/dari 200 templat/);
+    const capacity = page.getByText(/dari 200 template/);
     const fits = () =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     const menuItems = async (name: string) => {
@@ -781,7 +779,7 @@ for (const width of [320, 375, 1280]) {
     // Still assigned (an archived invitation counts too): blocked, counted, with a way to see them.
     await chooseRowAction(row("Kerabat Lama"), "Hapus permanen");
     const blocked = page.getByRole("alertdialog", {
-      name: "Templat masih dipakai",
+      name: "Template masih dipakai",
     });
     await expect(blocked).toContainText(
       "Masih dipakai 1 undangan, termasuk undangan yang diarsipkan.",
@@ -803,11 +801,11 @@ for (const width of [320, 375, 1280]) {
     // Archived and unused: a muted, irreversible confirmation that frees the name and the slot.
     const gone = await archivedUnused(page, "Sementara");
     await expect(capacity).toHaveText(
-      "4 dari 200 templat, termasuk yang diarsipkan",
+      "4 dari 200 template, termasuk yang diarsipkan",
     );
     await chooseRowAction(gone, "Hapus permanen");
     const confirm = page.getByRole("alertdialog", {
-      name: "Hapus templat permanen?",
+      name: "Hapus template permanen?",
     });
     await expect(confirm).toContainText(
       "Sementara akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
@@ -828,7 +826,7 @@ for (const width of [320, 375, 1280]) {
     await expect(confirm).toBeHidden();
     await expect(gone).toHaveCount(0);
     await expect(capacity).toHaveText(
-      "3 dari 200 templat, termasuk yang diarsipkan",
+      "3 dari 200 template, termasuk yang diarsipkan",
     );
     await archivedUnused(page, "Sementara");
   });
@@ -841,17 +839,17 @@ test("a delete that meets a new assignment changes nothing and says why", async 
   const row = await archivedUnused(page, "Sementara");
   await chooseRowAction(row, "Hapus permanen");
   await page
-    .getByRole("alertdialog", { name: "Hapus templat permanen?" })
+    .getByRole("alertdialog", { name: "Hapus template permanen?" })
     .getByRole("button", { name: "Hapus permanen" })
     .click();
   await expect(
     page.getByText(
-      "Templat ini masih dipakai undangan atau menjadi templat bawaan, jadi tidak dihapus. Daftar sudah dimuat ulang.",
+      "Template ini masih dipakai undangan atau menjadi template default, jadi tidak dihapus. Daftar sudah dimuat ulang.",
     ),
   ).toBeVisible();
   await expect(row).toContainText("Dipakai 1 undangan");
   await chooseRowAction(row, "Hapus permanen");
   await expect(
-    page.getByRole("alertdialog", { name: "Templat masih dipakai" }),
+    page.getByRole("alertdialog", { name: "Template masih dipakai" }),
   ).toContainText("Masih dipakai 1 undangan");
 });

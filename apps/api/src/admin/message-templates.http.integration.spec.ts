@@ -707,7 +707,7 @@ describe("message template library HTTP integration", () => {
         invitation.side ? sideLabel[invitation.side] : "",
         invitation.messageTemplateId
           ? labels.get(invitation.messageTemplateId)
-          : "Templat umum",
+          : "Pesan umum",
         link,
         fillMessageTemplate(
           invitation.messageTemplateId

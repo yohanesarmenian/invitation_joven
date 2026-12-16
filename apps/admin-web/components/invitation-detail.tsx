@@ -10,6 +10,7 @@ import { InvitationActions } from "./invitation-actions";
 import { displayPhone } from "../src/invitations/phone";
 import { PersonalInviteMessage } from "./personal-invite-message";
 import { InvitationRowSharing } from "./invitation-row-sharing";
+import { AssignedSend } from "./send-confirmation";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailTabs } from "./invitation-detail-tabs";
 import { RsvpStatusBadge } from "./status-badge";
@@ -62,6 +63,7 @@ export function InvitationDetail({
   events,
   invitation,
   owner,
+  sender = false,
   publicInvitationOrigin,
 }: {
   csrfToken: string;
@@ -69,6 +71,8 @@ export function InvitationDetail({
   invitation: Invitation;
   /** Admin undangan: link copy only, read-only guests, no activity or lifecycle actions. */
   owner: boolean;
+  /** Admin undangan with the sender role: the assigned invitation goes through the queue's handoff. */
+  sender?: boolean;
   publicInvitationOrigin?: string | null;
 }) {
   const rsvpStatus = (
@@ -100,13 +104,13 @@ export function InvitationDetail({
               <DefinitionList
                 rows={[
                   {
-                    label: "Acara yang dapat dihadiri",
+                    label: "Acara dalam undangan ini",
                     value: (
                       <InvitationSessionLabels
                         sessions={invitation.eligibility.map(
                           ({ event }) => event,
                         )}
-                        empty="Belum ada acara yang dapat dihadiri"
+                        empty="Belum ada acara dalam undangan ini"
                       />
                     ),
                   },
@@ -140,6 +144,19 @@ export function InvitationDetail({
             <CardContent>
               {invitation.status === "ARCHIVED" ? (
                 <p>Undangan yang diarsipkan tidak dapat dibagikan.</p>
+              ) : publicInvitationOrigin && !owner && sender ? (
+                <AssignedSend
+                  invitationId={invitation.id}
+                  recipientPhone={invitation.recipientPhone ?? null}
+                  csrfToken={csrfToken}
+                  copyLink={
+                    <InvitationRowSharing
+                      invitationId={invitation.id}
+                      publicInvitationOrigin={publicInvitationOrigin}
+                      copyOnly
+                    />
+                  }
+                />
               ) : publicInvitationOrigin && !owner ? (
                 <div className="grid justify-items-start gap-3">
                   <InvitationRowSharing
@@ -151,8 +168,10 @@ export function InvitationDetail({
               ) : publicInvitationOrigin ? (
                 <PersonalInviteMessage
                   key={invitation.updatedAt}
+                  csrfToken={csrfToken}
                   invitationId={invitation.id}
                   publicInvitationOrigin={publicInvitationOrigin}
+                  recipientPhone={invitation.recipientPhone ?? null}
                   copyLink={
                     <InvitationRowSharing
                       invitationId={invitation.id}
@@ -174,7 +193,7 @@ export function InvitationDetail({
           >
             <CardTitle asChild className="text-base">
               <h2 id="guest-management" tabIndex={-1}>
-                Tamu dan acara yang dapat dihadiri
+                Tamu dan acara
               </h2>
             </CardTitle>
             {owner ? (

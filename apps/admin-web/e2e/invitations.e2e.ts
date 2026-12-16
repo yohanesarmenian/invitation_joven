@@ -1,7 +1,14 @@
 import { checkConfirmationKeyboard } from "./confirmation-keyboard";
 import { expect, test, type Page } from "@playwright/test";
+import { interceptWhatsApp } from "./helpers/whatsapp";
 import { chooseOption } from "./helpers/choose-option";
-import { setWibDateTime } from "./helpers/wib-date-time";
+import {
+  pickWibDate,
+  pickWibTime,
+  expectWibDateTime,
+  setWibDateTime,
+  wibDateTimeField,
+} from "./helpers/wib-date-time";
 import {
   chooseRowAction,
   openRowMenu,
@@ -122,6 +129,7 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
       },
     });
   });
+  const opened = await interceptWhatsApp(page);
   await login(page, "sharing-owner@example.com");
   await page.goto("/invitations");
   const results = page.getByRole("region", {
@@ -205,22 +213,11 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
 
     await chooseRowAction(second, "Kirim WhatsApp");
     await expect(dialog).toContainText("Periksa penerima");
-    await page.context().route("https://wa.me/**", async (route) => {
-      expect(
-        new URL(route.request().url()).searchParams
-          .get("text")
-          ?.endsWith(secondLink),
-      ).toBe(true);
-      expect(route.request().headers().referer).toBeUndefined();
-      await route.fulfill({
-        status: 200,
-        contentType: "text/plain",
-        body: "Synthetic handoff",
-      });
-    });
     await dialog.getByRole("button", { name: "Buka WhatsApp" }).click();
-    await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
-    await expect(page.getByText("Synthetic handoff")).toBeVisible();
+    await expect.poll(() => opened.length).toBe(1);
+    expect(opened[0]!.searchParams.get("text")?.endsWith(secondLink)).toBe(
+      true,
+    );
     expect(calls).toEqual([
       firstId,
       "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
@@ -234,7 +231,6 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
 
 test("WhatsApp freshness rejects unexpected responses without opening an external page", async ({
   page,
-  context,
 }) => {
   await login(page, "sharing-check-owner@example.com");
   await page.goto("/invitations");
@@ -245,11 +241,7 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
     .getByRole("button", { name: "Buka WhatsApp" });
   const valid = `http://localhost:3000/i/${"a".repeat(43)}`;
   const endpoint = "**/api/admin/invitations/*/public-url";
-  let external = 0;
-  await context.route("https://wa.me/**", async (route) => {
-    external += 1;
-    await route.abort();
-  });
+  const opened = await interceptWhatsApp(page);
   const failures = [
     { status: 403, message: "tidak memiliki akses" },
     { status: 404, message: "tidak ditemukan" },
@@ -291,13 +283,12 @@ test("WhatsApp freshness rejects unexpected responses without opening an externa
       page.locator("[data-sonner-toast]").filter({ hasText: failure.message }),
     ).not.toHaveCount(0);
     await expect(handoff).toHaveCount(0);
-    expect(external).toBe(0);
+    expect(opened).toHaveLength(0);
   }
 });
 
 test("pending WhatsApp validation runs once and cancels on navigation or dismissal", async ({
   page,
-  context,
 }) => {
   await login(page, "sharing-navigation-owner@example.com");
   await page.goto("/invitations");
@@ -308,11 +299,7 @@ test("pending WhatsApp validation runs once and cancels on navigation or dismiss
   const endpoint = "**/api/admin/invitations/*/public-url";
   let delayed: (() => Promise<void>) | undefined;
   let currentCalls = 0;
-  let external = 0;
-  await context.route("https://wa.me/**", async (route) => {
-    external += 1;
-    await route.abort();
-  });
+  const opened = await interceptWhatsApp(page);
   await page.route(endpoint, async (route) => {
     currentCalls += 1;
     await delayed?.();
@@ -355,7 +342,7 @@ test("pending WhatsApp validation runs once and cancels on navigation or dismiss
       delayed = undefined;
     }
     await page.waitForTimeout(500);
-    expect(external).toBe(0);
+    expect(opened).toHaveLength(0);
     if (exit === "navigate") {
       await page.goForward();
       await expect(dialog).toHaveCount(0);
@@ -510,7 +497,7 @@ test("multiple active sessions require explicit selection before create", async 
       posts++;
   });
   await create.click();
-  await expect(sessions).toContainText("Pilih minimal satu acara aktif.");
+  await expect(sessions).toContainText("Pilih setidaknya satu acara aktif.");
   expect(posts).toBe(0);
 
   await reception.check();
@@ -570,6 +557,58 @@ test("create form payload is unchanged by Checkbox migration", async ({
     ],
     invitees: [{ fullName: "Payload guest", category: "ADULT", label: null }],
   });
+});
+
+test("create deadline: a picked date waits for a dial-picked time, saves that WIB minute and reopens on it", async ({
+  page,
+}) => {
+  // Its own owner: the mock keeps created invitations per login email.
+  await form(page, "create-deadline@example.com");
+  const name = "Batas waktu RSVP (WIB)";
+  const deadline = wibDateTimeField(page, name);
+  const error = page.locator("#deadline-error");
+  const bodies: Array<{ rsvpDeadlineAt: string | null }> = [];
+  await page.route("**/api/admin/invitations", async (route) => {
+    if (route.request().method() === "POST")
+      bodies.push(route.request().postDataJSON());
+    await route.continue();
+  });
+  await pickWibDate(page, name, "2027-06-01");
+  await expect(deadline.time).toHaveValue("");
+  await expect(deadline.time).toHaveAttribute("placeholder", "--.--");
+  const create = page.getByRole("button", {
+    name: "Buat undangan",
+    exact: true,
+  });
+  await create.click();
+  await expect(error).toHaveText("Pilih atau ketik jam, misalnya 19.30.");
+  await expect(deadline.date).toHaveAttribute("aria-invalid", "false");
+  await expect(deadline.time).toBeFocused();
+  expect(bodies).toHaveLength(0);
+
+  await pickWibTime(page, name, "19:47");
+  await expect(deadline.time).toHaveValue("19.47");
+  await expect(error).toHaveCount(0);
+  await expect(deadline.date).toHaveText("1 Jun 2027");
+  await create.click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Undangan berhasil dibuat",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0]!.rsvpDeadlineAt).toBe("2027-06-01T12:47:00.000Z");
+
+  await page
+    .getByRole("link", { name: "Kembali ke undangan", exact: true })
+    .last()
+    .click();
+  await page
+    .getByRole("link", { name: "New sample household", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
+  await expectWibDateTime(page, "Batas waktu RSVP", "2027-06-01T19:47");
 });
 
 test("unavailable session storage blocks create before any POST", async ({
@@ -728,7 +767,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     .inputValue();
   expect(new URL(publicUrl).pathname).toMatch(/^\/i\/[\w-]{43}$/);
   const share = await page
-    .getByRole("link", { name: "Bagikan melalui WhatsApp" })
+    .getByRole("link", { name: "Bagikan lewat WhatsApp (tidak dicatat)" })
     .getAttribute("href");
   expect(new URL(share!).searchParams.get("text")!.endsWith(publicUrl)).toBe(
     true,
@@ -1284,9 +1323,9 @@ test("client validation focuses errors without POST, dynamic remove retains rows
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
   await expect(page.locator("#invitee-0")).toBeFocused();
-  await expect(page.getByText("Pilih minimal satu acara aktif.")).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByText("Pilih setidaknya satu acara aktif."),
+  ).toHaveCount(0);
   expect(posts).toBe(0);
   await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
   await page.locator("#invitee-1").fill("Keep guest");
