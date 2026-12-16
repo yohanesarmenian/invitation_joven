@@ -61,10 +61,21 @@ test("OWNER assigns an inviter and exports that side and inviter on mobile", asy
       .locator("..")
       .locator(":scope > span")
       .first();
+    // The long greeting may be ellipsized. The side and inviter must stay visible.
+    const label = "Pihak Wanita · Ayah";
+    await expect(metadata).toContainText(label);
     expect(
-      await metadata.evaluate(
-        (element) => element.scrollWidth <= element.clientWidth,
-      ),
+      await metadata.evaluate((element, text) => {
+        const range = document.createRange();
+        const start = element.textContent!.indexOf(text);
+        const node = element.firstChild!;
+        range.setStart(node, start);
+        range.setEnd(node, start + text.length);
+        return (
+          range.getBoundingClientRect().right <=
+          element.getBoundingClientRect().right
+        );
+      }, label),
     ).toBe(true);
     await page.setViewportSize({ width: 375, height: 667 });
     await page.getByRole("button", { name: "Filter lainnya" }).click();

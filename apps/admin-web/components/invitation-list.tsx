@@ -337,20 +337,18 @@ export function InvitationList({
                       >
                         {item.displayName}
                       </Link>
-                      <span className="block text-xs text-muted-foreground md:flex md:max-w-48 md:items-baseline md:gap-1 xl:max-w-40 2xl:max-w-80">
-                        {/* The Status column only shows from xl; first, so truncation never cuts it. */}
+                      {/* Keep the side and inviter ahead of greetings that can be ellipsized. */}
+                      <span className="block text-xs text-muted-foreground wrap-anywhere md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80">
                         {item.status === "ARCHIVED" && (
                           <span className="xl:hidden">Diarsipkan · </span>
                         )}
-                        {item.greetingName && (
-                          <span className="min-w-0 wrap-anywhere md:truncate">
-                            {item.greetingName} ·{" "}
-                          </span>
-                        )}
-                        <span className="max-w-full shrink-0">
-                          {sideLabel(item.side)}
-                          {item.inviter && ` · ${inviterLabel(item.inviter)}`}
-                        </span>
+                        {[
+                          sideLabel(item.side),
+                          item.inviter && inviterLabel(item.inviter),
+                          item.greetingName,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </TableHead>
                     <TableCell role="cell" className="hidden xl:table-cell">
