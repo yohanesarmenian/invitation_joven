@@ -137,7 +137,7 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
   const firstId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
   const secondId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000003";
   const firstLink = `http://localhost:3000/i/${"a".repeat(43)}`;
-  const secondLink = `http://localhost:3000/i/${"b".repeat(43)}`;
+  const secondLink = `http://localhost:3000/i/mock-${secondId}-1`;
   const wrongOriginLink = `https://untrusted.example.invalid/i/${"c".repeat(43)}`;
   const calls: string[] = [];
   let releaseFirst: () => void = () => undefined;
@@ -147,17 +147,14 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
   await page.route("**/api/admin/invitations/*/public-url", async (route) => {
     const id = new URL(route.request().url()).pathname.split("/")[4]!;
     calls.push(id);
+    // Let the mock API serve the same current link for preview and WhatsApp handoff.
+    if (id === secondId) return route.continue();
     if (id === firstId) await held;
     await route.fulfill({
       status: 200,
       json: {
         publicTokenVersion: 1,
-        publicUrl:
-          id === firstId
-            ? firstLink
-            : id === secondId
-              ? secondLink
-              : wrongOriginLink,
+        publicUrl: id === firstId ? firstLink : wrongOriginLink,
       },
     });
   });
