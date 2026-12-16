@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import {
@@ -20,8 +20,14 @@ export function RowActions({
 }) {
   // A click before hydration would be lost, so the trigger waits like the other row buttons.
   const hydrated = useHydrated();
+  // Each open mounts fresh content: reopening one still in its exit animation would reuse it, and Radix
+  // only moves focus into a menu when it mounts.
+  const [opens, setOpens] = useState(0);
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu
+      modal={false}
+      onOpenChange={(open) => open && setOpens((count) => count + 1)}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -44,6 +50,7 @@ export function RowActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        key={opens}
         align="end"
         className="w-max max-w-[calc(100vw-2rem)]"
       >
