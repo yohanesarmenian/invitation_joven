@@ -228,13 +228,20 @@ test("OWNER deletes one invitation from its row menu and archived ones in bulk",
       }),
     ).toBe(2);
 
+    // The last-page bulk delete removed exactly one of the remaining archived invitations.
+    const lastPage = [];
+    for (const item of archived.slice(2))
+      if (!(await exists(item.id))) lastPage.push(item.id);
+    expect(lastPage).toHaveLength(1);
+
     await page.goto("/settings/activity");
     const deleted = page
       .getByRole("region", { name: "Tabel aktivitas" })
       .getByRole("row")
       .filter({ hasText: "Menghapus undangan" })
       .filter({ hasText: fixture.owner.email });
-    await expect(deleted).toHaveCount(3);
+    // One event per deleted invitation: the row-menu delete and both bulk deletes.
+    await expect(deleted).toHaveCount(4);
     // The rows read "Undangan sudah dihapus"; each ID stays one click away.
     const ids: string[] = [];
     for (const row of await deleted.all()) {
@@ -248,7 +255,7 @@ test("OWNER deletes one invitation from its row menu and archived ones in bulk",
       await expect(tip).toBeHidden();
     }
     expect(ids.sort()).toEqual(
-      [single.id, archived[0]!.id, archived[1]!.id].sort(),
+      [single.id, archived[0]!.id, archived[1]!.id, ...lastPage].sort(),
     );
   } finally {
     await fixture.cleanup();
