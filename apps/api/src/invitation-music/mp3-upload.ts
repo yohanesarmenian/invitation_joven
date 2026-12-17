@@ -2,7 +2,7 @@ import { setImmediate } from "node:timers/promises";
 import { MPEGDecoder } from "mpg123-decoder";
 import { validationError } from "../auth/auth-errors.js";
 
-export const MAX_MUSIC_BYTES = 5 * 1024 * 1024;
+export const MAX_MUSIC_BYTES = 10 * 1024 * 1024;
 const musicTypes = new Set([
   "audio/mpeg",
   "audio/mp3",

@@ -221,7 +221,7 @@ describe("invitation music with PostgreSQL and real admin authentication", () =>
         .statusCode,
     ).toBe(400);
     expect(
-      (await upload(original.version, Buffer.alloc(5 * 1024 * 1024 + 1)))
+      (await upload(original.version, Buffer.alloc(10 * 1024 * 1024 + 1)))
         .statusCode,
     ).toBe(400);
     expect(
@@ -288,6 +288,16 @@ describe("invitation music with PostgreSQL and real admin authentication", () =>
           })
         ).statusCode,
       ).toBe(401);
+      // Above the old 5 MiB limit, which the API and the SQL check both enforced.
+      const large = Buffer.concat(
+        Array<Buffer>(Math.ceil((6 * 1024 * 1024) / mp3Frame.length)).fill(
+          mp3Frame,
+        ),
+      );
+      const current = (
+        await app.inject({ method: "GET", url: adminPath, headers: owner })
+      ).json().version as number;
+      expect((await upload(current, large)).statusCode).toBe(200);
     } finally {
       // This suite runs against disposable PostgreSQL as the other HTTP suites do.
       await prisma.$executeRaw`UPDATE "invitation_music" SET "enabled" = true, "volume" = 20, "track" = 'default', "uploaded_id" = NULL, "uploaded_bytes" = NULL, "version" = ${original.version} WHERE "id" = 1`;
