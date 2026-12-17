@@ -268,7 +268,8 @@ export function MessageTemplateForm({
             </FieldError>
           ) : (
             <FieldDescription id="message-template-name-hint">
-              Contoh: Orang Tua Pria, Kerabat Mama. Nama tidak tampil di pesan.
+              Contoh: Orang Tua Mempelai Pria, Kerabat Mama. Nama tidak tampil
+              di pesan.
             </FieldDescription>
           )}
         </Field>

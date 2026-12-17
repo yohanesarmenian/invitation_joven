@@ -604,8 +604,9 @@ export function GuestImport({
                 tambahan cukup diisi di baris pertama setiap undangan.
               </p>
               <p>
-                Pihak (opsional): tulis Pria, Wanita, atau Bersama di baris
-                pertama setiap undangan. Kosongkan jika belum ditentukan.
+                Pihak (opsional): tulis Mempelai Pria, Mempelai Wanita, atau
+                Bersama di baris pertama setiap undangan. Kosongkan jika belum
+                ditentukan.
               </p>
               <p>
                 Di kolom Pengundang, pilih Ayah, Ibu, atau Mempelai pada baris

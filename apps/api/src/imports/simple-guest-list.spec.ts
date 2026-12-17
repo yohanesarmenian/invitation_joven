@@ -130,6 +130,8 @@ describe("simple guest list", () => {
         ["", "Sari", "", "", "", "", "", "Pria"],
         ["Rina", "Rina", "Resepsi", "", "", "", "", "BRIDE"],
         ["Ayu", "Ayu", "Resepsi", "", "", "", "", "Pihak Wanita"],
+        ["Adi", "Adi", "Resepsi", "", "", "", "", "Mempelai Pria"],
+        ["Ida", "Ida", "Resepsi", "", "", "", "", "mempelai wanita"],
         ["Dodi", "Dodi", "Resepsi", "", "", "", "", "bersama"],
         ["Eka", "Eka", "Resepsi", "", "", "", "", ""],
       ],
@@ -138,6 +140,8 @@ describe("simple guest list", () => {
     expect(rows.map((r) => r.side)).toEqual([
       "GROOM",
       "BRIDE",
+      "BRIDE",
+      "GROOM",
       "BRIDE",
       "SHARED",
       undefined,
@@ -155,7 +159,7 @@ describe("simple guest list", () => {
     );
     expect(rows[0]?.errors?.[0]).toMatchObject({
       column: "Pihak",
-      message: "Pilih Pria, Wanita, atau Bersama.",
+      message: "Pilih Mempelai Pria, Mempelai Wanita, atau Bersama.",
     });
     expect(rows[0]?.side).toBeUndefined();
     expect(rows[1]?.side).toBe("GROOM");
@@ -170,7 +174,7 @@ describe("simple guest list", () => {
     );
     const sheet = book.getWorksheet("Daftar tamu")!;
     expect(sheet.getCell("H2").dataValidation.formulae).toEqual([
-      '"Pria,Wanita,Bersama"',
+      '"Mempelai Pria,Mempelai Wanita,Bersama"',
     ]);
     sheet.getRow(2).values = ["Rina", "Rina", "Resepsi"];
     sheet.getCell("H2").value = "Wanita";

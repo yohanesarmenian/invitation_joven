@@ -63,7 +63,7 @@ test("list fields, URL search/filter/sort/page state, refresh and back", async (
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
   await expect(
     page.getByRole("rowheader", {
-      name: "Household 01 Pihak Pria · Greeting 1",
+      name: "Household 01 Mempelai Pria · Greeting 1",
       exact: true,
     }),
   ).toBeVisible();

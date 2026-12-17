@@ -266,7 +266,7 @@ describe("admin message template HTTP integration", () => {
       ["Budi", "", "Pesan umum", budi, `Halo Budi 😊\n\n${budi}`, "", ""],
       [
         "Bapak Andi",
-        "Wanita",
+        "Mempelai Wanita",
         "Pesan umum",
         andi,
         `Halo Bapak Andi 😊\n\n${andi}`,
@@ -288,7 +288,7 @@ describe("admin message template HTTP integration", () => {
     for (const cell of ["B2", "B4"]) {
       expect(sheet.getCell(cell).dataValidation).toMatchObject({
         type: "list",
-        formulae: ['"Pria,Wanita,Bersama"'],
+        formulae: ['"Mempelai Pria,Mempelai Wanita,Bersama"'],
       });
     }
   });

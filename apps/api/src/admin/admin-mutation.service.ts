@@ -665,9 +665,29 @@ function normalizeUpdateInput(body: unknown): NormalizedUpdateInput {
   };
 }
 
+// Existing assignments, including archived templates, must fit the new side.
+// Callers hold the template assignment lock and the selected invitation locks.
+async function assertAssignedTemplatesFit(
+  tx: Prisma.TransactionClient,
+  ids: string[],
+  side: InvitationSide | null,
+) {
+  if (!ids.length || side === null) return;
+  const assigned = await tx.messageTemplate.findMany({
+    where: { id: { in: ids } },
+    select: { side: true },
+  });
+  if (assigned.some((template) => !compatible(template.side, side))) {
+    messageTemplateConflict(
+      "MESSAGE_TEMPLATE_INCOMPATIBLE",
+      "The assigned message template does not fit this side.",
+    );
+  }
+}
+
 function normalizeAssignment(
   body: unknown,
-  field: "inviter" | "messageTemplateId",
+  field: "inviter" | "messageTemplateId" | "side",
 ) {
   if (!isPlainObject(body)) {
     validationError();
@@ -703,6 +723,8 @@ function normalizeAssignment(
     validationError();
   }
 
+  if (field === "side")
+    return { invitations, field, value: normalizeSide(body.side) } as const;
   return field === "inviter"
     ? ({ invitations, field, value: normalizeInviter(body.inviter) } as const)
     : ({
@@ -1039,17 +1061,7 @@ export class AdminMutationService {
         if (nextTemplateId !== before.messageTemplateId) {
           await assignableMessageTemplate(tx, nextTemplateId, [nextSide]);
         } else if (nextSide !== before.side) {
-          // An existing (possibly archived) assignment must stay compatible.
-          const assigned = await tx.messageTemplate.findUniqueOrThrow({
-            select: { side: true },
-            where: { id: nextTemplateId },
-          });
-          if (!compatible(assigned.side, nextSide)) {
-            messageTemplateConflict(
-              "MESSAGE_TEMPLATE_INCOMPATIBLE",
-              "The assigned message template does not fit this side.",
-            );
-          }
+          await assertAssignedTemplatesFit(tx, [nextTemplateId], nextSide);
         }
       }
       await tx.invitation.update({
@@ -1080,6 +1092,10 @@ export class AdminMutationService {
     );
   }
 
+  assignSide(body: unknown, actor: AdminActor) {
+    return this.assignInvitations(normalizeAssignment(body, "side"), actor);
+  }
+
   assignInviter(body: unknown, actor: AdminActor) {
     return this.assignInvitations(normalizeAssignment(body, "inviter"), actor);
   }
@@ -1092,7 +1108,7 @@ export class AdminMutationService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        if (input.field === "messageTemplateId")
+        if (input.field === "messageTemplateId" || input.field === "side")
           await lockMessageTemplates(tx, "assign");
         const rows = await tx.$queryRaw<
           {
@@ -1132,6 +1148,15 @@ export class AdminMutationService {
         }
 
         const changed = rows.filter((row) => row[input.field] !== input.value);
+        if (input.field === "side") {
+          await assertAssignedTemplatesFit(
+            tx,
+            changed.flatMap((row) =>
+              row.messageTemplateId ? [row.messageTemplateId] : [],
+            ),
+            input.value,
+          );
+        }
         for (const row of changed) {
           await tx.invitation.update({
             data: {

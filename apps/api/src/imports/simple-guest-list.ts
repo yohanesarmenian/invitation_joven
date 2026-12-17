@@ -1,3 +1,4 @@
+import { sideDropdown, sideLabels } from "../admin/invitation-side.js";
 import { inviterLabels, inviters } from "../admin/inviter.js";
 import ExcelJS from "exceljs";
 import { normalizeWhatsappNumber } from "../admin/whatsapp-number.js";
@@ -30,8 +31,10 @@ export const simpleHeaders = [
 // Template rows written before the Pihak column existed keep importing.
 const legacyWidth = 7;
 const sides = new Map<string, "GROOM" | "BRIDE" | "SHARED">([
+  [sideLabels.GROOM.toLowerCase(), "GROOM"],
   ["pria", "GROOM"],
   ["groom", "GROOM"],
+  [sideLabels.BRIDE.toLowerCase(), "BRIDE"],
   ["wanita", "BRIDE"],
   ["bride", "BRIDE"],
   ["bersama", "SHARED"],
@@ -74,7 +77,7 @@ export async function createSimpleWorkbook(
     book,
     simpleSheet,
     simpleHeaders,
-    [32, 32, 34, 34, 16, 16, 18, 16, 28, 20, 18],
+    [32, 32, 34, 34, 16, 16, 18, 22, 28, 20, 18],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -93,7 +96,7 @@ export async function createSimpleWorkbook(
   dropdown(sheet, "D", maxRows + 1, "SesiTunggal");
   dropdown(sheet, "E", maxRows + 1, '"Dewasa,Anak"');
   dropdown(sheet, "F", maxRows + 1, '"Ya,Tidak"');
-  dropdown(sheet, "H", maxRows + 1, '"Pria,Wanita,Bersama"');
+  dropdown(sheet, "H", maxRows + 1, sideDropdown);
   // The id column lets a later import tell a renamed template from an unknown one.
   const templateChoices = book.addWorksheet(templateSheet, {
     state: "veryHidden",
@@ -122,7 +125,7 @@ export async function createSimpleWorkbook(
   sheet.getCell("C1").note =
     "Pilih sesi di baris pertama setiap undangan. Anggota pada baris berikutnya mengikuti pilihan itu.";
   sheet.getCell("H1").note =
-    "Opsional. Pilih Pria, Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
+    "Opsional. Pilih Mempelai Pria, Mempelai Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
   sheet.getCell("I1").note =
     "Opsional. Nama template pesan WhatsApp di baris pertama undangan. Kosongkan untuk memakai template default pihak ini atau pesan umum.";
   sheet.getCell("J1").note =
@@ -314,7 +317,8 @@ export function simpleGuestRows(
     }
     if (side) {
       const picked = sides.get(key(side).replace(/^pihak\s+/, ""));
-      if (!picked) error("Pihak", "Pilih Pria, Wanita, atau Bersama.");
+      if (!picked)
+        error("Pihak", "Pilih Mempelai Pria, Mempelai Wanita, atau Bersama.");
       else if (starts) group.side = picked;
       else if (picked !== group.side)
         error(

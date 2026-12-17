@@ -391,6 +391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/invitations/side": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign, replace, or clear the side of invitations */
+        post: operations["AdminMutationController_assignSide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/invitations/inviter": {
         parameters: {
             query?: never;
@@ -2137,13 +2154,18 @@ export interface components {
             /** Format: date-time */
             expectedUpdatedAt: string;
         };
+        AssignSideRequestDto: {
+            invitations: components["schemas"]["AssignMessageTemplateInvitationDto"][];
+            /** @enum {string|null} */
+            side: "GROOM" | "BRIDE" | "SHARED" | null;
+        };
+        AssignMessageTemplateResponseDto: {
+            updatedCount: number;
+        };
         AssignInviterRequestDto: {
             invitations: components["schemas"]["AssignMessageTemplateInvitationDto"][];
             /** @enum {string|null} */
             inviter: "FATHER" | "MOTHER" | "COUPLE" | null;
-        };
-        AssignMessageTemplateResponseDto: {
-            updatedCount: number;
         };
         AssignMessageTemplateRequestDto: {
             invitations: components["schemas"]["AssignMessageTemplateInvitationDto"][];
@@ -5073,6 +5095,69 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_assignSide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignSideRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignMessageTemplateResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -701,7 +701,11 @@ describe("message template library HTTP integration", () => {
         )
       ).json().publicUrl as string;
       const name = invitation.greetingName ?? invitation.displayName;
-      const sideLabel = { BRIDE: "Wanita", GROOM: "Pria", SHARED: "Bersama" };
+      const sideLabel = {
+        BRIDE: "Mempelai Wanita",
+        GROOM: "Mempelai Pria",
+        SHARED: "Bersama",
+      };
       expected.set(invitation.displayName, [
         name,
         invitation.side ? sideLabel[invitation.side] : "",
@@ -765,6 +769,145 @@ describe("message template library HTTP integration", () => {
         (await inject("GET", `${EXPORT}.xlsx?${query}`, owner)).statusCode,
         query,
       ).toBe(400);
+    }
+  });
+
+  it("updates only selected active sides, preserves inviters and exports the exact intersection", async () => {
+    const template = await createTemplate({ name: "Umum" });
+    const first = await createInvitation({
+      displayName: "A",
+      side: "BRIDE",
+      messageTemplateId: template.id,
+    });
+    const second = await createInvitation({
+      displayName: "B",
+      messageTemplateId: template.id,
+    });
+    const other = await createInvitation({
+      displayName: "C",
+      side: "BRIDE",
+      messageTemplateId: template.id,
+    });
+    const unrelated = await createInvitation({
+      displayName: "D",
+      side: "GROOM",
+    });
+    await prisma.invitation.updateMany({
+      where: { id: { in: [first.id, other.id, unrelated.id] } },
+      data: { inviter: "FATHER" },
+    });
+    const rows = await prisma.invitation.findMany({
+      where: { id: { in: [first.id, second.id] } },
+    });
+    const invitations = rows.map(({ id, updatedAt }) => ({
+      id,
+      expectedUpdatedAt: updatedAt.toISOString(),
+    }));
+    const path = "/api/admin/invitations/side";
+    const body = { invitations, side: "GROOM" };
+    expect(
+      (
+        await inject(
+          "POST",
+          path,
+          await createSession(AdminRole.INVITATION_MANAGER),
+          body,
+        )
+      ).statusCode,
+    ).toBe(403);
+    for (const bad of [
+      { invitations },
+      { ...body, side: "invalid" },
+      { ...body, inviter: null },
+      { ...body, invitations: [...invitations, ...invitations] },
+    ]) {
+      expect((await inject("POST", path, owner, bad)).statusCode).toBe(400);
+    }
+    expect((await inject("POST", path, owner, body)).json()).toEqual({
+      updatedCount: 2,
+    });
+    expect((await inject("POST", path, owner, body)).statusCode).toBe(409);
+    const query = `?side=GROOM&inviter=FATHER&messageTemplate=${template.id}`;
+    const activity = await prisma.adminActivityEvent.findMany({
+      where: { action: "INVITATION_UPDATED" },
+      select: { changedFields: true },
+    });
+    expect(activity.map((row) => row.changedFields)).toEqual([
+      ["side"],
+      ["side"],
+    ]);
+    expect(
+      (await inject("GET", EXPORT + "/summary" + query, owner)).json(),
+    ).toEqual({ count: 1 });
+    const result = await inject("GET", EXPORT + ".xlsx" + query, owner);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(result.rawPayload as unknown as ExcelJS.Buffer);
+    const sheet = book.getWorksheet("Daftar undangan")!;
+    expect(sheet.rowCount).toBe(2);
+    expect(sheet.getCell("A2").value).toBe("A");
+    expect(sheet.getCell("B2").value).toBe("Mempelai Pria");
+    expect(sheet.getCell("G2").value).toBe("Ayah");
+    const current = await prisma.invitation.findUniqueOrThrow({
+      where: { id: second.id },
+    });
+    expect(current).toMatchObject({
+      side: "GROOM",
+      inviter: null,
+      messageTemplateId: template.id,
+    });
+    const one = [
+      { id: second.id, expectedUpdatedAt: current.updatedAt.toISOString() },
+    ];
+    expect(
+      (
+        await inject("POST", path, owner, { invitations: one, side: "GROOM" })
+      ).json(),
+    ).toEqual({ updatedCount: 0 });
+    expect(
+      (
+        await inject("POST", path, owner, { invitations: one, side: null })
+      ).json(),
+    ).toEqual({ updatedCount: 1 });
+  });
+
+  it("rejects the whole side change for incompatible active or archived templates", async () => {
+    const template = await createTemplate({ name: "Keluarga", side: "BRIDE" });
+    const free = await createInvitation({ displayName: "Free" });
+    const fixed = await createInvitation({
+      displayName: "Fixed",
+      side: "BRIDE",
+      messageTemplateId: template.id,
+    });
+    const invitations = [free, fixed].map(({ id, updatedAt }) => ({
+      id,
+      expectedUpdatedAt: updatedAt.toISOString(),
+    }));
+    const path = "/api/admin/invitations/side";
+    const archived = await createInvitation({
+      displayName: "Archived",
+      status: InvitationStatus.ARCHIVED,
+    });
+    const refused = await inject("POST", path, owner, {
+      invitations: [
+        ...invitations,
+        {
+          id: archived.id,
+          expectedUpdatedAt: archived.updatedAt.toISOString(),
+        },
+      ],
+      side: "BRIDE",
+    });
+    expect(refused.statusCode).toBe(409);
+    for (const side of ["GROOM", "SHARED"]) {
+      if (side === "SHARED") await archive(template);
+      const result = await inject("POST", path, owner, { invitations, side });
+      expect(result.statusCode).toBe(409);
+      expect(result.json().error.code).toBe("MESSAGE_TEMPLATE_INCOMPATIBLE");
+      for (const row of [free, fixed]) {
+        expect(
+          await prisma.invitation.findUniqueOrThrow({ where: { id: row.id } }),
+        ).toEqual(row);
+      }
     }
   });
 

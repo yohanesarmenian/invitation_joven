@@ -90,7 +90,7 @@ test("choosing a filter applies it without a submit click", async ({
 }) => {
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
-  await chooseOption(page, "Pihak", "Pihak Pria");
+  await chooseOption(page, "Pihak", "Mempelai Pria");
   await expect(page).toHaveURL(/[?&]side=GROOM(&|$)/);
   await expect(
     page.getByRole("button", { name: "Terapkan filter" }),
@@ -120,7 +120,7 @@ test("a search still being typed is dropped when Back moves the list", async ({
 }) => {
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
-  await chooseOption(page, "Pihak", "Pihak Pria");
+  await chooseOption(page, "Pihak", "Mempelai Pria");
   await expect(page).toHaveURL(/side=GROOM/);
   const search = page.getByRole("searchbox", { name: "Cari undangan" });
   await search.fill("zz");
@@ -136,7 +136,7 @@ test("a search still being typed is dropped by Hapus filter", async ({
 }) => {
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
-  await chooseOption(page, "Pihak", "Pihak Pria");
+  await chooseOption(page, "Pihak", "Mempelai Pria");
   await expect(page).toHaveURL(/side=GROOM/);
   const search = page.getByRole("searchbox", { name: "Cari undangan" });
   await search.fill("zz");

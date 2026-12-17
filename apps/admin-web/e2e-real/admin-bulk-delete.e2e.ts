@@ -29,7 +29,7 @@ function countPosts(page: Page, path: string) {
   return posts;
 }
 
-test("OWNER assigns an inviter and exports that side and inviter on mobile", async ({
+test("OWNER changes sides in bulk, preserves the inviter and exports their intersection on mobile", async ({
   page,
 }) => {
   const fixture = await createWorkflowFixture();
@@ -62,7 +62,7 @@ test("OWNER assigns an inviter and exports that side and inviter on mobile", asy
       .locator(":scope > span")
       .first();
     // The long greeting may be ellipsized. The side and inviter must stay visible.
-    const label = "Pihak Wanita · Ayah";
+    const label = "Mempelai Wanita · Ayah";
     await expect(metadata).toContainText(label);
     expect(
       await metadata.evaluate((element, text) => {
@@ -78,6 +78,28 @@ test("OWNER assigns an inviter and exports that side and inviter on mobile", asy
       }, label),
     ).toBe(true);
     await page.setViewportSize({ width: 375, height: 667 });
+    for (const item of [first, second])
+      await rowNamed(page, item.name).getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Pihak…", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Ubah pihak" });
+    const save = dialog.getByRole("button", { name: "Simpan pihak" });
+    await expect(save).toBeDisabled();
+    await dialog.getByRole("combobox", { name: "Pihak" }).click();
+    await page.getByRole("option", { name: "Mempelai Wanita" }).click();
+    await expect(save).toBeDisabled();
+    await dialog.getByRole("combobox", { name: "Pihak" }).click();
+    await page.getByRole("option", { name: "Mempelai Pria" }).click();
+    await expect(dialog.getByRole("status")).toContainText("2 undangan");
+    await save.click();
+    await expect(
+      toast(page, "Pihak diperbarui untuk 2 undangan."),
+    ).toBeVisible();
+    await expect(rowNamed(page, first.name)).toHaveCount(0);
+    await page.goto(`/invitations?search=${code}&side=GROOM`);
+    await expect(rowNamed(page, first.name)).toContainText(
+      "Mempelai Pria · Ayah",
+    );
+    await expect(rowNamed(page, second.name)).toContainText("Mempelai Pria");
     await page.getByRole("button", { name: "Filter lainnya" }).click();
     await page.locator("#inviter").click();
     await page.getByRole("option", { name: "Ayah", exact: true }).click();
@@ -88,6 +110,9 @@ test("OWNER assigns an inviter and exports that side and inviter on mobile", asy
     await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
     await expect(page.locator("#messages-download-inviter")).toHaveText("Ayah");
+    await expect(page.locator("#messages-download-side")).toHaveText(
+      "Mempelai Pria",
+    );
     await expect(page.getByTestId("messages-download-count")).toHaveText(
       "1 undangan aktif akan diunduh.",
     );

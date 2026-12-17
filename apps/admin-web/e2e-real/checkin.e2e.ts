@@ -120,7 +120,7 @@ test("personal message reads the current link without recording an open and dete
     "",
   ]);
   expect(sheet.getCell("B2").dataValidation.formulae).toEqual([
-    '"Pria,Wanita,Bersama"',
+    '"Mempelai Pria,Mempelai Wanita,Bersama"',
   ]);
   const exported = await page.request.get(
     "/api/admin/message-template/export.xlsx",

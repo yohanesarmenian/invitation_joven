@@ -155,7 +155,7 @@ test("import stays usable without the template list and offers template choices 
   await expect(
     page.getByRole("combobox", { name: "Template default" }),
   ).toHaveCount(0);
-  await chooseOption(page, "Pihak bawaan", "Pihak Wanita");
+  await chooseOption(page, "Pihak bawaan", "Mempelai Wanita");
   await page
     .locator('input[type="file"]')
     .setInputFiles("e2e/fixtures/import.csv");
@@ -173,7 +173,7 @@ test("import stays usable without the template list and offers template choices 
     page.getByRole("combobox", { name: "Template default" }),
   ).toBeFocused();
   await expect(page.getByRole("combobox", { name: "Pihak bawaan" })).toHaveText(
-    "Pihak Wanita",
+    "Mempelai Wanita",
   );
   await expect(page.getByText("import.csv", { exact: true })).toBeVisible();
   await expect(page.getByTestId("unresolved-templates")).toBeVisible();
