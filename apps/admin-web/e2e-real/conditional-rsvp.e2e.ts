@@ -633,6 +633,14 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     await radio(page, both).check();
     await radio(page, family).check();
     await check(page, firstName);
+    // The legacy plus-one answer has no family answer to restore, so family mode prefills the stored count.
+    const otherChildren = page.getByRole("spinbutton", {
+      name: "Jumlah anak lain yang ikut",
+      exact: true,
+    });
+    await expect(otherChildren).toHaveValue("2");
+    await otherChildren.fill("0");
+    await expect(otherChildren).toHaveValue("0");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -733,7 +741,8 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
         {
           ...valid,
           partyMode: "FAMILY",
-          attendees: [...valid.attendees, children(3)],
+          // The household expects 2 children, so its limit is max(5, 2).
+          attendees: [...valid.attendees, children(6)],
         },
         422,
         "ADDITIONAL_CHILD_LIMIT_EXCEEDED",
