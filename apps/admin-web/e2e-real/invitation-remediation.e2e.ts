@@ -553,8 +553,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       name: "Synthetic Named B",
       exact: true,
     });
+    // Named A and B are both adults, so the plus-one is a third person.
     const withPlusOne = guest.getByRole("radio", {
-      name: "Saya hadir bersama pendamping",
+      name: "Saya hadir bersama satu orang lain",
       exact: true,
     });
     const alone = guest.getByRole("radio", {
@@ -747,7 +748,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     ).toHaveCount(0);
     await expect(
       receptionGuest.getByRole("radio", {
-        name: "Saya hadir bersama pendamping",
+        name: /Saya hadir bersama (pasangan|satu orang lain)/,
       }),
     ).toHaveCount(0);
     const receptionInvitee = await fixture.prisma.invitee.findFirstOrThrow({

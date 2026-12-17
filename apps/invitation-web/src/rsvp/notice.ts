@@ -23,7 +23,7 @@ const domainMessages: Record<
   },
   PLUS_ONE_NOT_ALLOWED: {
     message:
-      "Undangan ini tidak mencakup pendamping tambahan. Silakan periksa kembali daftar tamu yang akan hadir.",
+      "Undangan ini tidak mencakup tamu dewasa tambahan. Silakan periksa kembali daftar tamu yang akan hadir.",
     section: "attendees",
   },
   ADDITIONAL_CHILD_LIMIT_EXCEEDED: {

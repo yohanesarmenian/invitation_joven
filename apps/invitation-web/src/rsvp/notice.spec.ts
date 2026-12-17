@@ -41,7 +41,11 @@ describe("RSVP result notices", () => {
   it.each([
     ["EVENT_NOT_ALLOWED", "sudah tidak tersedia", "events"],
     ["EVENT_NOT_SELECTED", "setidaknya satu sesi", "events"],
-    ["PLUS_ONE_NOT_ALLOWED", "tidak mencakup pendamping tambahan", "attendees"],
+    [
+      "PLUS_ONE_NOT_ALLOWED",
+      "tidak mencakup tamu dewasa tambahan",
+      "attendees",
+    ],
     [
       "ADDITIONAL_CHILD_LIMIT_EXCEEDED",
       "melebihi batas undangan ini",
