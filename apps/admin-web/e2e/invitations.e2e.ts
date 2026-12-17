@@ -30,7 +30,7 @@ async function login(page: Page, email = "list-owner@example.com") {
 async function form(page: Page, email = "create-owner@example.com") {
   await login(page, email);
   await page.goto("/invitations/new");
-  await page.getByText("Nama undangan (opsional)", { exact: true }).click();
+  await page.getByText("Nama di undangan dan pesan", { exact: true }).click();
   await expect(page.getByLabel("Nama undangan", { exact: true })).toBeVisible();
   await page
     .getByLabel("Nama undangan", { exact: true })
@@ -39,11 +39,8 @@ async function form(page: Page, email = "create-owner@example.com") {
   await expect(
     page.getByRole("region", { name: "Acara pernikahan" }),
   ).toContainText("disertakan secara otomatis");
-  await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
-      exact: true,
-    })
-    .click();
+  for (const group of ["Pendamping dan anak", "Batas RSVP dan catatan"])
+    await page.getByText(group, { exact: true }).click();
 }
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", () => {
@@ -382,6 +379,54 @@ test("eligibility form rejects duplicate event selections and restores URL state
   await expect(second).toHaveText(events[1]!.name);
 });
 
+test("Buat undangan leads; import and download share a keyboard File menu", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/invitations");
+  const actions = page.locator("[data-slot=page-header-actions]");
+  await expect(actions.locator(":scope > *")).toHaveText([
+    "Buat undangan",
+    "File",
+  ]);
+  const file = actions.getByRole("button", { name: "File", exact: true });
+  await expect(file).toBeEnabled();
+  await file.focus();
+  await expect(file).toBeFocused();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Impor undangan",
+    "Unduh daftar (Excel)",
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(file).toBeFocused();
+  await file.press("Enter");
+  await menu
+    .getByRole("menuitem", { name: "Unduh daftar (Excel)", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(file).toBeFocused();
+  // Switching to the pointer after cancellation must also reopen the menu.
+  await file.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(file).toBeFocused();
+  await page.keyboard.press("Enter");
+  const importItem = menu.getByRole("menuitem", {
+    name: "Impor undangan",
+    exact: true,
+  });
+  await expect(importItem).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/invitations\/import$/);
+});
+
 test("empty, no matches, beyond last and invalid URL are distinct", async ({
   page,
 }) => {
@@ -398,8 +443,9 @@ test("empty, no matches, beyond last and invalid URL are distinct", async ({
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan yang cocok" }),
   ).toBeVisible();
-  // The toolbar and the empty result both offer it; use the result's.
-  await page.getByRole("link", { name: "Hapus filter" }).last().click();
+  // Only the empty result offers it, so there is one way to clear.
+  await expect(page.getByRole("link", { name: "Hapus filter" })).toHaveCount(1);
+  await page.getByRole("link", { name: "Hapus filter" }).click();
   await expect(
     page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
@@ -526,7 +572,7 @@ test("create form payload is unchanged by Checkbox migration", async ({
   await page.goto("/invitations/new");
   await page.getByLabel("Nama lengkap", { exact: true }).fill("Payload guest");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Pendamping dan anak", {
       exact: true,
     })
     .click();
@@ -608,6 +654,9 @@ test("create deadline: a picked date waits for a dial-picked time, saves that WI
     .getByRole("link", { name: "New sample household", exact: true })
     .click();
   await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, "Batas waktu RSVP", "2027-06-01T19:47");
 });
 
@@ -654,7 +703,7 @@ test("invalid optional settings reopen and focus their accessible error without 
     .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("-1");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Pendamping dan anak", {
       exact: true,
     })
     .click();
@@ -719,10 +768,6 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
   await expect(page.locator("#invitee-1")).toBeFocused();
   await page.locator("#invitee-1").fill("Sample guest");
-  await page
-    .getByText("Pilihan tamu (bawaan: dewasa)", { exact: true })
-    .nth(1)
-    .click();
   await chooseOption(
     page.getByRole("group", { name: "Tamu 2", exact: true }),
     "Kategori",
@@ -1097,6 +1142,9 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await page
     .getByLabel("Nama undangan", { exact: true })
     .fill("Edited household");
+  await page
+    .getByRole("button", { name: "Pendamping dan anak", exact: true })
+    .click();
   await page.getByLabel("Jumlah maksimal anak tambahan").fill("2");
   await page.getByLabel("Izinkan satu pendamping").check();
   let patchBody: unknown;

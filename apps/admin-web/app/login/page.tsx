@@ -5,7 +5,6 @@ import { LoginForm } from "../../components/login-form";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
@@ -35,12 +34,9 @@ export default async function LoginPage({
           <CardHeader className="text-center">
             <CardTitle asChild>
               <h1 id="login-title" className="text-xl">
-                Masuk
+                Akun Staf
               </h1>
             </CardTitle>
-            <CardDescription>
-              Masuk dengan akun staf untuk mengelola undangan.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <LoginForm

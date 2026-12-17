@@ -47,6 +47,9 @@ test("detail header carries the name, the actions and tabs", async ({
     "true",
   );
   await expect(primaries(page)).toHaveCount(1);
+  await expect(
+    page.getByText("Pilih kontak saat WhatsApp terbuka.", { exact: true }),
+  ).toBeVisible();
   for (const tab of ["Tamu", "Aktivitas", "Pengaturan"]) {
     await page.getByRole("tab", { name: tab }).click();
     expect(await primaries(page).count()).toBeLessThanOrEqual(1);
@@ -79,7 +82,7 @@ test("Impor has exactly one primary button and a dropzone", async ({
     "id",
     "import-file",
   );
-  await expect(dropzone.getByText("Pilih file Excel")).toBeVisible();
+  await expect(dropzone.getByText("Pilih file", { exact: true })).toBeVisible();
   await expect(dropzone.getByText("Belum ada file dipilih")).toBeVisible();
   await input.setInputFiles({
     name: "tamu.csv",
@@ -122,6 +125,9 @@ test("Laporan paints from server data in two tabs", async ({ page }) => {
   ).toHaveCount(0);
   await page.getByRole("tab", { name: "RSVP" }).click();
   await expect(
+    page.getByRole("heading", { level: 1, name: "Laporan dan batas RSVP" }),
+  ).toBeVisible();
+  await expect(
     page.getByRole("heading", { name: "Batas waktu RSVP" }),
   ).toBeVisible();
   await expect(
@@ -133,6 +139,24 @@ test("Laporan paints from server data in two tabs", async ({ page }) => {
     page.getByText(/check-in/i).filter({ visible: true }),
   ).toHaveCount(0);
   await expect(page.getByLabel("Jenis laporan")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const scrollRegions = page.locator(
+    '[role="tabpanel"][data-state="active"] [data-slot="table-container"][tabindex="0"]',
+  );
+  await expect(scrollRegions.first()).toBeVisible();
+  for (const region of await scrollRegions.all()) {
+    await expect(region).toHaveAccessibleName(/.+/);
+    await expect(region).toHaveAccessibleDescription(/Geser/);
+    expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+      true,
+    );
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(scrollRegions).toHaveCount(0);
+  await page.getByRole("tab", { name: "Katering" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Laporan", exact: true }),
+  ).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(reads).toEqual([]);
 });

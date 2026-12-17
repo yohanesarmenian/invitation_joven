@@ -51,6 +51,9 @@ test("a dirty invitation edit asks before a sidebar link leaves; a clean one lea
 
   await page.goto(editPath);
   await page.waitForFunction(() => history.state?.adminEditorSentinel);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   const notes = page.getByLabel("Catatan internal");
   await notes.fill("Catatan belum disimpan");
   const link = sidebarLink(page, "Ucapan");
@@ -71,6 +74,9 @@ test("a dirty invitation edit asks before a sidebar link leaves; a clean one lea
 
 test("browser Back on a dirty invitation edit asks first", async ({ page }) => {
   await openForm(page, "dirty-edit-back@example.com", editPath);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   const notes = page.getByLabel("Catatan internal");
   await notes.fill("Catatan belum disimpan");
   await page.goBack();
@@ -91,6 +97,9 @@ test("browser Back on a phone asks before a dirty invitation edit is lost", asyn
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openForm(page, "dirty-edit-phone@example.com", editPath);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   const notes = page.getByLabel("Catatan internal");
   await notes.fill("Catatan belum disimpan");
   await page.goBack();
@@ -105,6 +114,9 @@ test("the edit form's Batal asks first, and a save never prompts", async ({
   page,
 }) => {
   await openForm(page, "dirty-edit-cancel@example.com", editPath);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   const notes = page.getByLabel("Catatan internal");
   await notes.fill("Catatan belum disimpan");
   const cancel = page
@@ -126,6 +138,9 @@ test("the edit form's Batal asks first, and a save never prompts", async ({
   });
   await page.goto(editPath);
   await page.waitForFunction(() => history.state?.adminEditorSentinel);
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await notes.fill("Catatan tersimpan");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(page).toHaveURL(/\?updated=1$/);

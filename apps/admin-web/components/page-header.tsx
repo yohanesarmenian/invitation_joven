@@ -1,16 +1,24 @@
 import type { ReactNode } from "react";
+import { cn } from "cn";
 
 export function PageHeader({
   title,
   description,
   actions,
+  className,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  className?: string;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <header
+      className={cn(
+        "mb-6 flex flex-wrap items-start justify-between gap-4",
+        className,
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description && (

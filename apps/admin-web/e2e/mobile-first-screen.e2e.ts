@@ -36,11 +36,32 @@ for (const width of [390, 320]) {
       .first();
     expect(await bottom(search)).toBeLessThanOrEqual(844);
     expect(await bottom(first)).toBeLessThanOrEqual(844);
-    // The totals still exist, after the list.
+    // The totals still exist, after the list, titled as global counts.
     const totals = page.getByRole("group", {
       name: "Ringkasan undangan aktif",
     });
     expect((await box(totals)).y).toBeGreaterThan((await box(first)).y);
+    await expect(
+      page.getByRole("heading", { name: "Semua undangan", exact: true }),
+    ).toBeVisible();
+    // Buat undangan and the File menu share one row, primary first.
+    const create = page.getByRole("link", { name: "Buat undangan" });
+    const file = page.getByRole("button", { name: "File", exact: true });
+    expect((await box(create)).y).toBe((await box(file)).y);
+    expect((await box(create)).x).toBeLessThan((await box(file)).x);
+    if (width !== 390) return;
+    // The four RSVP tabs form a 2 × 2 grid: no tab sits alone on a row.
+    const tabs = page
+      .getByRole("navigation", { name: "Status RSVP" })
+      .getByRole("link");
+    const tops = await tabs.evaluateAll((links) =>
+      links.map((link) => Math.round(link.getBoundingClientRect().top)),
+    );
+    expect(tops[0]).toBe(tops[1]);
+    expect(tops[2]).toBe(tops[3]);
+    expect(tops[2]).toBeGreaterThan(tops[0]!);
+    const name = first.getByTestId("invitation-name");
+    expect((await box(name)).y).toBeLessThanOrEqual(400);
   });
 
   test(`import: the Excel actions fit ${width}x844`, async ({ page }) => {
@@ -49,7 +70,7 @@ for (const width of [390, 320]) {
     await page.goto("/invitations/import");
     const pick = page
       .locator("[data-dropzone]")
-      .getByText("Pilih file Excel")
+      .getByText("Pilih file", { exact: true })
       .filter({ visible: true });
     const sample = page.getByRole("button", { name: "Unduh contoh Excel" });
     expect(await bottom(pick)).toBeLessThanOrEqual(844);

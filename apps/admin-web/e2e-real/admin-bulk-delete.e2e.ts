@@ -85,7 +85,8 @@ test("OWNER assigns an inviter and exports that side and inviter on mobile", asy
     await page.keyboard.press("Escape");
     await expect(rowNamed(page, second.name)).toHaveCount(0);
     await expect(rowNamed(page, first.name)).toBeVisible();
-    await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
     await expect(page.locator("#messages-download-inviter")).toHaveText("Ayah");
     await expect(page.getByTestId("messages-download-count")).toHaveText(
       "1 undangan aktif akan diunduh.",

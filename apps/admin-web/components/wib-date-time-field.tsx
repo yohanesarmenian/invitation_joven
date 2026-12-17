@@ -130,7 +130,7 @@ export function WibDateTimeField({
               id={id}
               type="button"
               variant="secondary"
-              className="min-w-0 flex-1 basis-32 justify-start font-normal"
+              className="min-h-10 min-w-0 flex-1 basis-40 justify-start font-normal"
               // Name = label + chosen date, which a label[for] alone would hide.
               aria-labelledby={`${id}-label ${id}`}
               {...control("date")}
@@ -167,9 +167,9 @@ export function WibDateTimeField({
           </PopoverContent>
         </Popover>
         {/* Shrinks under enlarged text instead of pushing the clear button off screen. */}
-        <div className="flex max-w-full min-w-0 items-center gap-2">
+        <div className="flex max-w-full min-w-0 grow basis-48 items-center gap-2">
           <Popover open={clockOpen} onOpenChange={setClockOpen}>
-            <InputGroup className="w-36 min-w-0">
+            <InputGroup className="h-10 min-w-0 flex-1">
               <InputGroupInput
                 aria-label="Jam (WIB)"
                 autoComplete="off"
@@ -222,6 +222,7 @@ export function WibDateTimeField({
           <Button
             variant="ghost"
             size="icon"
+            className="size-10"
             type="button"
             aria-label={clearLabel}
             title={clearLabel}

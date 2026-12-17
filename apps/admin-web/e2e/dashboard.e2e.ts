@@ -61,10 +61,13 @@ test("real DTO fields, exact navigation and backend event order", async ({
     nav.getByRole("link", { name: "Dashboard", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
-    page.getByRole("link", { name: "Lihat undangan yang belum menjawab" }),
+    page.getByText("13 dari 16 undangan sudah dijawab", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Lihat 3 yang belum menjawab" }),
   ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
 });
-test("KPI cards link to their filtered lists with a visible focus ring", async ({
+test("invitation count rows link to their filtered lists with a visible focus ring", async ({
   page,
 }) => {
   await login(page);
@@ -81,12 +84,14 @@ test("KPI cards link to their filtered lists with a visible focus ring", async (
   await page.keyboard.press("Tab");
   await expect(link).toBeFocused();
   await expect(card).toHaveCSS("outline-style", "solid");
-  // It looks clickable: a corner arrow, and the border darkens on hover.
-  await expect(card.locator("svg.lucide-arrow-up-right")).toBeVisible();
-  const border = await card.evaluate((el) => getComputedStyle(el).borderColor);
+  // It looks clickable: a trailing chevron, and the row tints on hover.
+  await expect(card.locator("svg.lucide-chevron-right")).toBeVisible();
+  const background = await card.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
   await link.hover();
-  await expect(card).not.toHaveCSS("border-color", border);
-  // The whole tile is the target, not just its label.
+  await expect(card).not.toHaveCSS("background-color", background);
+  // The whole row is the target, not just its label.
   const box = (await card.boundingBox())!;
   await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
   await expect(page).toHaveURL(
@@ -141,6 +146,10 @@ for (const width of [320, 375, 412, 768, 1280])
     await page.setViewportSize({ width, height: 1000 });
     await login(page);
     await expect(page.locator("dd")).toHaveCount(7);
+    // The follow-up shows without scrolling, not below the counts.
+    await expect(
+      page.getByRole("link", { name: "Lihat 3 yang belum menjawab" }),
+    ).toBeInViewport();
     if (width <= 760) {
       const toggle = page.locator("button[aria-controls='primary-navigation']");
       const navigation = page.getByRole("navigation", {

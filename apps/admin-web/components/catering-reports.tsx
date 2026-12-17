@@ -3,7 +3,14 @@ import { formatWib } from "../src/forms/wib-date-time";
 import { toast } from "sonner";
 
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   cateringComparison,
   cateringLive,
@@ -49,18 +56,18 @@ type Column<Row> = {
 
 const liveColumns: Column<CateringLive["totals"]["events"][number]>[] = [
   {
-    label: "Perkiraan",
-    tip: "Perkiraan jumlah tamu dari RSVP.",
+    label: "Dari RSVP",
+    tip: "Orang yang diperkirakan hadir di acara ini menurut jawaban RSVP.",
     value: (event) => event.rsvpExpected,
   },
   {
     label: "Penyesuaian",
-    tip: "Riwayat penyesuaian kapasitas di lokasi.",
-    value: (event) => event.capacityAdjustment,
+    tip: "Penyesuaian kapasitas di lokasi untuk acara ini. Sudah termasuk dalam total.",
+    value: (event) => signed(event.capacityAdjustment),
   },
   {
-    label: "Total",
-    tip: "Perkiraan setelah penyesuaian kapasitas.",
+    label: "Total orang",
+    tip: "Dari RSVP ditambah penyesuaian. Berlaku untuk acara ini saja.",
     value: (event) => event.expected,
   },
 ];
@@ -85,12 +92,21 @@ function EventCounts<Row extends EventRow>({
   rows: Row[];
   columns: Column<Row>[];
 }) {
+  const id = useId();
   return (
-    <>
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h3 id={id} className="font-medium">
+        Perkiraan orang per acara
+      </h3>
+      {rows.length > 1 && (
+        <p className="text-sm text-muted-foreground">
+          Tamu yang hadir di dua acara dihitung di masing-masing acara.
+        </p>
+      )}
       <ul aria-label={caption} className="flex flex-col gap-3 sm:hidden">
         {rows.map((row, index) => (
           <li key={row.id} className="rounded-lg border p-3">
-            <h3 className="font-medium">{row.name}</h3>
+            <h4 className="font-medium">{row.name}</h4>
             <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
               {columns.map((column, at) => {
                 const headline = at === columns.length - 1;
@@ -146,7 +162,7 @@ function EventCounts<Row extends EventRow>({
           ))}
         </TableBody>
       </Table>
-    </>
+    </section>
   );
 }
 
@@ -197,24 +213,43 @@ function statusText(status: string | null) {
   return status === null ? "Di luar cakupan" : reportLabel(status);
 }
 
+/** Answers count invitations and names count people on them; neither is a per-event headcount. */
 function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
-  const stats = [
+  const answersId = useId();
+  const namesId = useId();
+  const answers = [
     ["Undangan", data.households],
-    ["Tamu diundang", data.namedInvitees],
-    ["Hadir", data.accepted],
+    ["Menyatakan hadir", data.accepted],
     ["Tidak hadir", data.declined],
     ["Belum menjawab", data.pending],
   ] as const;
+  const stat = (label: string, value: number) => (
+    // The number reads first; the label stays first in the DOM, as dl needs.
+    <div key={label} className="flex flex-col-reverse">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-8">
-      {stats.map(([label, value]) => (
-        // The number reads first; the label stays first in the DOM, as dl needs.
-        <div key={label} className="flex flex-col-reverse">
-          <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-col gap-4 sm:flex-row sm:gap-8">
+      <section aria-labelledby={answersId} className="flex flex-col gap-2">
+        <h3 id={answersId} className="font-medium">
+          Jawaban per undangan
+        </h3>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-8">
+          {answers.map(([label, value]) => stat(label, value))}
+        </dl>
+      </section>
+      <section
+        aria-labelledby={namesId}
+        className="flex flex-col gap-2 border-t pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8"
+      >
+        <h3 id={namesId} className="font-medium">
+          Tamu terdaftar
+        </h3>
+        <dl>{stat("Nama di semua undangan", data.namedInvitees)}</dl>
+      </section>
+    </div>
   );
 }
 

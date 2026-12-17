@@ -533,12 +533,10 @@ export function StaffManagement({
 
   /** Why a row offers no actions, or null when it does. */
   function protectedReason(staff: Staff) {
-    if (staff.isPrimaryOwner)
-      return "Akun pemilik utama dilindungi dan tidak dapat diubah.";
-    if (staff.id === viewer.id)
-      return "Akun Anda sendiri tidak dapat diubah dari halaman ini.";
+    if (staff.isPrimaryOwner) return "Akun utama dilindungi.";
+    if (staff.id === viewer.id) return "Akun Anda tidak dapat diubah di sini.";
     if (isOwner(staff.roles) && !viewer.isPrimaryOwner)
-      return "Hanya pemilik utama yang dapat mengubah akun pemilik.";
+      return "Hanya pemilik utama dapat mengubah akun ini.";
     return null;
   }
 

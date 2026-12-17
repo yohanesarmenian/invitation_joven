@@ -518,13 +518,9 @@ function RsvpInformationSection({
           Mohon konfirmasi kehadiran Anda agar kami dapat mengatur persiapan
           tempat dan hidangan dengan baik.
         </p>
-        <p className="rsvp-reply-date">
-          Mohon konfirmasi sebelum{" "}
-          <time dateTime="2026-12-25">25 Desember 2026</time>
-        </p>
         {deadlineLabel ? (
-          <p className="deadline-copy">
-            Pengisian dan perubahan RSVP tersedia sampai {deadlineLabel}.
+          <p className="rsvp-reply-date">
+            Paling lambat <time dateTime={deadline!}>{deadlineLabel}</time>.
           </p>
         ) : null}
       </div>

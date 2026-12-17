@@ -118,9 +118,9 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByLabel("Nama undangan", { exact: true }),
     ).toBeHidden();
     await page.locator("#invitee-0").fill("Sample Editorial Guest");
-    await expect(
-      page.getByRole("region", { name: "Periksa undangan" }),
-    ).toContainText("Sample Editorial Guest");
+    await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(
+      "Sample Editorial Guest",
+    );
     await page
       .getByRole("button", { name: "Buat undangan", exact: true })
       .scrollIntoViewIfNeeded();
@@ -273,7 +273,7 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  await page.getByText("Nama undangan (opsional)", { exact: true }).click();
+  await page.getByText("Nama di undangan dan pesan", { exact: true }).click();
   await page
     .getByLabel("Nama undangan", { exact: true })
     .fill("Sample household with a deliberately long display name");
@@ -292,7 +292,7 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
   ).toBe(true);
   await page.locator("#invitee-0").fill("Sample Guest");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Pendamping dan anak", {
       exact: true,
     })
     .click();
@@ -300,7 +300,7 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
     .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("-1");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Pendamping dan anak", {
       exact: true,
     })
     .click();
@@ -348,7 +348,7 @@ test("form legends sit inside their bordered boxes", async ({ page }) => {
     "/event-content?eventId=11111111-1111-4111-8111-111111111111",
   );
   await expectLegendsInside(page);
-  // The invitation form's legends are screen-reader only (the numbered steps show them); they must still name each group.
+  // Some invitation form legends are screen-reader only; they must still name each group.
   await page.goto("/invitations/new");
   for (const name of ["Acara", "Data tamu", "Pengaturan undangan opsional"])
     await expect(page.getByRole("group", { name, exact: true })).toBeVisible();
@@ -643,12 +643,14 @@ for (const width of [375, 1280]) {
       "href",
       "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
     );
+    if (width < 768)
+      await archived.getByRole("button", { name: /^Rincian/ }).click();
     await expect(
       archived.getByText("Admin undangan").filter({ visible: true }),
     ).toBeVisible();
-    await expect(
-      archived.getByText("9 Des 2026, 15.45 WIB").filter({ visible: true }),
-    ).toBeVisible();
+    await expect(archived.getByRole("time")).toHaveText(
+      "9 Des 2026, 15.45 WIB",
+    );
     await expect(
       row("Menghapus undangan")
         .getByText("Undangan sudah dihapus")
@@ -684,6 +686,8 @@ for (const width of [375, 1280]) {
     }
     // Staff access changes name the account and the role sets, never enum names.
     const granted = row("Menjadikan pemilik");
+    if (width < 768)
+      await granted.getByRole("button", { name: /^Rincian/ }).click();
     await expect(
       granted
         .getByText("promoted-manager@example.com")

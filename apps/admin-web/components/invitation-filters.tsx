@@ -66,8 +66,11 @@ export function InvitationFilters({
   events,
   rsvp,
   templates,
+  noMatches = false,
 }: {
   query: InvitationQuery;
+  /** The filtered list came back empty: its empty state offers Hapus filter, so the toolbar does not. */
+  noMatches?: boolean;
   events: EventOption[];
   /** OWNER only: the message template filter. */
   templates?: TemplateOption[];
@@ -147,7 +150,9 @@ export function InvitationFilters({
   return (
     <form
       aria-label="Cari dan filter undangan"
-      className="mb-4 flex flex-col gap-3"
+      // Tighter on phones so the first rows reach the first screen. The RSVP tabs become a 2 × 2 grid
+      // where four do not fit one row; below 20rem the natural wrap already pairs them.
+      className="@container mb-4 flex flex-col gap-3 max-sm:mb-2 max-sm:gap-2"
       data-list-pending={pending || undefined}
       onSubmit={(event) => event.preventDefault()}
     >
@@ -300,7 +305,7 @@ export function InvitationFilters({
             </FieldSet>
           </PopoverContent>
         </Popover>
-        {filtered && (
+        {filtered && !noMatches && (
           <Button asChild variant="ghost">
             <Link
               href="/invitations"

@@ -46,6 +46,10 @@ test("Acara renders three events compactly with no client fetch", async ({
   await expect(row(page, "Resepsi")).toContainText("Gedung Serbaguna");
   await expect(row(page, "Resepsi")).toContainText("14 Feb 2027, 10.00–12.00");
   await expect(row(page, "Makan malam keluarga")).toContainText("Nonaktif");
+  // The count is RSVP answers in people, not attendance on the day.
+  await expect(
+    page.getByRole("columnheader", { name: /^RSVP hadir/ }),
+  ).toBeVisible();
   expect(await pageHeight(page)).toBeLessThan(800);
   await page.setViewportSize({ width: 375, height: 600 });
   expect(await pageHeight(page)).toBeLessThan(900);

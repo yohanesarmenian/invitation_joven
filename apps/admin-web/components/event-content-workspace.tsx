@@ -218,7 +218,7 @@ export function EventContentWorkspace({
             initialSelection
               ? "Acara yang diminta tidak valid atau sudah tidak tersedia. Pilih acara untuk melanjutkan."
               : result.data.events.length
-                ? "Pilih acara untuk mulai mengatur materi."
+                ? "" // The picker itself says what to do next.
                 : "Belum ada acara. Buat acara terlebih dahulu di halaman Acara.",
           );
         }

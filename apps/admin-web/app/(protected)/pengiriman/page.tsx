@@ -31,7 +31,6 @@ import {
   getDistributionSenders,
   getDistributionSummary,
 } from "../../../src/distribution/server";
-import { MANUAL_CONFIRMATION } from "../../../src/distribution/contract";
 import { started } from "../../../src/started";
 
 export const metadata = { title: "Pengiriman" };
@@ -61,11 +60,11 @@ export default async function DistributionPage({
     <>
       <PageHeader
         title="Pengiriman"
-        description="Pilih pengirim untuk setiap undangan dan lihat status pengirimannya."
+        description="Tetapkan pengirim, kirim lewat WhatsApp, lalu tandai di sini."
         actions={
           <Button asChild>
             <Link href="/pengiriman/antrean" prefetch={false}>
-              Mulai kirim
+              Buka antrean
             </Link>
           </Button>
         }
@@ -124,7 +123,6 @@ async function OwnerContent({
   return (
     <div className="flex flex-col gap-6">
       <DistributionOverview summary={summary.data} selfId={selfId} />
-      <p className="text-sm text-muted-foreground">{MANUAL_CONFIRMATION}</p>
       <div className="flex flex-col gap-3">
         {templates.kind === "unavailable" && (
           <TemplateOptionsUnavailable>
@@ -193,22 +191,19 @@ async function SenderPage() {
     <>
       <PageHeader
         title="Pengiriman"
-        description="Kirim undangan yang ditugaskan kepada Anda lewat WhatsApp Anda sendiri, satu per satu."
+        description="Kirim undangan Anda lewat WhatsApp satu per satu, lalu tandai di sini."
         actions={
           ready && ready.counts.pending > 0 ? (
             <Button asChild>
               <Link href="/pengiriman/antrean" prefetch={false}>
-                {resume ? "Lanjutkan" : "Mulai kirim"}
+                {resume ? "Lanjutkan" : "Buka antrean"}
               </Link>
             </Button>
           ) : undefined
         }
       />
       {ready ? (
-        <div className="flex flex-col gap-4">
-          <SenderOverview queue={ready} />
-          <p className="text-sm text-muted-foreground">{MANUAL_CONFIRMATION}</p>
-        </div>
+        <SenderOverview queue={ready} />
       ) : (
         <ReadError
           subject="pengiriman"

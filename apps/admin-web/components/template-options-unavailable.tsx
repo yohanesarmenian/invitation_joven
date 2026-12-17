@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
   loadMessageTemplates,
@@ -22,12 +22,16 @@ export function useTemplateOptions(
   focusId: string,
 ) {
   const [recovered, setRecovered] = useState<TemplateOption[] | null>(null);
+  // The retry button is replaced by the select only when React commits the new options.
+  useEffect(() => {
+    if (recovered !== null) document.getElementById(focusId)?.focus();
+  }, [focusId, recovered]);
+
   async function retry() {
     const read = await loadMessageTemplates();
     if (read.kind === "session-ended") sessionEnded();
     if (read.kind !== "loaded") return;
     setRecovered(read.data.templates.map(templateOption));
-    requestAnimationFrame(() => document.getElementById(focusId)?.focus());
   }
   const templates =
     initial === undefined

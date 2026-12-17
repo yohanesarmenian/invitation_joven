@@ -94,7 +94,8 @@ test("the invitation list downloads the Excel list the API builds", async ({
 }) => {
   await login(page, "xlsx-owner@example.com");
   await page.goto("/invitations");
-  await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
   const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
   // 14 of the mock's 27 invitations are active; the export holds active ones only.
   await expect(dialog.getByTestId("messages-download-count")).toHaveText(
@@ -116,7 +117,8 @@ test("the export dialog counts and downloads exactly the chosen side and templat
 }) => {
   await login(page, "msgtpl-export@example.com");
   await page.goto("/invitations");
-  await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
   const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
   const count = dialog.getByTestId("messages-download-count");
   await expect(count).toHaveText("14 undangan aktif akan diunduh.");
@@ -136,7 +138,8 @@ test("the export dialog counts and downloads exactly the chosen side and templat
   expect(await readFile((await (await download).path())!, "utf8")).toBe(
     `mock daftar-undangan workbook?side=GROOM&messageTemplate=${mockTemplateIds.family}`,
   );
-  await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
   await chooseOption(dialog, "Template", "Belum ada template (pesan umum)");
   await expect(count).toHaveText("11 undangan aktif akan diunduh.");
 });
@@ -544,6 +547,7 @@ test("invitation forms offer only fitting templates and flag a side change", asy
 }) => {
   await login(page, "msgtpl-form@example.com");
   await page.goto("/invitations/new");
+  await page.getByText("Nama di undangan dan pesan", { exact: true }).click();
   const template = page.getByRole("combobox", { name: "Template pesan" });
   await expect(template).toHaveText("Pakai pesan umum");
   await chooseOption(page, "Template pesan", "Keluarga Pria");
@@ -578,7 +582,13 @@ test("invitation forms offer only fitting templates and flag a side change", asy
 
   // Edit shows an archived assignment as such and sends the template only when it changed.
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000005/edit");
+  await page
+    .getByRole("button", { name: "Nama di undangan dan pesan", exact: true })
+    .click();
   await expect(template).toHaveText("Kerabat Lama (diarsipkan)");
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await page.getByLabel("Catatan internal").fill("Catatan baru");
   let patch = page.waitForRequest(
     (candidate) => candidate.method() === "PATCH",
@@ -587,6 +597,9 @@ test("invitation forms offer only fitting templates and flag a side change", asy
   expect((await patch).postDataJSON()).not.toHaveProperty("messageTemplateId");
   await expect(page).toHaveURL(/updated=1/);
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000005/edit");
+  await page
+    .getByRole("button", { name: "Nama di undangan dan pesan", exact: true })
+    .click();
   await chooseOption(page, "Template pesan", "Pakai pesan umum");
   patch = page.waitForRequest((candidate) => candidate.method() === "PATCH");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
@@ -624,6 +637,9 @@ test("a manager's refused side change asks for the owner without naming a templa
       : route.fallback(),
   );
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
+  await page
+    .getByRole("button", { name: "Nama di undangan dan pesan", exact: true })
+    .click();
   await expect(
     page.getByRole("combobox", { name: "Template pesan" }),
   ).toHaveCount(0);
@@ -646,7 +662,8 @@ test("the export dialog starts from the list's side and template filters", async
   await page.goto(
     `/invitations?side=GROOM&messageTemplate=${mockTemplateIds.family}`,
   );
-  await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
   const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
   await expect(dialog.getByRole("combobox", { name: "Pihak" })).toHaveText(
     "Pihak Pria",
@@ -852,4 +869,33 @@ test("a delete that meets a new assignment changes nothing and says why", async 
   await expect(
     page.getByRole("alertdialog", { name: "Template masih dipakai" }),
   ).toContainText("Masih dipakai 1 undangan");
+});
+
+test("on a phone the short editor keeps the example message before Simpan", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, "msgtpl-compose-phone@example.com");
+  await page.goto("/settings/message-template/new");
+  const body = page.getByLabel("Isi pesan");
+  await expect(body).toHaveAttribute("rows", "6");
+  const show = page.getByRole("button", { name: "Lihat contoh pesan" });
+  const save = page.getByRole("button", { name: "Simpan template" });
+  const preview = page.getByTestId("message-template-preview");
+  await expect(show).toHaveAttribute("aria-expanded", "false");
+  await expect(preview).toBeHidden();
+  const top = async (button: typeof show) => (await button.boundingBox())!.y;
+  expect(await top(show)).toBeLessThan(await top(save));
+
+  // The example uses the sample guest, never real guest data.
+  await body.fill("Halo [Nama]: [LINK UNDANGAN]");
+  await show.click();
+  await expect(preview).toHaveText(
+    "Halo Bapak Budi & Ibu Sari: https://undangan.contoh/i/budi-sari",
+  );
+  const hide = page.getByRole("button", { name: "Sembunyikan contoh pesan" });
+  await expect(hide).toHaveAttribute("aria-expanded", "true");
+  expect((await preview.boundingBox())!.y).toBeLessThan(await top(save));
+  await hide.click();
+  await expect(preview).toBeHidden();
 });

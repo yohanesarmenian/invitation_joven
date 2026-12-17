@@ -194,7 +194,9 @@ test("separates invitation origin, signature and moderation from publication", a
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText(explanation);
     await dialog.getByRole("button", { name: "Tampilkan ucapan" }).click();
-    await expect(row.getByText("Tampil", { exact: true })).toBeVisible();
+    await expect(
+      row.getByText("Tampil", { exact: true }).filter({ visible: true }),
+    ).toHaveCount(1);
     const menu = await openRowMenu(row);
     await expect(
       menu.getByRole("menuitem", { name: "Sembunyikan", exact: true }),
@@ -204,11 +206,15 @@ test("separates invitation origin, signature and moderation from publication", a
     await expect(row).not.toContainText("Ditampilkan");
   }
   await expect(legacy).toContainText("Ucapan lama · privat");
-  // Phones hide the Moderasi column; the legacy-private note stays readable.
+  // Phones hide the Moderasi column; every row still states its moderation.
   await page.setViewportSize({ width: 375, height: 800 });
+  for (const text of ["Tampil", "Ucapan lama · privat"])
+    await expect(
+      legacy.getByText(text, { exact: true }).filter({ visible: true }),
+    ).toHaveCount(1);
   await expect(
-    legacy
-      .getByText("Ucapan lama · privat", { exact: true })
+    hiddenRow(page)
+      .getByText("Tersembunyi", { exact: true })
       .filter({ visible: true }),
   ).toHaveCount(1);
 });

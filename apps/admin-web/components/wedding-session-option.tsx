@@ -16,9 +16,12 @@ function parseDate(value: string | null | undefined): string | null {
 export function WeddingSessionDetails({
   session,
   id,
+  compact,
 }: {
   session: WeddingSession;
   id?: string;
+  /** Known facts on one line and every missing part in a single "belum diisi" line. */
+  compact?: boolean;
 }) {
   const start = parseDate(session.startsAt);
   const end = parseDate(session.endsAt);
@@ -29,6 +32,35 @@ export function WeddingSessionDetails({
       ? `${startDate} · ${wibTime(start)}–${wibTime(end)} WIB`
       : `Mulai ${startDate} · ${wibTime(start)} WIB`
     : "Tanggal dan jam mulai belum diisi";
+
+  if (compact) {
+    const venue = session.venueName?.trim();
+    const known = [
+      start && schedule,
+      start && end && startDate !== endDate
+        ? `Selesai ${endDate} · ${wibTime(end)} WIB`
+        : null,
+      venue,
+    ].filter(Boolean);
+    const missing = [
+      !start ? "jadwal" : !end ? "jam selesai" : null,
+      !venue && "lokasi",
+      // undefined means the address was not read, not that it is empty.
+      session.address !== undefined && !session.address?.trim() && "alamat",
+    ].filter((part): part is string => Boolean(part));
+    const gap = missing.length
+      ? missing.join(", ").replace(/, ([^,]+)$/, " dan $1") + " belum diisi"
+      : "";
+    return (
+      <span
+        className="flex min-w-0 flex-col text-sm text-muted-foreground wrap-anywhere"
+        id={id}
+      >
+        {known.length > 0 && <span>{known.join(" · ")}</span>}
+        {gap && <span>{gap[0]!.toUpperCase() + gap.slice(1)}</span>}
+      </span>
+    );
+  }
 
   return (
     <span
@@ -55,12 +87,14 @@ export function WeddingSessionOption({
   current,
   invalid,
   describedBy,
+  compact,
   onChange,
 }: {
   session: WeddingSession;
   checked: boolean;
   disabled?: boolean;
   current?: boolean;
+  compact?: boolean;
   invalid?: boolean;
   describedBy: string;
   onChange: (checked: boolean) => void;
@@ -83,7 +117,7 @@ export function WeddingSessionOption({
       <span className="block min-w-0 wrap-anywhere">
         <strong id={`${id}-name`}>{session.name}</strong>
         <span id={`${id}-details`}>
-          <WeddingSessionDetails session={session} />
+          <WeddingSessionDetails session={session} compact={compact} />
           {(current || !session.isActive) && (
             <span className="block font-semibold">
               {session.isActive

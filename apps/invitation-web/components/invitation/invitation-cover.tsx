@@ -141,11 +141,6 @@ export function InvitationHero({
           >
             <span>Jo</span> <i>&amp;</i> <span>Venta</span>
           </h1>
-          <p className="invitation-hero-message" lang="en">
-            Some moments are meant
-            <br />
-            to be shared with you.
-          </p>
         </div>
         <p className="invitation-hero-foot" lang="en">
           Together with our families

@@ -23,6 +23,9 @@ import { PageError } from "../../../components/page-error";
 export const metadata = { title: "RSVP" };
 
 const tabStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
+// Phones: both header links share one compact row instead of two full-width rows.
+const compactAction =
+  "max-sm:min-h-11 max-sm:px-3 max-sm:py-1 max-sm:text-[0.8rem]";
 
 export default async function RsvpsPage({
   searchParams,
@@ -59,16 +62,30 @@ export default async function RsvpsPage({
     <>
       <PageHeader
         title="RSVP"
-        description="Pantau jawaban tamu untuk setiap undangan."
+        className="max-sm:mb-4 max-sm:gap-2"
+        // Phones skip the visible description so the first RSVP stays near the top.
+        description={
+          <span className="max-sm:sr-only">
+            Semua jawaban tamu, termasuk undangan yang diarsipkan.
+          </span>
+        }
         actions={
-          <Button asChild variant="secondary">
-            <Link
-              href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-              prefetch={false}
-            >
-              Lihat undangan yang belum menjawab
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="secondary" className={compactAction}>
+              <Link href="/reports?tab=rsvp" prefetch={false}>
+                Atur batas<span className="max-sm:sr-only"> RSVP</span>
+              </Link>
+            </Button>
+            {/* The tabs below filter every RSVP; this follows up active invitations only. */}
+            <Button asChild variant="secondary" className={compactAction}>
+              <Link
+                href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+                prefetch={false}
+              >
+                Tindak lanjuti undangan aktif
+              </Link>
+            </Button>
+          </>
         }
       />
       {!query ? (

@@ -293,7 +293,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     }
 
     await senderPage
-      .getByRole("link", { name: "Mulai kirim", exact: true })
+      .getByRole("link", { name: "Buka antrean", exact: true })
       .click();
     await expect(
       senderPage.getByRole("heading", { name: "Antrean Pengiriman", level: 1 }),
@@ -342,8 +342,12 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
       sentByAdminUserId: sender.id,
     });
     expect(await distribution(bima)).toMatchObject({ status: "PENDING" });
+    // Defer and skip wait in a secondary menu.
     await senderPage
-      .getByRole("button", { name: "Tunda di sesi ini", exact: true })
+      .getByRole("button", { name: "Tunda atau lewati", exact: true })
+      .click();
+    await senderPage
+      .getByRole("menuitem", { name: "Tunda di sesi ini", exact: true })
       .click();
     await expect(
       senderPage.getByText(`${bima} ditunda sampai tab ini ditutup.`),

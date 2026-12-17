@@ -424,17 +424,12 @@ export function PublicRsvpForm({
 
   const dietaryField = (
     <div className="rsvp-dietary">
-      <h3>Kebutuhan &amp; Preferensi Makanan</h3>
-      <div className="rsvp-dietary-help" id={`${id}-dietary-help`}>
-        <p>Seluruh makanan yang disajikan pada resepsi kami 100% halal.</p>
-        <p>
-          Mohon informasikan jika Anda atau keluarga memiliki alergi atau
-          kebutuhan makanan khusus.
-        </p>
-      </div>
       <label htmlFor={`${id}-dietary`}>
-        Kebutuhan dan preferensi makanan <span>(opsional)</span>
+        Ada alergi atau kebutuhan makanan khusus? <span>(opsional)</span>
       </label>
+      <p className="rsvp-dietary-help" id={`${id}-dietary-help`}>
+        Seluruh makanan yang disajikan pada resepsi kami 100% halal.
+      </p>
       <textarea
         id={`${id}-dietary`}
         rows={4}

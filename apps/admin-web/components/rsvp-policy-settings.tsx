@@ -21,7 +21,13 @@ import { currentSession } from "../src/auth/browser-client";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import {
+  Field,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from "./ui/field";
 import { FormActions } from "./ui/form-actions";
 import { WibDateTimeField } from "./wib-date-time-field";
 
@@ -174,8 +180,7 @@ export function RsvpPolicySettings({
           <h2 id="rsvp-policy-title">Batas waktu RSVP</h2>
         </CardTitle>
         <CardDescription>
-          Semua waktu dalam WIB. Undangan dengan batas waktu khusus mengikuti
-          batasnya sendiri; undangan lain mengikuti batas waktu umum.
+          Waktu dalam WIB. Batas khusus per undangan tetap berlaku.
         </CardDescription>
       </CardHeader>
       {policy ? (
@@ -192,36 +197,39 @@ export function RsvpPolicySettings({
                 onEdit={setInitialEdit}
                 error={timeError(initialEdit)}
               />
-              <Field orientation="horizontal">
-                <Checkbox
-                  checked={late}
-                  id={lateId}
-                  onCheckedChange={(checked) => setLate(checked === true)}
-                />
-                <FieldLabel htmlFor={lateId}>
-                  Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas
-                  waktu umum
-                </FieldLabel>
-              </Field>
-              {late && (
-                <>
-                  <WibDateTimeField
-                    key={`final-${policy.version}`}
-                    label="Batas waktu perubahan RSVP (WIB)"
-                    clearLabel="Kosongkan batas waktu perubahan"
-                    original={policy.finalEditDeadlineAt}
-                    edit={finalEdit}
-                    onEdit={setFinalEdit}
-                    error={timeError(finalEdit)}
+              {/* Late edits are a separate permission, not part of the deadline itself. */}
+              <FieldSeparator />
+              <FieldSet>
+                <FieldLegend variant="label">Izin ubah jawaban</FieldLegend>
+                <Field orientation="horizontal">
+                  <Checkbox
+                    checked={late}
+                    id={lateId}
+                    onCheckedChange={(checked) => setLate(checked === true)}
                   />
-                  <p>
-                    Kosongkan agar tamu yang sudah menjawab dapat mengubah RSVP
-                    tanpa batas waktu. Jika batas waktu khusus suatu undangan
-                    lebih lambat, tamu tetap dapat menjawab hingga batas waktu
-                    undangannya.
-                  </p>
-                </>
-              )}
+                  <FieldLabel htmlFor={lateId}>
+                    Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas
+                    waktu umum
+                  </FieldLabel>
+                </Field>
+                {late && (
+                  <>
+                    <WibDateTimeField
+                      key={`final-${policy.version}`}
+                      label="Batas waktu perubahan RSVP (WIB)"
+                      clearLabel="Kosongkan batas waktu perubahan"
+                      original={policy.finalEditDeadlineAt}
+                      edit={finalEdit}
+                      onEdit={setFinalEdit}
+                      error={timeError(finalEdit)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Kosongkan agar tamu dapat mengubah jawaban kapan saja.
+                      Batas khusus yang lebih lambat tetap berlaku.
+                    </p>
+                  </>
+                )}
+              </FieldSet>
               <FormActions>
                 <Button type="submit">
                   {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}

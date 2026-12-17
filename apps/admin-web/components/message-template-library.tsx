@@ -207,13 +207,29 @@ export function MessageTemplateLibrary({
   const { templates, sideDefaults } = library;
   const archived = templates.filter(({ archivedAt }) => archivedAt).length;
   const query = search.trim().toLocaleLowerCase("id-ID");
-  const shown = templates.filter(
+  const inStatus = templates.filter(
+    ({ archivedAt }) => Boolean(archivedAt) === (status === "archived"),
+  );
+  const shown = inStatus.filter(
     (template) =>
-      Boolean(template.archivedAt) === (status === "archived") &&
       (!side || (template.side ?? ANY_SIDE) === side) &&
       (!query || template.name.toLocaleLowerCase("id-ID").includes(query)),
   );
-  const filtered = Boolean(side || query);
+  // Filters only appear over data; the tabs stay while any template exists, so archives stay reachable.
+  const filtered = inStatus.length > 0 && Boolean(side || query);
+  const [emptyTitle, emptyText] = filtered
+    ? ["Tidak ada template yang cocok", "Ubah pihak atau kata pencarian."]
+    : templates.length === 0
+      ? ["Belum ada template", "Semua undangan memakai pesan umum."]
+      : status === "archived"
+        ? [
+            "Belum ada template yang diarsipkan",
+            "Template yang diarsipkan muncul di sini dan dapat dipulihkan.",
+          ]
+        : [
+            "Belum ada template aktif",
+            "Template yang diarsipkan dapat dipulihkan dari tab Diarsipkan.",
+          ];
 
   return (
     <div lang="id" className="flex min-w-0 flex-col gap-6">
@@ -233,76 +249,63 @@ export function MessageTemplateLibrary({
           </CardDescription>
         </CardHeader>
         {problem && <ActionFeedback tone="warning">{problem}</ActionFeedback>}
-        <div className="flex flex-wrap items-end gap-3">
-          <StatusTabs
-            label="Status template"
-            value={status}
-            options={[
-              ["active", "Aktif", templates.length - archived],
-              ["archived", "Diarsipkan", archived],
-            ]}
-            href={(next) =>
-              next === "archived" ? `${PAGE}?status=archived` : PAGE
-            }
-            onChange={setStatus}
-          />
-          {/* A 16rem basis makes the filters wrap below the tabs instead of squeezing beside them. */}
-          <div className="flex min-w-0 flex-[1_1_16rem] flex-wrap gap-3 max-[600px]:flex-col">
-            <div className="min-w-40 flex-1 sm:max-w-64">
-              <FormSelect
-                id="template-side-filter"
-                aria-label="Pihak template"
-                value={side}
-                emptyLabel="Pihak apa saja"
-                options={sideFilterOptions}
-                onValueChange={setSide}
-              />
-            </div>
-            <Input
-              type="search"
-              aria-label="Cari nama template"
-              placeholder="Cari nama template"
-              value={search}
-              className="min-w-40 flex-1 sm:max-w-72"
-              onChange={(event) => setSearch(event.target.value)}
+        {templates.length > 0 && (
+          <div className="flex flex-wrap items-end gap-3">
+            <StatusTabs
+              label="Status template"
+              value={status}
+              options={[
+                ["active", "Aktif", templates.length - archived],
+                ["archived", "Diarsipkan", archived],
+              ]}
+              href={(next) =>
+                next === "archived" ? `${PAGE}?status=archived` : PAGE
+              }
+              onChange={setStatus}
             />
+            {/* A 16rem basis makes the filters wrap below the tabs instead of squeezing beside them. */}
+            {inStatus.length > 0 && (
+              <div className="flex min-w-0 flex-[1_1_16rem] flex-wrap gap-3 max-[600px]:flex-col">
+                <div className="min-w-40 flex-1 sm:max-w-64">
+                  <FormSelect
+                    id="template-side-filter"
+                    aria-label="Pihak template"
+                    value={side}
+                    emptyLabel="Pihak apa saja"
+                    options={sideFilterOptions}
+                    onValueChange={setSide}
+                  />
+                </div>
+                <Input
+                  type="search"
+                  aria-label="Cari nama template"
+                  placeholder="Cari nama template"
+                  value={search}
+                  className="min-w-40 flex-1 sm:max-w-72"
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </div>
+            )}
           </div>
-        </div>
+        )}
         {shown.length === 0 ? (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>
-                {filtered
-                  ? "Tidak ada template yang cocok"
-                  : status === "archived"
-                    ? "Belum ada template yang diarsipkan"
-                    : "Belum ada template"}
-              </EmptyTitle>
-              <EmptyDescription>
-                {filtered
-                  ? "Ubah pihak atau kata pencarian."
-                  : status === "archived"
-                    ? "Template yang diarsipkan muncul di sini dan dapat dipulihkan."
-                    : "Semua undangan memakai pesan umum. Buat template untuk pesan yang berbeda per kelompok tamu."}
-              </EmptyDescription>
+              <EmptyTitle>{emptyTitle}</EmptyTitle>
+              <EmptyDescription>{emptyText}</EmptyDescription>
             </EmptyHeader>
-            {(filtered || status === "active") && (
+            {/* No second "Buat template": the page header already offers it. */}
+            {filtered && (
               <EmptyContent>
-                {filtered ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setSide("");
-                      setSearch("");
-                    }}
-                  >
-                    Hapus filter
-                  </Button>
-                ) : (
-                  <Button asChild>
-                    <Link href={`${PAGE}/new`}>Buat template</Link>
-                  </Button>
-                )}
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSide("");
+                    setSearch("");
+                  }}
+                >
+                  Hapus filter
+                </Button>
               </EmptyContent>
             )}
           </Empty>

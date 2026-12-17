@@ -88,7 +88,8 @@ test("personal message reads the current link without recording an open and dete
   const list = await page.context().newPage();
   await list.goto("/invitations");
   const download = list.waitForEvent("download");
-  await list.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+  await list.getByRole("button", { name: "File", exact: true }).click();
+  await list.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
   await list
     .getByRole("dialog", { name: "Unduh daftar pesan" })
     .getByRole("button", { name: "Unduh", exact: true })

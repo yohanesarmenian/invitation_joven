@@ -610,10 +610,10 @@ export function EventManagement({
               </TableHead>
               <TableHead scope="col" role="columnheader" className="text-right">
                 <span className="inline-flex items-center gap-1">
-                  Hadir
+                  RSVP hadir
                   <InfoTip
-                    label="Tentang jumlah hadir"
-                    text="Jumlah tamu yang mengonfirmasi hadir lewat RSVP."
+                    label="Tentang jumlah RSVP hadir"
+                    text="Jumlah orang yang menjawab hadir lewat RSVP, bukan kehadiran di hari acara."
                   />
                 </span>
               </TableHead>

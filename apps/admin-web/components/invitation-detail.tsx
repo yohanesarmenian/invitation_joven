@@ -88,19 +88,20 @@ export function InvitationDetail({
             className="flex flex-col gap-4"
             aria-labelledby="invitation-overview"
           >
-            <CardHeader>
-              <CardTitle asChild>
-                <h2 id="invitation-overview" tabIndex={-1}>
-                  Ringkasan
-                </h2>
-              </CardTitle>
-              {invitation.greetingName &&
-                invitation.greetingName !== invitation.displayName && (
+            {/* The Ringkasan tab is the visible title; the heading stays for screen readers and #invitation-overview. */}
+            <CardTitle asChild className="sr-only">
+              <h2 id="invitation-overview" tabIndex={-1}>
+                Ringkasan
+              </h2>
+            </CardTitle>
+            {invitation.greetingName &&
+              invitation.greetingName !== invitation.displayName && (
+                <CardHeader>
                   <CardDescription>
                     Sapaan untuk tamu: {invitation.greetingName}
                   </CardDescription>
-                )}
-            </CardHeader>
+                </CardHeader>
+              )}
             <CardContent>
               <DefinitionList
                 rows={[

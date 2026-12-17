@@ -139,10 +139,6 @@ export function RsvpDetail({
           <DefinitionList
             rows={[
               {
-                label: "Status",
-                value: <RsvpStatusBadge status={rsvp.status} />,
-              },
-              {
                 label: "Nama undangan",
                 value: (
                   <Link
@@ -155,24 +151,14 @@ export function RsvpDetail({
                 ),
               },
               {
+                label: "Status",
+                value: <RsvpStatusBadge status={rsvp.status} />,
+              },
+              {
                 label: "Status undangan",
                 value: (
                   <InvitationStatusBadge status={rsvp.invitation.status} />
                 ),
-              },
-              {
-                label: "Dikirim",
-                value: (
-                  <DateValue value={rsvp.submittedAt} empty="Belum dikirim" />
-                ),
-              },
-              {
-                label: "Dibuat",
-                value: <DateValue value={rsvp.createdAt} empty="" />,
-              },
-              {
-                label: "Diperbarui",
-                value: <DateValue value={rsvp.updatedAt} empty="" />,
               },
               {
                 label: "Catatan makanan",
@@ -182,67 +168,8 @@ export function RsvpDetail({
                 label: "Catatan tamu",
                 value: rsvp.guestNote ?? "Tidak ada catatan tamu",
               },
-              {
-                label: "Diubah oleh pemilik",
-                value: rsvp.submittedByAdmin ? "Ya" : "Tidak",
-              },
-              {
-                label: "Email pengubah",
-                value: rsvp.adminUser?.email ?? "Tidak ada",
-              },
-              {
-                label: "Alasan perubahan",
-                value: rsvp.overrideReason ?? "Tidak ada",
-              },
             ]}
           />
-        </DetailCard>
-        <DetailCard
-          title="Tamu dalam RSVP ini"
-          description="Data tamu saat RSVP disimpan."
-        >
-          {rsvp.attendees.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col" className="text-muted-foreground">
-                    Tamu
-                  </TableHead>
-                  <TableHead scope="col" className="text-muted-foreground">
-                    Jenis
-                  </TableHead>
-                  <TableHead scope="col" className="text-right">
-                    Jumlah
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rsvp.attendees.map((attendee, index) => (
-                  <TableRow
-                    key={`${attendee.type}-${attendee.inviteeId ?? "dynamic"}-${index}`}
-                  >
-                    <TableHead
-                      scope="row"
-                      className="whitespace-normal wrap-anywhere"
-                    >
-                      {attendee.displayName ?? attendeeLabel(attendee.type)}
-                    </TableHead>
-                    {/* Only the name may break anywhere; the type label stays whole. */}
-                    <TableCell className="wrap-normal">
-                      {attendeeLabel(attendee.type)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {attendee.quantity}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Belum ada data tamu.
-            </p>
-          )}
         </DetailCard>
         <DetailCard
           title="Pilihan acara"
@@ -294,9 +221,90 @@ export function RsvpDetail({
           )}
         </DetailCard>
         <DetailCard
+          title="Tamu dalam RSVP ini"
+          description="Data tamu saat RSVP disimpan."
+        >
+          {rsvp.attendees.length ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="text-muted-foreground">
+                    Tamu
+                  </TableHead>
+                  <TableHead scope="col" className="text-muted-foreground">
+                    Jenis
+                  </TableHead>
+                  <TableHead scope="col" className="text-right">
+                    Jumlah
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rsvp.attendees.map((attendee, index) => (
+                  <TableRow
+                    key={`${attendee.type}-${attendee.inviteeId ?? "dynamic"}-${index}`}
+                  >
+                    <TableHead
+                      scope="row"
+                      className="whitespace-normal wrap-anywhere"
+                    >
+                      {attendee.displayName ?? attendeeLabel(attendee.type)}
+                    </TableHead>
+                    {/* Only the name may break anywhere; the type label stays whole. */}
+                    <TableCell className="wrap-normal">
+                      {attendeeLabel(attendee.type)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {attendee.quantity}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Belum ada data tamu.
+            </p>
+          )}
+        </DetailCard>
+        <DetailCard
           title="Riwayat perubahan RSVP"
+          description="Waktu dalam WIB."
           aria-label="Riwayat perubahan RSVP"
         >
+          {/* The latest state comes first; the entries below say what changed. */}
+          <div className="mb-6 border-b pb-6">
+            <DefinitionList
+              rows={[
+                {
+                  label: "Dikirim",
+                  value: (
+                    <DateValue value={rsvp.submittedAt} empty="Belum dikirim" />
+                  ),
+                },
+                {
+                  label: "Dibuat",
+                  value: <DateValue value={rsvp.createdAt} empty="" />,
+                },
+                {
+                  label: "Diperbarui",
+                  value: <DateValue value={rsvp.updatedAt} empty="" />,
+                },
+                {
+                  label: "Diubah oleh pemilik",
+                  value: rsvp.submittedByAdmin ? "Ya" : "Tidak",
+                },
+                {
+                  label: "Email pengubah",
+                  value: rsvp.adminUser?.email ?? "Tidak ada",
+                },
+                {
+                  label: "Alasan perubahan",
+                  value: rsvp.overrideReason ?? "Tidak ada",
+                },
+              ]}
+            />
+          </div>
           {history.length ? (
             <ol className="flex flex-col">
               {history.map((entry) => (

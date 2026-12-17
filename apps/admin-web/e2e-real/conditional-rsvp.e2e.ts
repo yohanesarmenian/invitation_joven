@@ -116,7 +116,7 @@ function check(page: Page, name: string) {
 }
 function notes(page: Page) {
   return page.getByRole("textbox", {
-    name: "Kebutuhan dan preferensi makanan (opsional)",
+    name: "Ada alergi atau kebutuhan makanan khusus? (opsional)",
   });
 }
 function save(page: Page, initial = false) {
@@ -267,7 +267,9 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await expect(guest.getByRole("spinbutton")).toHaveCount(0);
     await check(guest, "Saya datang bersama anak");
     await check(guest, childName);
-    await guest.getByRole("spinbutton", { name: "Berapa anak lain yang ikut?" }).fill("2");
+    await guest
+      .getByRole("spinbutton", { name: "Berapa anak lain yang ikut?" })
+      .fill("2");
     await notes(guest).fill("Synthetic first dietary preference");
     await expect(
       guest.getByRole("region", { name: "Acara pilihan Anda" }),

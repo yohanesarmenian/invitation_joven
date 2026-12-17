@@ -67,7 +67,7 @@ export function RsvpFilters({
 
   return (
     <form
-      className="mb-4 flex flex-col gap-3"
+      className="@container mb-3 flex flex-col gap-2"
       aria-label="Cari dan filter RSVP"
       data-list-pending={pending || undefined}
       onSubmit={(event) => event.preventDefault()}
@@ -84,9 +84,11 @@ export function RsvpFilters({
         href={(status) => rsvpListHref({ ...query, status }, 1)}
         onChange={(status) => apply({ status: status ?? "" })}
       />
-      <ListToolbar>
+      {/* Phones: two rows of paired controls instead of three, so the first RSVP stays near the top. */}
+      <ListToolbar className="grid grid-cols-2 gap-2 *:min-w-0 sm:flex sm:flex-wrap sm:items-center">
         <ToolbarSearch
           label="Cari RSVP"
+          placeholder="Cari nama"
           value={shown.search ?? ""}
           at={rsvpQueryString(shown)}
           disabled={!hydrated}
@@ -122,6 +124,14 @@ export function RsvpFilters({
           emptyLabel="Semua pihak"
           options={sideOptions}
         />
+        <ListSort
+          value={shown.sortBy + ":" + shown.sortOrder}
+          disabled={!hydrated}
+          onChange={(value) => {
+            const [sortBy, sortOrder] = value.split(":") as [string, string];
+            apply({ sortBy, sortOrder });
+          }}
+        />
         {filtered && (
           <Button asChild variant="ghost">
             <Link
@@ -140,14 +150,6 @@ export function RsvpFilters({
             </Link>
           </Button>
         )}
-        <ListSort
-          value={shown.sortBy + ":" + shown.sortOrder}
-          disabled={!hydrated}
-          onChange={(value) => {
-            const [sortBy, sortOrder] = value.split(":") as [string, string];
-            apply({ sortBy, sortOrder });
-          }}
-        />
       </ListToolbar>
       <FieldError id="search-error">{error}</FieldError>
       <p className="sr-only" role="status">
