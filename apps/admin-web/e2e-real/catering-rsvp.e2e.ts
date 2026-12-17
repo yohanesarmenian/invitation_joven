@@ -390,6 +390,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       data: { rsvpDeadlineAt: null },
     });
 
+    await page.goto("/reports");
     await page.getByRole("tab", { name: "Katering", exact: true }).click();
     const filters = page.getByRole("group", {
       name: "Filter laporan katering",
