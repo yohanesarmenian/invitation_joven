@@ -416,18 +416,36 @@ test("bulk side changes block the whole selection when one assigned template doe
   await page.goto("/invitations");
   for (const name of ["Pilih Household 01", "Pilih Household 03"])
     await page.getByRole("checkbox", { name }).check();
-  await page.getByRole("button", { name: "Pihak…", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Ubah pihak" });
+  const open = page.getByRole("button", { name: "Ubah Pihak & Pengundang" });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Ubah Pihak & Pengundang" });
+  const save = dialog.getByRole("button", { name: "Simpan perubahan" });
+  await expect(dialog.getByRole("combobox")).toHaveText([
+    "Tidak diubah",
+    "Tidak diubah",
+  ]);
+  await expect(save).toBeDisabled();
+  await chooseOption(dialog, "Pengundang", "Ayah");
+  await expect(save).toBeEnabled();
   await chooseOption(dialog, "Pihak", "Mempelai Wanita");
   await expect(dialog.getByRole("status")).toContainText(
     "Template pada 1 undangan tidak cocok",
   );
-  const save = dialog.getByRole("button", { name: "Simpan pihak" });
+  await expect(save).toBeDisabled();
+  await chooseOption(dialog, "Pihak", "Tidak diubah");
+  await expect(save).toBeEnabled();
+  await chooseOption(dialog, "Pengundang", "Tidak diubah");
   await expect(save).toBeDisabled();
   await chooseOption(dialog, "Pihak", "Belum ditentukan");
   await expect(save).toBeEnabled();
   await dialog.getByRole("button", { name: "Batal" }).click();
   await expect(dialog).toBeHidden();
+  await open.click();
+  await expect(dialog.getByRole("combobox")).toHaveText([
+    "Tidak diubah",
+    "Tidak diubah",
+  ]);
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("region", { name: "Pilihan undangan" }),
   ).toContainText("2 dipilih");
@@ -451,7 +469,9 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   await page.getByRole("checkbox", { name: "Pilih Household 02" }).check();
   await expect(toolbar).toContainText("1 dipilih");
   await expect(templates).toHaveCount(0);
-  await expect(toolbar.getByRole("button", { name: "Pihak…" })).toHaveCount(0);
+  await expect(
+    toolbar.getByRole("button", { name: "Ubah Pihak & Pengundang" }),
+  ).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Pilih Household 02" }).uncheck();
   await expect(toolbar).toHaveCount(0);
 

@@ -186,6 +186,11 @@ export class AssignInviterRequestDto extends InvitationAssignmentDto {
   inviter!: InvitationInviter | null;
 }
 
+export class AssignSideAndInviterRequestDto extends AssignSideRequestDto {
+  @ApiProperty({ enum: inviters, type: String, nullable: true })
+  inviter!: InvitationInviter | null;
+}
+
 class AdminBulkSelectionDto {
   @ApiProperty({
     description:

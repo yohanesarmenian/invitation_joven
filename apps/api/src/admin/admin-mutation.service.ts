@@ -687,16 +687,16 @@ async function assertAssignedTemplatesFit(
 
 function normalizeAssignment(
   body: unknown,
-  field: "inviter" | "messageTemplateId" | "side",
+  fields: ("inviter" | "messageTemplateId" | "side")[],
 ) {
   if (!isPlainObject(body)) {
     validationError();
   }
 
-  assertKnownKeys(body, new Set(["invitations", field]));
+  assertKnownKeys(body, new Set(["invitations", ...fields]));
 
   if (
-    !Object.hasOwn(body, field) ||
+    !fields.every((key) => Object.hasOwn(body, key)) ||
     !Array.isArray(body.invitations) ||
     body.invitations.length < 1 ||
     body.invitations.length > MAX_ASSIGNMENTS
@@ -723,15 +723,17 @@ function normalizeAssignment(
     validationError();
   }
 
-  if (field === "side")
-    return { invitations, field, value: normalizeSide(body.side) } as const;
-  return field === "inviter"
-    ? ({ invitations, field, value: normalizeInviter(body.inviter) } as const)
-    : ({
-        invitations,
-        field,
-        value: normalizeNullableUuid(body.messageTemplateId),
-      } as const);
+  const values: {
+    side?: InvitationSide | null;
+    inviter?: InvitationInviter | null;
+    messageTemplateId?: string | null;
+  } = {};
+  if (fields.includes("side")) values.side = normalizeSide(body.side);
+  if (fields.includes("inviter"))
+    values.inviter = normalizeInviter(body.inviter);
+  if (fields.includes("messageTemplateId"))
+    values.messageTemplateId = normalizeNullableUuid(body.messageTemplateId);
+  return { invitations, values };
 }
 
 function normalizeArchiveInput(body: unknown): void {
@@ -1087,17 +1089,27 @@ export class AdminMutationService {
     actor: AdminActor,
   ): Promise<AssignMessageTemplateResponseDto> {
     return this.assignInvitations(
-      normalizeAssignment(body, "messageTemplateId"),
+      normalizeAssignment(body, ["messageTemplateId"]),
       actor,
     );
   }
 
   assignSide(body: unknown, actor: AdminActor) {
-    return this.assignInvitations(normalizeAssignment(body, "side"), actor);
+    return this.assignInvitations(normalizeAssignment(body, ["side"]), actor);
   }
 
   assignInviter(body: unknown, actor: AdminActor) {
-    return this.assignInvitations(normalizeAssignment(body, "inviter"), actor);
+    return this.assignInvitations(
+      normalizeAssignment(body, ["inviter"]),
+      actor,
+    );
+  }
+
+  assignSideAndInviter(body: unknown, actor: AdminActor) {
+    return this.assignInvitations(
+      normalizeAssignment(body, ["side", "inviter"]),
+      actor,
+    );
   }
 
   private async assignInvitations(
@@ -1108,7 +1120,8 @@ export class AdminMutationService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        if (input.field === "messageTemplateId" || input.field === "side")
+        const { values } = input;
+        if (values.messageTemplateId !== undefined || values.side !== undefined)
           await lockMessageTemplates(tx, "assign");
         const rows = await tx.$queryRaw<
           {
@@ -1139,35 +1152,42 @@ export class AdminMutationService {
             conflict("Invitation is archived.");
           }
         }
-        if (input.field === "messageTemplateId" && input.value !== null) {
+        if (values.messageTemplateId != null) {
           await assignableMessageTemplate(
             tx,
-            input.value,
+            values.messageTemplateId,
             rows.map((row) => row.side),
           );
         }
 
-        const changed = rows.filter((row) => row[input.field] !== input.value);
-        if (input.field === "side") {
+        const changed = rows
+          .map((row) => ({
+            row,
+            changedFields: changedFieldNames(row, values),
+          }))
+          .filter(({ changedFields }) => changedFields.length > 0);
+        if (values.side !== undefined) {
           await assertAssignedTemplatesFit(
             tx,
-            changed.flatMap((row) =>
-              row.messageTemplateId ? [row.messageTemplateId] : [],
+            changed.flatMap(({ row, changedFields }) =>
+              changedFields.includes("side") && row.messageTemplateId
+                ? [row.messageTemplateId]
+                : [],
             ),
-            input.value,
+            values.side,
           );
         }
-        for (const row of changed) {
+        for (const { row, changedFields } of changed) {
           await tx.invitation.update({
             data: {
-              [input.field]: input.value,
+              ...values,
               updatedAt: nextMonotonicTimestamp(row.updatedAt),
             },
             where: { id: row.id },
           });
           await recordAdminActivity(tx, actor, {
             action: "INVITATION_UPDATED",
-            changedFields: [input.field],
+            changedFields,
             invitationId: row.id,
           });
         }

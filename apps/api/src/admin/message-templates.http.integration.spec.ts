@@ -870,6 +870,83 @@ describe("message template library HTTP integration", () => {
     ).toEqual({ updatedCount: 1 });
   });
 
+  it("updates both fields once per invitation and audits only actual changes", async () => {
+    const path = "/api/admin/invitations/side-and-inviter";
+    const template = await createTemplate({ name: "Family" });
+    const first = await createInvitation({
+      displayName: "A",
+      side: "BRIDE",
+      messageTemplateId: template.id,
+    });
+    const second = await createInvitation({ displayName: "B", side: "GROOM" });
+    const invitations = [first, second].map(({ id, updatedAt }) => ({
+      id,
+      expectedUpdatedAt: updatedAt.toISOString(),
+    }));
+    const body = { invitations, side: "GROOM", inviter: "FATHER" };
+    const manager = await createSession(AdminRole.INVITATION_MANAGER);
+    expect((await inject("POST", path, manager, body)).statusCode).toBe(403);
+    for (const bad of [
+      { invitations, side: null },
+      { invitations, inviter: null },
+      { ...body, side: "invalid" },
+      { ...body, inviter: "invalid" },
+      { ...body, messageTemplateId: null },
+    ]) {
+      expect((await inject("POST", path, owner, bad)).statusCode).toBe(400);
+    }
+    const assign = (input: unknown) => inject("POST", path, owner, input);
+    expect((await assign(body)).json()).toEqual({ updatedCount: 2 });
+    const rows = await prisma.invitation.findMany({
+      orderBy: { displayName: "asc" },
+    });
+    expect(rows).toMatchObject([
+      {
+        id: first.id,
+        side: "GROOM",
+        inviter: "FATHER",
+        messageTemplateId: template.id,
+      },
+      {
+        id: second.id,
+        side: "GROOM",
+        inviter: "FATHER",
+        messageTemplateId: null,
+      },
+    ]);
+    const current = rows.map(({ id, updatedAt }) => ({
+      id,
+      expectedUpdatedAt: updatedAt.toISOString(),
+    }));
+    expect((await assign({ ...body, invitations: current })).json()).toEqual({
+      updatedCount: 0,
+    });
+    const clear = { invitations: current, side: null, inviter: null };
+    const stale = await assign({
+      ...clear,
+      invitations: [current[0], invitations[1]],
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(
+      await prisma.invitation.findMany({ orderBy: { displayName: "asc" } }),
+    ).toEqual(rows);
+    const activity = await prisma.adminActivityEvent.findMany({
+      where: { action: "INVITATION_UPDATED" },
+      select: { invitationId: true, changedFields: true },
+    });
+    expect(activity).toHaveLength(2);
+    expect(activity).toEqual(
+      expect.arrayContaining([
+        { invitationId: first.id, changedFields: ["inviter", "side"] },
+        { invitationId: second.id, changedFields: ["inviter"] },
+      ]),
+    );
+    expect((await assign(clear)).json()).toEqual({ updatedCount: 2 });
+    expect(
+      await prisma.invitation.count({ where: { side: null, inviter: null } }),
+    ).toBe(2);
+  });
+
   it("rejects the whole side change for incompatible active or archived templates", async () => {
     const template = await createTemplate({ name: "Keluarga", side: "BRIDE" });
     const free = await createInvitation({ displayName: "Free" });
@@ -903,6 +980,13 @@ describe("message template library HTTP integration", () => {
       const result = await inject("POST", path, owner, { invitations, side });
       expect(result.statusCode).toBe(409);
       expect(result.json().error.code).toBe("MESSAGE_TEMPLATE_INCOMPATIBLE");
+      const combined = await inject("POST", path + "-and-inviter", owner, {
+        invitations,
+        side,
+        inviter: "MOTHER",
+      });
+      expect(combined.statusCode).toBe(409);
+      expect(combined.json().error.code).toBe("MESSAGE_TEMPLATE_INCOMPATIBLE");
       for (const row of [free, fixed]) {
         expect(
           await prisma.invitation.findUniqueOrThrow({ where: { id: row.id } }),
