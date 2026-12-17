@@ -496,7 +496,7 @@ describe("PublicInvitationLongPage", () => {
       '<p class="closing-copy">See you at the Wedding!</p>',
     );
     expect(html).toContain(
-      '<p class="closing-credit">Handcrafted with love by Angelina &amp; Yohanes<br/>100% human made, no AI.</p>',
+      '<p class="closing-credit">Handcrafted with love by Angelina &amp; Yohanes</p>',
     );
   });
 

@@ -194,10 +194,9 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     ).toBeVisible();
     const credit = page.locator(".invitation-footer .closing-credit");
     await expect(credit).toBeVisible();
-    await expect(credit).toContainText(
+    await expect(credit).toHaveText(
       "Handcrafted with love by Angelina & Yohanes",
     );
-    await expect(credit).toContainText("100% human made, no AI.");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width + 1);
