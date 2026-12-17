@@ -17,6 +17,7 @@ import { metadata as distribution } from "../app/(protected)/pengiriman/page";
 import { metadata as distributionQueue } from "../app/(protected)/pengiriman/antrean/page";
 import { metadata as rsvp } from "../app/(protected)/rsvps/[id]/page";
 import { metadata as music } from "../app/(protected)/settings/music/page";
+import { metadata as rsvpPolicy } from "../app/(protected)/settings/rsvp/page";
 import { metadata as staff } from "../app/(protected)/settings/staff/page";
 import { metadata as activity } from "../app/(protected)/settings/activity/page";
 import { metadata as messageTemplate } from "../app/(protected)/settings/message-template/page";
@@ -48,6 +49,7 @@ const routes: [{ title: unknown }, string, string?][] = [
   [rsvps, "RSVP", "/rsvps"],
   [rsvp, "Detail RSVP", `/rsvps/${id}`],
   [music, "Musik Undangan", "/settings/music"],
+  [rsvpPolicy, "Aturan RSVP", "/settings/rsvp"],
   [staff, "Staf", "/settings/staff"],
   [messageTemplate, "Template Pesan", "/settings/message-template"],
   [newMessageTemplate, "Buat Template Pesan", "/settings/message-template/new"],

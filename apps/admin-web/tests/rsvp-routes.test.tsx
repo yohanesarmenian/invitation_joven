@@ -48,7 +48,7 @@ it("gives the owner a settings link and an active-only follow-up link apart from
   );
   // Phones show "Atur batas"; the accessible name stays "Atur batas RSVP".
   expect(html).toMatch(
-    /href="\/reports\?tab=rsvp"[^>]*>Atur batas<span class="max-sm:sr-only"> RSVP<\/span><\/a>/,
+    /href="\/settings\/rsvp"[^>]*>Atur batas<span class="max-sm:sr-only"> RSVP<\/span><\/a>/,
   );
   expect(html).toMatch(
     /href="\/invitations\?status=ACTIVE&amp;rsvpStatus=PENDING"[^>]*>Tindak lanjuti undangan aktif<\/a>/,

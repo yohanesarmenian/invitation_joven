@@ -14,9 +14,7 @@ export function ReportTabs({
   const [tab, setTab] = useState<string>(initialTab);
   return (
     <>
-      <PageHeader
-        title={tab === "rsvp" ? "Laporan dan batas RSVP" : "Laporan"}
-      />
+      <PageHeader title="Laporan" />
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
         <TabsList variant="line" aria-label="Bagian laporan">
           <TabsTrigger value="katering">Katering</TabsTrigger>

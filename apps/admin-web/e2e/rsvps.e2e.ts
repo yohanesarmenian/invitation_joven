@@ -29,15 +29,16 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("owner can open the RSVP deadline directly while reports default to catering", async ({
+test("owner can open the RSVP deadline from RSVP while reports default to catering", async ({
   page,
 }) => {
   await login(page, "list-owner@example.com");
   await page.goto("/rsvps");
   await page.getByRole("link", { name: "Atur batas RSVP" }).click();
+  await expect(page).toHaveURL(/\/settings\/rsvp$/);
   await expect(
-    page.getByRole("tab", { name: "RSVP", exact: true }),
-  ).toHaveAttribute("aria-selected", "true");
+    page.getByRole("heading", { level: 1, name: "Aturan RSVP" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Batas waktu RSVP" }),
   ).toBeVisible();

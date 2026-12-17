@@ -71,7 +71,15 @@ it("groups the navigation exactly as the copy glossary names it", () => {
     ["Tamu", ["Undangan", "Pengiriman", "RSVP", "Ucapan", "Laporan"]],
     [
       "Pengaturan",
-      ["Acara", "Materi Acara", "Musik", "Template Pesan", "Staf", "Aktivitas"],
+      [
+        "Acara",
+        "Aturan RSVP",
+        "Materi Acara",
+        "Musik",
+        "Template Pesan",
+        "Staf",
+        "Aktivitas",
+      ],
     ],
   ]);
 });

@@ -101,6 +101,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Nav | Pesan | Ucapan |
 | Nav / h1 | Musik Undangan | Nav "Musik", h1 dan metadata "Musik Undangan" |
 | Nav | Staf | Staf (h1 "Akun staf" → "Staf") |
+| Nav / h1 / metadata | Laporan dan batas RSVP (tab RSVP Laporan) | Aturan RSVP (grup Pengaturan, `/settings/rsvp`); h1 Laporan tetap "Laporan" |
 | Nav footer | Akun pemilik | (diganti NavUser: email + menu "Ubah Kata Sandi", "Keluar") |
 | Eyebrow halaman | Pengelolaan tamu | (dihapus; diganti breadcrumb) |
 | h1 impor | Impor daftar tamu (metadata "Impor undangan") | Impor Undangan (h1 dan metadata) |
@@ -133,7 +134,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Status | Tidak aktif / (tidak aktif) / (nonaktif) / Dinonaktifkan | Nonaktif |
 | Kolom | Hapus batas waktu RSVP / Hapus waktu mulai | Kosongkan batas waktu RSVP / Kosongkan waktu mulai |
 | Bantuan form | Asia/Jakarta (UTC+07:00). Clear the explicit deadline to use the wedding default in Reports. | Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum. |
-| Form | Bawaan pernikahan (lihat Laporan) | Ikuti batas waktu umum |
+| Form | Bawaan pernikahan (lihat Laporan) | Ikuti batas waktu umum; pemilik melihat tautan "Ubah batas umum" ke Aturan RSVP |
 | Musik | Periksa pilihan track… / Piano & strings bawaan | Periksa pilihan lagu… / Piano & gesek bawaan |
 | Sel laporan | Manual | Dicatat pemilik |
 | Unggah | 5 MiB / bita | 5 MB |

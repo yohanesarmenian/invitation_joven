@@ -344,8 +344,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
-    await page.goto("/reports");
-    await page.getByRole("tab", { name: "RSVP", exact: true }).click();
+    await page.goto("/settings/rsvp");
     await setWibDateTime(page, "Batas waktu umum (WIB)", "2026-01-02T00:30");
     // An invalid time is explained on the field itself after Save.
     const initialDeadline = wibDateTimeField(page, "Batas waktu umum (WIB)");
@@ -391,6 +390,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
       data: { rsvpDeadlineAt: null },
     });
 
+    await page.goto("/reports");
     await page.getByRole("tab", { name: "Katering", exact: true }).click();
     const filters = page.getByRole("group", {
       name: "Filter laporan katering",

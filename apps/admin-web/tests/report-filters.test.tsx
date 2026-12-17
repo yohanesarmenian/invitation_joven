@@ -36,7 +36,7 @@ it("renders reports on shadcn cards, tables and an open deadline card", () => {
   expect(catering).toMatch(
     /<section[^>]*data-slot="card"[^>]*aria-labelledby="catering-reports"/,
   );
-  // The deadline card moved to the RSVP tab and is never collapsed.
+  // The deadline card lives on Aturan RSVP and is never collapsed.
   expect(catering).not.toContain("batas waktu RSVP");
   expect(policy).toMatch(/data-slot="card"[\s\S]*<h2[^>]*>Batas waktu RSVP</);
   expect(policy).not.toContain("collapsible");
