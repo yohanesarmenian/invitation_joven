@@ -1,3 +1,4 @@
+import { sideDropdown, sideLabels } from "./invitation-side.js";
 import { inviterLabels } from "./inviter.js";
 import type { InvitationInviter } from "../generated/prisma/client.js";
 import ExcelJS from "exceljs";
@@ -7,12 +8,6 @@ import { fillMessageTemplate } from "./message-template.js";
 
 export const INVITATION_MESSAGES_FILENAME = "daftar-undangan.xlsx";
 export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
-
-const sideLabels: Record<AdminInvitationSide, string> = {
-  GROOM: "Pria",
-  BRIDE: "Wanita",
-  SHARED: "Bersama",
-};
 
 export async function buildInvitationMessageWorkbook(
   generalTemplate: string,
@@ -38,7 +33,7 @@ export async function buildInvitationMessageWorkbook(
       "Nomor WhatsApp",
       "Pengundang",
     ],
-    [32, 14, 28, 56, 80, 20, 18],
+    [32, 22, 28, 56, 80, 20, 18],
   );
   for (const {
     messageTemplate,
@@ -68,6 +63,6 @@ export async function buildInvitationMessageWorkbook(
     row.alignment = { vertical: "top" };
     row.getCell(5).alignment = { vertical: "top", wrapText: true };
   }
-  dropdown(sheet, "B", Math.max(2, sheet.rowCount), '"Pria,Wanita,Bersama"');
+  dropdown(sheet, "B", Math.max(2, sheet.rowCount), sideDropdown);
   return Buffer.from(await book.xlsx.writeBuffer());
 }

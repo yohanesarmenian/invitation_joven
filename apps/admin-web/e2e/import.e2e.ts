@@ -623,7 +623,7 @@ test("owner import defaults, unresolved template mapping and a new template re-c
     await json(route, templatePreview(fields), 201);
   });
   await open(page, "msgtpl-import@example.com");
-  await chooseOption(page, "Pihak bawaan", "Pihak Wanita");
+  await chooseOption(page, "Pihak bawaan", "Mempelai Wanita");
   await chooseOption(page, "Template default", "Teman Kantor · Semua pihak");
   await expect(
     page.getByText("Hanya dipakai untuk baris yang kolomnya kosong."),
@@ -645,7 +645,7 @@ test("owner import defaults, unresolved template mapping and a new template re-c
   ).toHaveText("Template · Keluarga Pria (dari file)");
   await expect(
     card("Keluarga Birch").getByTestId("import-row-side"),
-  ).toHaveText("Pihak · Pihak Wanita");
+  ).toHaveText("Pihak · Mempelai Wanita");
   await expect(
     card("Keluarga Birch").getByTestId("import-row-template"),
   ).toHaveText("Template · Teman Kantor (template default impor)");
@@ -674,7 +674,7 @@ test("owner import defaults, unresolved template mapping and a new template re-c
   await chooseOption(
     group("Kerabat Baru"),
     "Pakai template",
-    "Keluarga Pria · Pria",
+    "Keluarga Pria · Mempelai Pria",
   );
   await expect.poll(() => sent.length).toBe(3);
   await expect(group("Kerabat Baru")).toContainText(

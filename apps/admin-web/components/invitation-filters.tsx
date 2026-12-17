@@ -11,7 +11,7 @@ import {
   queryString,
   type InvitationQuery,
 } from "../src/invitations/query";
-import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
+import { sideFilterOptions } from "../src/invitations/side";
 import {
   templateFilterOptions,
   type TemplateOption,
@@ -179,7 +179,7 @@ export function InvitationFilters({
           aria-label="Pihak"
           className="w-auto sm:min-w-36"
           emptyLabel="Semua pihak"
-          options={sideOptions}
+          options={sideFilterOptions}
         />
         <Popover>
           <PopoverTrigger asChild>
@@ -335,7 +335,3 @@ export function InvitationFilters({
     </form>
   );
 }
-const sideOptions: SelectOption[] = [
-  ...Object.entries(sideLabels),
-  ["UNASSIGNED", unassignedSideLabel],
-];

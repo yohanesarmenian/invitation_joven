@@ -13,6 +13,7 @@ import {
   type MessageTemplateSideDefaultsDto,
   type UpdateMessageTemplateResponseDto,
 } from "./dto/message-templates.dto.js";
+import { sideLabels } from "./invitation-side.js";
 import { lockMessageTemplates } from "./household-lock.js";
 
 export const MAX_MESSAGE_TEMPLATES = 200;
@@ -20,11 +21,6 @@ export const MAX_MESSAGE_TEMPLATES = 200;
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const sides = Object.values(InvitationSide);
-const sideLabels: Record<InvitationSide, string> = {
-  BRIDE: "Wanita",
-  GROOM: "Pria",
-  SHARED: "Bersama",
-};
 
 /** The one compatibility rule: a sideless template or invitation fits anything. */
 export function compatible(

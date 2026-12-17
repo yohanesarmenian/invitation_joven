@@ -122,13 +122,13 @@ test("the export dialog counts and downloads exactly the chosen side and templat
   await expect(count).toHaveText("14 undangan aktif akan diunduh.");
   await chooseOption(dialog, "Template", "Keluarga Pria");
   await expect(count).toHaveText("1 undangan aktif akan diunduh.");
-  await chooseOption(dialog, "Pihak", "Pihak Wanita");
+  await chooseOption(dialog, "Pihak", "Mempelai Wanita");
   await expect(count).toHaveText(
     "Tidak ada undangan yang cocok dengan pilihan ini.",
   );
   const submit = dialog.getByRole("button", { name: "Unduh", exact: true });
   await expect(submit).toBeDisabled();
-  await chooseOption(dialog, "Pihak", "Pihak Pria");
+  await chooseOption(dialog, "Pihak", "Mempelai Pria");
   await expect(count).toHaveText("1 undangan aktif akan diunduh.");
   const download = page.waitForEvent("download");
   await submit.click();
@@ -149,12 +149,12 @@ test("the template library creates, duplicates, archives and sets side defaults"
   const rows = page.getByTestId("message-template-row");
   const row = (name: string) => rows.filter({ hasText: name });
   await expect(rows).toHaveCount(2);
-  await expect(row("Keluarga Pria")).toContainText("Bawaan Pria");
+  await expect(row("Keluarga Pria")).toContainText("Bawaan Mempelai Pria");
   await page.getByRole("link", { name: /^Diarsipkan/ }).click();
   await expect(rows).toHaveCount(1);
   await expect(row("Kerabat Lama")).toContainText("Diarsipkan");
   await page.getByRole("link", { name: /^Aktif/ }).click();
-  await chooseOption(page, "Pihak template", "Pria");
+  await chooseOption(page, "Pihak template", "Mempelai Pria");
   await expect(rows).toHaveCount(1);
   await chooseOption(page, "Pihak template", "Pihak apa saja");
   await expect(rows).toHaveCount(2);
@@ -188,7 +188,7 @@ test("the template library creates, duplicates, archives and sets side defaults"
   ).toBeVisible();
   await expect(name).toHaveValue("Salinan Keluarga Pria");
   await expect(page.getByRole("combobox", { name: "Pihak" })).toHaveText(
-    "Pria",
+    "Mempelai Pria",
   );
   await page.getByRole("button", { name: "Batal" }).click();
   await expect(rows).toHaveCount(3);
@@ -197,7 +197,7 @@ test("the template library creates, duplicates, archives and sets side defaults"
   await row("Keluarga Pria")
     .getByRole("link", { name: "Keluarga Pria" })
     .click();
-  await chooseOption(page, "Pihak", "Wanita");
+  await chooseOption(page, "Pihak", "Mempelai Wanita");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(page.getByText("Pihak belum dapat diganti")).toBeVisible();
   await expect(
@@ -234,7 +234,7 @@ test("the template library creates, duplicates, archives and sets side defaults"
   // Side defaults offer only active compatible templates.
   await chooseOption(page, "Bersama", "Tetangga");
   await expect(row("Tetangga")).toContainText("Bawaan Bersama");
-  await page.getByRole("combobox", { name: "Wanita" }).click();
+  await page.getByRole("combobox", { name: "Mempelai Wanita" }).click();
   await expect(page.getByRole("option", { name: "Keluarga Pria" })).toHaveCount(
     0,
   );
@@ -406,6 +406,30 @@ test("sharing uses the assigned template and a one-time override that is never s
     .toMatch(/^Halo Greeting 1, keluarga pria mengundang Anda: /);
 });
 
+test("bulk side changes block the whole selection when one assigned template does not fit", async ({
+  page,
+}) => {
+  await login(page, "msgtpl-bulk-side@example.com");
+  await page.goto("/invitations");
+  for (const name of ["Pilih Household 01", "Pilih Household 03"])
+    await page.getByRole("checkbox", { name }).check();
+  await page.getByRole("button", { name: "Pihak…", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Ubah pihak" });
+  await chooseOption(dialog, "Pihak", "Mempelai Wanita");
+  await expect(dialog.getByRole("status")).toContainText(
+    "Template pada 1 undangan tidak cocok",
+  );
+  const save = dialog.getByRole("button", { name: "Simpan pihak" });
+  await expect(save).toBeDisabled();
+  await chooseOption(dialog, "Pihak", "Belum ditentukan");
+  await expect(save).toBeEnabled();
+  await dialog.getByRole("button", { name: "Batal" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: "Pilihan undangan" }),
+  ).toContainText("2 dipilih");
+});
+
 test("bulk template assignment joins the archive toolbar, counts the change and applies to every row", async ({
   page,
 }) => {
@@ -424,6 +448,7 @@ test("bulk template assignment joins the archive toolbar, counts the change and 
   await page.getByRole("checkbox", { name: "Pilih Household 02" }).check();
   await expect(toolbar).toContainText("1 dipilih");
   await expect(templates).toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "Pihak…" })).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Pilih Household 02" }).uncheck();
   await expect(toolbar).toHaveCount(0);
 
@@ -547,9 +572,9 @@ test("invitation forms offer only fitting templates and flag a side change", asy
   const template = page.getByRole("combobox", { name: "Template pesan" });
   await expect(template).toHaveText("Pakai pesan umum");
   await chooseOption(page, "Template pesan", "Keluarga Pria");
-  await chooseOption(page, "Pihak", "Pihak Wanita");
+  await chooseOption(page, "Pihak", "Mempelai Wanita");
   await expect(page.locator("#messageTemplateId-error")).toHaveText(
-    "Keluarga Pria khusus pihak Pria. Pilih template lain atau pesan umum.",
+    "Keluarga Pria khusus pihak Mempelai Pria. Pilih template lain atau pesan umum.",
   );
   await template.click();
   await expect(page.getByRole("option", { name: "Keluarga Pria" })).toHaveCount(
@@ -627,7 +652,7 @@ test("a manager's refused side change asks for the owner without naming a templa
   await expect(
     page.getByRole("combobox", { name: "Template pesan" }),
   ).toHaveCount(0);
-  await chooseOption(page, "Pihak", "Pihak Wanita");
+  await chooseOption(page, "Pihak", "Mempelai Wanita");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(
     page.getByText(
@@ -639,23 +664,31 @@ test("a manager's refused side change asks for the owner without naming a templa
   await expect(page).toHaveURL(/\/edit$/);
 });
 
-test("the export dialog starts from the list's side and template filters", async ({
+test("the export dialog starts from the list's side, inviter and template filters", async ({
   page,
 }) => {
   await login(page, "msgtpl-prefill@example.com");
   await page.goto(
-    `/invitations?side=GROOM&messageTemplate=${mockTemplateIds.family}`,
+    `/invitations?side=GROOM&inviter=FATHER&messageTemplate=${mockTemplateIds.family}`,
   );
   await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
   const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
   await expect(dialog.getByRole("combobox", { name: "Pihak" })).toHaveText(
-    "Pihak Pria",
+    "Mempelai Pria",
+  );
+  await expect(dialog.getByRole("combobox", { name: "Pengundang" })).toHaveText(
+    "Ayah",
   );
   await expect(dialog.getByRole("combobox", { name: "Template" })).toHaveText(
     "Keluarga Pria",
   );
   await expect(dialog.getByTestId("messages-download-count")).toHaveText(
     "1 undangan aktif akan diunduh.",
+  );
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Unduh", exact: true }).click();
+  expect(await readFile(await (await download).path(), "utf8")).toBe(
+    `mock daftar-undangan workbook?side=GROOM&inviter=FATHER&messageTemplate=${mockTemplateIds.family}`,
   );
 });
 

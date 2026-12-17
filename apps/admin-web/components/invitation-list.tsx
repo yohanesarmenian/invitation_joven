@@ -39,7 +39,7 @@ import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { sideLabel } from "../src/invitations/side";
 import { formatWib, formatWibShort } from "../src/forms/wib-date-time";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
-import { InviterBulkAssign } from "./inviter-bulk-assign";
+import { InvitationFieldBulkAssign } from "./invitation-field-bulk-assign";
 import { MessageTemplateBulkAssign } from "./message-template-bulk-assign";
 import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 import type { TemplateOption } from "../src/invitations/message-templates";
@@ -201,12 +201,16 @@ export function InvitationList({
           actions={
             owner && (
               <>
-                <InviterBulkAssign
-                  rows={items.map(({ id, updatedAt, inviter }) => ({
-                    id,
-                    updatedAt,
-                    inviter,
-                  }))}
+                <InvitationFieldBulkAssign
+                  rows={items.map(
+                    ({ id, updatedAt, inviter, side, messageTemplate }) => ({
+                      id,
+                      updatedAt,
+                      inviter,
+                      side,
+                      templateSide: messageTemplate?.side ?? null,
+                    }),
+                  )}
                   csrfToken={csrfToken}
                 />
                 {templates.length > 0 && (
@@ -338,7 +342,7 @@ export function InvitationList({
                         {item.displayName}
                       </Link>
                       {/* Keep the side and inviter ahead of greetings that can be ellipsized. */}
-                      <span className="block text-xs text-muted-foreground wrap-anywhere md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80">
+                      <span className="block text-xs text-muted-foreground wrap-anywhere md:line-clamp-2 md:max-w-48 xl:max-w-40 2xl:max-w-80">
                         {item.status === "ARCHIVED" && (
                           <span className="xl:hidden">Diarsipkan · </span>
                         )}

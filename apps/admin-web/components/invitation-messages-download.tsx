@@ -11,17 +11,13 @@ import {
   templateOption,
   type TemplateOption,
 } from "../src/invitations/message-templates";
-import { sideLabels, unassignedSideLabel } from "../src/invitations/side";
-import { FormSelect, type SelectOption } from "./form-select";
+import { sideFilterOptions } from "../src/invitations/side";
+import { FormSelect } from "./form-select";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
 import { Field, FieldLabel } from "./ui/field";
 import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 
-const sideOptions: SelectOption[] = [
-  ...Object.entries(sideLabels),
-  ["UNASSIGNED", unassignedSideLabel],
-];
 type Count = number | "loading" | "failed";
 
 /** The template choices, or null when the library could not be read. */
@@ -182,7 +178,7 @@ export function InvitationMessagesDownload({
                 disabled={busy}
                 value={side}
                 emptyLabel="Semua pihak"
-                options={sideOptions}
+                options={sideFilterOptions}
                 onValueChange={setSide}
               />
             </Field>

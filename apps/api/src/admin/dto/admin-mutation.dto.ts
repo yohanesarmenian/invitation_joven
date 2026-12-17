@@ -167,13 +167,21 @@ export class ArchiveAdminInvitationResponseDto {
   invitation: ArchiveAdminInvitationSummaryDto;
 }
 
-export class AssignInviterRequestDto {
+class InvitationAssignmentDto {
   @ApiProperty({
     minItems: 1,
     maxItems: 100,
     type: () => [AssignMessageTemplateInvitationDto],
   })
   invitations!: AssignMessageTemplateInvitationDto[];
+}
+
+export class AssignSideRequestDto extends InvitationAssignmentDto {
+  @ApiProperty({ enum: adminInvitationSides, type: String, nullable: true })
+  side!: AdminInvitationSide | null;
+}
+
+export class AssignInviterRequestDto extends InvitationAssignmentDto {
   @ApiProperty({ enum: inviters, type: String, nullable: true })
   inviter!: InvitationInviter | null;
 }

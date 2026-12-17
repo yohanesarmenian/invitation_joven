@@ -569,7 +569,7 @@ describe("guest import with message templates", () => {
     const badRows: PreviewRow[] = badMapping.json().rows;
     expect(badRows[2]!.errors[0]!.message).toBe('Template "Arsip" diarsipkan.');
     expect(badRows[5]!.errors[0]!.message).toBe(
-      'Template "Pria Saja" khusus pihak Pria, sedangkan undangan ini pihak Wanita.',
+      'Template "Pria Saja" khusus pihak Mempelai Pria, sedangkan undangan ini pihak Mempelai Wanita.',
     );
     expect(
       badMapping

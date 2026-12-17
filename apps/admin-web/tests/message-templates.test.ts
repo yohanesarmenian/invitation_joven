@@ -249,7 +249,7 @@ describe("bulk assignment", () => {
       opt(groom),
     );
     expect(misfit.kind === "blocked" && misfit.reason).toContain(
-      "khusus pihak Pria, sedangkan 1 undangan terpilih pihak lain",
+      "khusus pihak Mempelai Pria, sedangkan 1 undangan terpilih pihak lain",
     );
     expect(bulkAssignPlan([row(1, { side: "BRIDE" })], opt(any)).kind).toBe(
       "ready",
@@ -294,7 +294,7 @@ describe("invitation form template choice", () => {
 
   it("explains an incompatible choice instead of clearing it", () => {
     expect(formTemplateProblem(all, "BRIDE", groom.id, null)).toBe(
-      "T1 khusus pihak Pria. Pilih template lain atau pesan umum.",
+      "T1 khusus pihak Mempelai Pria. Pilih template lain atau pesan umum.",
     );
     expect(formTemplateProblem(all, "GROOM", groom.id, null)).toBeNull();
     expect(formTemplateProblem(all, "BRIDE", "", null)).toBeNull();

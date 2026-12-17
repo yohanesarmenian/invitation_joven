@@ -41,7 +41,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | File untuk mengisi daftar tamu | **contoh Excel** (atau contoh CSV) | templat Excel, templat Daftar tamu, template (untuk file impor) |
 | Nama kolom dan sheet di file impor | tulis persis: kolom **Templat Pesan**, sheet **Pilihan templat** (dibaca oleh API) | Template Pesan (untuk nama kolom) |
 | Batas waktu jawaban | **batas waktu RSVP**; nilai bawaannya **batas waktu umum** | batas waktu awal, daring, batas akhir perubahan, bawaan pernikahan |
-| Pihak keluarga | label **Pihak**; nilainya **Pihak Pria · Pihak Wanita · Bersama · Belum ditentukan** | Pihak tamu, Pria/Wanita saja |
+| Pihak keluarga | label **Pihak** dengan pilihan **Mempelai Pria · Mempelai Wanita · Bersama · Belum ditentukan** | Pihak tamu, Pria/Wanita saja |
 | Dokumen yang diunggah atau diunduh | **file** (file Excel, CSV, MP3) | berkas |
 | Halaman utama admin | **Dashboard** | Dasbor, Ringkasan |
 | Jumlah orang di semua undangan | **Tamu diundang** | Tamu terdaftar, Jumlah tamu |

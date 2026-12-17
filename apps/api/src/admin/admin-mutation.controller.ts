@@ -47,6 +47,7 @@ import {
 } from "./dto/admin-read.dto.js";
 import {
   AssignInviterRequestDto,
+  AssignSideRequestDto,
   AdminBulkArchiveRequestDto,
   AdminBulkArchiveResponseDto,
   AdminBulkDeleteRequestDto,
@@ -99,6 +100,25 @@ export class AdminMutationController {
     return usesManagerView(request)
       ? { ...created, invitation: managerInvitationDetail(created.invitation) }
       : created;
+  }
+
+  @Post("side")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Assign, replace, or clear the side of invitations",
+  })
+  @ApiBody({ type: AssignSideRequestDto })
+  @ApiOkResponse({ type: AssignMessageTemplateResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  assignSide(
+    @Body() body: AssignSideRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AssignMessageTemplateResponseDto> {
+    return this.adminMutationService.assignSide(body, adminActor(request));
   }
 
   @Post("inviter")

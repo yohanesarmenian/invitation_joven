@@ -7,7 +7,12 @@ import { latestCsrf } from "../auth/csrf";
 import { recoverCsrf } from "../auth/session-expiry";
 import { isUuid } from "./contract";
 import { MAX_MESSAGE_TEMPLATE_LENGTH } from "./message-template";
-import { isNullableSide, isSide, type InvitationSide } from "./side";
+import {
+  isNullableSide,
+  isSide,
+  sideLabels,
+  type InvitationSide,
+} from "./side";
 
 type Schemas = ApiComponents["schemas"];
 export type MessageTemplate = Schemas["MessageTemplateItemDto"];
@@ -51,11 +56,7 @@ export const MAX_MESSAGE_TEMPLATES = 200;
 export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
 export const UNASSIGNED_TEMPLATE_LABEL = "Belum ada template";
 
-export const templateSideLabels = {
-  GROOM: "Pria",
-  BRIDE: "Wanita",
-  SHARED: "Bersama",
-} as const satisfies Record<InvitationSide, string>;
+export const templateSideLabels = sideLabels;
 export const templateSideLabel = (side: TemplateSide) =>
   side ? templateSideLabels[side] : "Semua pihak";
 

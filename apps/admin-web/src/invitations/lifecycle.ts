@@ -434,15 +434,21 @@ export async function replaceInvitationEvents(
   }
 }
 
-export async function assignInviter(
-  body: ApiComponents["schemas"]["AssignInviterRequestDto"],
+export async function assignInvitationField(
+  body:
+    | ApiComponents["schemas"]["AssignInviterRequestDto"]
+    | ApiComponents["schemas"]["AssignSideRequestDto"],
   csrfToken: string,
 ) {
   try {
-    const { data, error, response } = await client().POST(
-      "/api/admin/invitations/inviter",
-      { body, headers: { "X-CSRF-Token": latestCsrf(csrfToken) } },
-    );
+    const headers = { "X-CSRF-Token": latestCsrf(csrfToken) };
+    const { data, error, response } =
+      "side" in body
+        ? await client().POST("/api/admin/invitations/side", { body, headers })
+        : await client().POST("/api/admin/invitations/inviter", {
+            body,
+            headers,
+          });
     if (
       response.status === 200 &&
       data &&
@@ -457,8 +463,16 @@ export async function assignInviter(
     if (response.status === 400)
       return {
         kind: "rejected",
+        message: `Pilih maksimal 100 undangan aktif dan periksa kembali ${"side" in body ? "pihak" : "pengundang"}.`,
+      } as const;
+    if (
+      response.status === 409 &&
+      errorCode(error) === "MESSAGE_TEMPLATE_INCOMPATIBLE"
+    )
+      return {
+        kind: "rejected",
         message:
-          "Pilih maksimal 100 undangan aktif dan periksa kembali pengundang.",
+          "Ada template yang tidak cocok dengan pihak ini. Semua undangan tetap sama. Periksa template atau pilih pihak lain.",
       } as const;
     if (response.status === 409 || response.status === 404)
       return { kind: "conflict" } as const;

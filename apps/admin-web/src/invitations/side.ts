@@ -1,10 +1,14 @@
 export const sideLabels = {
-  GROOM: "Pihak Pria",
-  BRIDE: "Pihak Wanita",
+  GROOM: "Mempelai Pria",
+  BRIDE: "Mempelai Wanita",
   SHARED: "Bersama",
 } as const;
 export type InvitationSide = keyof typeof sideLabels;
 export const unassignedSideLabel = "Belum ditentukan";
+export const sideFilterOptions = [
+  ...Object.entries(sideLabels),
+  ["UNASSIGNED", unassignedSideLabel] as const,
+];
 export const sides = Object.keys(sideLabels) as InvitationSide[];
 
 export const isSide = (value: unknown): value is InvitationSide =>
