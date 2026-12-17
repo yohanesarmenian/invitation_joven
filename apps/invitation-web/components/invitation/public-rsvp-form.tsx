@@ -22,14 +22,17 @@ import {
   rsvpSuccessNotice,
   type RsvpNotice,
 } from "../../src/rsvp/notice";
+import { rsvpContactLinks } from "../../src/rsvp/contact";
 import { RsvpResultNotice } from "./rsvp-result-notice";
 import {
   RsvpHeroActionUpdate,
+  RsvpRequestUpdate,
   RSVP_RESPONSE_HEADING_ID,
   type RsvpHeroAction,
 } from "./invitation-opening-context";
 import {
   attendeeOptions,
+  awaitsRsvp,
   changePartyMode,
   createRsvpDraft,
   partyIssue,
@@ -51,6 +54,8 @@ export type PublicRsvpFormProps = {
     request: SubmitPublicRsvpRequest | EditRsvpDietary,
   ) => Promise<RsvpResult<PublicRsvpMutationResponse>>;
   reloadAction: () => Promise<RsvpResult<PublicRsvpReadResponse>>;
+  /** Couple WhatsApp number, shown only when the guest cannot finish RSVP alone. */
+  contactPhone?: string | null;
 };
 
 function isDeadlineRejection(error: RsvpFailure) {
@@ -74,6 +79,7 @@ export function PublicRsvpForm({
   initialResult,
   submitAction,
   reloadAction,
+  contactPhone = null,
 }: PublicRsvpFormProps) {
   const id = useId();
   const [canonicalResponse, setCanonical] = useState(
@@ -131,6 +137,11 @@ export function PublicRsvpForm({
   useLayoutEffect(() => {
     updateHeroAction?.(heroAction);
   }, [heroAction, updateHeroAction]);
+  const updateRequest = useContext(RsvpRequestUpdate);
+  const requestOpen = !terminal && awaitsRsvp(canonicalResponse);
+  useLayoutEffect(() => {
+    updateRequest?.(requestOpen);
+  }, [requestOpen, updateRequest]);
   const notice: RsvpNotice | null = validation
     ? {
         tone: "error",
@@ -336,6 +347,13 @@ export function PublicRsvpForm({
           ? "Waktu untuk mengubah RSVP sudah berakhir. Anda masih bisa melihat jawaban yang tersimpan."
           : "Batas waktu RSVP telah lewat. Hubungi kedua mempelai jika Anda memerlukan bantuan."
         : null;
+  const blockedSessions = accepted && sessions.length === 0;
+  const contactNeeded =
+    restriction !== null ||
+    lock === "closed" ||
+    (failure?.error.kind === "api" &&
+      failure.error.code === "RSVP_SESSION_CONFIGURATION_UNSUPPORTED");
+  const contact = <RsvpContact phone={contactPhone} />;
 
   if (responded && !editing && savedNotice) {
     const attending = canonical.status === "ACCEPTED";
@@ -394,6 +412,7 @@ export function PublicRsvpForm({
           </>
         ) : null}
         {restriction ? <p role="status">{restriction}</p> : null}
+        {contactNeeded ? contact : null}
         {canonicalResponse?.canEdit && lock === null ? (
           <button
             type="button"
@@ -424,17 +443,12 @@ export function PublicRsvpForm({
 
   const dietaryField = (
     <div className="rsvp-dietary">
-      <h3>Kebutuhan &amp; Preferensi Makanan</h3>
-      <div className="rsvp-dietary-help" id={`${id}-dietary-help`}>
-        <p>Seluruh makanan yang disajikan pada resepsi kami 100% halal.</p>
-        <p>
-          Mohon informasikan jika Anda atau keluarga memiliki alergi atau
-          kebutuhan makanan khusus.
-        </p>
-      </div>
       <label htmlFor={`${id}-dietary`}>
-        Kebutuhan dan preferensi makanan <span>(opsional)</span>
+        Ada alergi atau kebutuhan makanan khusus? <span>(opsional)</span>
       </label>
+      <p className="rsvp-dietary-help" id={`${id}-dietary-help`}>
+        Seluruh makanan yang disajikan pada resepsi kami 100% halal.
+      </p>
       <textarea
         id={`${id}-dietary`}
         rows={4}
@@ -474,6 +488,7 @@ export function PublicRsvpForm({
       {errorNotice}
       {statusNotice}
       {restriction ? <p role="status">{restriction}</p> : null}
+      {contactNeeded ? contact : null}
       {preserveAttendance && canonical ? (
         <>
           <SavedAttendance invitation={invitation} rsvp={canonical} />
@@ -558,11 +573,14 @@ export function PublicRsvpForm({
               }
             >
               <legend>Sesi mana yang akan Anda hadiri?</legend>
-              {sessions.length === 0 ? (
-                <p role="status">
-                  Sesi pernikahan untuk undangan ini perlu diperiksa. Silakan
-                  hubungi kedua mempelai.
-                </p>
+              {blockedSessions ? (
+                <>
+                  <p role="status">
+                    Sesi pernikahan untuk undangan ini perlu diperiksa. Silakan
+                    hubungi kedua mempelai.
+                  </p>
+                  {contactNeeded ? null : contact}
+                </>
               ) : sessions.length === 1 ? (
                 <p>
                   Sesi untuk undangan ini: <strong>{sessions[0]!.label}</strong>
@@ -819,6 +837,29 @@ export function PublicRsvpForm({
         </button>
       ) : null}
     </form>
+  );
+}
+
+function RsvpContact({ phone }: { phone: string | null }) {
+  const links = rsvpContactLinks(phone);
+  if (!links) return null;
+  return (
+    <div className="rsvp-contact">
+      <a className="rsvp-submit" href={links.app}>
+        Hubungi pengantin
+      </a>
+      <p>
+        WhatsApp tidak terbuka?{" "}
+        <a
+          href={links.web}
+          target="_blank"
+          rel="noopener noreferrer"
+          referrerPolicy="no-referrer"
+        >
+          Buka WhatsApp Web
+        </a>
+      </p>
+    </div>
   );
 }
 

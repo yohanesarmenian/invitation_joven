@@ -25,6 +25,18 @@ const card = (page: Page) =>
   page.locator('[aria-labelledby="queue-card-title"]');
 const cardTitle = (page: Page) => page.locator("#queue-card-title");
 
+/** Defer and skip live in a secondary menu; wait for it to close so the next open is a fresh menu. */
+async function queueAction(
+  page: Page,
+  name: "Tunda di sesi ini" | "Tandai dilewati",
+) {
+  await page
+    .getByRole("button", { name: "Tunda atau lewati", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
 async function openCurrent(page: Page, opened: URL[], name = "Buka WhatsApp") {
   const before = opened.length;
   await page.getByRole("button", { name, exact: true }).click();
@@ -43,7 +55,7 @@ test("a sender opens each prepared message, confirms it, and can undo", async ({
   await expect(
     page.getByRole("group", { name: "Undangan saya" }),
   ).toContainText("3");
-  await page.getByRole("link", { name: "Mulai kirim", exact: true }).click();
+  await page.getByRole("link", { name: "Buka antrean", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Antrean Pengiriman", level: 1 }),
   ).toBeVisible();
@@ -123,31 +135,36 @@ test("an assigned template renders, the greeting names the recipient, and Tunda 
   await login(page, "sender-later@example.com");
   await page.goto("/pengiriman/antrean");
   await expect(cardTitle(page)).toHaveText("Budi dan Sari");
-  const defer = page.getByRole("button", {
-    name: "Tunda di sesi ini",
-    exact: true,
-  });
-  const skip = page.getByRole("button", {
-    name: "Tandai dilewati",
-    exact: true,
-  });
-  // The tab-only defer and the recorded skip must not look alike.
-  await expect(defer).toHaveAttribute("data-variant", "ghost");
-  await expect(skip).toHaveAttribute("data-variant", "secondary");
-  await defer.click();
+  // The tab-only defer and the recorded skip must not read alike.
+  await page
+    .getByRole("button", { name: "Tunda atau lewati", exact: true })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Tunda di sesi ini", exact: true }),
+  ).toHaveAccessibleDescription(/Tidak ada yang dicatat/);
+  await expect(
+    page.getByRole("menuitem", { name: "Tandai dilewati", exact: true }),
+  ).toHaveAccessibleDescription(/Bisa dikembalikan dari daftar Dilewati/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await queueAction(page, "Tunda di sesi ini");
   await expect(
     page.getByText("Budi dan Sari ditunda sampai tab ini ditutup."),
   ).toBeVisible();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
-  await defer.click();
+  await queueAction(page, "Tunda di sesi ini");
   await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
   await expect(card(page)).toContainText("Bapak Andi & Keluarga");
   await expect(card(page)).toContainText("Keluarga mempelai pria");
   await expect(page.getByTestId("queue-message")).toContainText(
     "Kepada Bapak Andi & Keluarga,",
   );
+  // [BATAS RSVP] is the invitation's effective deadline, in WIB.
+  await expect(page.getByTestId("queue-message")).toContainText(
+    "Mohon konfirmasi sebelum 9 Januari 2027 pukul 14.00 WIB.",
+  );
   // Tandai dilewati is persisted; the skipped list can put it back.
-  await skip.click();
+  await queueAction(page, "Tandai dilewati");
   await expect(
     page.getByText("Keluarga Andi Wijaya ditandai dilewati."),
   ).toBeVisible();
@@ -167,7 +184,7 @@ test("an assigned template renders, the greeting names the recipient, and Tunda 
     .getByRole("button", { name: "Kembalikan ke antrean" })
     .click();
   await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
-  await skip.click();
+  await queueAction(page, "Tandai dilewati");
   await page
     .getByRole("listitem")
     .filter({ hasText: "Budi dan Sari" })
@@ -284,9 +301,7 @@ test("a number changed after the card loaded needs a second click", async ({
   await login(page, "sender-queue-changed@example.com");
   await page.goto("/pengiriman/antrean");
   // Skip the number-less card so the change shows on a number.
-  await page
-    .getByRole("button", { name: "Tunda di sesi ini", exact: true })
-    .click();
+  await queueAction(page, "Tunda di sesi ini");
   await expect(page.getByTestId("queue-phone")).toHaveText("+6587654321");
   await page
     .getByRole("button", { name: "Buka WhatsApp", exact: true })
@@ -345,6 +360,44 @@ test("the owner sees progress, assigns a sender, and hears which rows changed", 
     "Budi dan Sari",
     "Gita Permata",
   ]);
+  // Search and status stay in view; the other filters wait behind Filter with their count.
+  await expect(page.getByRole("combobox", { name: "Status" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Nomor" })).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Filter lainnya, 1 aktif", exact: true })
+    .click();
+  await expect(page.getByRole("combobox", { name: "Nomor" })).toHaveText(
+    "Tanpa nomor",
+  );
+  await page.keyboard.press("Escape");
+});
+
+test("on a phone the recipient and message come before the actions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, "sender-later@example.com");
+  await page.goto("/pengiriman/antrean");
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  // The greeting equals the invitation name, so it is shown once.
+  await expect(card(page).getByText("Penerima", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByTestId("queue-phone")).toHaveText("Tanpa nomor");
+  const message = await page.getByTestId("queue-message").boundingBox();
+  const primary = await page
+    .getByRole("button", { name: "Buka WhatsApp", exact: true })
+    .boundingBox();
+  // The message starts on the first screen, above the sticky action bar.
+  expect(message!.y).toBeLessThan(primary!.y);
+  expect(primary!.y + primary!.height).toBeLessThanOrEqual(844);
+  await expect(
+    page.getByRole("button", { name: "Salin pesan", exact: true }),
+  ).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Tunda atau lewati", exact: true }),
+  ).toBeInViewport();
+  await page.evaluate(() => sessionStorage.clear());
 });
 
 test("an assignment refused because a row changed names that row", async ({
@@ -407,10 +460,42 @@ test("Nomor WhatsApp is validated by the server and shown on the detail", async 
   await expect(page).toHaveURL(/\?updated=1$/);
   await expect(page.getByText("+6281234567890")).toHaveCount(0);
   await page.goto("/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000001/edit");
-  await page.getByLabel("Catatan", { exact: false }).first().fill("synthetic");
+  // Notes live in the closed "Batas RSVP dan catatan" group of the simplified form.
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
+  await page.getByLabel("Catatan internal", { exact: true }).fill("synthetic");
   await page.getByRole("button", { name: /^Simpan/ }).click();
   await expect(page).toHaveURL(/\?updated=1$/);
   expect(patches).toHaveLength(2);
   expect(patches[0]).toHaveProperty("recipientPhone", null);
   expect(patches[1]).not.toHaveProperty("recipientPhone");
+});
+
+test("a prepared message without the invitation link cannot be opened or copied", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const openings: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/opened"))
+      openings.push(request.url());
+  });
+  // "nolink": every prepared message lacks [LINK UNDANGAN].
+  await login(page, "sender-queue-nolink@example.com");
+  await page.goto("/pengiriman/antrean");
+  await expect(card(page)).toContainText(
+    "Pesan belum memuat tautan undangan ini.",
+  );
+  await expect(
+    page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Salin pesan", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Muat ulang pesan", exact: true }),
+  ).toBeEnabled();
+  expect(opened).toEqual([]);
+  expect(openings).toEqual([]);
 });

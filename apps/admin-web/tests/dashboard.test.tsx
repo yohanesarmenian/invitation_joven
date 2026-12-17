@@ -58,13 +58,13 @@ beforeEach(() => {
     auth: { user: { role: "OWNER", roles: ["OWNER"] } },
   });
 });
-it("opens with a KPI row of real invitation counts and preserves event order", () => {
+it("leads with RSVP progress, then linked invitation counts, and preserves event order", () => {
   const html = renderToStaticMarkup(
     <Dashboard data={data} eligible={{ a: 4, b: 7 }} />,
   );
   const kpis = [
     ...html.matchAll(
-      /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a><\/dt><dd[^>]*>(.*?)<\/dd>/g,
+      /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a><\/dt><dd[^>]*>([^<]*)/g,
     ),
   ].map((match) => [match[2], match[3], match[1]!.replaceAll("&amp;", "&")]);
   expect(kpis).toEqual([
@@ -73,8 +73,9 @@ it("opens with a KPI row of real invitation counts and preserves event order", (
     ["Belum dibuka", "2", "/invitations?status=ACTIVE&opening=unopened"],
     ["Diarsipkan", "2", "/invitations?status=ARCHIVED"],
   ]);
-  expect(html.indexOf('data-testid="metric"')).toBeLessThan(
-    html.indexOf("Progres RSVP"),
+  // Progress and its follow-up lead; the counts are secondary.
+  expect(html.indexOf("Progres RSVP")).toBeLessThan(
+    html.indexOf('data-testid="metric"'),
   );
   expect(html).toMatch(/scope="col"[^>]*>Undangan<\/th>/);
   expect(html).toMatch(
@@ -110,15 +111,21 @@ it("draws RSVP progress as one labelled stacked bar with a visible legend", () =
         `<dt[^>]*>(<span[^>]*></span>)?${label}</dt><dd[^>]*>${value!.replace(/[()]/g, "\\$&")}</dd>`,
       ),
     );
-  expect(html).toMatch(/>81%<\/span> sudah menjawab/);
+  // The percentage lives in the legend only, not repeated as a headline.
+  expect(html).not.toContain(">81%<");
 });
-it("summarises RSVP progress with one next step instead of repeating navigation", () => {
+it("states progress once with its single follow-up instead of repeating navigation", () => {
   const html = renderToStaticMarkup(<Dashboard data={data} />);
-  expect(html).toContain("3 undangan belum menjawab");
-  expect(html).toContain("13 dari 16 undangan aktif sudah menjawab (81%)");
+  expect(html).toContain("13 dari 16 undangan sudah dijawab");
+  expect(html.match(/rsvpStatus=PENDING/g)).toHaveLength(1);
   expect(html).toContain(
-    'href="/invitations?status=ACTIVE&amp;rsvpStatus=PENDING">Lihat undangan yang belum menjawab</a>',
+    'href="/invitations?status=ACTIVE&amp;rsvpStatus=PENDING">Lihat 3 yang belum menjawab</a>',
   );
+  // The follow-up sits with the progress, before the counts, so phones see it first.
+  expect(html.indexOf("rsvpStatus=PENDING")).toBeLessThan(
+    html.indexOf('data-testid="metric"'),
+  );
+  expect(html).not.toContain("Langkah berikutnya");
   for (const href of [
     "/events",
     "/rsvps",
@@ -137,7 +144,7 @@ it("drops the pending step once every active invitation has answered", () => {
       data={{ ...data, rsvp: { pending: 0, accepted: 9, declined: 4 } }}
     />,
   );
-  expect(answered).toContain("Semua undangan aktif sudah menjawab");
+  expect(answered).toContain("Semua undangan sudah dijawab");
   expect(answered).not.toContain("rsvpStatus=PENDING");
   const empty = renderToStaticMarkup(
     <Dashboard
@@ -181,7 +188,7 @@ it("renders zero KPIs and an empty attendance aggregate", () => {
       }}
     />,
   );
-  expect(html.match(/<dd[^>]*>0<\/dd>/g)).toHaveLength(4);
+  expect(html.match(/<dd[^>]*>0</g)).toHaveLength(4);
   expect(html).toContain("Belum ada tamu yang akan hadir");
   expect(html).not.toContain("No Events");
 });
@@ -202,7 +209,7 @@ it("escapes event text", () => {
     ),
   ).toContain("&lt;script&gt;");
 });
-it("renders metrics as StatCards in one labelled list and loading as skeletons", () => {
+it("renders counts as one labelled compact list and loading as skeletons", () => {
   const html = renderToStaticMarkup(
     <Dashboard
       data={{
@@ -214,11 +221,12 @@ it("renders metrics as StatCards in one labelled list and loading as skeletons",
   );
   const metrics = html.match(/<div [^>]*data-testid="metric"[^>]*>/g) ?? [];
   expect(metrics).toHaveLength(4);
-  // One description list holds the KPI row; each tile pairs a dt label with a dd value.
-  // axe dlitem: a dl with a role orphans its dt/dd, so the name sits on a wrapper.
+  // One description list holds the counts; each row pairs a dt link with a dd value.
+  // axe dlitem: a dl with a role orphans its dt/dd, so the name sits on the card.
   expect(html).toMatch(
-    /<div role="group" aria-label="Undangan"><dl data-testid="stat-grid"/,
+    /<section [^>]*aria-labelledby="invitation-counts-heading"[^>]*>[\s\S]*?<h2 id="invitation-counts-heading"[^>]*>Undangan<\/h2>[\s\S]*?<dl [^>]*><div [^>]*data-testid="metric"/,
   );
+  expect(html).not.toContain("stat-grid");
   expect(html).toContain('data-slot="empty"');
   expect(html).not.toMatch(/class="[^"]*\b(metric|panel|report-table)\b/);
   const loading = renderToStaticMarkup(<DashboardLoading />);

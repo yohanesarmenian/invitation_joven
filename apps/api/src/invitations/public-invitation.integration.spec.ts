@@ -362,6 +362,38 @@ describe("PublicInvitationService PostgreSQL retrieval", () => {
     expect(response.invitation.rsvp).toBeNull();
   });
 
+  it("shows the opt-in RSVP contact only as digits, with no policy metadata", async () => {
+    const fixture = await createFixture();
+    const baseline = await prisma.weddingRsvpPolicy.findUniqueOrThrow({
+      where: { id: 1 },
+    });
+
+    try {
+      expect(
+        (await service.retrievePublicInvitation(fixture.credential, false))
+          .invitation.rsvpContactPhone,
+      ).toBe(baseline.rsvpContactPhone);
+
+      await prisma.weddingRsvpPolicy.update({
+        where: { id: 1 },
+        data: { rsvpContactPhone: "6281234567890" },
+      });
+      const { invitation } = await service.retrievePublicInvitation(
+        fixture.credential,
+        false,
+      );
+
+      expect(invitation.rsvpContactPhone).toBe("6281234567890");
+      expect(invitation).not.toHaveProperty("allowLateEdits");
+      expect(invitation).not.toHaveProperty("version");
+    } finally {
+      await prisma.weddingRsvpPolicy.update({
+        where: { id: 1 },
+        data: { rsvpContactPhone: baseline.rsvpContactPhone },
+      });
+    }
+  });
+
   it("increments repeated valid opens without changing first_opened_at", async () => {
     const fixture = await createFixture();
 

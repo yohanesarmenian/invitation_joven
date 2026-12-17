@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
-const { session, read } = vi.hoisted(() => ({
+const { session, read, general } = vi.hoisted(() => ({
   session: vi.fn(),
   read: vi.fn(),
+  general: vi.fn(),
+}));
+vi.mock("../src/invitations/general-deadline", () => ({
+  getGeneralDeadline: general,
 }));
 vi.mock("../src/auth/server-session", () => ({ getServerSession: session }));
 vi.mock("../src/invitations/server-invitations", () => ({
@@ -24,6 +28,7 @@ vi.mock(
   async () => (await import("./inline-ui")).inlineDropdownMenu,
 );
 import InvitationsPage from "../app/(protected)/invitations/page";
+import InvitationDetailPage from "../app/(protected)/invitations/[id]/page";
 import { DetailContent } from "../components/invitation-detail-content";
 import { InvitationDetail } from "../components/invitation-detail";
 import {
@@ -31,12 +36,15 @@ import {
   InvitationResults,
 } from "../components/invitation-list";
 import { parseInvitationQuery } from "../src/invitations/query";
+import type { GeneralDeadline } from "../src/invitations/deadline-help";
+import { formatWib } from "../src/forms/wib-date-time";
 import { auth } from "./fixtures";
 import { detail, events, list } from "./invitation-fixtures";
 const query = parseInvitationQuery({})!;
 beforeEach(() => {
   session.mockReset();
   read.mockReset();
+  general.mockReset();
 });
 it("invalid URL does not request backend data or echo its contents", async () => {
   session.mockResolvedValue({ kind: "authenticated", auth });
@@ -361,6 +369,84 @@ it("maps detail fields and excludes sensitive values", () => {
     "publicUrl",
   ])
     expect(html).not.toContain(value);
+});
+it.each<[string, string | null, GeneralDeadline | undefined, string]>([
+  [
+    "a custom deadline",
+    "2027-01-09T12:30:00.000Z",
+    { kind: "set", at: "2026-12-25T16:59:59.000Z" },
+    "Khusus undangan ini · " + formatWib("2027-01-09T12:30:00.000Z"),
+  ],
+  [
+    "the general deadline",
+    null,
+    { kind: "set", at: "2026-12-25T16:59:59.000Z" },
+    "Batas umum · " + formatWib("2026-12-25T16:59:59.000Z"),
+  ],
+  ["no general deadline", null, { kind: "unset" }, "Belum ada batas umum"],
+  [
+    "an unreadable policy",
+    null,
+    { kind: "unavailable" },
+    "Batas umum belum bisa dimuat",
+  ],
+  ["a non-owner", null, undefined, "Mengikuti batas umum"],
+])(
+  "shows the effective RSVP deadline for %s",
+  (_, rsvpDeadlineAt, generalDeadline, text) => {
+    const html = renderToStaticMarkup(
+      <InvitationDetail
+        owner
+        csrfToken="csrf"
+        events={events}
+        invitation={{ ...detail.invitation, rsvpDeadlineAt }}
+        generalDeadline={generalDeadline}
+      />,
+    );
+    expect(html).toContain(text);
+  },
+);
+it("reads the general deadline on the detail page for owners only", async () => {
+  const params = Promise.resolve({ id: detail.invitation.id });
+  const searchParams = Promise.resolve({});
+  general.mockResolvedValue({ kind: "unset" });
+  session.mockResolvedValue({
+    kind: "authenticated",
+    auth: {
+      ...auth,
+      user: {
+        ...auth.user,
+        role: "INVITATION_MANAGER",
+        roles: ["INVITATION_MANAGER"],
+        isPrimaryOwner: false,
+      },
+    },
+  });
+  await InvitationDetailPage({ params, searchParams });
+  expect(general).not.toHaveBeenCalled();
+  session.mockResolvedValue({ kind: "authenticated", auth });
+  await InvitationDetailPage({ params, searchParams });
+  expect(general).toHaveBeenCalledOnce();
+});
+it("passes the owner's general deadline into the detail body", async () => {
+  read
+    .mockResolvedValueOnce({
+      kind: "ready",
+      data: {
+        ...detail,
+        invitation: { ...detail.invitation, rsvpDeadlineAt: null },
+      },
+    })
+    .mockResolvedValueOnce({ kind: "ready", data: { events } });
+  const html = renderToStaticMarkup(
+    await DetailContent({
+      owner: true,
+      csrfToken: auth.csrfToken,
+      id: detail.invitation.id,
+      generalDeadline: Promise.resolve({ kind: "unavailable" }),
+    }),
+  );
+  expect(html).toContain("Batas umum belum bisa dimuat");
 });
 it("leads with the edit action and reserves danger styling for destructive actions", () => {
   const html = renderToStaticMarkup(

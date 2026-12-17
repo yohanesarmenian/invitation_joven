@@ -1,4 +1,5 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { ReadError } from "./page-error";
 import { rsvp } from "./status-badge";
@@ -12,7 +13,6 @@ import {
   EmptyTitle,
 } from "./ui/empty";
 import { Skeleton } from "./ui/skeleton";
-import { StatCard, StatGrid } from "./stat-card";
 import {
   Table,
   TableBody,
@@ -60,12 +60,24 @@ function RsvpProgress({
   ];
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        <span className="text-3xl font-semibold text-foreground tabular-nums">
-          {`${percent(accepted + declined)}%`}
-        </span>{" "}
-        sudah menjawab
-      </p>
+      {/* Progress and its follow-up share one line, so phones see the task first. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-lg font-semibold tabular-nums">
+          {pending === 0
+            ? "Semua undangan sudah dijawab"
+            : `${count(accepted + declined)} dari ${count(total)} undangan sudah dijawab`}
+        </p>
+        {pending > 0 && (
+          <Button asChild variant="secondary">
+            <Link
+              href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
+              prefetch={false}
+            >
+              {`Lihat ${count(pending)} yang belum menjawab`}
+            </Link>
+          </Button>
+        )}
+      </div>
       <div
         role="img"
         aria-label={`${count(accepted)} hadir, ${count(declined)} tidak hadir, ${count(pending)} belum menjawab dari ${count(total)} undangan aktif.`}
@@ -117,32 +129,32 @@ export function Dashboard({
   eligible?: Record<string, number>;
 }) {
   const { pending, accepted, declined } = data.rsvp;
-  const answered = accepted + declined;
-  const total = pending + answered;
+  const total = pending + accepted + declined;
+  const { active, openedActive, archived } = data.invitations;
+  const counts = [
+    {
+      label: "Undangan aktif",
+      value: active,
+      href: "/invitations?status=ACTIVE",
+    },
+    {
+      label: "Sudah dibuka",
+      value: openedActive,
+      href: "/invitations?status=ACTIVE&opening=opened",
+    },
+    {
+      label: "Belum dibuka",
+      value: active - openedActive,
+      href: "/invitations?status=ACTIVE&opening=unopened",
+    },
+    {
+      label: "Diarsipkan",
+      value: archived,
+      href: "/invitations?status=ARCHIVED",
+    },
+  ];
   return (
     <div className="flex flex-col gap-6">
-      <StatGrid label="Undangan">
-        <StatCard
-          label="Undangan aktif"
-          value={count(data.invitations.active)}
-          href="/invitations?status=ACTIVE"
-        />
-        <StatCard
-          label="Sudah dibuka"
-          value={count(data.invitations.openedActive)}
-          href="/invitations?status=ACTIVE&opening=opened"
-        />
-        <StatCard
-          label="Belum dibuka"
-          value={count(data.invitations.active - data.invitations.openedActive)}
-          href="/invitations?status=ACTIVE&opening=unopened"
-        />
-        <StatCard
-          label="Diarsipkan"
-          value={count(data.invitations.archived)}
-          href="/invitations?status=ARCHIVED"
-        />
-      </StatGrid>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card aria-labelledby="rsvp-heading">
           <SectionHeading
@@ -170,44 +182,39 @@ export function Dashboard({
             <RsvpProgress {...data.rsvp} />
           )}
         </Card>
-        {total > 0 && (
-          <Card asChild>
-            <aside
-              aria-labelledby="dashboard-tasks-heading"
-              className="flex flex-col gap-2"
-            >
-              {/* A bold CardTitle like every other card, with the count as body text. */}
-              <CardTitle asChild>
-                <h2 id="dashboard-tasks-heading" className="text-base">
-                  Langkah berikutnya
-                </h2>
-              </CardTitle>
-              <p className="font-medium">
-                {pending === 0
-                  ? "Semua undangan aktif sudah menjawab"
-                  : `${count(pending)} undangan belum menjawab`}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {count(answered)} dari {count(total)} undangan aktif sudah
-                menjawab ({Math.round((answered / total) * 100)}%)
-              </p>
-              {pending > 0 && (
-                <ul className="mt-2">
-                  <li>
-                    <Button asChild variant="secondary">
-                      <Link
-                        href="/invitations?status=ACTIVE&rsvpStatus=PENDING"
-                        prefetch={false}
-                      >
-                        Lihat undangan yang belum menjawab
-                      </Link>
-                    </Button>
-                  </li>
-                </ul>
-              )}
-            </aside>
-          </Card>
-        )}
+        <Card aria-labelledby="invitation-counts-heading">
+          <SectionHeading
+            id="invitation-counts-heading"
+            title="Undangan"
+            description="Buka daftar sesuai status."
+          />
+          <dl className="-mx-2 flex flex-col">
+            {counts.map(({ label, value, href }) => (
+              <div
+                key={href}
+                data-testid="metric"
+                className="relative flex items-center justify-between gap-4 rounded-md px-2 py-2 transition-colors has-[a:hover]:bg-muted/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring"
+              >
+                <dt className="text-sm text-muted-foreground">
+                  <Link
+                    href={href}
+                    prefetch={false}
+                    className="outline-none after:absolute after:inset-0 after:rounded-md"
+                  >
+                    {label}
+                  </Link>
+                </dt>
+                <dd className="flex items-center gap-1 font-semibold tabular-nums">
+                  {count(value)}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
       </div>
       <Card aria-labelledby="attendance-heading">
         <SectionHeading

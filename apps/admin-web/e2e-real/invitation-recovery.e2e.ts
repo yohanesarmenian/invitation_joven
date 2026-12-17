@@ -146,13 +146,11 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
       publicUrl,
     ),
   ).toBe(true);
-  const share = await page
-    .getByRole("link", { name: "Bagikan lewat WhatsApp (tidak dicatat)" })
-    .getAttribute("href");
-  expect(
-    share!.startsWith("whatsapp://send?") &&
-      new URL(share!).searchParams.get("text")!.endsWith(publicUrl),
-  ).toBe(true);
+  await expect(page.getByText(/Nomor WhatsApp belum diisi/)).toBeVisible();
+  await expect(page.locator('a[href^="whatsapp:"]')).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Buka undangan", exact: true }),
+  ).toHaveAttribute("href", publicUrl);
   expect(
     await page.evaluate(() => localStorage.length + sessionStorage.length),
   ).toBe(0);

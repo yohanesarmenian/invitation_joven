@@ -86,9 +86,10 @@ export function isInvitationOrigin(value: unknown): value is string {
   }
 }
 
+// No default text: an invitation message always comes from a recorded template.
 export function whatsappInvitationUrl(
   publicUrl: string,
-  message = "You are invited. Please open your invitation: " + publicUrl,
+  message: string,
 ): { app: string; web: string } | null {
   return safeInvitationUrl(publicUrl)
     ? { app: whatsappUrl(null, message), web: whatsappWebUrl(null, message) }

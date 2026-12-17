@@ -1,6 +1,7 @@
 "use client";
 import { loadPrepared, markOpened, type DistributionFailure } from "./client";
 import { whatsappUrl, type DistributionPrepared } from "./contract";
+import { hasInvitationLink } from "../invitations/message-template";
 
 const KEY = "wa-handoff";
 
@@ -47,6 +48,8 @@ export type Handoff =
   /** The number differs from the one on screen: show it and let the sender press again. */
   | { kind: "phone-changed"; data: DistributionPrepared }
   | { kind: "aborted" }
+  /** The message lacks the invitation's current link; nothing was recorded or opened. */
+  | { kind: "no-link" }
   | DistributionFailure;
 
 /**
@@ -67,6 +70,9 @@ export async function openWhatsApp(
   let fresh = result.data;
   if (fresh.recipientPhone !== shownPhone)
     return { kind: "phone-changed", data: fresh };
+  // Checked before "WhatsApp dibuka" is recorded: a message without the guest's link is never sent.
+  const text = message(fresh);
+  if (!hasInvitationLink(text, fresh.publicUrl)) return { kind: "no-link" };
   // A row already marked sent is only re-opened: nothing is left to confirm.
   if (fresh.status !== "SENT") {
     const opened = await markOpened(invitationId, csrfToken);
@@ -80,6 +86,6 @@ export async function openWhatsApp(
       sessionStorage.setItem(KEY, invitationId);
     } catch {}
   }
-  launchWhatsApp(invitationId, fresh.recipientPhone, message(result.data));
+  launchWhatsApp(invitationId, fresh.recipientPhone, text);
   return { kind: "opened", data: fresh };
 }

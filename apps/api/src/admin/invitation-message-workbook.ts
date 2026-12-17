@@ -12,6 +12,7 @@ export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
 export async function buildInvitationMessageWorkbook(
   generalTemplate: string,
   invitations: {
+    effectiveRsvpDeadlineAt: string | null;
     messageTemplate: { archived: boolean; body: string; name: string } | null;
     name: string;
     side: AdminInvitationSide | null;
@@ -36,6 +37,7 @@ export async function buildInvitationMessageWorkbook(
     [32, 22, 28, 56, 80, 20, 18],
   );
   for (const {
+    effectiveRsvpDeadlineAt,
     messageTemplate,
     name,
     side,
@@ -54,6 +56,7 @@ export async function buildInvitationMessageWorkbook(
           : messageTemplate.name,
       publicUrl,
       fillMessageTemplate(messageTemplate?.body ?? generalTemplate, {
+        deadlineAt: effectiveRsvpDeadlineAt,
         name,
         link: publicUrl,
       }),

@@ -278,3 +278,11 @@ export function toRsvpRequest(
     dietaryNotes: draft.dietaryNotes.trim() || null,
   };
 }
+
+/** Ask for a reply (and show its deadline) only while a first answer can still be sent. */
+export function awaitsRsvp(read: PublicRsvpReadResponse | null): boolean {
+  const status = read?.rsvp?.status;
+  return (
+    read?.canEdit !== false && status !== "ACCEPTED" && status !== "DECLINED"
+  );
+}

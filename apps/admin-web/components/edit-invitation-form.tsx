@@ -1,5 +1,9 @@
 "use client";
-import { inviterOptions, type Inviter } from "../src/invitations/inviter";
+import {
+  inviterLabel,
+  inviterOptions,
+  type Inviter,
+} from "../src/invitations/inviter";
 import { useRef, useState, type FormEvent } from "react";
 import type {
   AdminInvitationDetailResponse,
@@ -22,7 +26,7 @@ import { useEditorNavigation } from "../src/forms/use-editor-navigation";
 import { ActionFeedback } from "./action-feedback";
 import { WibDateTimeField } from "./wib-date-time-field";
 import { Button } from "./ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardHeader, CardTitle } from "./ui/card";
 import { FormActions } from "./ui/form-actions";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -35,7 +39,11 @@ import {
   FieldSet,
 } from "./ui/field";
 import { FormSelect } from "./form-select";
-import { sideLabels, type InvitationSide } from "../src/invitations/side";
+import {
+  sideLabel,
+  sideLabels,
+  type InvitationSide,
+} from "../src/invitations/side";
 import {
   formTemplateRequest,
   MANAGER_SIDE_LOCKED,
@@ -46,6 +54,15 @@ import {
   TemplateOptionsUnavailable,
   useTemplateOptions,
 } from "./template-options-unavailable";
+import {
+  focusFirstInvalid,
+  InvitationFormSection,
+} from "./invitation-form-section";
+import {
+  deadlineHelp,
+  deadlineSummary,
+  type GeneralDeadline,
+} from "../src/invitations/deadline-help";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EditFields = {
@@ -102,11 +119,14 @@ export function EditInvitationForm({
   csrfToken,
   invitation,
   templates: read,
+  generalDeadline,
 }: {
   csrfToken: string;
   invitation: Invitation;
   /** OWNER only; managers never see the template choice. */
   templates?: TemplateOptionsRead;
+  /** OWNER only, like the policy endpoint; a display hint, never a submit gate. */
+  generalDeadline?: GeneralDeadline;
 }) {
   const { templates, retry } = useTemplateOptions(read, "messageTemplateId");
   const savedTemplate = invitation.messageTemplate ?? null;
@@ -172,12 +192,8 @@ export function EditInvitationForm({
     setErrors(prepared.errors);
     setConflict(false);
     if (Object.keys(prepared.errors).length) {
-      feedback(CHECK_FIELDS);
-      requestAnimationFrame(() =>
-        form.current
-          ?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
-          ?.focus(),
-      );
+      setMessage(CHECK_FIELDS);
+      focusFirstInvalid(form.current);
       return;
     }
     busy.current = true;
@@ -238,6 +254,19 @@ export function EditInvitationForm({
         {errors[id]}
       </FieldError>
     ) : null;
+  // Closed groups keep the current values readable without opening them.
+  const deadlineAt = wibMinuteTimestamp(
+    invitation.rsvpDeadlineAt,
+    deadlineEdit,
+    null,
+  );
+  const templateValue =
+    templates === undefined
+      ? null
+      : template
+        ? (templates?.find(({ id }) => id === template)?.name ??
+          savedTemplate?.name)
+        : "Pesan umum";
   return (
     <form
       aria-label="Ubah undangan"
@@ -268,10 +297,6 @@ export function EditInvitationForm({
           <CardTitle asChild className="text-base">
             <h2 id="edit-invitation-title">Detail undangan</h2>
           </CardTitle>
-          <CardDescription>
-            Jika undangan diperbarui oleh pengguna lain, Anda akan diminta
-            memeriksa perubahan sebelum menyimpan.
-          </CardDescription>
         </CardHeader>
         <FieldSet disabled={pending} aria-labelledby="edit-invitation-title">
           <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 md:grid-cols-2">
@@ -285,14 +310,6 @@ export function EditInvitationForm({
                 {...errorProps("displayName")}
               />
               {error("displayName")}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
-              <Input
-                id="greetingName"
-                value={fields.greetingName}
-                onChange={(event) => field("greetingName", event.target.value)}
-              />
             </Field>
             <Field data-invalid={Boolean(errors.recipientPhone) || undefined}>
               <FieldLabel htmlFor="recipientPhone">Nomor WhatsApp</FieldLabel>
@@ -313,100 +330,163 @@ export function EditInvitationForm({
               </FieldDescription>
               {error("recipientPhone")}
             </Field>
-            <Field>
-              <FieldLabel htmlFor="side">Pihak</FieldLabel>
-              <FormSelect
-                id="side"
-                options={Object.entries(sideLabels)}
-                emptyLabel="Belum ditentukan"
-                value={fields.side}
-                onValueChange={(side) =>
-                  field("side", side as EditFields["side"])
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="inviter">Pengundang</FieldLabel>
-              <FormSelect
-                id="inviter"
-                options={inviterOptions}
-                emptyLabel="Belum ditentukan"
-                value={fields.inviter}
-                onValueChange={(value) =>
-                  field("inviter", value as EditFields["inviter"])
-                }
-              />
-            </Field>
-            {templates === null && (
-              <TemplateOptionsUnavailable onRetry={retry}>
-                {`Template tersimpan (${savedTemplate?.name ?? "pesan umum"}) tidak berubah saat Anda menyimpan.`}
-              </TemplateOptionsUnavailable>
-            )}
-            {templates && (
-              <InvitationTemplateField
-                templates={templates}
-                side={fields.side || null}
-                current={savedTemplate}
-                value={template}
-                onChange={setTemplate}
-              />
-            )}
-            <Field data-invalid={Boolean(errors.children) || undefined}>
-              <FieldLabel htmlFor="additionalChildren">
-                Jumlah maksimal anak tambahan
-              </FieldLabel>
-              {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
-              <Input
-                id="additionalChildren"
-                min={0}
-                required
-                step={1}
-                type="number"
-                value={fields.children}
-                onChange={(event) => field("children", event.target.value)}
-                {...errorProps("children")}
-              />
-              {error("children")}
-            </Field>
-            <WibDateTimeField
-              id="deadline"
-              label="Batas waktu RSVP"
-              clearLabel="Kosongkan batas waktu RSVP"
-              original={invitation.rsvpDeadlineAt}
-              edit={deadlineEdit}
-              onEdit={(edit) => {
-                setDeadlineEdit(edit);
-                // A valid or cleared time drops the stale save error, and with it the banner.
-                if (edit.kind !== "invalid")
-                  setErrors(({ deadline, ...rest }) => (void deadline, rest));
-              }}
-              error={errors.deadline}
-              help="Waktu dalam WIB. Kosongkan untuk mengikuti batas waktu umum."
-            />
           </div>
-          <Field orientation="horizontal">
-            <Checkbox
-              checked={fields.allowPlusOne}
-              id="allowPlusOne"
-              onCheckedChange={(value) => field("allowPlusOne", value === true)}
-            />
-            <FieldLabel htmlFor="allowPlusOne">
-              Izinkan satu pendamping
-            </FieldLabel>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
-            <Textarea
-              aria-describedby="notes-help"
-              id="notes"
-              rows={4}
-              value={fields.notes}
-              onChange={(event) => field("notes", event.target.value)}
-            />
-            <FieldDescription id="notes-help">
-              Tidak ditampilkan kepada tamu.
-            </FieldDescription>
-          </Field>
+          <div className="divide-y border-y">
+            <InvitationFormSection
+              id="companions"
+              label="Pendamping dan anak"
+              value={[
+                fields.allowPlusOne ? "1 pendamping" : "Tanpa pendamping",
+                `${fields.children.trim() || "0"} anak tambahan`,
+              ].join(" · ")}
+            >
+              <Field orientation="horizontal">
+                <Checkbox
+                  checked={fields.allowPlusOne}
+                  id="allowPlusOne"
+                  onCheckedChange={(value) =>
+                    field("allowPlusOne", value === true)
+                  }
+                />
+                <FieldLabel htmlFor="allowPlusOne">
+                  Izinkan satu pendamping
+                </FieldLabel>
+              </Field>
+              <Field data-invalid={Boolean(errors.children) || undefined}>
+                <FieldLabel htmlFor="additionalChildren">
+                  Jumlah maksimal anak tambahan
+                </FieldLabel>
+                {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
+                <Input
+                  id="additionalChildren"
+                  min={0}
+                  required
+                  step={1}
+                  type="number"
+                  className="max-w-32"
+                  value={fields.children}
+                  onChange={(event) => field("children", event.target.value)}
+                  {...errorProps("children")}
+                />
+                {error("children")}
+              </Field>
+            </InvitationFormSection>
+            {/* Open from the start when the template list failed, so its notice is visible. */}
+            <InvitationFormSection
+              id="names"
+              label="Nama di undangan dan pesan"
+              defaultOpen={templates === null}
+              value={[
+                fields.greetingName.trim() &&
+                  `Sapaan “${fields.greetingName.trim()}”`,
+                fields.side ? sideLabel(fields.side) : "Pihak belum ditentukan",
+                fields.inviter && `Pengundang ${inviterLabel(fields.inviter)}`,
+                templateValue,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              <Field>
+                <FieldLabel htmlFor="greetingName">Sapaan</FieldLabel>
+                <Input
+                  id="greetingName"
+                  value={fields.greetingName}
+                  onChange={(event) =>
+                    field("greetingName", event.target.value)
+                  }
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="side">Pihak</FieldLabel>
+                <FormSelect
+                  id="side"
+                  options={Object.entries(sideLabels)}
+                  emptyLabel="Belum ditentukan"
+                  value={fields.side}
+                  onValueChange={(side) =>
+                    field("side", side as EditFields["side"])
+                  }
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="inviter">Pengundang</FieldLabel>
+                <FormSelect
+                  id="inviter"
+                  options={inviterOptions}
+                  emptyLabel="Belum ditentukan"
+                  value={fields.inviter}
+                  onValueChange={(value) =>
+                    field("inviter", value as EditFields["inviter"])
+                  }
+                />
+              </Field>
+              {templates === null && (
+                <TemplateOptionsUnavailable onRetry={retry}>
+                  {`Template tersimpan (${savedTemplate?.name ?? "pesan umum"}) tidak berubah saat Anda menyimpan.`}
+                </TemplateOptionsUnavailable>
+              )}
+              {templates && (
+                <InvitationTemplateField
+                  templates={templates}
+                  side={fields.side || null}
+                  current={savedTemplate}
+                  value={template}
+                  onChange={setTemplate}
+                />
+              )}
+            </InvitationFormSection>
+            <InvitationFormSection
+              id="deadline-notes"
+              label="Batas RSVP dan catatan"
+              value={[
+                deadlineSummary(
+                  deadlineAt,
+                  deadlineEdit?.kind === "invalid",
+                  generalDeadline,
+                ),
+                fields.notes.trim() && "Ada catatan",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              <WibDateTimeField
+                id="deadline"
+                label="Batas waktu RSVP"
+                clearLabel="Kosongkan batas waktu RSVP"
+                original={invitation.rsvpDeadlineAt}
+                edit={deadlineEdit}
+                onEdit={(edit) => {
+                  setDeadlineEdit(edit);
+                  // A valid or cleared time drops the stale save error, and with it the banner.
+                  if (edit.kind !== "invalid")
+                    setErrors(({ deadline, ...rest }) => (void deadline, rest));
+                }}
+                error={errors.deadline}
+                help={
+                  "Waktu dalam WIB. " +
+                  deadlineHelp(
+                    deadlineEdit
+                      ? deadlineEdit.kind !== "clear"
+                      : invitation.rsvpDeadlineAt !== null,
+                    generalDeadline,
+                  )
+                }
+              />
+              <Field>
+                <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
+                <Textarea
+                  aria-describedby="notes-help"
+                  id="notes"
+                  rows={4}
+                  value={fields.notes}
+                  onChange={(event) => field("notes", event.target.value)}
+                />
+                <FieldDescription id="notes-help">
+                  Tidak ditampilkan kepada tamu.
+                </FieldDescription>
+              </Field>
+            </InvitationFormSection>
+          </div>
         </FieldSet>
         <p role="status" aria-live="polite" className="sr-only">
           {pending ? "Menyimpan undangan…" : ""}

@@ -85,6 +85,9 @@ test("admin undangan works only in the invitation workspace and OWNER sees the a
     await expect(page.getByRole("button", { name: /Arsipkan/ })).toHaveCount(0);
 
     await page.goto(`/invitations/${household.id}/edit`);
+    await page
+      .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+      .click();
     const notes = page.getByLabel("Catatan internal", { exact: true });
     await expect(notes).toBeEditable();
     await notes.fill(`Manager note ${code}`);

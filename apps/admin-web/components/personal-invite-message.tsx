@@ -13,7 +13,10 @@ import {
   loadPublicUrl,
   type MessageContext,
 } from "../src/invitations/lifecycle";
-import { fillMessageTemplate } from "../src/invitations/message-template";
+import {
+  fillMessageTemplate,
+  hasInvitationLink,
+} from "../src/invitations/message-template";
 import {
   AS_ASSIGNED,
   resolveShare,
@@ -36,9 +39,15 @@ import { Textarea } from "./ui/textarea";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
 import { FormActions } from "./ui/form-actions";
 
-type Draft = { context: MessageContext; version: number };
+/** deadlineAt: the effective RSVP deadline the preview shows; kept when the bearer link is cleared. */
+type Draft = {
+  context: MessageContext;
+  version: number;
+  deadlineAt: string | null;
+};
 
 export function PersonalInviteMessage({
+  delivery,
   copyLink,
   csrfToken,
   invitationId,
@@ -46,6 +55,7 @@ export function PersonalInviteMessage({
   recipientPhone,
 }: {
   copyLink: ReactNode;
+  delivery?: ReturnType<typeof usePrepared>;
   csrfToken: string;
   invitationId: string;
   publicInvitationOrigin: string;
@@ -53,7 +63,8 @@ export function PersonalInviteMessage({
   recipientPhone: string | null;
 }) {
   const hydrated = useHydrated();
-  const [send, setSend] = usePrepared(invitationId, true);
+  const localDelivery = usePrepared(invitationId, !delivery);
+  const [send, setSend] = delivery ?? localDelivery;
   // The number the sender has been shown; a background re-read never moves it.
   const [seenPhone, setSeenPhone] = useState(recipientPhone);
   const [draft, setDraft] = useState<Draft>();
@@ -163,10 +174,11 @@ export function PersonalInviteMessage({
         return;
       }
       const { publicUrl, publicTokenVersion } = result.data;
+      const deadlineAt = result.data.effectiveRsvpDeadlineAt ?? null;
       const context = details.data;
       setLink(publicUrl);
       if (action === "template" || !draft) {
-        setDraft({ context, version: publicTokenVersion });
+        setDraft({ context, version: publicTokenVersion, deadlineAt });
         setChoice(AS_ASSIGNED);
         setFeedback({
           tone: "info",
@@ -181,21 +193,35 @@ export function PersonalInviteMessage({
         choice,
       );
       const resolved = resolveShare(context, choice);
-      if (change || !resolved) {
-        setDraft({ context, version: publicTokenVersion });
+      const fill = (deadline: string | null) =>
+        fillMessageTemplate(resolved?.body ?? "", {
+          name: context.name,
+          link: publicUrl,
+          deadlineAt: deadline,
+        });
+      const text = fill(deadlineAt);
+      // A deadline moved since the preview: the sender reads the new date before sharing.
+      const deadlineMoved = !change && text !== fill(draft.deadlineAt);
+      if (change || !resolved || deadlineMoved) {
+        setDraft({ context, version: publicTokenVersion, deadlineAt });
         if (change === "choice" || change === "assignment")
           setChoice(AS_ASSIGNED);
         setFeedback({
           tone: "warning",
-          text: shareChangeMessage[change ?? "choice"],
+          text:
+            deadlineMoved && resolved
+              ? "Batas RSVP baru saja berubah. Periksa pratinjau, lalu tekan lagi."
+              : shareChangeMessage[change ?? "choice"],
         });
         return;
       }
-
-      const text = fillMessageTemplate(resolved.body, {
-        name: context.name,
-        link: publicUrl,
-      });
+      if (action === "copy" && !hasInvitationLink(text, publicUrl)) {
+        setFeedback({
+          tone: "error",
+          text: "Pesan belum memuat tautan undangan ini, jadi tidak disalin. Template perlu memuat [LINK UNDANGAN].",
+        });
+        return;
+      }
       if (action === "whatsapp") {
         const handoff = await openWhatsApp(
           invitationId,
@@ -290,6 +316,7 @@ export function PersonalInviteMessage({
               value={fillMessageTemplate(resolved?.body ?? "", {
                 name: draft.context.name,
                 link: link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
+                deadlineAt: draft.deadlineAt,
               })}
               readOnly
             />

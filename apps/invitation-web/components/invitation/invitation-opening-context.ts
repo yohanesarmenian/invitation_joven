@@ -13,3 +13,7 @@ export const RsvpHeroActionUpdate = createContext<
 
 export const RSVP_RESPONSE_HEADING_ID = "rsvp-response-title";
 export const CHECKIN_PASS_HEADING_ID = "checkin-pass-title";
+
+export const RsvpRequestUpdate = createContext<
+  ((open: boolean) => void) | null
+>(null);

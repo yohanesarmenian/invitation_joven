@@ -227,17 +227,22 @@ export function MessageList({
                     >
                       {item.invitation.displayName}
                     </Link>
-                    {/* Below md the Moderasi column is hidden: only the exceptions show here. */}
-                    {item.isHidden && (
-                      <span className="mt-1 block md:hidden">
-                        <MessageStatusBadge hidden />
-                      </span>
-                    )}
-                    {item.nameMode === null && (
-                      <span className="mt-1 block text-xs text-muted-foreground md:hidden">
-                        Ucapan lama · privat
-                      </span>
-                    )}
+                    {/* Below md the Moderasi column is hidden: every row states its moderation here. */}
+                    <span className="mt-1 flex flex-wrap gap-x-1 text-xs text-muted-foreground md:hidden">
+                      {item.isHidden ? (
+                        <span className="font-medium text-foreground">
+                          Tersembunyi
+                        </span>
+                      ) : (
+                        <span>Tampil</span>
+                      )}
+                      {item.nameMode === null && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>Ucapan lama · privat</span>
+                        </>
+                      )}
+                    </span>
                   </TableHead>
                   <TableCell
                     role="cell"

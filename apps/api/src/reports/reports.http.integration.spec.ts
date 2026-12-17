@@ -270,6 +270,64 @@ describe("OWNER reporting with PostgreSQL", () => {
     }
   });
 
+  it("saves, keeps, clears and rejects the opt-in RSVP contact without echoing it", async () => {
+    const url = "/api/admin/rsvp-policy";
+    const baseline = await prisma.weddingRsvpPolicy.findUniqueOrThrow({
+      where: { id: 1 },
+    });
+    const input = (version: number) => ({
+      expectedVersion: version,
+      initialDeadlineAt: baseline.initialDeadlineAt?.toISOString() ?? null,
+      finalEditDeadlineAt: baseline.finalEditDeadlineAt?.toISOString() ?? null,
+      allowLateEdits: baseline.allowLateEdits,
+    });
+    try {
+      const saved = await write("PUT", url, {
+        ...input(baseline.version),
+        rsvpContactPhone: "0812-3456-7890",
+      });
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json().rsvpContactPhone).toBe("6281234567890");
+
+      const kept = await write("PUT", url, input(baseline.version + 1));
+      expect(kept.json().rsvpContactPhone).toBe("6281234567890");
+
+      for (const rsvpContactPhone of ["12", "", 6281234567890]) {
+        const rejected = await write("PUT", url, {
+          ...input(baseline.version + 2),
+          rsvpContactPhone,
+        });
+        expect(rejected.statusCode).toBe(400);
+        expect(rejected.json().error).toMatchObject({
+          code: "VALIDATION_ERROR",
+          details: { field: "rsvpContactPhone" },
+        });
+        expect(rejected.body).not.toContain("6281234567890");
+      }
+      expect(
+        (
+          await write("PUT", url, {
+            ...input(baseline.version + 2),
+            rsvpContactPhone: null,
+            extra: true,
+          })
+        ).statusCode,
+      ).toBe(400);
+
+      const cleared = await write("PUT", url, {
+        ...input(baseline.version + 2),
+        rsvpContactPhone: null,
+      });
+      expect(cleared.json()).toMatchObject({
+        version: baseline.version + 3,
+        rsvpContactPhone: null,
+      });
+    } finally {
+      const { id, ...data } = baseline;
+      await prisma.weddingRsvpPolicy.update({ where: { id }, data });
+    }
+  });
+
   it("freezes independently reproducible versions and reconciles deltas under the same session and archive scope", async () => {
     const url = "/api/admin/reports/catering";
     const latest = (await get(url + "/snapshots")).json()[0]?.version ?? 0;

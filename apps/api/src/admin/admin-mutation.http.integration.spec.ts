@@ -1066,7 +1066,14 @@ describe("admin invitation mutations HTTP integration", () => {
     });
     expect(stale.statusCode).toBe(409);
     expect(recovery.statusCode).toBe(200);
-    expect(recovery.json()).toEqual(response.json());
+    // The read adds the effective deadline; the fixture has none of its own, so it is the general one.
+    const policy = await prisma.weddingRsvpPolicy.findUniqueOrThrow({
+      where: { id: 1 },
+    });
+    expect(recovery.json()).toEqual({
+      ...response.json(),
+      effectiveRsvpDeadlineAt: policy.initialDeadlineAt?.toISOString() ?? null,
+    });
     expect(after.publicTokenVersion).toBe(2);
     expect(after.publicTokenHash).not.toBe(before.publicTokenHash);
     expect(after.openCount).toBe(5);

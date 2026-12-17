@@ -1,7 +1,7 @@
 "use client";
 import { formatWib } from "../src/forms/wib-date-time";
 import { toast } from "sonner";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { sessionEnded } from "../src/auth/session-expiry";
@@ -27,7 +27,55 @@ import { ActionFeedback } from "./action-feedback";
 import { homeLink, PageError } from "./page-error";
 
 // Column headers stay on one line; row headers (names) may wrap.
-const reportTable = "wrap-normal [&_tbody_th]:whitespace-normal";
+function ReportTable({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const hint = useId();
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const region = container.current;
+    if (!region) return;
+    const measure = () =>
+      setScrollable(region.scrollWidth > region.clientWidth);
+    measure();
+    // Both the panel width and the table content can change independently.
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    if (region.firstElementChild) observer.observe(region.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <>
+      {scrollable && (
+        <p className="text-sm text-muted-foreground" id={hint}>
+          Geser tabel untuk melihat kolom lainnya.
+        </p>
+      )}
+      <Table
+        className="wrap-normal [&_tbody_th]:whitespace-normal"
+        containerProps={{
+          ref: container,
+          ...(scrollable
+            ? {
+                role: "region",
+                "aria-label": label,
+                "aria-describedby": hint,
+                tabIndex: 0,
+              }
+            : {}),
+        }}
+      >
+        <TableCaption>{label}</TableCaption>
+        {children}
+      </Table>
+    </>
+  );
+}
 
 export function ReportsWorkspace({
   initial,
@@ -244,8 +292,7 @@ export function ReportsWorkspace({
                 text="Dari RSVP. Tamu yang hadir di beberapa acara dihitung di setiap acara."
               />
             </CardHeader>
-            <Table className={reportTable}>
-              <TableCaption>Kehadiran per acara</TableCaption>
+            <ReportTable label="Kehadiran per acara">
               <TableHeader>
                 <TableRow>
                   {["Acara", "Perkiraan tamu", "Perkiraan undangan"].map(
@@ -266,7 +313,7 @@ export function ReportsWorkspace({
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </ReportTable>
             {summary.events.length === 0 && <p>Tidak ada acara yang cocok</p>}
             <Button
               variant="secondary"
@@ -281,8 +328,7 @@ export function ReportsWorkspace({
             <CardTitle asChild>
               <h2 className="text-base">Ringkasan per pihak</h2>
             </CardTitle>
-            <Table className={reportTable}>
-              <TableCaption>RSVP per pihak tamu</TableCaption>
+            <ReportTable label="RSVP per pihak tamu">
               <TableHeader>
                 <TableRow>
                   {[
@@ -311,7 +357,7 @@ export function ReportsWorkspace({
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </ReportTable>
           </Card>
           <Card className="flex flex-col gap-4">
             <CardTitle asChild>
@@ -320,8 +366,7 @@ export function ReportsWorkspace({
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang cocok</p>
             ) : (
-              <Table className={reportTable}>
-                <TableCaption>Satu baris per undangan</TableCaption>
+              <ReportTable label="Satu baris per undangan">
                 <TableHeader>
                   <TableRow>
                     {["Undangan", "RSVP", "Jumlah tamu", "Catatan makanan"].map(
@@ -350,7 +395,7 @@ export function ReportsWorkspace({
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </ReportTable>
             )}
             {rows.items.length > 0 && (
               <ListFooter

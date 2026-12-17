@@ -4200,6 +4200,148 @@
         ]
       }
     },
+    "/api/admin/invitations/{invitationId}/reminders": {
+      "get": {
+        "operationId": "InvitationReminderController_prepared",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationReminderPreparedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invitation is archived, already answered, or past its initial RSVP deadline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The RSVP reminder message, link, number, and history; never cache or log it",
+        "tags": [
+          "Admin invitation reminders"
+        ]
+      },
+      "post": {
+        "operationId": "InvitationReminderController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationReminderConfirmRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationReminderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invitation is archived, already answered, or past its initial RSVP deadline. Also when the operationId belongs to another invitation or admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record that the owner sent a reminder; a repeated operationId returns the first record",
+        "tags": [
+          "Admin invitation reminders"
+        ]
+      }
+    },
     "/api/public/invitations/{publicCredential}": {
       "get": {
         "operationId": "PublicInvitationController_retrievePublicInvitation",
@@ -9442,6 +9584,13 @@
       "AdminInvitationDetailDto": {
         "type": "object",
         "properties": {
+          "reminderSentAt": {
+            "description": "Owner only. Manual RSVP reminder confirmations, newest first.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -9892,6 +10041,12 @@
           "publicTokenVersion": {
             "type": "number",
             "minimum": 1
+          },
+          "effectiveRsvpDeadlineAt": {
+            "type": "string",
+            "description": "Effective RSVP deadline: the invitation's own, else the general policy's. null means none.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -11335,6 +11490,12 @@
           "publicUrl": {
             "type": "string",
             "description": "Bearer link; never log it."
+          },
+          "effectiveRsvpDeadlineAt": {
+            "type": "string",
+            "description": "Effective RSVP deadline: the invitation's own, else the general policy's. null means none.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -11454,6 +11615,68 @@
           "recipientName",
           "messageTemplate",
           "linkVersion"
+        ]
+      },
+      "InvitationReminderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The operationId that recorded this reminder.",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sentAt"
+        ]
+      },
+      "InvitationReminderPreparedDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Fixed reminder with the greeting, link, and effective WIB deadline when set. Contains the bearer link; never log it."
+          },
+          "publicUrl": {
+            "type": "string",
+            "description": "Bearer link; never log it."
+          },
+          "recipientPhone": {
+            "type": "string",
+            "description": "WhatsApp number as E.164 digits without \"+\", or null.",
+            "nullable": true
+          },
+          "history": {
+            "description": "Confirmed reminders, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitationReminderDto"
+            }
+          }
+        },
+        "required": [
+          "message",
+          "publicUrl",
+          "recipientPhone",
+          "history"
+        ]
+      },
+      "InvitationReminderConfirmRequestDto": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "Client-generated; reuse it on retry so one send records once.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "operationId"
         ]
       },
       "PublicInvitationEventDto": {
@@ -11579,6 +11802,11 @@
             "format": "date-time",
             "nullable": true
           },
+          "rsvpContactPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Contact the couple chose to show when RSVP is closed. WhatsApp digits in E.164 without +."
+          },
           "events": {
             "type": "array",
             "items": {
@@ -11608,6 +11836,7 @@
           "displayName",
           "greetingName",
           "rsvpDeadlineAt",
+          "rsvpContactPhone",
           "events",
           "invitees",
           "rules",
@@ -13064,6 +13293,11 @@
           "version": {
             "type": "number"
           },
+          "rsvpContactPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown to guests with a valid invitation when RSVP is closed. WhatsApp digits in E.164 without +."
+          },
           "activeExceptionCount": {
             "type": "number"
           },
@@ -13079,6 +13313,7 @@
           "allowLateEdits",
           "finalEditDeadlineAt",
           "version",
+          "rsvpContactPhone",
           "activeExceptionCount",
           "activeExceptions"
         ]
@@ -13101,6 +13336,11 @@
           },
           "expectedVersion": {
             "type": "number"
+          },
+          "rsvpContactPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown to guests with a valid invitation when RSVP is closed. WhatsApp digits in E.164 without +. Omit to keep, null to remove."
           }
         },
         "required": [

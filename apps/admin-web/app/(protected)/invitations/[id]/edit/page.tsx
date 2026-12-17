@@ -15,17 +15,20 @@ import { EditInvitationForm } from "../../../../../components/edit-invitation-fo
 import { PageError } from "../../../../../components/page-error";
 import { CardsSkeleton } from "../../../../../components/skeletons";
 import { started } from "../../../../../src/started";
+import { getGeneralDeadline } from "../../../../../src/invitations/general-deadline";
 
 async function EditContent({
   csrfToken,
   id,
   read,
   templates,
+  generalDeadline,
 }: {
   csrfToken: string;
   id: string;
   read: ReturnType<typeof getInvitationDetail>;
   templates?: ReturnType<typeof getMessageTemplateOptions>;
+  generalDeadline?: ReturnType<typeof getGeneralDeadline>;
 }) {
   const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -60,6 +63,7 @@ async function EditContent({
       csrfToken={csrfToken}
       invitation={result.data.invitation}
       templates={await templates}
+      generalDeadline={await generalDeadline}
     />
   );
 }
@@ -79,12 +83,10 @@ export default async function EditInvitationPage({
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (!managesInvitations(session.auth.user.roles))
     redirect(accountHome(session.auth.user.roles));
+  const owner = isOwner(session.auth.user.roles);
   return (
     <>
-      <PageHeader
-        title="Ubah Undangan"
-        description="Ubah nama undangan, kuota tamu, atau batas waktu RSVP."
-      />
+      <PageHeader title="Ubah Undangan" />
       <Suspense
         fallback={
           <CardsSkeleton label="Memuat formulir undangan…" cards={[96]} />
@@ -94,11 +96,8 @@ export default async function EditInvitationPage({
           csrfToken={session.auth.csrfToken}
           id={id}
           read={read}
-          templates={
-            isOwner(session.auth.user.roles)
-              ? started(getMessageTemplateOptions())
-              : undefined
-          }
+          templates={owner ? started(getMessageTemplateOptions()) : undefined}
+          generalDeadline={owner ? started(getGeneralDeadline()) : undefined}
         />
       </Suspense>
     </>

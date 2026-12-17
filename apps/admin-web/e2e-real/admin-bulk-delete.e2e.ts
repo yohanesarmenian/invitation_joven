@@ -107,7 +107,8 @@ test("OWNER changes sides in bulk, preserves the inviter and exports their inter
     await page.keyboard.press("Escape");
     await expect(rowNamed(page, second.name)).toHaveCount(0);
     await expect(rowNamed(page, first.name)).toBeVisible();
-    await page.getByRole("button", { name: "Unduh daftar (Excel)" }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Unduh daftar (Excel)" }).click();
     await expect(page.locator("#messages-download-inviter")).toHaveText("Ayah");
     await expect(page.locator("#messages-download-side")).toHaveText(
       "Mempelai Pria",

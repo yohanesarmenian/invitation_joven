@@ -17,6 +17,8 @@ import {
   generalTemplate,
   setGeneralTemplate,
 } from "./mock-message-templates";
+import { MOCK_GENERAL_DEADLINE } from "./mock-reports";
+import { formatRsvpDeadline } from "../src/invitations/message-template";
 type Row = AdminInvitationListResponse["items"][number];
 type Detail = AdminInvitationDetailResponse["invitation"];
 const created = new Map<string, Row[]>();
@@ -27,6 +29,29 @@ const mockPublicUrl = (email: string, id: string) =>
 const stateKey = (email: string, id: string) => `${email}:${id}`;
 /** msgtpl-bulk-conflict-*: the first bulk assignment meets someone else clearing the first row's template. */
 const bulkConflicts = new Set<string>();
+/** Like the API: the invitation's own RSVP deadline, else the general one. */
+const effectiveDeadline = (current: Detail) =>
+  current.rsvpDeadlineAt ?? MOCK_GENERAL_DEADLINE;
+// Reminder eligibility runs on a fixed clock so the seeded deadlines never expire under CI.
+const MOCK_NOW = Date.parse("2026-12-09T03:00:00.000Z");
+type Reminder = { id: string; sentAt: string };
+/** Per login and invitation: history newest first, and replies by operation id. */
+const reminders = new Map<
+  string,
+  { history: Reminder[]; operations: Map<string, Reminder> }
+>();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Mirrors reminderMessage in apps/api/src/admin/invitation-reminder.service.ts. */
+function reminderMessage(name: string, link: string, deadlineAt: string) {
+  return [
+    `Halo ${name},`,
+    "",
+    `Kami belum menerima konfirmasi kehadiran untuk undangan pernikahan kami. Mohon isi konfirmasi kehadiran sebelum ${formatRsvpDeadline(deadlineAt)} melalui tautan berikut:`,
+    link,
+    "",
+    "Terima kasih.",
+  ].join("\n");
+}
 
 /** Like the API: local 08… becomes 628…, "+" and separators drop; undefined = invalid. */
 function normalizePhone(value: string | null | undefined) {
@@ -136,6 +161,7 @@ export function invitationFor(email: string, id: string) {
       phone: current.recipientPhone ?? null,
       active: current.status === "ACTIVE",
       publicUrl: mockPublicUrl(email, id),
+      deadlineAt: effectiveDeadline(current),
     }
   );
 }
@@ -190,7 +216,7 @@ const MOCK_MESSAGES_XLSX = "mock daftar-undangan workbook";
 export async function mockInvitations(
   request: IncomingMessage,
   response: ServerResponse,
-  session?: { email: string; csrf: string },
+  session?: { email: string; csrf: string; roles?: string[] },
 ): Promise<boolean> {
   const url = new URL(request.url!, "http://localhost");
   if (!(
@@ -202,7 +228,7 @@ export async function mockInvitations(
       "/api/admin/message-template/export.xlsx",
       "/api/admin/message-template/export/summary",
     ].includes(url.pathname) ||
-    /^\/api\/admin\/invitations\/[^/]+(\/(archive|public-url|regenerate-token))?$/.test(
+    /^\/api\/admin\/invitations\/[^/]+(\/(archive|public-url|regenerate-token|reminders))?$/.test(
       url.pathname,
     ) ||
     /^\/api\/admin\/invitations\/[^/]+\/(invitees|events)$/.test(
@@ -223,6 +249,20 @@ export async function mockInvitations(
     fail(401, "UNAUTHENTICATED");
     return true;
   }
+  const email = session.email;
+  /** Active, still PENDING and before the effective deadline; "reminder-closed" logins never qualify. */
+  const remindable = (current: Detail) =>
+    current.status === "ACTIVE" &&
+    !email.includes("reminder-closed") &&
+    rowsFor(email).find((row) => row.id === current.id)?.rsvpStatus ===
+      "PENDING" &&
+    Date.parse(effectiveDeadline(current)) >= MOCK_NOW;
+  const reminderLog = (id: string) => {
+    const key = stateKey(email, id);
+    if (!reminders.has(key))
+      reminders.set(key, { history: [], operations: new Map() });
+    return reminders.get(key)!;
+  };
   if (request.method === "GET") {
     if (session.email.startsWith("list-ended")) {
       fail(401, "UNAUTHENTICATED");
@@ -333,8 +373,29 @@ export async function mockInvitations(
             publicTokenVersion:
               publicVersions.get(stateKey(session.email, current.id)) ?? 1,
             publicUrl: mockPublicUrl(session.email, current.id),
+            effectiveRsvpDeadlineAt: effectiveDeadline(current),
           }),
         );
+        return true;
+      }
+      if (action === "reminders") {
+        if (!session.roles?.includes("OWNER")) fail(403, "FORBIDDEN");
+        else if (!remindable(current)) fail(409, "CONFLICT");
+        else {
+          const publicUrl = mockPublicUrl(email, current.id);
+          response.end(
+            JSON.stringify({
+              message: reminderMessage(
+                current.greetingName ?? current.displayName,
+                publicUrl,
+                effectiveDeadline(current),
+              ),
+              publicUrl,
+              recipientPhone: current.recipientPhone ?? null,
+              history: reminderLog(current.id).history,
+            }),
+          );
+        }
         return true;
       }
     }
@@ -460,7 +521,6 @@ export async function mockInvitations(
       fail(400, "VALIDATION_ERROR");
       return true;
     }
-    const email = session.email;
     rowsFor(email);
     if (email.startsWith("msgtpl-bulk-conflict") && !bulkConflicts.has(email)) {
       bulkConflicts.add(email);
@@ -759,6 +819,41 @@ export async function mockInvitations(
         invitation: { id: next.id, status: next.status, archivedAt },
       }),
     );
+    return true;
+  }
+  if (request.method === "POST" && action === "reminders") {
+    if (!session.roles?.includes("OWNER")) {
+      fail(403, "FORBIDDEN");
+      return true;
+    }
+    const body = await readBody<Record<string, unknown>>(request);
+    const operationId = body?.operationId;
+    if (
+      Object.keys(body ?? {}).length !== 1 ||
+      typeof operationId !== "string" ||
+      !UUID.test(operationId)
+    ) {
+      fail(400, "VALIDATION_ERROR");
+      return true;
+    }
+    const log = reminderLog(current.id);
+    // A retried mark answers with the first record; distribution status is never touched.
+    const replay = log.operations.get(operationId.toLowerCase());
+    if (replay) {
+      response.end(JSON.stringify(replay));
+      return true;
+    }
+    if (!remindable(current)) {
+      fail(409, "CONFLICT");
+      return true;
+    }
+    const record = {
+      id: operationId.toLowerCase(),
+      sentAt: new Date().toISOString(),
+    };
+    log.operations.set(operationId.toLowerCase(), record);
+    log.history.unshift(record);
+    response.end(JSON.stringify(record));
     return true;
   }
   if (request.method === "POST" && action === "regenerate-token") {

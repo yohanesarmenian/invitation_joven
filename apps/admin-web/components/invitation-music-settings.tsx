@@ -304,7 +304,8 @@ export function InvitationMusicSettings({
       {draft && (
         <form onSubmit={save} aria-busy={busy}>
           <FieldSet disabled={busy} className="max-w-md min-w-0 gap-3">
-            <FieldLegend>Pengaturan untuk semua undangan</FieldLegend>
+            {/* The page description already states the scope: all invitations. */}
+            <FieldLegend className="sr-only">Pengaturan musik</FieldLegend>
             <Field orientation="horizontal">
               <Checkbox
                 id="invitation-music-enabled"
@@ -416,15 +417,22 @@ export function InvitationMusicSettings({
                 </span>
               </div>
             </Field>
+            {/* Preview sits with the track and volume it plays, before Save. */}
+            <Button
+              variant="secondary"
+              type="button"
+              className="self-start"
+              disabled={!previewSource}
+              onClick={preview}
+            >
+              {playing ? "Jeda pratinjau" : "Putar pratinjau"}
+            </Button>
+            {previewFailed && (
+              <ActionFeedback tone="error">
+                Belum dapat memutar pratinjau. Periksa file, lalu coba lagi.
+              </ActionFeedback>
+            )}
             <FormActions>
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={!previewSource}
-                onClick={preview}
-              >
-                {playing ? "Jeda pratinjau" : "Putar pratinjau"}
-              </Button>
               <Button
                 type="submit"
                 disabled={
@@ -439,11 +447,6 @@ export function InvitationMusicSettings({
               <p className="text-sm text-muted-foreground">
                 Pilih file MP3 untuk memakai musik sendiri.
               </p>
-            )}
-            {previewFailed && (
-              <ActionFeedback tone="error">
-                Belum dapat memutar pratinjau. Periksa file, lalu coba lagi.
-              </ActionFeedback>
             )}
             {/* Preview starts only through the explicit preview control. */}
             <audio

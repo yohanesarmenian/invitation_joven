@@ -7,7 +7,9 @@ import { useDraftProtection } from "../src/auth/draft-protection";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
   fillMessageTemplate,
+  hasInvitationLink,
   MAX_MESSAGE_TEMPLATE_LENGTH,
+  NO_RSVP_DEADLINE,
 } from "../src/invitations/message-template";
 import {
   createMessageTemplate,
@@ -34,6 +36,7 @@ import { Textarea } from "./ui/textarea";
 const sample = {
   name: "Bapak Budi & Ibu Sari",
   link: "https://undangan.contoh/i/budi-sari",
+  deadlineAt: "2027-01-09T07:00:00.000Z",
 };
 const sideOptions = Object.entries(templateSideLabels);
 
@@ -116,11 +119,15 @@ export function MessageTemplateForm({
   const [busy, setBusy] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [discarded, setDiscarded] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const saving = useRef(false);
 
   const trimmed = name.trim();
   const tooLong = body.length > MAX_MESSAGE_TEMPLATE_LENGTH;
-  const missingLink = !/\[link undangan\]/i.test(body) && body.trim() !== "";
+  const preview = fillMessageTemplate(body, sample);
+  // The rendered text must carry the link itself, so "[LINK UNDANGAN]x" still warns.
+  const missingLink =
+    body.trim() !== "" && !hasInvitationLink(preview, sample.link);
   const [pristine] = useState(() => ({
     name: start?.name ?? "",
     side: start?.side ?? null,
@@ -224,7 +231,7 @@ export function MessageTemplateForm({
       noValidate
       onSubmit={submit}
       aria-busy={busy}
-      className="grid min-w-0 grid-cols-1 gap-6 min-[1100px]:grid-cols-2"
+      className="grid min-w-0 grid-cols-1 gap-6 min-[1100px]:grid-cols-2 min-[1100px]:grid-rows-[auto_1fr]"
     >
       <div className="flex min-w-0 flex-col gap-4">
         {problem?.field === "form" && (
@@ -307,7 +314,7 @@ export function MessageTemplateForm({
           <FieldLabel htmlFor="message-template-body">Isi pesan</FieldLabel>
           <Textarea
             id="message-template-body"
-            rows={14}
+            rows={6}
             value={body}
             readOnly={busy}
             aria-invalid={Boolean(fieldProblem("body")) || tooLong || undefined}
@@ -321,11 +328,17 @@ export function MessageTemplateForm({
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [Nama]
               </code>{" "}
-              untuk nama tamu dan{" "}
+              untuk nama tamu,{" "}
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [LINK UNDANGAN]
               </code>{" "}
-              untuk tautan undangan. Keduanya terisi otomatis.
+              untuk tautan undangan, dan{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
+                [BATAS RSVP]
+              </code>{" "}
+              untuk batas konfirmasi kehadiran. Semuanya terisi otomatis. Jika
+              undangan tidak punya batas RSVP, [BATAS RSVP] menjadi “
+              {NO_RSVP_DEADLINE}”.
             </p>
             <p
               id="message-template-body-count"
@@ -344,10 +357,52 @@ export function MessageTemplateForm({
         </Field>
         {missingLink && (
           <ActionFeedback tone="warning">
-            Isi pesan belum memuat [LINK UNDANGAN], jadi tamu tidak menerima
-            tautan undangan.
+            Isi pesan belum memuat [LINK UNDANGAN]. Tamu tidak akan menerima
+            tautan undangan, jadi tidak bisa membuka undangan atau konfirmasi
+            kehadiran. Isi pesan tetap bisa disimpan.
           </ActionFeedback>
         )}
+      </div>
+      {/* Below 1100px the example sits between the editor and Simpan, folded so Simpan stays near. */}
+      <section
+        aria-labelledby="message-template-preview-heading"
+        className="flex min-w-0 flex-col gap-2 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1"
+      >
+        <h2
+          id="message-template-preview-heading"
+          className="text-base font-semibold max-[1099px]:sr-only"
+        >
+          Pratinjau
+        </h2>
+        <Button
+          type="button"
+          variant="secondary"
+          className="self-start min-[1100px]:hidden"
+          aria-expanded={previewOpen}
+          aria-controls="message-template-preview-panel"
+          onClick={() => setPreviewOpen((open) => !open)}
+        >
+          {previewOpen ? "Sembunyikan contoh pesan" : "Lihat contoh pesan"}
+        </Button>
+        <div
+          id="message-template-preview-panel"
+          className={cn(
+            "flex flex-col gap-2",
+            !previewOpen && "max-[1099px]:hidden",
+          )}
+        >
+          <p className="text-sm text-muted-foreground">
+            Contoh untuk {sample.name}.
+          </p>
+          <div
+            data-testid="message-template-preview"
+            className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere max-[1099px]:min-h-24"
+          >
+            {preview}
+          </div>
+        </div>
+      </section>
+      <div className="flex min-w-0 flex-col gap-4 min-[1100px]:col-start-1">
         <FormActions>
           {onCancel && (
             <Button
@@ -388,26 +443,6 @@ export function MessageTemplateForm({
           </ConfirmationDialog>
         )}
       </div>
-      <section
-        aria-labelledby="message-template-preview-heading"
-        className="flex min-w-0 flex-col gap-2"
-      >
-        <h2
-          id="message-template-preview-heading"
-          className="text-base font-semibold"
-        >
-          Pratinjau
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Contoh untuk {sample.name}.
-        </p>
-        <div
-          data-testid="message-template-preview"
-          className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere"
-        >
-          {fillMessageTemplate(body, sample)}
-        </div>
-      </section>
     </form>
   );
 }

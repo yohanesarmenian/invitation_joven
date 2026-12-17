@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -23,11 +24,18 @@ import {
 import { launchWhatsApp } from "../src/distribution/handoff";
 import { formatWibShort } from "../src/forms/wib-date-time";
 import { displayPhone } from "../src/invitations/phone";
+import { hasInvitationLink } from "../src/invitations/message-template";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { DistributionStatusBadge } from "./status-badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { Progress } from "./ui/progress";
 import { Skeleton } from "./ui/skeleton";
 import { WhatsAppFallback } from "./whatsapp-fallback";
@@ -53,6 +61,35 @@ export function doneElsewhere(details: ChangedDetails) {
   if (details.status === "SKIPPED")
     return "Undangan ini sudah dilewati di tempat lain.";
   return "Undangan ini sudah berubah. Muat ulang untuk melihat versi terbaru.";
+}
+
+/** A secondary queue action whose consequence is read out with it. */
+function QueueMenuItem({
+  id,
+  label,
+  hint,
+  onSelect,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  onSelect: () => void;
+}) {
+  return (
+    <DropdownMenuItem
+      aria-labelledby={id}
+      aria-describedby={`${id}-hint`}
+      className="flex-col items-start gap-0.5 py-2"
+      onSelect={onSelect}
+    >
+      <span id={id} className="font-medium">
+        {label}
+      </span>
+      <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {hint}
+      </span>
+    </DropdownMenuItem>
+  );
 }
 
 function stored(key: string): string[] {
@@ -104,6 +141,8 @@ export function DistributionQueue({
   const currentId = current?.invitationId;
   const shown = card?.id === currentId ? card : null;
   const prepared = shown?.prepared;
+  const missingLink =
+    !!prepared && !hasInvitationLink(prepared.message, prepared.publicUrl);
   const shownNotice = notice?.id === currentId ? notice : null;
   const confirming =
     !!prepared &&
@@ -222,7 +261,7 @@ export function DistributionQueue({
   }
 
   async function openWhatsApp() {
-    if (!prepared || busy) return;
+    if (!prepared || busy || missingLink) return;
     const id = prepared.invitationId;
     setBusy("open");
     setNotice(null);
@@ -248,9 +287,14 @@ export function DistributionQueue({
         });
         return;
       }
+      if (!hasInvitationLink(fresh.message, fresh.publicUrl)) {
+        setChanged(null);
+        return;
+      }
       if (
         fresh.recipientPhone !== prepared.recipientPhone ||
-        fresh.message !== prepared.message
+        fresh.message !== prepared.message ||
+        fresh.publicUrl !== prepared.publicUrl
       ) {
         setChanged(id);
         return;
@@ -409,30 +453,34 @@ export function DistributionQueue({
               )
             ) : (
               <>
+                {/* Who and where first, then the message itself; the details that rarely matter follow it. */}
                 <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                  <dt className="text-muted-foreground">Penerima</dt>
-                  <dd className="wrap-anywhere">{prepared.recipientName}</dd>
+                  {prepared.recipientName !== current.name && (
+                    <>
+                      <dt className="text-muted-foreground">Penerima</dt>
+                      <dd className="wrap-anywhere">
+                        {prepared.recipientName}
+                      </dd>
+                    </>
+                  )}
                   <dt className="text-muted-foreground">Nomor WhatsApp</dt>
-                  <dd className="tabular-nums" data-testid="queue-phone">
-                    {prepared.recipientPhone ? (
-                      displayPhone(prepared.recipientPhone)
-                    ) : (
-                      <span className="font-medium">Tanpa nomor</span>
+                  <dd>
+                    <span
+                      className="tabular-nums font-medium"
+                      data-testid="queue-phone"
+                    >
+                      {prepared.recipientPhone
+                        ? displayPhone(prepared.recipientPhone)
+                        : "Tanpa nomor"}
+                    </span>
+                    {!prepared.recipientPhone && (
+                      <span className="block text-muted-foreground">
+                        WhatsApp akan meminta Anda memilih kontak, atau salin
+                        pesan ini dan kirim sendiri.
+                      </span>
                     )}
                   </dd>
-                  <dt className="text-muted-foreground">Template</dt>
-                  <dd className="wrap-anywhere">
-                    {prepared.messageTemplate?.name ?? GENERAL_TEMPLATE}
-                  </dd>
-                  <dt className="text-muted-foreground">Tautan pribadi</dt>
-                  <dd className="wrap-anywhere">{prepared.publicUrl}</dd>
                 </dl>
-                {!prepared.recipientPhone && (
-                  <ActionFeedback tone="info">
-                    Tanpa nomor. WhatsApp akan meminta Anda memilih kontak, atau
-                    salin pesan ini dan kirim sendiri.
-                  </ActionFeedback>
-                )}
                 <div>
                   <h3 className="mb-1 text-sm text-muted-foreground">Pesan</h3>
                   <p
@@ -442,7 +490,36 @@ export function DistributionQueue({
                     {prepared.message}
                   </p>
                 </div>
-                {changed === prepared.invitationId && (
+                <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                  <dt className="text-muted-foreground">Template</dt>
+                  <dd className="wrap-anywhere">
+                    {prepared.messageTemplate?.name ?? GENERAL_TEMPLATE}
+                  </dd>
+                  <dt className="text-muted-foreground">Tautan pribadi</dt>
+                  <dd className="wrap-anywhere">{prepared.publicUrl}</dd>
+                </dl>
+                {missingLink && !shownNotice?.next && (
+                  <ActionFeedback tone="error">
+                    <p>
+                      Pesan belum memuat tautan undangan ini. Minta pemilik
+                      menambahkan [LINK UNDANGAN] ke template, lalu muat ulang
+                      pesan.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={!!busy}
+                      onClick={() => {
+                        setCard(null);
+                        setNotice(null);
+                        setReloads((n) => n + 1);
+                      }}
+                    >
+                      Muat ulang pesan
+                    </Button>
+                  </ActionFeedback>
+                )}
+                {!missingLink && changed === prepared.invitationId && (
                   <ActionFeedback tone="warning">
                     Nomor atau pesan baru saja berubah. Periksa yang tampil di
                     atas, lalu tekan Buka WhatsApp sekali lagi.
@@ -504,16 +581,18 @@ export function DistributionQueue({
                     <p className="text-sm text-muted-foreground">
                       {MANUAL_CONFIRMATION}
                     </p>
-                    <WhatsAppFallback invitationId={prepared.invitationId} />
+                    {!missingLink && (
+                      <WhatsAppFallback invitationId={prepared.invitationId} />
+                    )}
                   </div>
                 )}
-                {/* Phones: the main actions stay in reach at the bottom of the screen. */}
-                <div className="flex flex-col gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-3.5 max-sm:border-t max-sm:bg-card max-sm:px-3.5 max-sm:py-3 sm:flex-row sm:flex-wrap">
+                {/* Phones: the two main actions stay in reach at the bottom of the screen; defer and skip wait in a menu. */}
+                <div className="grid grid-cols-2 gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-3.5 max-sm:border-t max-sm:bg-card max-sm:px-3.5 max-sm:py-3 sm:flex sm:flex-wrap">
                   {confirming ? (
                     <>
                       <Button
                         type="button"
-                        className="min-h-12 sm:min-h-11"
+                        className="col-span-2 min-h-12 sm:min-h-11"
                         disabled={!!busy}
                         onClick={() => void record("SENT")}
                       >
@@ -525,7 +604,7 @@ export function DistributionQueue({
                         type="button"
                         variant="secondary"
                         className="min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        disabled={!!busy || missingLink}
                         onClick={() => void openWhatsApp()}
                       >
                         {busy === "open" ? "Memeriksa…" : "Buka WhatsApp lagi"}
@@ -535,8 +614,8 @@ export function DistributionQueue({
                     <>
                       <Button
                         type="button"
-                        className="min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        className="col-span-2 min-h-12 sm:min-h-11"
+                        disabled={!!busy || missingLink}
                         onClick={() => void openWhatsApp()}
                       >
                         {busy === "open" ? "Memeriksa…" : "Buka WhatsApp"}
@@ -545,7 +624,7 @@ export function DistributionQueue({
                         type="button"
                         variant="secondary"
                         className="min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        disabled={!!busy || missingLink}
                         onClick={() =>
                           navigator.clipboard.writeText(prepared.message).then(
                             () => toast.success("Pesan disalin."),
@@ -560,31 +639,40 @@ export function DistributionQueue({
                       </Button>
                     </>
                   )}
-                  <div className="flex gap-2 max-sm:*:flex-1 sm:ml-auto">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-11"
-                      disabled={!!busy}
-                      onClick={() => {
-                        saveDeferred([...deferred, prepared.invitationId]);
-                        toast(
-                          `${current.name} ditunda sampai tab ini ditutup.`,
-                        );
-                      }}
-                    >
-                      Tunda di sesi ini
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="min-h-11"
-                      disabled={!!busy}
-                      onClick={() => void record("SKIPPED")}
-                    >
-                      {busy === "SKIPPED" ? "Menyimpan…" : "Tandai dilewati"}
-                    </Button>
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-12 sm:ml-auto sm:min-h-11"
+                        disabled={!!busy}
+                      >
+                        {busy === "SKIPPED"
+                          ? "Menyimpan…"
+                          : "Tunda atau lewati"}
+                        <ChevronDownIcon aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-72">
+                      <QueueMenuItem
+                        id="queue-defer"
+                        label="Tunda di sesi ini"
+                        hint="Pindah ke akhir antrean di tab ini saja. Tidak ada yang dicatat."
+                        onSelect={() => {
+                          saveDeferred([...deferred, prepared.invitationId]);
+                          toast(
+                            `${current.name} ditunda sampai tab ini ditutup.`,
+                          );
+                        }}
+                      />
+                      <QueueMenuItem
+                        id="queue-skip"
+                        label="Tandai dilewati"
+                        hint="Dicatat sebagai dilewati dan keluar dari antrean. Bisa dikembalikan dari daftar Dilewati."
+                        onSelect={() => void record("SKIPPED")}
+                      />
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </>
             )}

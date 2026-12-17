@@ -34,6 +34,7 @@ const publicInvitationFixture: PublicInvitationResponse = {
     greetingName: "Test Guest",
     // 4B2-A development baseline: the owner-approved temporary deadline.
     rsvpDeadlineAt: "2026-12-25T00:00:00.000Z",
+    rsvpContactPhone: null,
     events: [
       {
         id: "event-test-1",
@@ -178,6 +179,7 @@ let nextRsvpVersion: number | null = null;
 let rsvpReadCount = 0;
 let dropRsvpResponse = false;
 let rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
+let rsvpContactPhone: string | null = null;
 let wishes = createWishesFixture();
 
 function sendJson(
@@ -256,6 +258,7 @@ const server = createServer(async (request, response) => {
     rsvpReadCount = 0;
     dropRsvpResponse = false;
     rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
+    rsvpContactPhone = null;
     response.writeHead(204);
     response.end();
     return;
@@ -374,6 +377,7 @@ const server = createServer(async (request, response) => {
       nextVersion?: number;
       dropResponse?: boolean;
       deadline?: string | null;
+      contactPhone?: string | null;
     };
     if (fixture.rsvp !== undefined) rsvpState = fixture.rsvp;
     if (fixture.editBlockedReason !== undefined)
@@ -388,6 +392,8 @@ const server = createServer(async (request, response) => {
     nextRsvpVersion = fixture.nextVersion ?? null;
     dropRsvpResponse = fixture.dropResponse ?? false;
     if (fixture.deadline !== undefined) rsvpDeadlineAt = fixture.deadline;
+    if (fixture.contactPhone !== undefined)
+      rsvpContactPhone = fixture.contactPhone;
     sendJson(response, 200, { ok: true });
     return;
   }
@@ -563,6 +569,7 @@ const server = createServer(async (request, response) => {
           : {}),
         rules: rsvpRules,
         rsvpDeadlineAt,
+        rsvpContactPhone,
       },
     });
     return;

@@ -30,7 +30,7 @@ async function login(page: Page, email = "list-owner@example.com") {
 async function form(page: Page, email = "create-owner@example.com") {
   await login(page, email);
   await page.goto("/invitations/new");
-  await page.getByText("Nama undangan (opsional)", { exact: true }).click();
+  await page.getByText("Nama di undangan dan pesan", { exact: true }).click();
   await expect(page.getByLabel("Nama undangan", { exact: true })).toBeVisible();
   await page
     .getByLabel("Nama undangan", { exact: true })
@@ -39,11 +39,8 @@ async function form(page: Page, email = "create-owner@example.com") {
   await expect(
     page.getByRole("region", { name: "Acara pernikahan" }),
   ).toContainText("disertakan secara otomatis");
-  await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
-      exact: true,
-    })
-    .click();
+  for (const group of ["Pendamping dan anak", "Batas RSVP dan catatan"])
+    await page.getByText(group, { exact: true }).click();
 }
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", () => {
@@ -140,7 +137,7 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
   const firstId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
   const secondId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000003";
   const firstLink = `http://localhost:3000/i/${"a".repeat(43)}`;
-  const secondLink = `http://localhost:3000/i/${"b".repeat(43)}`;
+  const secondLink = `http://localhost:3000/i/mock-${secondId}-1`;
   const wrongOriginLink = `https://untrusted.example.invalid/i/${"c".repeat(43)}`;
   const calls: string[] = [];
   let releaseFirst: () => void = () => undefined;
@@ -150,17 +147,14 @@ test("sharing keeps delayed responses on their invitation and uses an honest cli
   await page.route("**/api/admin/invitations/*/public-url", async (route) => {
     const id = new URL(route.request().url()).pathname.split("/")[4]!;
     calls.push(id);
+    // Let the mock API serve the same current link for preview and WhatsApp handoff.
+    if (id === secondId) return route.continue();
     if (id === firstId) await held;
     await route.fulfill({
       status: 200,
       json: {
         publicTokenVersion: 1,
-        publicUrl:
-          id === firstId
-            ? firstLink
-            : id === secondId
-              ? secondLink
-              : wrongOriginLink,
+        publicUrl: id === firstId ? firstLink : wrongOriginLink,
       },
     });
   });
@@ -382,6 +376,54 @@ test("eligibility form rejects duplicate event selections and restores URL state
   await expect(second).toHaveText(events[1]!.name);
 });
 
+test("Buat undangan leads; import and download share a keyboard File menu", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/invitations");
+  const actions = page.locator("[data-slot=page-header-actions]");
+  await expect(actions.locator(":scope > *")).toHaveText([
+    "Buat undangan",
+    "File",
+  ]);
+  const file = actions.getByRole("button", { name: "File", exact: true });
+  await expect(file).toBeEnabled();
+  await file.focus();
+  await expect(file).toBeFocused();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Impor undangan",
+    "Unduh daftar (Excel)",
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(file).toBeFocused();
+  await file.press("Enter");
+  await menu
+    .getByRole("menuitem", { name: "Unduh daftar (Excel)", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Unduh daftar pesan" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(file).toBeFocused();
+  // Switching to the pointer after cancellation must also reopen the menu.
+  await file.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(file).toBeFocused();
+  await page.keyboard.press("Enter");
+  const importItem = menu.getByRole("menuitem", {
+    name: "Impor undangan",
+    exact: true,
+  });
+  await expect(importItem).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/invitations\/import$/);
+});
+
 test("empty, no matches, beyond last and invalid URL are distinct", async ({
   page,
 }) => {
@@ -398,8 +440,9 @@ test("empty, no matches, beyond last and invalid URL are distinct", async ({
   await expect(
     page.getByRole("heading", { name: "Tidak ada undangan yang cocok" }),
   ).toBeVisible();
-  // The toolbar and the empty result both offer it; use the result's.
-  await page.getByRole("link", { name: "Hapus filter" }).last().click();
+  // Only the empty result offers it, so there is one way to clear.
+  await expect(page.getByRole("link", { name: "Hapus filter" })).toHaveCount(1);
+  await page.getByRole("link", { name: "Hapus filter" }).click();
   await expect(
     page.getByRole("heading", { name: "Belum ada undangan" }),
   ).toBeVisible();
@@ -526,7 +569,7 @@ test("create form payload is unchanged by Checkbox migration", async ({
   await page.goto("/invitations/new");
   await page.getByLabel("Nama lengkap", { exact: true }).fill("Payload guest");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Pendamping dan anak", {
       exact: true,
     })
     .click();
@@ -608,6 +651,9 @@ test("create deadline: a picked date waits for a dial-picked time, saves that WI
     .getByRole("link", { name: "New sample household", exact: true })
     .click();
   await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
+    .click();
   await expectWibDateTime(page, "Batas waktu RSVP", "2027-06-01T19:47");
 });
 
@@ -654,7 +700,7 @@ test("invalid optional settings reopen and focus their accessible error without 
     .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
     .fill("-1");
   await page
-    .getByText("Sapaan, pendamping, anak, dan batas waktu RSVP", {
+    .getByText("Pendamping dan anak", {
       exact: true,
     })
     .click();
@@ -719,10 +765,6 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
   await expect(page.locator("#invitee-1")).toBeFocused();
   await page.locator("#invitee-1").fill("Sample guest");
-  await page
-    .getByText("Pilihan tamu (bawaan: dewasa)", { exact: true })
-    .nth(1)
-    .click();
   await chooseOption(
     page.getByRole("group", { name: "Tamu 2", exact: true }),
     "Kategori",
@@ -766,12 +808,13 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     .getByLabel("Tautan undangan", { exact: true })
     .inputValue();
   expect(new URL(publicUrl).pathname).toMatch(/^\/i\/[\w-]{43}$/);
-  const share = await page
-    .getByRole("link", { name: "Bagikan lewat WhatsApp (tidak dicatat)" })
-    .getAttribute("href");
-  expect(new URL(share!).searchParams.get("text")!.endsWith(publicUrl)).toBe(
-    true,
+  // No number yet: no untracked or English share, only the link and the way to add one.
+  await expect(page.getByRole("link", { name: /tidak dicatat/ })).toHaveCount(
+    0,
   );
+  await expect(
+    page.getByRole("region", { name: "Kirim lewat WhatsApp" }),
+  ).toContainText("Nomor WhatsApp belum diisi.");
   expect(posts).toBe(1);
   expect(secure).toBe(true);
   expect(payload).toEqual({
@@ -802,6 +845,63 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
       exact: true,
     }),
   ).toHaveCount(1);
+});
+test("create: the owner sends the new invitation by recorded WhatsApp with its effective RSVP deadline", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  const writes: { status: string }[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url().endsWith("/status"))
+      writes.push(request.postDataJSON());
+  });
+  // "-batas": the general template names [BATAS RSVP] and the policy is readable.
+  await form(page, "create-batas-owner@example.com");
+  await page.getByLabel("Nomor WhatsApp (opsional)").fill("0812-3456-7890");
+  await page
+    .getByRole("button", { name: "Buat undangan", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Undangan berhasil dibuat",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const send = page.getByRole("region", { name: "Kirim lewat WhatsApp" });
+  await expect(send).toContainText("+6281234567890");
+  await expect(page.getByRole("link", { name: /tidak dicatat/ })).toHaveCount(
+    0,
+  );
+  await send
+    .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
+    .click();
+  // No own deadline: [BATAS RSVP] is the general one from the public link read.
+  const preview = send.getByLabel("Pratinjau pesan");
+  await expect(preview).toHaveValue(
+    /^Halo New sample household, mohon konfirmasi sebelum 25 Desember 2026 pukul 23\.59 WIB:\nhttp:\/\/localhost:3000\/i\//,
+  );
+  const text = await preview.inputValue();
+  await send
+    .getByRole("button", { name: "Buka WhatsApp", exact: true })
+    .click();
+  await expect.poll(() => opened.length).toBe(1);
+  expect(opened[0]!.searchParams.get("phone")).toBe("6281234567890");
+  expect(opened[0]!.searchParams.get("text")).toBe(text);
+  const confirm = page.getByRole("group", { name: "Konfirmasi pengiriman" });
+  await confirm.getByRole("button", { name: "Tandai terkirim" }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(writes).toEqual([expect.objectContaining({ status: "SENT" })]);
+
+  await page
+    .getByRole("link", { name: "Kelola undangan ini", exact: true })
+    .click();
+  await expect(page.getByTestId("send-status")).toContainText(
+    "Ditandai terkirim",
+  );
+  await openDetailTab(page, "Pengaturan");
+  await expect(
+    page.getByText("Batas umum · 25 Des 2026, 23.59 WIB", { exact: true }),
+  ).toBeVisible();
 });
 test("detail maps safe projections and loads public link only on demand", async ({
   page,
@@ -1097,6 +1197,9 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await page
     .getByLabel("Nama undangan", { exact: true })
     .fill("Edited household");
+  await page
+    .getByRole("button", { name: "Pendamping dan anak", exact: true })
+    .click();
   await page.getByLabel("Jumlah maksimal anak tambahan").fill("2");
   await page.getByLabel("Izinkan satu pendamping").check();
   let patchBody: unknown;

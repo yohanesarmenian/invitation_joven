@@ -237,212 +237,9 @@ export function GuestImport({
 
   return (
     <div className="flex min-w-0 flex-col gap-6" data-state={state.stage}>
-      <Card
-        aria-labelledby="template-title"
-        className="flex flex-col gap-4"
-        hidden={
-          state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
-        }
-      >
-        <CardTitle asChild className="text-base">
-          <h2 id="template-title">1. Siapkan file tamu</h2>
-        </CardTitle>
-        {eventSlugs?.length === 0 && (
-          <p>
-            Aktifkan setidaknya satu acara di <Link href="/events">Acara</Link>{" "}
-            untuk mengunduh contoh Excel.
-          </p>
-        )}
-        {/* Phones: the download and the file picker both fit the first screen; guidance opens on demand. */}
-        {eventSlugs?.length !== 0 && (
-          <Button
-            variant="secondary"
-            type="button"
-            className="self-start"
-            onClick={() => downloadExcel(true)}
-            disabled={downloading}
-          >
-            <DownloadIcon data-icon="inline-start" />
-            {downloading ? "Menyiapkan contoh Excel…" : "Unduh contoh Excel"}
-          </Button>
-        )}
-        {downloadError && (
-          <ActionFeedback tone="error">{downloadError}</ActionFeedback>
-        )}
-        <Accordion type="multiple" className="border-y">
-          <AccordionItem value="contoh">
-            <AccordionTrigger className="py-3 text-base">
-              Lihat contoh dan pilihan acara
-            </AccordionTrigger>
-            <AccordionContent className={accordionBody}>
-              <p>
-                Isi satu baris per orang. Isi kolom “Nama di undangan” untuk
-                memulai undangan baru. Untuk menambahkan orang ke undangan di
-                atasnya, kosongkan kolom “Nama di undangan” dan “Sesi”.
-              </p>
-              <Table className="max-w-2xl table-fixed caption-top">
-                <TableCaption className="mt-0 mb-2 text-left">
-                  Contoh undangan bersama dan perorangan
-                </TableCaption>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nama di undangan</TableHead>
-                    <TableHead>Nama tamu</TableHead>
-                    <TableHead>Sesi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>Keluarga Bima</TableCell>
-                    <TableCell>Bima</TableCell>
-                    <TableCell>
-                      {sessionNames.length === 2
-                        ? "Kedua sesi"
-                        : (sessionOptions[0] ?? "Nama acara")}
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell aria-label="Kosong"></TableCell>
-                    <TableCell>Sari</TableCell>
-                    <TableCell aria-label="Mengikuti undangan di atasnya"></TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Rina</TableCell>
-                    <TableCell>Rina</TableCell>
-                    <TableCell>{sessionOptions[0] ?? "Nama acara"}</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-              <p>
-                Pilihan acara: {sessionOptions.join(", ") || "Belum tersedia"}
-                {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika
-                hanya ada satu acara, kolom “Sesi” boleh kosong. Untuk memilih
-                dua acara tertentu, gunakan kolom “Sesi” dan “Sesi kedua”.
-              </p>
-              <p>
-                Kategori kosong berarti dewasa. Tulis Anak untuk anak yang
-                namanya tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak
-                tambahan cukup diisi di baris pertama setiap undangan.
-              </p>
-              <p>
-                Pihak (opsional): tulis Mempelai Pria, Mempelai Wanita, atau
-                Bersama di baris pertama setiap undangan. Kosongkan jika belum
-                ditentukan.
-              </p>
-              <p>
-                Di kolom Pengundang, pilih Ayah, Ibu, atau Mempelai pada baris
-                pertama setiap undangan. Kosongkan jika belum ditentukan.
-                Pilihan ini tidak mengubah template pesan.
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="lama">
-            <AccordionTrigger className="py-3 text-base">
-              Format CSV dan XLSX lama
-            </AccordionTrigger>
-            <AccordionContent className={accordionBody}>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={!sessionNames.length}
-                  onClick={() =>
-                    download(
-                      new Blob(
-                        [
-                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
-                        ],
-                        { type: "text/csv;charset=utf-8" },
-                      ),
-                      "daftar-tamu.csv",
-                    )
-                  }
-                >
-                  <DownloadIcon data-icon="inline-start" />
-                  Unduh CSV sederhana
-                </Button>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={downloading}
-                  onClick={() => downloadExcel(false)}
-                >
-                  Unduh contoh Excel lama
-                </Button>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  onClick={() =>
-                    download(
-                      new Blob([importTemplate(eventSlugs ?? [])], {
-                        type: "text/csv;charset=utf-8",
-                      }),
-                      "invitation-import-template.csv",
-                    )
-                  }
-                >
-                  Unduh contoh CSV
-                </Button>
-              </div>
-              <p>
-                Pertahankan nama kolom dari contoh. Isi allowPlusOne dengan true
-                atau false, dan maxAdditionalChildren dengan bilangan bulat nol
-                atau lebih. Batas waktu opsional menggunakan format YYYY-MM-DD
-                HH:mm. Waktu dalam WIB.
-              </p>
-              <p>
-                Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
-                CHILD dan label opsional. Contoh format:
-              </p>
-              <code className="block rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
-                {
-                  '[{"fullName":"Example Adult","category":"ADULT","label":null}]'
-                }
-              </code>
-              <p>
-                Gunakan nama kolom event:&lt;slug&gt; sesuai contoh. Isi satu
-                atau dua kolom acara aktif dengan true untuk setiap undangan.
-                Isi sisanya dengan false atau kosongkan.
-              </p>
-              {eventSlugs === null ? (
-                <p>
-                  Daftar acara tidak tersedia. Contoh hanya berisi kolom dasar.
-                  Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug
-                  acara yang berlaku.
-                </p>
-              ) : (
-                <p>
-                  Kolom acara pada contoh:{" "}
-                  {eventSlugs.length
-                    ? eventSlugs.map((s) => `event:${s}`).join(", ")
-                    : "tidak ada acara aktif"}
-                  .
-                </p>
-              )}
-              <p>
-                Contoh hanya berisi nama kolom. Server akan membaca dan
-                memvalidasi file.
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="rsvp">
-            <AccordionTrigger className="py-3 text-base">
-              RSVP mengikuti pengaturan pernikahan
-            </AccordionTrigger>
-            <AccordionContent className={accordionBody}>
-              <dl className="grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6 [&_dt]:text-muted-foreground">
-                <dt>Tanggal di undangan</dt>
-                <dd>25 Desember 2026, tanggal yang diminta kepada tamu.</dd>
-                <dt>Batas penerimaan RSVP</dt>
-                <dd>{deadlineHint}</dd>
-              </dl>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </Card>
       <Card aria-labelledby="file-title" className="flex flex-col gap-4">
         <CardTitle asChild className="text-base">
-          <h2 id="file-title">2. Pilih dan periksa file</h2>
+          <h2 id="file-title">Pilih dan periksa file</h2>
         </CardTitle>
         <Field>
           <FieldLabel htmlFor="import-file">File CSV/XLSX</FieldLabel>
@@ -506,7 +303,7 @@ export function GuestImport({
               onClick={() => input.current?.click()}
               className="peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring"
             >
-              {state.file ? "Ganti file" : "Pilih file Excel"}
+              {state.file ? "Ganti file" : "Pilih file"}
             </Button>
             <p className="text-sm text-muted-foreground">
               atau tarik file ke kotak ini
@@ -528,6 +325,28 @@ export function GuestImport({
             pemeriksaan.
           </FieldDescription>
         </Field>
+        {/* Phones: the picker and the sample both fit the first screen; format help sits below. */}
+        {eventSlugs?.length === 0 && (
+          <p>
+            Aktifkan setidaknya satu acara di <Link href="/events">Acara</Link>{" "}
+            untuk mengunduh contoh Excel.
+          </p>
+        )}
+        {eventSlugs?.length !== 0 && (
+          <Button
+            variant="secondary"
+            type="button"
+            className="self-start"
+            onClick={() => downloadExcel(true)}
+            disabled={downloading}
+          >
+            <DownloadIcon data-icon="inline-start" />
+            {downloading ? "Menyiapkan contoh Excel…" : "Unduh contoh Excel"}
+          </Button>
+        )}
+        {downloadError && (
+          <ActionFeedback tone="error">{downloadError}</ActionFeedback>
+        )}
         <ImportDefaults
           owner={owner}
           templates={library}
@@ -719,6 +538,187 @@ export function GuestImport({
           </Button>
         </div>
       )}
+      <Card
+        aria-labelledby="template-title"
+        className="flex flex-col gap-4"
+        hidden={
+          state.preview?.templateVersion === 3 && state.stage !== "FAILURE"
+        }
+      >
+        <CardTitle asChild className="text-base">
+          <h2 id="template-title">Panduan file tamu</h2>
+        </CardTitle>
+        <Accordion type="multiple" className="border-y">
+          <AccordionItem value="contoh">
+            <AccordionTrigger className="py-3 text-base">
+              Lihat contoh dan pilihan acara
+            </AccordionTrigger>
+            <AccordionContent className={accordionBody}>
+              <p>
+                Isi satu baris per orang. Isi kolom “Nama di undangan” untuk
+                memulai undangan baru. Untuk menambahkan orang ke undangan di
+                atasnya, kosongkan kolom “Nama di undangan” dan “Sesi”.
+              </p>
+              <Table className="max-w-2xl table-fixed caption-top">
+                <TableCaption className="mt-0 mb-2 text-left">
+                  Contoh undangan bersama dan perorangan
+                </TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nama di undangan</TableHead>
+                    <TableHead>Nama tamu</TableHead>
+                    <TableHead>Sesi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>Keluarga Bima</TableCell>
+                    <TableCell>Bima</TableCell>
+                    <TableCell>
+                      {sessionNames.length === 2
+                        ? "Kedua sesi"
+                        : (sessionOptions[0] ?? "Nama acara")}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell aria-label="Kosong"></TableCell>
+                    <TableCell>Sari</TableCell>
+                    <TableCell aria-label="Mengikuti undangan di atasnya"></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Rina</TableCell>
+                    <TableCell>Rina</TableCell>
+                    <TableCell>{sessionOptions[0] ?? "Nama acara"}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+              <p>
+                Pilihan acara: {sessionOptions.join(", ") || "Belum tersedia"}
+                {sessionNames.length === 2 ? " atau Kedua sesi" : ""}. Jika
+                hanya ada satu acara, kolom “Sesi” boleh kosong. Untuk memilih
+                dua acara tertentu, gunakan kolom “Sesi” dan “Sesi kedua”.
+              </p>
+              <p>
+                Kategori kosong berarti dewasa. Tulis Anak untuk anak yang
+                namanya tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak
+                tambahan cukup diisi di baris pertama setiap undangan.
+              </p>
+              <p>
+                Pihak (opsional): tulis Mempelai Pria, Mempelai Wanita, atau
+                Bersama di baris pertama setiap undangan. Kosongkan jika belum
+                ditentukan.
+              </p>
+              <p>
+                Di kolom Pengundang, pilih Ayah, Ibu, atau Mempelai pada baris
+                pertama setiap undangan. Kosongkan jika belum ditentukan.
+                Pilihan ini tidak mengubah template pesan.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="rsvp">
+            <AccordionTrigger className="py-3 text-base">
+              RSVP mengikuti pengaturan pernikahan
+            </AccordionTrigger>
+            <AccordionContent className={accordionBody}>
+              <dl className="grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6 [&_dt]:text-muted-foreground">
+                <dt>Batas umum</dt>
+                <dd>{deadlineHint}</dd>
+                <dt>Batas per baris</dt>
+                <dd>Kosongkan kolom batas RSVP untuk mengikuti batas umum.</dd>
+              </dl>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="lama">
+            <AccordionTrigger className="py-3 text-base">
+              Format CSV dan XLSX lama
+            </AccordionTrigger>
+            <AccordionContent className={accordionBody}>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={!sessionNames.length}
+                  onClick={() =>
+                    download(
+                      new Blob(
+                        [
+                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
+                        ],
+                        { type: "text/csv;charset=utf-8" },
+                      ),
+                      "daftar-tamu.csv",
+                    )
+                  }
+                >
+                  <DownloadIcon data-icon="inline-start" />
+                  Unduh CSV sederhana
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={downloading}
+                  onClick={() => downloadExcel(false)}
+                >
+                  Unduh contoh Excel lama
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() =>
+                    download(
+                      new Blob([importTemplate(eventSlugs ?? [])], {
+                        type: "text/csv;charset=utf-8",
+                      }),
+                      "invitation-import-template.csv",
+                    )
+                  }
+                >
+                  Unduh contoh CSV
+                </Button>
+              </div>
+              <p>
+                Pertahankan nama kolom dari contoh. Isi allowPlusOne dengan true
+                atau false, dan maxAdditionalChildren dengan bilangan bulat nol
+                atau lebih. Batas waktu opsional menggunakan format YYYY-MM-DD
+                HH:mm. Waktu dalam WIB.
+              </p>
+              <p>
+                Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
+                CHILD dan label opsional. Contoh format:
+              </p>
+              <code className="block rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
+                {
+                  '[{"fullName":"Example Adult","category":"ADULT","label":null}]'
+                }
+              </code>
+              <p>
+                Gunakan nama kolom event:&lt;slug&gt; sesuai contoh. Isi satu
+                atau dua kolom acara aktif dengan true untuk setiap undangan.
+                Isi sisanya dengan false atau kosongkan.
+              </p>
+              {eventSlugs === null ? (
+                <p>
+                  Daftar acara tidak tersedia. Contoh hanya berisi kolom dasar.
+                  Tambahkan kolom event:&lt;slug&gt; jika Anda mengetahui slug
+                  acara yang berlaku.
+                </p>
+              ) : (
+                <p>
+                  Kolom acara pada contoh:{" "}
+                  {eventSlugs.length
+                    ? eventSlugs.map((s) => `event:${s}`).join(", ")
+                    : "tidak ada acara aktif"}
+                  .
+                </p>
+              )}
+              <p>
+                Contoh hanya berisi nama kolom. Server akan membaca dan
+                memvalidasi file.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </Card>
       {confirming && (
         <ConfirmationDialog
           id="confirm-import-title"

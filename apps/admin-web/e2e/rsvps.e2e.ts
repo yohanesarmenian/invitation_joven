@@ -29,6 +29,71 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("owner can open the RSVP deadline directly while reports default to catering", async ({
+  page,
+}) => {
+  await login(page, "list-owner@example.com");
+  await page.goto("/rsvps");
+  await page.getByRole("link", { name: "Atur batas RSVP" }).click();
+  await expect(
+    page.getByRole("tab", { name: "RSVP", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("heading", { name: "Batas waktu RSVP" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Simpan pengaturan RSVP" }),
+  ).toBeVisible();
+  // Letting guests change answers is its own setting, apart from the deadline.
+  await expect(
+    page
+      .getByRole("group", { name: "Izin ubah jawaban", exact: true })
+      .getByRole("checkbox"),
+  ).toBeVisible();
+  await page.goto("/reports");
+  await expect(page.getByRole("tab", { name: "Katering" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("phones see the first RSVP near the top; follow-up targets active invitations only", async ({
+  page,
+}) => {
+  await login(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/rsvps");
+  const tabs = page.getByRole("navigation", { name: "Daftar RSVP" });
+  // The counts stream in and widen the tabs; measure once they are there.
+  await expect(tabs.getByRole("link", { name: /^Belum menjawab/ })).toHaveText(
+    /\d/,
+  );
+  const first = page.getByRole("rowheader").first().getByRole("link");
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.y).toBeLessThanOrEqual(400);
+  const deadline = page.getByRole("link", {
+    name: "Atur batas RSVP",
+    exact: true,
+  });
+  await expect(deadline).toBeVisible();
+  expect((await deadline.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(
+    page.getByPlaceholder("Cari nama", { exact: true }),
+  ).toBeVisible();
+  const positions = await tabs
+    .getByRole("link")
+    .evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().top),
+    );
+  expect(positions).toHaveLength(4);
+  expect(positions[0]).toEqual(positions[1]);
+  expect(positions[2]).toEqual(positions[3]);
+  expect(positions[0]).toBeLessThan(positions[2]!);
+  await expect(
+    page.getByRole("link", { name: "Tindak lanjuti undangan aktif" }),
+  ).toHaveAttribute("href", "/invitations?status=ACTIVE&rsvpStatus=PENDING");
+});
+
 test("RSVP list filters, pagination, persisted rows and navigation", async ({
   page,
 }) => {

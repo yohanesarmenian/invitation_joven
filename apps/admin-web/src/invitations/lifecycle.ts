@@ -208,6 +208,11 @@ export async function archiveInvitation(
   }
 }
 
+const rsvpDeadline = (v: unknown) =>
+  v === undefined ||
+  v === null ||
+  (typeof v === "string" && Number.isFinite(Date.parse(v)));
+
 export async function loadPublicUrl(
   invitationId: string,
   signal?: AbortSignal,
@@ -217,7 +222,8 @@ export async function loadPublicUrl(
       signal,
     });
     if (response.status === 200)
-      return isPublicUrl(data)
+      // A garbled deadline must not reach a guest as "tanpa batas waktu".
+      return isPublicUrl(data) && rsvpDeadline(data.effectiveRsvpDeadlineAt)
         ? { kind: "loaded", data }
         : { kind: "unavailable" };
     if (response.status === 401) return { kind: "session-ended" };

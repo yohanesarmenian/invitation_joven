@@ -18,11 +18,22 @@ import { FORBIDDEN, SAVE_AFTER_SIGN_IN } from "../src/auth/auth-state";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { useDraftProtection } from "../src/auth/draft-protection";
 import { currentSession } from "../src/auth/browser-client";
+import { displayPhone, RECIPIENT_PHONE_ERROR } from "../src/invitations/phone";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from "./ui/field";
 import { FormActions } from "./ui/form-actions";
+import { Input } from "./ui/input";
 import { WibDateTimeField } from "./wib-date-time-field";
 
 const saveFailures: Record<string, string> = {
@@ -49,9 +60,18 @@ export function RsvpPolicySettings({
   const [pending, setPending] = useState(false);
   const [reload, setReload] = useState(0);
   const [csrf, setCsrf] = useState(csrfToken);
+  // undefined = untouched, so a save never resends the stored contact.
+  const [phone, setPhone] = useState<string>();
+  const [phoneConsent, setPhoneConsent] = useState(false);
+  const [phoneIssue, setPhoneIssue] = useState<"" | "invalid" | "consent">("");
+  const savedPhone = displayPhone(policy?.rsvpContactPhone);
+  const phoneDraft = phone?.trim();
+  const phoneChanged = phoneDraft !== undefined && phoneDraft !== savedPhone;
+  const newPublicPhone = phoneChanged && phoneDraft !== "";
   useDraftProtection(
     initialEdit !== undefined ||
       finalEdit !== undefined ||
+      phoneChanged ||
       (!!policy && late !== policy.allowLateEdits),
   );
   const locked = useRef(false);
@@ -70,6 +90,9 @@ export function RsvpPolicySettings({
         setLate(result.data.allowLateEdits);
         setInitialEdit(undefined);
         setFinalEdit(undefined);
+        setPhone(undefined);
+        setPhoneConsent(false);
+        setPhoneIssue("");
       } else if (result.code === "UNAUTHENTICATED") {
         sessionEnded();
       } else {
@@ -115,6 +138,12 @@ export function RsvpPolicySettings({
       );
       return;
     }
+    if (newPublicPhone && !phoneConsent) {
+      setPhoneIssue("consent");
+      setFeedback("Periksa kolom yang ditandai.");
+      return;
+    }
+    setPhoneIssue("");
     locked.current = true;
     setPending(true);
     const result = await saveRsvpPolicy(
@@ -123,6 +152,8 @@ export function RsvpPolicySettings({
         finalEditDeadlineAt,
         allowLateEdits: late,
         expectedVersion: policy.version,
+        // Omitted keeps the saved contact; null removes it.
+        ...(phoneChanged && { rsvpContactPhone: phoneDraft || null }),
       },
       csrf,
     );
@@ -157,8 +188,16 @@ export function RsvpPolicySettings({
       setLate(result.data.allowLateEdits);
       setInitialEdit(undefined);
       setFinalEdit(undefined);
+      setPhone(undefined);
+      setPhoneConsent(false);
       setFeedback("");
       toast.success("Pengaturan RSVP disimpan.");
+    } else if (
+      result.code === "VALIDATION_ERROR" &&
+      result.field === "rsvpContactPhone"
+    ) {
+      setPhoneIssue("invalid");
+      setFeedback("Periksa kolom yang ditandai.");
     } else {
       setFeedback(
         saveFailures[result.code] ??
@@ -174,8 +213,7 @@ export function RsvpPolicySettings({
           <h2 id="rsvp-policy-title">Batas waktu RSVP</h2>
         </CardTitle>
         <CardDescription>
-          Semua waktu dalam WIB. Undangan dengan batas waktu khusus mengikuti
-          batasnya sendiri; undangan lain mengikuti batas waktu umum.
+          Waktu dalam WIB. Batas khusus per undangan tetap berlaku.
         </CardDescription>
       </CardHeader>
       {policy ? (
@@ -192,36 +230,114 @@ export function RsvpPolicySettings({
                 onEdit={setInitialEdit}
                 error={timeError(initialEdit)}
               />
-              <Field orientation="horizontal">
-                <Checkbox
-                  checked={late}
-                  id={lateId}
-                  onCheckedChange={(checked) => setLate(checked === true)}
-                />
-                <FieldLabel htmlFor={lateId}>
-                  Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas
-                  waktu umum
-                </FieldLabel>
-              </Field>
-              {late && (
-                <>
-                  <WibDateTimeField
-                    key={`final-${policy.version}`}
-                    label="Batas waktu perubahan RSVP (WIB)"
-                    clearLabel="Kosongkan batas waktu perubahan"
-                    original={policy.finalEditDeadlineAt}
-                    edit={finalEdit}
-                    onEdit={setFinalEdit}
-                    error={timeError(finalEdit)}
+              {/* Late edits are a separate permission, not part of the deadline itself. */}
+              <FieldSeparator />
+              <FieldSet>
+                <FieldLegend variant="label">Izin ubah jawaban</FieldLegend>
+                <Field orientation="horizontal">
+                  <Checkbox
+                    checked={late}
+                    id={lateId}
+                    onCheckedChange={(checked) => setLate(checked === true)}
                   />
-                  <p>
-                    Kosongkan agar tamu yang sudah menjawab dapat mengubah RSVP
-                    tanpa batas waktu. Jika batas waktu khusus suatu undangan
-                    lebih lambat, tamu tetap dapat menjawab hingga batas waktu
-                    undangannya.
-                  </p>
-                </>
-              )}
+                  <FieldLabel htmlFor={lateId}>
+                    Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas
+                    waktu umum
+                  </FieldLabel>
+                </Field>
+                {late && (
+                  <>
+                    <WibDateTimeField
+                      key={`final-${policy.version}`}
+                      label="Batas waktu perubahan RSVP (WIB)"
+                      clearLabel="Kosongkan batas waktu perubahan"
+                      original={policy.finalEditDeadlineAt}
+                      edit={finalEdit}
+                      onEdit={setFinalEdit}
+                      error={timeError(finalEdit)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Kosongkan agar tamu dapat mengubah jawaban kapan saja.
+                      Batas khusus yang lebih lambat tetap berlaku.
+                    </p>
+                  </>
+                )}
+              </FieldSet>
+              <FieldSeparator />
+              <FieldSet>
+                <FieldLegend variant="label">
+                  Kontak saat RSVP ditutup
+                </FieldLegend>
+                <Field data-invalid={phoneIssue === "invalid" || undefined}>
+                  <FieldLabel htmlFor="rsvpContactPhone">
+                    Nomor WhatsApp kontak (opsional)
+                  </FieldLabel>
+                  <FieldDescription id="rsvpContactPhone-help">
+                    Nomor ini terlihat oleh setiap tamu yang memiliki tautan
+                    undangan. Gunakan nomor yang boleh dibagikan. Kosongkan
+                    untuk menonaktifkan kontak.
+                  </FieldDescription>
+                  <Input
+                    id="rsvpContactPhone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="0812… atau +65…"
+                    value={phone ?? savedPhone}
+                    onChange={(event) => {
+                      setPhone(event.target.value);
+                      setPhoneConsent(false);
+                      if (phoneIssue === "invalid") setPhoneIssue("");
+                    }}
+                    aria-invalid={phoneIssue === "invalid"}
+                    aria-describedby={
+                      phoneIssue === "invalid"
+                        ? "rsvpContactPhone-help rsvpContactPhone-error"
+                        : "rsvpContactPhone-help"
+                    }
+                  />
+                  {phoneIssue === "invalid" && (
+                    <FieldError id="rsvpContactPhone-error" role={undefined}>
+                      {RECIPIENT_PHONE_ERROR}
+                    </FieldError>
+                  )}
+                </Field>
+                {newPublicPhone && (
+                  <Field
+                    orientation="horizontal"
+                    data-invalid={phoneIssue === "consent" || undefined}
+                  >
+                    <Checkbox
+                      id="rsvpContactConsent"
+                      checked={phoneConsent}
+                      aria-invalid={phoneIssue === "consent"}
+                      aria-describedby={
+                        phoneIssue === "consent"
+                          ? "rsvpContactConsent-error"
+                          : undefined
+                      }
+                      onCheckedChange={(checked) => {
+                        setPhoneConsent(checked === true);
+                        if (checked === true) setPhoneIssue("");
+                      }}
+                    />
+                    <FieldContent>
+                      <FieldLabel htmlFor="rsvpContactConsent">
+                        Tampilkan nomor ini kepada tamu
+                      </FieldLabel>
+                      {phoneIssue === "consent" && (
+                        <FieldError
+                          id="rsvpContactConsent-error"
+                          role={undefined}
+                        >
+                          Centang untuk menyetujui nomor ini ditampilkan, atau
+                          kosongkan nomornya.
+                        </FieldError>
+                      )}
+                    </FieldContent>
+                  </Field>
+                )}
+              </FieldSet>
               <FormActions>
                 <Button type="submit">
                   {pending ? "Menyimpan…" : "Simpan pengaturan RSVP"}

@@ -14,14 +14,19 @@ import { InvitationReadError } from "../../../../components/invitation-list";
 import { CreateInvitationForm } from "../../../../components/create-invitation-form";
 import { CardsSkeleton } from "../../../../components/skeletons";
 import { started } from "../../../../src/started";
+import { getGeneralDeadline } from "../../../../src/invitations/general-deadline";
 async function CreateContent({
   csrfToken,
+  owner,
   read,
   templates,
+  generalDeadline,
 }: {
   csrfToken: string;
+  owner: boolean;
   read: ReturnType<typeof getEvents>;
   templates?: ReturnType<typeof getMessageTemplateOptions>;
+  generalDeadline?: ReturnType<typeof getGeneralDeadline>;
 }) {
   const result = await read;
   if (result.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -36,7 +41,9 @@ async function CreateContent({
     <CreateInvitationForm
       events={result.data.events}
       csrfToken={csrfToken}
+      owner={owner}
       templates={await templates}
+      generalDeadline={await generalDeadline}
     />
   );
 }
@@ -50,12 +57,10 @@ export default async function NewInvitationPage() {
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (!managesInvitations(session.auth.user.roles))
     redirect(accountHome(session.auth.user.roles));
+  const owner = isOwner(session.auth.user.roles);
   return (
     <>
-      <PageHeader
-        title="Buat Undangan"
-        description="Tambahkan tamu, periksa detailnya, lalu bagikan tautan undangan."
-      />
+      <PageHeader title="Buat Undangan" />
       <Suspense
         fallback={
           <CardsSkeleton label="Memuat acara pernikahan…" cards={[96]} />
@@ -63,12 +68,10 @@ export default async function NewInvitationPage() {
       >
         <CreateContent
           csrfToken={session.auth.csrfToken}
+          owner={owner}
           read={read}
-          templates={
-            isOwner(session.auth.user.roles)
-              ? started(getMessageTemplateOptions())
-              : undefined
-          }
+          templates={owner ? started(getMessageTemplateOptions()) : undefined}
+          generalDeadline={owner ? started(getGeneralDeadline()) : undefined}
         />
       </Suspense>
     </>
