@@ -639,8 +639,6 @@ function ClosingSection() {
       <p className="closing-copy">See you at the Wedding!</p>
       <p className="closing-credit">
         Handcrafted with love by Angelina &amp; Yohanes
-        <br />
-        100% human made, no AI.
       </p>
     </footer>
   );
