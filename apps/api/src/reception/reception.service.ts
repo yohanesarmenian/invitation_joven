@@ -13,6 +13,7 @@ import {
   CheckinService,
   type CheckinOperator,
 } from "../checkin/checkin.service.js";
+import { childLimit } from "../invitations/child-limit.js";
 import { PublicRsvpService } from "../invitations/public-rsvp.service.js";
 import { lockEvents } from "../events/event-lock.js";
 import type {
@@ -124,7 +125,7 @@ export class ReceptionService {
       allowedCount:
         row.invitees.length +
         (row.allowPlusOne ? 1 : 0) +
-        row.maxAdditionalChildren +
+        childLimit(row.maxAdditionalChildren) +
         row.unnamedCompanionAllowance +
         exceptionAllowance,
       expectedCount,

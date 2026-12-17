@@ -28,7 +28,7 @@ const domainMessages: Record<
   },
   ADDITIONAL_CHILD_LIMIT_EXCEEDED: {
     message:
-      "Jumlah anak tambahan melebihi batas undangan ini. Silakan periksa kembali jumlahnya.",
+      "Jumlah anak melebihi batas undangan ini. Silakan periksa kembali jumlahnya.",
     section: "attendees",
   },
   RSVP_ATTENDEE_INVALID: {

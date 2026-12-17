@@ -177,7 +177,7 @@ Purpose: Represents one household/group invitation.
   - `status varchar`: `ACTIVE`, `ARCHIVED`.
   - `rsvp_deadline_at timestamptz null`: authoritative public RSVP cutoff instant. Phase 5 locks the public baseline value as `2026-12-25T16:59:59Z` (`25 December 2026, 23:59:59 Asia/Jakarta`).
   - `allow_plus_one boolean`.
-  - `max_additional_children integer`.
+  - `max_additional_children integer`: expected count of unnamed/additional children ("Jumlah anak"). Used as the RSVP prefill, not a cap; the child limit is `max(5, max_additional_children)` (OWNER decision 2026-12-17, no column change).
   - `first_opened_at timestamptz null`.
   - `last_opened_at timestamptz null`.
   - `open_count integer not null default 0`.
@@ -363,7 +363,7 @@ Purpose: Current attendee composition for the RSVP overall.
   - Referenced Invitee must belong to the same Invitation as the RSVP.
   - `PLUS_ONE` allowed only when `Invitation.allow_plus_one = true`.
   - At most one `PLUS_ONE` attendee row per RSVP for MVP.
-  - Total `ADDITIONAL_CHILD` quantity must not exceed `Invitation.max_additional_children`.
+  - Total `ADDITIONAL_CHILD` quantity must not exceed `max(5, Invitation.max_additional_children)`.
   - Known child Invitees do not consume `max_additional_children` unless a future product decision changes that rule.
   - Event expected counts must be less than or equal to total RSVPAttendee quantity.
   - When the RSVP transitions to `DECLINED`, no RSVPAttendee rows remain. Historical composition is not retained for MVP.
@@ -552,7 +552,7 @@ Purpose: Audit successful committed guest imports.
 | Plus-one requires null invitee and quantity 1                                         | Database check where practical                                   |
 | Plus-one permission                                                                   | Application transaction validation                               |
 | Additional child requires null invitee and positive quantity                          | Database check where practical                                   |
-| Additional child allowance                                                            | Application transaction validation                               |
+| Additional child limit `max(5, max_additional_children)`                              | Application transaction validation                               |
 | Duplicate named invitee in same RSVP is prevented                                     | Partial unique index                                             |
 | At most one PLUS_ONE row per RSVP                                                     | Partial unique index where practical plus application validation |
 | Duplicate confirmed check-in cannot create two attendance records                     | Unique `(invitation_id, event_id)` plus transaction              |

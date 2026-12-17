@@ -22,12 +22,17 @@ export const simpleHeaders = [
   "Sesi kedua",
   "Kategori",
   "Pendamping",
-  "Tambahan anak",
+  "Jumlah anak",
   "Pihak",
   "Templat Pesan",
   "Nomor WhatsApp",
   "Pengundang",
 ];
+// Files downloaded before the 2026-12-17 rename keep the old child column label.
+const legacyChildHeader = "Tambahan anak";
+const isSimpleHeader = (header: unknown, index: number) =>
+  header === simpleHeaders[index] ||
+  (index === 6 && header === legacyChildHeader);
 // Template rows written before the Pihak column existed keep importing.
 const legacyWidth = 7;
 const sides = new Map<string, "GROOM" | "BRIDE" | "SHARED">([
@@ -159,16 +164,16 @@ export function readSimpleSheet(
   let size = 0;
   // getCell would create H1, so count the header cells instead.
   // Older downloads have 7 (no Pihak), 8 (no Templat Pesan), 9 (no Nomor WhatsApp) or 10 (no Pengundang) columns.
+  const header = book.getWorksheet(simpleSheet)?.getRow(1);
   const headers = simpleHeaders.slice(
     0,
     Math.min(
-      Math.max(
-        book.getWorksheet(simpleSheet)?.getRow(1).cellCount ?? 0,
-        legacyWidth,
-      ),
+      Math.max(header?.cellCount ?? 0, legacyWidth),
       simpleHeaders.length,
     ),
   );
+  if (header?.getCell(7).value === legacyChildHeader)
+    headers[6] = legacyChildHeader;
   const rows = readRows(
     book,
     simpleSheet,
@@ -211,7 +216,7 @@ export function simpleGuestRows(
   if (
     headers.length < 3 ||
     headers.length > simpleHeaders.length ||
-    !headers.every((h, i) => h === simpleHeaders[i])
+    !headers.every(isSimpleHeader)
   )
     workbookError("Gunakan nama dan urutan kolom dari contoh Excel.");
   const labels = sessionLabels(events).map(key);
@@ -300,8 +305,8 @@ export function simpleGuestRows(
       (!/^\d+$/.test(children) || Number(children) > 2147483647)
     )
       error(
-        "Tambahan anak",
-        "Isi jumlah anak tambahan dengan bilangan bulat nol atau lebih.",
+        "Jumlah anak",
+        "Isi jumlah anak dengan bilangan bulat nol atau lebih.",
       );
     if (inviter) {
       const picked = inviters.find(
@@ -358,7 +363,7 @@ export function simpleGuestRows(
     if (!starts && (companion || children))
       error(
         "Pendamping",
-        "Atur pendamping dan anak tambahan hanya di baris pertama undangan.",
+        "Atur pendamping dan jumlah anak hanya di baris pertama undangan.",
       );
     if (starts || session || second) {
       let picked = [session, second]

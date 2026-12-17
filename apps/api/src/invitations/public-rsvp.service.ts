@@ -1,3 +1,4 @@
+import { childLimit } from "./child-limit.js";
 import { isSupportedInvitationSessionCount } from "./eligibility-policy.js";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -361,7 +362,10 @@ function validateAttendees(
         assertNoInviteeId(attendee.inviteeId);
         additionalChildrenQuantity += attendee.quantity;
 
-        if (additionalChildrenQuantity > invitation.maxAdditionalChildren) {
+        if (
+          additionalChildrenQuantity >
+          childLimit(invitation.maxAdditionalChildren)
+        ) {
           throwPublicRsvpError("ADDITIONAL_CHILD_LIMIT_EXCEEDED");
         }
 

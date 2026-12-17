@@ -493,7 +493,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
   it("reads the new CSV column without shifting the phone or side", async () => {
     const session = await createOwnerAndSession();
     const csv =
-      "Nama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n" +
+      "Nama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Jumlah anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n" +
       "Keluarga Uji,Uji,Import ceremony,,,,,Wanita,,081200000001,Ayah";
     const preview = await upload(app, session, Buffer.from(csv), "tamu.csv");
     expect(preview.statusCode).toBe(201);

@@ -464,6 +464,19 @@ const server = createServer(async (request, response) => {
         });
         return;
       }
+      // Mirrors the API child limit: max(5, stored expected child count).
+      if (
+        "status" in body &&
+        body.attendees
+          .filter(({ type }) => type === "ADDITIONAL_CHILD")
+          .reduce((sum, { quantity }) => sum + quantity, 0) >
+          Math.max(5, rsvpRules.maxAdditionalChildren)
+      ) {
+        sendJson(response, 422, {
+          error: { code: "ADDITIONAL_CHILD_LIMIT_EXCEEDED" },
+        });
+        return;
+      }
       if (!("status" in body)) {
         if (rsvpState?.status !== "ACCEPTED") {
           sendJson(response, 422, { error: { code: "RSVP_PARTY_INVALID" } });

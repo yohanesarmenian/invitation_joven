@@ -601,7 +601,8 @@ export function GuestImport({
               <p>
                 Kategori kosong berarti dewasa. Tulis Anak untuk anak yang
                 namanya tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak
-                tambahan cukup diisi di baris pertama setiap undangan.
+                cukup diisi di baris pertama setiap undangan. Jumlah anak
+                menjadi isian awal saat tamu mengisi RSVP bersama keluarga.
               </p>
               <p>
                 Pihak (opsional): tulis Mempelai Pria, Mempelai Wanita, atau
@@ -642,7 +643,7 @@ export function GuestImport({
                     download(
                       new Blob(
                         [
-                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Tambahan anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
+                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Jumlah anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
                         ],
                         { type: "text/csv;charset=utf-8" },
                       ),

@@ -86,7 +86,7 @@ describe("PublicRsvpForm rendering", () => {
       /guestNote|qrPayload|checkinPass|issuedAt|PENDING/,
     );
   });
-  it("omits companions and children when the invitation does not permit them", () => {
+  it("omits the companion when the invitation does not permit one", () => {
     const html = render({
       invitation: {
         ...rsvpInvitation,

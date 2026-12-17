@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { MOCK_API_ORIGIN } from "./harness";
 import {
   expect,
@@ -176,19 +177,15 @@ test.describe("mobile family choices", () => {
     const family = page.getByRole("radio", {
       name: "Saya hadir bersama keluarga",
     });
-    await expect(
-      page.getByText(
-        "Jika hadir bersama keluarga, Anda boleh mengajak hingga 2 anak.",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("Anda boleh mengajak hingga")).toHaveCount(0);
     await family.tap();
     const count = page.getByRole("spinbutton", {
-      name: "Berapa anak yang ikut?",
+      name: "Jumlah anak yang ikut",
     });
     const summary = page.getByRole("region", {
       name: "Acara pilihan Anda",
     });
-    await expect(count).toHaveValue("0");
+    await expect(count).toHaveValue("2");
     await expect(summary).not.toContainText("2 anak");
     await count.fill("1");
     await expect(summary.getByRole("listitem")).toHaveText([
@@ -199,6 +196,9 @@ test.describe("mobile family choices", () => {
       name: "Sertakan satu pendamping tambahan",
     });
     const label = page.locator("label").filter({ has: companion });
+    await expect(companion).toBeChecked();
+    await label.tap();
+    await expect(companion).not.toBeChecked();
     await label.tap();
     await expect(companion).toBeChecked();
     await expect(summary).not.toContainText(
@@ -262,7 +262,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("checkbox", { name: "Saya datang bersama anak" }),
     ).toHaveCount(0);
     await page
-      .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
+      .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
       .fill("2");
     const dietary = page.getByRole("textbox", {
       name: "Ada alergi atau kebutuhan makanan khusus? (opsional)",
@@ -423,7 +423,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("radio", { name: "Holy Matrimony Test", exact: true }),
     ).not.toBeChecked();
     await expect(
-      page.getByRole("spinbutton", { name: "Berapa anak yang ikut?" }),
+      page.getByRole("spinbutton", { name: "Jumlah anak yang ikut" }),
     ).toHaveCount(0);
     await page
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
@@ -475,6 +475,118 @@ for (const width of [320, 375, 412, 768, 1280]) {
   });
 }
 
+for (const width of [360, 1280]) {
+  test(`family child count stepper, total and submit at ${width}px`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // The default fixture has no named children and no stored child count.
+    await configure(request, {
+      rules: { allowPlusOne: true, maxAdditionalChildren: 0 },
+    });
+    await open(page);
+    await accept(page);
+    await page
+      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
+      .check();
+    const count = page.getByRole("spinbutton", {
+      name: "Jumlah anak yang ikut",
+    });
+    const minus = page.getByRole("button", { name: "Kurangi jumlah anak" });
+    const plus = page.getByRole("button", { name: "Tambah jumlah anak" });
+    const total = page.locator(".rsvp-total");
+    const companion = page.getByRole("checkbox", {
+      name: "Sertakan satu pendamping tambahan",
+    });
+    await expect(count).toHaveValue("0");
+    await expect(
+      page.getByText("Isi 0 jika tidak membawa anak.", { exact: true }),
+    ).toBeVisible();
+    await expect(minus).toBeDisabled();
+    await expect(companion).toBeChecked();
+    await expect(total).toHaveText("Total hadir: 2 orang (2 dewasa, 0 anak)");
+    for (let i = 0; i < 5; i += 1) await plus.click();
+    await expect(count).toHaveValue("5");
+    await expect(plus).toBeDisabled();
+    await minus.click();
+    await expect(count).toHaveValue("4");
+    await expect(total).toHaveText("Total hadir: 6 orang (2 dewasa, 4 anak)");
+    await companion.uncheck();
+    await expect(total).toHaveText("Total hadir: 5 orang (1 dewasa, 4 anak)");
+    await companion.check();
+    await expect(total).toHaveText("Total hadir: 6 orang (2 dewasa, 4 anak)");
+    const sizes = await page
+      .locator(".rsvp-stepper")
+      .evaluate((stepper) =>
+        [...stepper.children].map(
+          (child) => child.getBoundingClientRect().height,
+        ),
+      );
+    expect(sizes.every((height) => height >= 44)).toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    await page
+      .getByRole("group", { name: "Siapa yang akan hadir?" })
+      .screenshot({
+        path: resolve(
+          process.cwd(),
+          `../../test-results/child-count-screens/family-${width}.png`,
+        ),
+        animations: "disabled",
+      });
+    await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
+    await expect(
+      page.locator(".public-rsvp-form").getByRole("status"),
+    ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
+    expect((await submissions(request))[0]).toMatchObject({
+      partyMode: "FAMILY",
+      attendees: [
+        { type: "NAMED_INVITEE", inviteeId: "invitee-test-1", quantity: 1 },
+        { type: "PLUS_ONE", inviteeId: null, quantity: 1 },
+        { type: "ADDITIONAL_CHILD", inviteeId: null, quantity: 4 },
+      ],
+      eventSelections: [
+        { eventId: "event-test-1", attending: true, expectedAttendeeCount: 6 },
+      ],
+    });
+  });
+}
+
+test("a stored child count above five is both the prefill and the limit", async ({
+  page,
+  request,
+}) => {
+  await configure(request, {
+    rules: { allowPlusOne: false, maxAdditionalChildren: 7 },
+  });
+  await open(page);
+  await accept(page);
+  await page
+    .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
+    .check();
+  await expect(
+    page.getByRole("spinbutton", { name: "Jumlah anak yang ikut" }),
+  ).toHaveValue("7");
+  await expect(
+    page.getByRole("button", { name: "Tambah jumlah anak" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".rsvp-total")).toHaveText(
+    "Total hadir: 8 orang (1 dewasa, 7 anak)",
+  );
+  await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
+  await expect(
+    page.locator(".public-rsvp-form").getByRole("status"),
+  ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
+  expect((await submissions(request))[0]!.attendees).toContainEqual({
+    type: "ADDITIONAL_CHILD",
+    inviteeId: null,
+    quantity: 7,
+  });
+});
+
 test("validates progressive choice and incomplete family before a request", async ({
   page,
   request,
@@ -507,19 +619,19 @@ test("validates progressive choice and incomplete family before a request", asyn
     .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
     .check();
   await expect(
-    page.getByText("Jika tidak membawa anak, isi 0.", { exact: false }),
+    page.getByText("Isi 0 jika tidak membawa anak.", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
+    .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
     .fill("");
   await send.click();
-  await expect(alert).toContainText("Silakan periksa jumlah anak tambahan");
+  await expect(alert).toContainText("Silakan periksa jumlah anak (0 sampai 5)");
   const count = page.getByRole("spinbutton", {
-    name: "Berapa anak yang ikut?",
+    name: "Jumlah anak yang ikut",
   });
-  await count.fill("3");
+  await count.fill("6");
   await send.click();
-  await expect(alert).toContainText("Silakan periksa jumlah anak tambahan");
+  await expect(alert).toContainText("Silakan periksa jumlah anak (0 sampai 5)");
   expect(await submissions(request)).toHaveLength(0);
   await count.fill("2");
   await expect(
