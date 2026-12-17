@@ -178,7 +178,7 @@ it("edits name and WhatsApp first, with other settings in groups showing current
   expect(index("Nama di undangan dan pesan")).toBeLessThan(
     index("Batas RSVP dan catatan"),
   );
-  expect(html).toContain("1 pendamping · 2 anak tambahan");
+  expect(html).toContain("1 pendamping · 2 anak");
   expect(html).toContain("Belum ada batas umum · Ada catatan");
   expect(html).not.toContain("diperbarui oleh pengguna lain");
 });

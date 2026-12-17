@@ -401,7 +401,7 @@ export function InvitationDetail({
                     value: <BoolValue value={invitation.allowPlusOne} />,
                   },
                   {
-                    label: "Jumlah maksimal anak tambahan",
+                    label: "Jumlah anak",
                     value: invitation.maxAdditionalChildren,
                   },
                   {

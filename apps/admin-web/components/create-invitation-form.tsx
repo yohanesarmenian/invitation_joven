@@ -783,7 +783,7 @@ export function CreateInvitationForm({
               </Field>
               <Field data-invalid={Boolean(errors.children) || undefined}>
                 <FieldLabel htmlFor="additionalChildren">
-                  Jumlah maksimal anak tambahan
+                  Jumlah anak
                 </FieldLabel>
                 {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
                 <Input
@@ -798,7 +798,8 @@ export function CreateInvitationForm({
                 />
                 {error("children")}
                 <FieldDescription>
-                  Di luar tamu anak yang sudah dicantumkan.
+                  Anak yang namanya tidak tercantum. Menjadi isian awal saat
+                  tamu mengisi RSVP bersama keluarga.
                 </FieldDescription>
               </Field>
             </InvitationFormSection>
@@ -973,7 +974,7 @@ export function CreateInvitationForm({
                     {[
                       `${named} terdaftar`,
                       fields.allowPlusOne && "1 pendamping",
-                      extraChildren > 0 && `${extraChildren} anak tambahan`,
+                      extraChildren > 0 && `${extraChildren} anak`,
                     ]
                       .filter(Boolean)
                       .join(" · ")}

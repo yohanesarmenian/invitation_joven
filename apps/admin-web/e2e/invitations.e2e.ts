@@ -696,9 +696,7 @@ test("invalid optional settings reopen and focus their accessible error without 
   page,
 }) => {
   await form(page);
-  await page
-    .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
-    .fill("-1");
+  await page.getByLabel("Jumlah anak", { exact: true }).fill("-1");
   await page
     .getByText("Pendamping dan anak", {
       exact: true,
@@ -715,9 +713,7 @@ test("invalid optional settings reopen and focus their accessible error without 
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
-  await expect(
-    page.getByLabel("Jumlah maksimal anak tambahan", { exact: true }),
-  ).toBeFocused();
+  await expect(page.getByLabel("Jumlah anak", { exact: true })).toBeFocused();
   await expect(page.locator("#children-error")).toBeVisible();
   await expect(page.locator("#additionalChildren")).toHaveAttribute(
     "aria-describedby",
@@ -756,9 +752,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await form(page, "create-success@example.com");
   await expect(page.getByLabel("Reception", { exact: true })).toHaveCount(0);
   await page.getByLabel("Sapaan", { exact: true }).fill("  Dear guests ");
-  await page
-    .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
-    .fill("2");
+  await page.getByLabel("Jumlah anak", { exact: true }).fill("2");
   await setWibDateTime(page, "Batas waktu RSVP (WIB)", "2026-12-25T23:59");
   await page.getByLabel("Catatan internal").fill(" private note ");
   await page.getByLabel("Izinkan satu pendamping").check();
@@ -1200,7 +1194,7 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await page
     .getByRole("button", { name: "Pendamping dan anak", exact: true })
     .click();
-  await page.getByLabel("Jumlah maksimal anak tambahan").fill("2");
+  await page.getByLabel("Jumlah anak", { exact: true }).fill("2");
   await page.getByLabel("Izinkan satu pendamping").check();
   let patchBody: unknown;
   await page.route("**/api/admin/invitations/*", async (route) => {

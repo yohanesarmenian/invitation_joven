@@ -36,7 +36,7 @@ async function accept(page: Page) {
     .getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" })
     .check();
   await page
-    .getByRole("spinbutton", { name: "Berapa anak yang ikut?" })
+    .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
     .fill("1");
   await page
     .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
@@ -149,9 +149,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     await page.getByLabel("Nama undangan", { exact: true }).fill(name);
     await page.getByText("Pendamping dan anak", { exact: true }).click();
     await page.getByLabel("Izinkan satu pendamping").check();
-    await page
-      .getByLabel("Jumlah maksimal anak tambahan", { exact: true })
-      .fill("1");
+    await page.getByLabel("Jumlah anak", { exact: true }).fill("1");
     await page.getByText("Batas RSVP dan catatan", { exact: true }).click();
     await setWibDateTime(page, "Batas waktu RSVP (WIB)", "2027-12-01T00:30");
     const response = page.waitForResponse(

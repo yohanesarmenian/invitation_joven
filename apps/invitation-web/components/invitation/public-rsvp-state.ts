@@ -13,13 +13,19 @@ export type RsvpInvitation = Pick<
 export type PartyMode = NonNullable<SubmitPublicRsvpRequest["partyMode"]>;
 type SavedRsvp = NonNullable<PublicRsvpReadResponse["rsvp"]>;
 
+// Mirrors apps/api/src/invitations/child-limit.ts: the stored number is the
+// expected child count (a prefill), and guests may bring up to max(5, stored).
+export const CHILD_LIMIT_FLOOR = 5;
+export function childLimit(invitation: Pick<RsvpInvitation, "rules">) {
+  return Math.max(CHILD_LIMIT_FLOOR, invitation.rules.maxAdditionalChildren);
+}
+
 export type RsvpDraft = {
   status: SubmitPublicRsvpRequest["status"] | "";
   sessionIds: string[];
   partyMode: PartyMode | "";
   namedInviteeIds: string[];
   plusOne: boolean;
-  includeChildren: boolean;
   additionalChildren: number;
   dietaryNotes: string;
 };
@@ -63,7 +69,6 @@ export function createRsvpDraft(
     partyMode: "",
     namedInviteeIds: [],
     plusOne: false,
-    includeChildren: false,
     additionalChildren: 0,
     dietaryNotes: rsvp?.dietaryNotes ?? "",
   };
@@ -82,6 +87,7 @@ export function changePartyMode(
   draft: RsvpDraft,
   invitation: RsvpInvitation,
   partyMode: PartyMode,
+  saved?: RsvpDraft | null,
 ): RsvpDraft {
   const options = attendeeOptions(invitation, partyMode);
   const previous = options.filter(({ id }) =>
@@ -89,13 +95,23 @@ export function changePartyMode(
   );
   const selected =
     options.length === 1 ? options : previous.length === 1 ? previous : [];
+  let party = { plusOne: partyMode === "PLUS_ONE", additionalChildren: 0 };
+  // A saved family answer wins over the stored prefill when switching back.
+  if (partyMode === "FAMILY")
+    party =
+      saved?.partyMode === "FAMILY"
+        ? saved
+        : {
+            // Two named adults plus a companion would exceed the two-adult family.
+            plusOne: invitation.rules.allowPlusOne && options.length < 2,
+            additionalChildren: invitation.rules.maxAdditionalChildren,
+          };
   return {
     ...draft,
     partyMode,
     namedInviteeIds: selected.map(({ id }) => id),
-    plusOne: partyMode === "PLUS_ONE",
-    includeChildren: false,
-    additionalChildren: 0,
+    plusOne: party.plusOne,
+    additionalChildren: party.additionalChildren,
   };
 }
 
@@ -124,19 +140,17 @@ export function partyIssue(
   if (named.length !== draft.namedInviteeIds.length)
     return "Silakan pilih nama yang tercantum di undangan ini.";
   const adults = named.filter(({ category }) => category === "ADULT").length;
-  const children = named.length - adults;
   if (
     !Number.isSafeInteger(draft.additionalChildren) ||
     draft.additionalChildren < 0 ||
-    draft.additionalChildren > invitation.rules.maxAdditionalChildren
+    draft.additionalChildren > childLimit(invitation)
   )
-    return "Silakan periksa jumlah anak tambahan.";
+    return `Silakan periksa jumlah anak (0 sampai ${childLimit(invitation)}).`;
   if (draft.plusOne && !invitation.rules.allowPlusOne)
     return "Undangan ini tidak mencakup pendamping tambahan.";
   if (draft.partyMode === "ALONE")
     return named.length === 1 &&
       !draft.plusOne &&
-      !draft.includeChildren &&
       draft.additionalChildren === 0
       ? null
       : "Silakan pilih satu nama tamu yang diundang.";
@@ -144,15 +158,12 @@ export function partyIssue(
     return adults === 1 &&
       named.length === 1 &&
       draft.plusOne &&
-      !draft.includeChildren &&
       draft.additionalChildren === 0
       ? null
       : "Silakan pilih satu tamu dewasa yang akan hadir bersama pendamping.";
-  if (!adults || adults + Number(draft.plusOne) > 2)
-    return "Silakan pilih satu atau dua tamu dewasa, termasuk pendamping jika ada.";
-  return draft.includeChildren === children + draft.additionalChildren > 0
-    ? null
-    : "Silakan pilih nama anak yang diundang atau isi jumlah anak tambahan.";
+  return !adults || adults + Number(draft.plusOne) > 2
+    ? "Silakan pilih satu atau dua tamu dewasa, termasuk pendamping jika ada."
+    : null;
 }
 
 export function restoreSavedDraft(
@@ -179,19 +190,13 @@ export function restoreSavedDraft(
     0;
   const attending = rsvp.eventSelections.filter((item) => item.attending);
   const sessionIds = attending.map(({ eventId }) => eventId);
-  const namedChildren = invitation.invitees.filter(
-    ({ id, category }) => category === "CHILD" && namedInviteeIds.includes(id),
-  ).length;
-  const includeChildren = Boolean(namedChildren || additionalChildren);
-  const partyMode = rsvp.partyMode;
   const draft: RsvpDraft = {
     status: "ACCEPTED",
-    partyMode,
+    partyMode: rsvp.partyMode,
     sessionIds,
     namedInviteeIds,
     plusOne,
     additionalChildren,
-    includeChildren: partyMode === "FAMILY" && includeChildren,
     dietaryNotes: rsvp.dietaryNotes ?? "",
   };
   const total = attendeeTotal(draft);

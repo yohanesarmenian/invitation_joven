@@ -56,7 +56,7 @@ Development Rules define how future changes move through this hierarchy. Impleme
 - Known spouse and known children are normal named Invitees.
 - Optional unnamed adult companion is represented as `PLUS_ONE`.
 - Optional unnamed/additional children are represented as `ADDITIONAL_CHILD`.
-- `Invitation.max_additional_children` controls only unnamed/additional children.
+- `Invitation.max_additional_children` is the household's expected count of unnamed/additional children ("Jumlah anak"). It prefills the RSVP family form and is not a cap; the child limit is `max(5, stored)` (OWNER decision 2026-12-17).
 - Invitation public credentials and check-in credentials are different bearer credentials.
 - Credentials are deterministically derived server-side from a deployment secret, namespace, stable record id, and credential version.
 - Plaintext public invitation and check-in credentials are not persisted.

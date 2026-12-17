@@ -510,7 +510,7 @@ describe("PublicRsvpService", () => {
           ...larger,
           attendees: [
             ...larger.attendees,
-            { quantity: 3, type: RSVPAttendeeType.ADDITIONAL_CHILD },
+            { quantity: 6, type: RSVPAttendeeType.ADDITIONAL_CHILD },
           ],
         }),
         "ADDITIONAL_CHILD_LIMIT_EXCEEDED",
@@ -1213,29 +1213,48 @@ describe("PublicRsvpService", () => {
     );
 
     expect(result.rsvp.attendeeQuantityTotal).toBe(4);
+  });
 
-    const overLimitFixture = await createFixture({
-      maxAdditionalChildren: 1,
-    });
-    await expectDomainError(
-      service.submitPublicRsvp(
-        acceptedCommand(overLimitFixture, {
+  it.each([
+    { stored: 0, children: 5, accepted: true },
+    { stored: 0, children: 6, accepted: false },
+    { stored: 2, children: 3, accepted: true },
+    { stored: 7, children: 7, accepted: true },
+    { stored: 7, children: 8, accepted: false },
+  ])(
+    "limits children to max(5, stored $stored): $children accepted=$accepted",
+    async ({ stored, children, accepted }) => {
+      const fixture = await createFixture({ maxAdditionalChildren: stored });
+      const submit = service.submitPublicRsvp(
+        acceptedCommand(fixture, {
           attendees: [
             {
-              inviteeId: overLimitFixture.adultInviteeId,
+              inviteeId: fixture.adultInviteeId,
               quantity: 1,
               type: RSVPAttendeeType.NAMED_INVITEE,
             },
             {
-              quantity: 2,
+              quantity: children,
               type: RSVPAttendeeType.ADDITIONAL_CHILD,
             },
           ],
+          eventSelections: [
+            {
+              attending: true,
+              eventId: fixture.eventId,
+              expectedAttendeeCount: children + 1,
+            },
+          ],
+          partyMode: "FAMILY",
         }),
-      ),
-      "ADDITIONAL_CHILD_LIMIT_EXCEEDED",
-    );
-  });
+      );
+      if (accepted) {
+        expect((await submit).rsvp.attendeeQuantityTotal).toBe(children + 1);
+      } else {
+        await expectDomainError(submit, "ADDITIONAL_CHILD_LIMIT_EXCEEDED");
+      }
+    },
+  );
 
   it("normalizes dietary notes and rejects overlong values", async () => {
     const emptyFixture = await createFixture();

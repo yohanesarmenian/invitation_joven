@@ -848,6 +848,32 @@ describe("admin RSVP HTTP integration", () => {
       expect([400, 422]).toContain(failed.statusCode);
     }
 
+    // Stored 0 children still allows up to the floor of 5, never more.
+    const base = acceptedPayload({
+      eventId: event.id,
+      expectedVersion: 1,
+      inviteeId: invitee.id,
+    });
+    const overLimit = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: {
+        ...base,
+        attendees: [
+          ...base.attendees,
+          { quantity: 6, type: "ADDITIONAL_CHILD" },
+        ],
+        eventSelections: [
+          { attending: true, eventId: event.id, expectedAttendeeCount: 7 },
+        ],
+      },
+      url: `/api/admin/invitations/${invitation.id}/rsvp`,
+    });
+    expect(overLimit.statusCode).toBe(422);
+    expect(overLimit.json()).toMatchObject({
+      error: { code: "ADDITIONAL_CHILD_LIMIT_EXCEEDED" },
+    });
+
     const after = await prisma.rSVP.findUniqueOrThrow({
       where: { invitationId: invitation.id },
       include: { attendees: true, checkinPasses: true, eventSelections: true },

@@ -187,6 +187,36 @@ describe("simple guest list", () => {
     expect(legacy[0]?.cells).toEqual(simpleHeaders.slice(0, 7));
     expect(legacy[1]?.cells).toHaveLength(7);
   });
+  it("reads Jumlah anak and still accepts the old Tambahan anak header in CSV and Excel", async () => {
+    const legacyHeaders = simpleHeaders.map((h, i) =>
+      i === 6 ? "Tambahan anak" : h,
+    );
+    const data = [["Keluarga Bima", "Bima", "Resepsi", "", "", "Ya", "2"]];
+    const csv = parse(data, simpleHeaders);
+    expect(csv[0]?.errors).toEqual([]);
+    expect(csv[0]?.cells.slice(2, 4)).toEqual([true, "2"]);
+    expect(parse(data, legacyHeaders)).toEqual(csv);
+
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(
+      (await createSimpleWorkbook(events)) as unknown as Parameters<
+        typeof book.xlsx.load
+      >[0],
+    );
+    const sheet = book.getWorksheet("Daftar tamu")!;
+    expect(sheet.getCell("G1").value).toBe("Jumlah anak");
+    sheet.getRow(2).values = [...data[0]!.slice(0, 6), 2];
+    const excel = () => {
+      const [header, ...rows] = readSimpleSheet(book, events);
+      return parse(
+        rows.map((row) => row.cells as (string | number)[]),
+        header!.cells as string[],
+      );
+    };
+    expect(excel()).toEqual(csv);
+    sheet.getCell("G1").value = "Tambahan anak";
+    expect(excel()).toEqual(csv);
+  });
   it("normalizes the Nomor WhatsApp column per household", () => {
     const pad = ["", "", "", "", "", ""];
     const rows = parse(

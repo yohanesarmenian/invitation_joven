@@ -3,6 +3,7 @@ import {
   codePointCount,
   prepareOverridePayload,
 } from "../components/rsvp-override-form";
+import { childLimit } from "../src/invitations/child-limit";
 import { overrideRsvp } from "../src/rsvps/override";
 import { auth, failure, json } from "./fixtures";
 import { detail as invitationDetail } from "./invitation-fixtures";
@@ -38,6 +39,7 @@ it("builds exact accepted override payload from the loaded RSVP version", () => 
     selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
     plusOneQuantity: "1",
     childQuantity: "2",
+    childLimit: 5,
     eventFields: {
       [event.id]: { attending: true, expectedAttendeeCount: "4" },
     },
@@ -68,6 +70,32 @@ it("builds exact accepted override payload from the loaded RSVP version", () => 
   expect(JSON.stringify(body)).not.toContain("checkinPass");
 });
 
+it("rejects more children than max(5, stored) before sending", () => {
+  const event = invitationDetail.invitation.eligibility[0]!.event;
+  const prepare = (childQuantity: string, limit: number) =>
+    prepareOverridePayload({
+      rsvp: rsvpDetail.rsvp,
+      status: "ACCEPTED",
+      selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
+      plusOneQuantity: "0",
+      childQuantity,
+      childLimit: limit,
+      eventFields: {
+        [event.id]: { attending: true, expectedAttendeeCount: "1" },
+      },
+      dietaryNotes: "",
+      overrideReason: "Guest called owner",
+    });
+  expect(prepare("5", childLimit(0)).errors).toEqual({});
+  expect(prepare("6", childLimit(0)).errors.attendee).toBe(
+    "Anak tambahan maksimal 5.",
+  );
+  expect(prepare("7", childLimit(7)).errors).toEqual({});
+  expect(prepare("8", childLimit(7)).errors.attendee).toBe(
+    "Anak tambahan maksimal 7.",
+  );
+});
+
 it("builds declined override without guest note or attendee state", () => {
   const prepared = prepareOverridePayload({
     rsvp: rsvpDetail.rsvp,
@@ -75,6 +103,7 @@ it("builds declined override without guest note or attendee state", () => {
     selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
     plusOneQuantity: "1",
     childQuantity: "2",
+    childLimit: 5,
     eventFields: {
       [invitationDetail.invitation.eligibility[0]!.event.id]: {
         attending: true,
@@ -104,6 +133,7 @@ it("validates reason with Unicode code points", () => {
       selectedNamedIds: [],
       plusOneQuantity: "0",
       childQuantity: "0",
+      childLimit: 5,
       eventFields: {},
       dietaryNotes: "",
       overrideReason: "😀".repeat(500),
@@ -116,6 +146,7 @@ it("validates reason with Unicode code points", () => {
       selectedNamedIds: [],
       plusOneQuantity: "0",
       childQuantity: "0",
+      childLimit: 5,
       eventFields: {},
       dietaryNotes: "",
       overrideReason: "😀".repeat(501),
@@ -128,6 +159,7 @@ it("validates reason with Unicode code points", () => {
       selectedNamedIds: [],
       plusOneQuantity: "0",
       childQuantity: "0",
+      childLimit: 5,
       eventFields: {},
       dietaryNotes: "",
       overrideReason: "   ",
@@ -169,15 +201,21 @@ it("maps conflict, validation, uncertain outcomes, and CSRF without replay", asy
     status: "DECLINED" as const,
   };
   fetchMock.mockResolvedValueOnce(failure("RSVP_VERSION_CONFLICT", 409));
-  expect(await overrideRsvp(rsvpDetail.rsvp.invitation.id, body, "csrf")).toEqual({
+  expect(
+    await overrideRsvp(rsvpDetail.rsvp.invitation.id, body, "csrf"),
+  ).toEqual({
     kind: "conflict",
   });
   fetchMock.mockResolvedValueOnce(failure("VALIDATION_ERROR", 400));
-  expect(await overrideRsvp(rsvpDetail.rsvp.invitation.id, body, "csrf")).toEqual({
+  expect(
+    await overrideRsvp(rsvpDetail.rsvp.invitation.id, body, "csrf"),
+  ).toEqual({
     kind: "validation",
   });
   fetchMock.mockResolvedValueOnce(failure("INTERNAL_ERROR", 500));
-  expect(await overrideRsvp(rsvpDetail.rsvp.invitation.id, body, "csrf")).toEqual({
+  expect(
+    await overrideRsvp(rsvpDetail.rsvp.invitation.id, body, "csrf"),
+  ).toEqual({
     kind: "uncertain",
   });
   fetchMock

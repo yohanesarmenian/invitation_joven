@@ -416,9 +416,7 @@ async function main() {
           .getByLabel("Nama lengkap (wajib)", { exact: true })
           .fill("Synthetic Guest");
         await ownerPage.getByLabel("Izinkan satu pendamping").check();
-        await ownerPage
-          .getByLabel("Jumlah maksimal anak tambahan (wajib)")
-          .fill("1");
+        await ownerPage.getByLabel("Jumlah anak (wajib)").fill("1");
         await ownerPage.getByLabel(fixture.event.name, { exact: true }).check();
         await ownerPage
           .getByRole("button", { name: "Buat undangan", exact: true })
@@ -506,9 +504,7 @@ async function main() {
         await staff
           .getByLabel("Kata sandi", { exact: true })
           .fill(fixture.password);
-        await staff
-          .getByRole("button", { name: "Masuk", exact: true })
-          .click();
+        await staff.getByRole("button", { name: "Masuk", exact: true }).click();
         await staff
           .getByLabel("Acara", { exact: true })
           .selectOption(fixture.event.id);

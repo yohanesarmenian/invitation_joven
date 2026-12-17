@@ -51,7 +51,7 @@ Create a personal wedding invitation platform that lets invited households open 
 - Known child is a normal named Invitee.
 - Optional unnamed adult companion is represented as `PLUS_ONE`.
 - Optional unnamed/additional children are represented as `ADDITIONAL_CHILD`.
-- `Invitation.max_additional_children` controls only unnamed/additional children.
+- `Invitation.max_additional_children` is the household's expected count of unnamed/additional children ("Jumlah anak"). It prefills the RSVP family form and is not a cap; guests may report 0 up to `max(5, stored)` (OWNER decision 2026-12-17).
 - Invitation status is `ACTIVE` or `ARCHIVED`.
 - Admin product behavior should archive, not normally hard-delete, invitations.
 - Archiving preserves invitees, RSVP, messages, check-in passes, check-in records, and reporting history.
@@ -168,7 +168,7 @@ The admin frontend must provide:
 - Archive invitation. Archive is terminal in Phase 8: it removes public access while preserving all admin history, and there is no unarchive action.
 - Invitee management, including hard deletion when no RSVP references the invitee.
 - Event eligibility configuration.
-- Additional child allowance and plus-one configuration.
+- Expected child count ("Jumlah anak") and plus-one configuration.
 - Copy invitation URL by protected backend re-derivation.
 - Regenerate invitation URL by incrementing the public credential version **and** replacing the stored credential hash together. Incrementing the version alone invalidates nothing, because credential lookup resolves by hash and never consults the version. Old links stop working immediately, and regeneration cannot be undone.
 - RSVP overview and detail.

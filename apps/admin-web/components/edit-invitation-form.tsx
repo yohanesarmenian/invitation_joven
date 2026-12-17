@@ -339,7 +339,7 @@ export function EditInvitationForm({
               label="Pendamping dan anak"
               value={[
                 fields.allowPlusOne ? "1 pendamping" : "Tanpa pendamping",
-                `${fields.children.trim() || "0"} anak tambahan`,
+                `${fields.children.trim() || "0"} anak`,
               ].join(" · ")}
             >
               <Field orientation="horizontal">
@@ -356,7 +356,7 @@ export function EditInvitationForm({
               </Field>
               <Field data-invalid={Boolean(errors.children) || undefined}>
                 <FieldLabel htmlFor="additionalChildren">
-                  Jumlah maksimal anak tambahan
+                  Jumlah anak
                 </FieldLabel>
                 {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
                 <Input

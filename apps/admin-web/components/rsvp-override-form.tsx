@@ -11,6 +11,7 @@ import type {
 } from "@wedding-invitation/api-client/src/index";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { useDraftProtection } from "../src/auth/draft-protection";
+import { childLimit } from "../src/invitations/child-limit";
 import {
   overrideRsvp,
   UNCERTAIN_RSVP_OVERRIDE,
@@ -159,6 +160,7 @@ export function prepareOverridePayload(input: {
   selectedNamedIds: string[];
   plusOneQuantity: string;
   childQuantity: string;
+  childLimit: number;
   eventFields: Record<string, EventField>;
   dietaryNotes: string;
   overrideReason: string;
@@ -198,6 +200,8 @@ export function prepareOverridePayload(input: {
     children < 0
   )
     errors.attendee = "Jumlah tamu harus bilangan bulat nol atau lebih.";
+  else if (children > input.childLimit)
+    errors.attendee = `Anak tambahan maksimal ${input.childLimit}.`;
 
   const attendees: OverrideAdminRsvpRequest["attendees"] = [
     ...input.selectedNamedIds.map((inviteeId) => ({
@@ -336,6 +340,7 @@ function OverrideEditor({
     childQuantity,
   );
   const locked = reload || invitation.status !== "ACTIVE";
+  const maxChildren = childLimit(invitation.maxAdditionalChildren);
 
   function feedback(text: string, requiresReload = false) {
     setMessage(text);
@@ -367,6 +372,7 @@ function OverrideEditor({
       selectedNamedIds,
       plusOneQuantity,
       childQuantity,
+      childLimit: maxChildren,
       eventFields,
       dietaryNotes,
       overrideReason,
@@ -561,6 +567,7 @@ function OverrideEditor({
                         <Input
                           id={`${idBase}-children`}
                           inputMode="numeric"
+                          max={maxChildren}
                           min="0"
                           step="1"
                           type="number"

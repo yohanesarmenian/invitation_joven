@@ -215,7 +215,7 @@ export function ImportPreview({
                       {[
                         row.parsed.allowPlusOne ? "1 pendamping" : null,
                         row.parsed.maxAdditionalChildren > 0
-                          ? `${row.parsed.maxAdditionalChildren} anak tambahan`
+                          ? `${row.parsed.maxAdditionalChildren} anak`
                           : null,
                       ]
                         .filter(Boolean)
@@ -236,7 +236,7 @@ export function ImportPreview({
                       <dd>{row.parsed.allowPlusOne ? "Ya" : "Tidak"}</dd>
                     </div>
                     <div>
-                      <dt>Jumlah maksimal anak tambahan</dt>
+                      <dt>Jumlah anak</dt>
                       <dd>{row.parsed.maxAdditionalChildren}</dd>
                     </div>
                     <div>

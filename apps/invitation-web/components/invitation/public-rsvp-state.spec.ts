@@ -167,10 +167,10 @@ describe("conditional RSVP draft", () => {
   });
   it("rejects stale allowances and invalid counts without changing data", () => {
     const family = restoreSavedDraft(rsvpInvitation, uniform)!;
-    for (const additionalChildren of [-1, 1.5, 3, Number.NaN]) {
+    for (const additionalChildren of [-1, 1.5, 6, Number.NaN]) {
       expect(
         validateRsvpDraft({ ...family, additionalChildren }, rsvpInvitation),
-      ).toMatch(/jumlah anak tambahan/);
+      ).toMatch(/jumlah anak \(0 sampai 5\)/);
     }
     expect(
       validateRsvpDraft(family, {
@@ -184,6 +184,83 @@ describe("conditional RSVP draft", () => {
         rsvpInvitation,
       ),
     ).toMatch(/500/);
+  });
+});
+
+describe("household child count", () => {
+  const start = {
+    ...createRsvpDraft(null),
+    status: "ACCEPTED" as const,
+    sessionIds: ["event-1"],
+  };
+  const withStored = (maxAdditionalChildren: number, allowPlusOne = true) => ({
+    ...rsvpInvitation,
+    rules: { allowPlusOne, maxAdditionalChildren },
+  });
+  it("prefills a new family with the stored count and the companion", () => {
+    const family = changePartyMode(start, withStored(2), "FAMILY");
+    expect(family).toMatchObject({ additionalChildren: 2, plusOne: true });
+    expect(changePartyMode(start, withStored(2, false), "FAMILY").plusOne).toBe(
+      false,
+    );
+    expect(
+      validateRsvpDraft({ ...family, additionalChildren: 3 }, withStored(2)),
+    ).toBeNull();
+  });
+  it("limits the count to max(5, stored)", () => {
+    const blank = changePartyMode(start, withStored(0), "FAMILY");
+    expect(blank.additionalChildren).toBe(0);
+    for (const additionalChildren of [0, 1, 5])
+      expect(
+        validateRsvpDraft({ ...blank, additionalChildren }, withStored(0)),
+      ).toBeNull();
+    expect(
+      validateRsvpDraft({ ...blank, additionalChildren: 6 }, withStored(0)),
+    ).toMatch(/jumlah anak/);
+    const seven = changePartyMode(start, withStored(7), "FAMILY");
+    expect(seven.additionalChildren).toBe(7);
+    expect(validateRsvpDraft(seven, withStored(7))).toBeNull();
+    expect(
+      validateRsvpDraft({ ...seven, additionalChildren: 8 }, withStored(7)),
+    ).toMatch(/0 sampai 7/);
+  });
+  it("accepts a family with no children and no companion", () => {
+    const family = changePartyMode(start, withStored(0, false), "FAMILY");
+    expect(family).toMatchObject({
+      namedInviteeIds: ["invitee-1"],
+      plusOne: false,
+      additionalChildren: 0,
+    });
+    expect(validateRsvpDraft(family, withStored(0, false))).toBeNull();
+  });
+  it("restores the saved family answer, not the stored default", () => {
+    const invitation = withStored(4);
+    const saved = restoreSavedDraft(invitation, uniform)!;
+    expect(saved).toMatchObject({ additionalChildren: 2, plusOne: true });
+    const away = changePartyMode(saved, invitation, "ALONE", saved);
+    expect(away).toMatchObject({ additionalChildren: 0, plusOne: false });
+    const back = changePartyMode(
+      { ...away, plusOne: false },
+      invitation,
+      "FAMILY",
+      saved,
+    );
+    expect(back).toMatchObject({ additionalChildren: 2, plusOne: true });
+    const savedAlone = { ...saved, partyMode: "ALONE" as const };
+    expect(
+      changePartyMode(away, invitation, "FAMILY", savedAlone)
+        .additionalChildren,
+    ).toBe(4);
+  });
+  it("does not pre-check the companion when two named adults could both come", () => {
+    const invitation = {
+      ...withStored(1),
+      invitees: [
+        ...rsvpInvitation.invitees,
+        { id: "adult-2", fullName: "Sam Guest", category: "ADULT" as const },
+      ],
+    };
+    expect(changePartyMode(start, invitation, "FAMILY").plusOne).toBe(false);
   });
 });
 

@@ -131,6 +131,12 @@ QR scanner and venue check-in contract decisions. These are now authoritative fo
 - **D7 - Check-in lost-response recovery** - Decision: no new request-level idempotency key is added. The unique `(invitation_id, event_id)` record plus explicit revalidation is the recovery model. The UI must not auto-retry confirmation; after uncertainty, the operator revalidates the same QR/household and Event and follows the authoritative state. Date/phase: 2026-10-13, Phase 10B. Consequence: duplicate confirmation remains a deterministic conflict and another operator's confirmation must not be misattributed.
 - **D8 - Attendance schema boundary** - Decision: base Phase 10 attendance needs no new table beyond existing `CheckinPass` and `CheckinRecord`. There is no per-person attendance, scan-attempt table, correction table, or offline queue in MVP. Date/phase: 2026-10-13, Phase 10B. Consequence: only the authentication domain needs a Phase 10C migration.
 
+## Resolved by OWNER decision 2026-12-17 (household child count)
+
+- **Child count meaning** - Decision: the stored `Invitation.maxAdditionalChildren` (`max_additional_children`) keeps its name but now means the household's expected count of unnamed children ("Jumlah anak"). It is a prefill, not a cap. Date: 2026-12-17. Consequence: no migration; the Excel/CSV column is renamed "Jumlah anak" and the importer still accepts the legacy "Tambahan anak" header.
+- **Child limit** - Decision: guests and the OWNER override may report 0 to `max(5, stored)` unnamed children. The API is the authority (`ADDITIONAL_CHILD_LIMIT_EXCEEDED`), mirrored in the public and admin forms; reception allowed counts use the same limit. Date: 2026-12-17.
+- **Public family form** - Decision: the child count field is always shown in family mode, prefilled on a new RSVP, with a −/+ stepper and the hint "Isi 0 jika tidak membawa anak."; the companion checkbox starts checked when plus-one is permitted and never asks a name; a live total is shown; zero children with no companion is valid; a saved accepted RSVP restores its answer. Date: 2026-12-17.
+
 ## Phase-Blocking Questions
 
 ### Post-check-in RSVP mutation policy
