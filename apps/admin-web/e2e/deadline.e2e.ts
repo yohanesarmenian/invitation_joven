@@ -138,6 +138,10 @@ test("picked date and picked or typed time save that WIB minute and drop a fixed
     await save(page);
     await pending;
     expect(bodies.at(-1)!.rsvpDeadlineAt).toBe(expected);
+    // The conflict notice takes focus a frame after the response; reopening the picker before then loses it.
+    await expect(page.locator(":focus")).toContainText(
+      "Undangan ini telah diubah oleh pengguna lain.",
+    );
   }
   // The owner's flow: a date first, then Save before any time.
   await clearWibDateTime(page, DEADLINE);
