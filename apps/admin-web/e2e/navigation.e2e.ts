@@ -219,9 +219,14 @@ test("the invitation list skeleton holds the table's place", async ({
 }) => {
   await login(page, "list-slow-shift@example.com");
   await sidebarLink(page, "Undangan").click();
-  const skeleton = page.locator("main [data-slot=table-skeleton]").first();
-  await expect(skeleton).toBeVisible();
-  const before = (await skeleton.boundingBox())!.y;
+  // The skeleton leaves as soon as the table lands, so see it visible and measure it in one step.
+  const visibleSkeletonTop = await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll("main [data-slot=table-skeleton]")]
+        .find((skeleton) => skeleton.checkVisibility())
+        ?.getBoundingClientRect().y,
+  );
+  const before = (await visibleSkeletonTop.jsonValue())!;
   const table = page.locator("main table");
   await expect(table).toBeVisible();
   await expect(page.locator("body > div[hidden][id^='S:']")).toHaveCount(0);
