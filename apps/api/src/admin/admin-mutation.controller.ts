@@ -47,6 +47,7 @@ import {
 } from "./dto/admin-read.dto.js";
 import {
   AssignInviterRequestDto,
+  AssignSideAndInviterRequestDto,
   AssignSideRequestDto,
   AdminBulkArchiveRequestDto,
   AdminBulkArchiveResponseDto,
@@ -119,6 +120,28 @@ export class AdminMutationController {
     @Req() request: RequestWithAdminContext,
   ): Promise<AssignMessageTemplateResponseDto> {
     return this.adminMutationService.assignSide(body, adminActor(request));
+  }
+
+  @Post("side-and-inviter")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Set or clear both side and inviter in one transaction",
+  })
+  @ApiBody({ type: AssignSideAndInviterRequestDto })
+  @ApiOkResponse({ type: AssignMessageTemplateResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  assignSideAndInviter(
+    @Body() body: AssignSideAndInviterRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<AssignMessageTemplateResponseDto> {
+    return this.adminMutationService.assignSideAndInviter(
+      body,
+      adminActor(request),
+    );
   }
 
   @Post("inviter")

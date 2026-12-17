@@ -2443,6 +2443,88 @@
         ]
       }
     },
+    "/api/admin/invitations/side-and-inviter": {
+      "post": {
+        "operationId": "AdminMutationController_assignSideAndInviter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSideAndInviterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignMessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set or clear both side and inviter in one transaction",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/invitations/inviter": {
       "post": {
         "operationId": "AdminMutationController_assignInviter",
@@ -9823,6 +9905,42 @@
         },
         "required": [
           "updatedCount"
+        ]
+      },
+      "AssignSideAndInviterRequestDto": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignMessageTemplateInvitationDto"
+            }
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "GROOM",
+              "BRIDE",
+              "SHARED"
+            ],
+            "nullable": true
+          },
+          "inviter": {
+            "type": "string",
+            "enum": [
+              "FATHER",
+              "MOTHER",
+              "COUPLE"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "invitations",
+          "side",
+          "inviter"
         ]
       },
       "AssignInviterRequestDto": {

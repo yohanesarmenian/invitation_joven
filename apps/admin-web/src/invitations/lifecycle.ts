@@ -440,21 +440,30 @@ export async function replaceInvitationEvents(
   }
 }
 
-export async function assignInvitationField(
+export async function assignInvitationFields(
   body:
     | ApiComponents["schemas"]["AssignInviterRequestDto"]
+    | ApiComponents["schemas"]["AssignSideAndInviterRequestDto"]
     | ApiComponents["schemas"]["AssignSideRequestDto"],
   csrfToken: string,
 ) {
   try {
     const headers = { "X-CSRF-Token": latestCsrf(csrfToken) };
     const { data, error, response } =
-      "side" in body
-        ? await client().POST("/api/admin/invitations/side", { body, headers })
-        : await client().POST("/api/admin/invitations/inviter", {
+      "side" in body && "inviter" in body
+        ? await client().POST("/api/admin/invitations/side-and-inviter", {
             body,
             headers,
-          });
+          })
+        : "side" in body
+          ? await client().POST("/api/admin/invitations/side", {
+              body,
+              headers,
+            })
+          : await client().POST("/api/admin/invitations/inviter", {
+              body,
+              headers,
+            });
     if (
       response.status === 200 &&
       data &&
@@ -469,7 +478,8 @@ export async function assignInvitationField(
     if (response.status === 400)
       return {
         kind: "rejected",
-        message: `Pilih maksimal 100 undangan aktif dan periksa kembali ${"side" in body ? "pihak" : "pengundang"}.`,
+        message:
+          "Pilih maksimal 100 undangan aktif dan periksa kembali pilihan pihak dan pengundang.",
       } as const;
     if (
       response.status === 409 &&

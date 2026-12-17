@@ -51,10 +51,15 @@ test("OWNER changes sides in bulk, preserves the inviter and exports their inter
     await signIn(page, fixture.owner.email, fixture.password);
     await page.goto(`/invitations?search=${code}&side=BRIDE`);
     await rowNamed(page, first.name).getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Pengundang…" }).click();
+    const open = page.getByRole("button", { name: "Ubah Pihak & Pengundang" });
+    const dialog = page.getByRole("dialog", {
+      name: "Ubah Pihak & Pengundang",
+    });
+    const save = dialog.getByRole("button", { name: "Simpan perubahan" });
+    await open.click();
     await page.locator("#bulk-inviter").click();
     await page.getByRole("option", { name: "Ayah", exact: true }).click();
-    await page.getByRole("button", { name: "Simpan pengundang" }).click();
+    await save.click();
     await expect(rowNamed(page, first.name)).toContainText("Ayah");
     const metadata = rowNamed(page, first.name)
       .getByTestId("invitation-name")
@@ -80,9 +85,7 @@ test("OWNER changes sides in bulk, preserves the inviter and exports their inter
     await page.setViewportSize({ width: 375, height: 667 });
     for (const item of [first, second])
       await rowNamed(page, item.name).getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Pihak…", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Ubah pihak" });
-    const save = dialog.getByRole("button", { name: "Simpan pihak" });
+    await open.click();
     await expect(save).toBeDisabled();
     await dialog.getByRole("combobox", { name: "Pihak" }).click();
     await page.getByRole("option", { name: "Mempelai Wanita" }).click();
@@ -122,6 +125,25 @@ test("OWNER changes sides in bulk, preserves the inviter and exports their inter
       .getByRole("button", { name: "Unduh", exact: true })
       .click();
     expect((await download).suggestedFilename()).toBe("daftar-undangan.xlsx");
+    await page.goto(`/invitations?search=${code}`);
+    for (const item of [first, second])
+      await rowNamed(page, item.name).getByRole("checkbox").check();
+    const combined = countPosts(page, "/invitations/side-and-inviter");
+    await open.click();
+    await dialog.getByRole("combobox", { name: "Pihak" }).click();
+    await page.getByRole("option", { name: "Mempelai Wanita" }).click();
+    await dialog.getByRole("combobox", { name: "Pengundang" }).click();
+    await page.getByRole("option", { name: "Ibu", exact: true }).click();
+    await expect(dialog.getByRole("status")).toContainText("2 undangan");
+    await expect(save).toBeInViewport();
+    await save.click();
+    await expect(dialog).toBeHidden();
+    expect(combined).toHaveLength(1);
+    await page.reload();
+    for (const item of [first, second])
+      await expect(rowNamed(page, item.name)).toContainText(
+        "Mempelai Wanita · Ibu",
+      );
   } finally {
     await fixture.cleanup();
   }
