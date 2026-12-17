@@ -11,7 +11,6 @@ import {
   MAX_MESSAGE_TEMPLATES,
   setSideDefault,
   sideDefaultOptions,
-  templateSideLabel,
   templateSideLabels,
   updateMessageTemplate,
   type MessageTemplate,
@@ -54,10 +53,14 @@ import {
 export type LibraryStatus = "active" | "archived";
 const sides = Object.keys(templateSideLabels) as InvitationSide[];
 const ANY_SIDE = "ANY";
+// Distinct from the unfiltered "Semua template": this choice keeps only templates without a side.
+const ANY_SIDE_LABEL = "Berlaku untuk semua pihak";
 const sideFilterOptions = [
   ...Object.entries(templateSideLabels),
-  [ANY_SIDE, "Semua pihak"],
+  [ANY_SIDE, ANY_SIDE_LABEL],
 ] as const;
+const sideText = (side: InvitationSide | null) =>
+  side ? templateSideLabels[side] : ANY_SIDE_LABEL;
 const PAGE = "/settings/message-template";
 const invitationsHref = (id: string) => `/invitations?messageTemplate=${id}`;
 const count = (n: number) => `${n.toLocaleString("id-ID")} undangan`;
@@ -271,7 +274,7 @@ export function MessageTemplateLibrary({
                     id="template-side-filter"
                     aria-label="Pihak template"
                     value={side}
-                    emptyLabel="Pihak apa saja"
+                    emptyLabel="Semua template"
                     options={sideFilterOptions}
                     onValueChange={setSide}
                   />
@@ -367,7 +370,7 @@ export function MessageTemplateLibrary({
                     </Link>
                     <span className="block text-xs text-muted-foreground md:hidden">
                       <span className="sm:hidden">
-                        {templateSideLabel(template.side)} ·{" "}
+                        {sideText(template.side)} ·{" "}
                       </span>
                       Dipakai {count(template.assignedCount)}
                     </span>
@@ -376,7 +379,7 @@ export function MessageTemplateLibrary({
                       <span className="mt-1 flex flex-wrap gap-1">
                         {template.isDefaultFor.map((defaultSide) => (
                           <Badge key={defaultSide} variant="secondary">
-                            Bawaan {templateSideLabels[defaultSide]}
+                            Default {templateSideLabels[defaultSide]}
                           </Badge>
                         ))}
                         {template.archivedAt && (
@@ -386,7 +389,7 @@ export function MessageTemplateLibrary({
                     )}
                   </TableHead>
                   <TableCell role="cell" className="hidden sm:table-cell">
-                    {templateSideLabel(template.side)}
+                    {sideText(template.side)}
                   </TableCell>
                   <TableCell
                     role="cell"

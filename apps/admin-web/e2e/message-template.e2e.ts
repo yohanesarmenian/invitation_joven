@@ -152,14 +152,27 @@ test("the template library creates, duplicates, archives and sets side defaults"
   const rows = page.getByTestId("message-template-row");
   const row = (name: string) => rows.filter({ hasText: name });
   await expect(rows).toHaveCount(2);
-  await expect(row("Keluarga Pria")).toContainText("Bawaan Mempelai Pria");
+  await expect(row("Keluarga Pria")).toContainText("Default Mempelai Pria");
   await page.getByRole("link", { name: /^Diarsipkan/ }).click();
   await expect(rows).toHaveCount(1);
   await expect(row("Kerabat Lama")).toContainText("Diarsipkan");
   await page.getByRole("link", { name: /^Aktif/ }).click();
   await chooseOption(page, "Pihak template", "Mempelai Pria");
   await expect(rows).toHaveCount(1);
-  await chooseOption(page, "Pihak template", "Pihak apa saja");
+  await chooseOption(page, "Pihak template", "Semua template");
+  await expect(rows).toHaveCount(2);
+  // "Berlaku untuk semua pihak" keeps only side-less templates; "Semua template" is no filter.
+  await chooseOption(page, "Pihak template", "Berlaku untuk semua pihak");
+  await expect(rows).toHaveCount(1);
+  await expect(row("Teman Kantor")).toContainText("Berlaku untuk semua pihak");
+  await page
+    .getByRole("searchbox", { name: "Cari nama template" })
+    .fill("Keluarga");
+  await expect(rows).toHaveCount(0);
+  await page.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Pihak template" }),
+  ).toHaveText("Semua template");
   await expect(rows).toHaveCount(2);
 
   // Create: a taken name (also among archived templates) stays on the form.
@@ -182,7 +195,7 @@ test("the template library creates, duplicates, archives and sets side defaults"
   await expect(
     page.locator("[data-sonner-toast]").filter({ hasText: "Tetangga dibuat." }),
   ).toBeVisible();
-  await expect(row("Tetangga")).toContainText("Semua pihak");
+  await expect(row("Tetangga")).toContainText("Berlaku untuk semua pihak");
 
   // Duplicate pre-fills a new template and never saves on its own.
   await chooseRowAction(row("Keluarga Pria"), "Duplikat");
@@ -236,7 +249,7 @@ test("the template library creates, duplicates, archives and sets side defaults"
 
   // Side defaults offer only active compatible templates.
   await chooseOption(page, "Bersama", "Tetangga");
-  await expect(row("Tetangga")).toContainText("Bawaan Bersama");
+  await expect(row("Tetangga")).toContainText("Default Bersama");
   await page.getByRole("combobox", { name: "Mempelai Wanita" }).click();
   await expect(page.getByRole("option", { name: "Keluarga Pria" })).toHaveCount(
     0,
