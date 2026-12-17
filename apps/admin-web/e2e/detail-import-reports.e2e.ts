@@ -124,12 +124,13 @@ test("Laporan paints from server data in two tabs", async ({ page }) => {
     page.getByText(/check-in/i).filter({ visible: true }),
   ).toHaveCount(0);
   await page.getByRole("tab", { name: "RSVP" }).click();
+  // The deadline settings moved to Aturan RSVP; the tab keeps the plain title.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Laporan dan batas RSVP" }),
+    page.getByRole("heading", { level: 1, name: "Laporan", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Batas waktu RSVP" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole("rowheader", { name: "Keluarga Bapak Hendra Wijaya" }),
   ).toBeVisible();

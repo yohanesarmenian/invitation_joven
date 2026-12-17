@@ -7,13 +7,12 @@ import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { ReportsWorkspace } from "../../../components/reports-workspace";
 import { CateringReports } from "../../../components/catering-reports";
-import { RsvpPolicySettings } from "../../../components/rsvp-policy-settings";
 import { TabsContent } from "../../../components/ui/tabs";
 import { getReportsInitial } from "../../../src/reports/server-reports";
 import { started } from "../../../src/started";
 export const metadata = { title: "Laporan" };
 
-// forceMount keeps filters and unsaved deadline edits when switching tabs.
+// forceMount keeps filters when switching tabs.
 const tabPanel =
   "flex min-w-0 flex-col gap-6 text-base data-[state=inactive]:hidden";
 
@@ -41,10 +40,6 @@ export default async function ReportsPage({
         />
       </TabsContent>
       <TabsContent value="rsvp" forceMount className={tabPanel}>
-        <RsvpPolicySettings
-          csrfToken={session.auth.csrfToken}
-          initial={initial.policy}
-        />
         <ReportsWorkspace initial={initial.rsvp} />
       </TabsContent>
     </ReportTabs>

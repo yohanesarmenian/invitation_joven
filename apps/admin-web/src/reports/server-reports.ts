@@ -17,7 +17,6 @@ import {
 /** First paint for Laporan; a missing part makes its component fetch in the browser as before. */
 export type ReportsInitial = {
   catering?: { live: CateringLive; snapshots: CateringSnapshot[] };
-  policy?: RsvpPolicy;
   rsvp?: { summary: Summary; list: ReportList };
 };
 
@@ -26,7 +25,7 @@ export async function getReportsInitial(): Promise<ReportsInitial> {
     const client = await clientForRead();
     // Same defaults the components start with: active invitations, all events, RSVP page 1.
     const archived = "exclude" as const;
-    const [live, snapshots, policy, summary, list] = await Promise.all([
+    const [live, snapshots, summary, list] = await Promise.all([
       read(
         "cateringLive",
         client.GET("/api/admin/reports/catering/live", {
@@ -39,7 +38,6 @@ export async function getReportsInitial(): Promise<ReportsInitial> {
         client.GET("/api/admin/reports/catering/snapshots"),
         isSnapshotList,
       ),
-      read("rsvpPolicy", client.GET("/api/admin/rsvp-policy"), policyResponse),
       read(
         "reportSummary",
         client.GET("/api/admin/reports/summary", {
@@ -57,11 +55,25 @@ export async function getReportsInitial(): Promise<ReportsInitial> {
     ]);
     return {
       catering: live && snapshots ? { live, snapshots } : undefined,
-      policy,
       rsvp: summary && list ? { summary, list } : undefined,
     };
   } catch (error) {
     logReadFailure("getReportsInitial", error);
     return {};
+  }
+}
+
+/** First paint for Aturan RSVP; undefined makes the form read the policy in the browser. */
+export async function getRsvpPolicyInitial(): Promise<RsvpPolicy | undefined> {
+  try {
+    const client = await clientForRead();
+    return await read(
+      "rsvpPolicy",
+      client.GET("/api/admin/rsvp-policy"),
+      policyResponse,
+    );
+  } catch (error) {
+    logReadFailure("getRsvpPolicyInitial", error);
+    return undefined;
   }
 }

@@ -891,6 +891,16 @@ export function CreateInvitationForm({
                 error={errors.deadline}
                 help={deadlineHelp(Boolean(fields.deadline), generalDeadline)}
               />
+              {generalDeadline && (
+                // Owner-only: generalDeadline is undefined for roles that cannot read the policy.
+                <Link
+                  href="/settings/rsvp"
+                  prefetch={false}
+                  className="self-start text-sm font-medium underline underline-offset-4"
+                >
+                  Ubah batas umum
+                </Link>
+              )}
               <Field>
                 <FieldLabel htmlFor="notes">Catatan internal</FieldLabel>
                 <Textarea

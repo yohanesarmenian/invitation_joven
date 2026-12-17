@@ -72,7 +72,7 @@ export default async function RsvpsPage({
         actions={
           <>
             <Button asChild variant="secondary" className={compactAction}>
-              <Link href="/reports?tab=rsvp" prefetch={false}>
+              <Link href="/settings/rsvp" prefetch={false}>
                 Atur batas<span className="max-sm:sr-only"> RSVP</span>
               </Link>
             </Button>

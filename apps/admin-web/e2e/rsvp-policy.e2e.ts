@@ -20,8 +20,7 @@ async function openRsvpPolicy(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
-  await page.goto("/reports");
-  await page.getByRole("tab", { name: "RSVP", exact: true }).click();
+  await page.goto("/settings/rsvp");
 }
 
 test("RSVP policy save explains CSRF, conflict, and ended-session rejections", async ({
@@ -54,7 +53,7 @@ test("RSVP policy save explains CSRF, conflict, and ended-session rejections", a
   await expect(
     page.getByRole("alertdialog", { name: "Masuk kembali" }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/reports$/);
+  await expect(page).toHaveURL(/\/settings\/rsvp$/);
 });
 
 test("RSVP contact phone needs consent, shows a refused number, and clears to null", async ({

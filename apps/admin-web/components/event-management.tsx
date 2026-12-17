@@ -2,7 +2,14 @@
 import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, RefreshCw } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  CircleCheck,
+  FolderOpen,
+  Mail,
+  RefreshCw,
+} from "lucide-react";
 import { sessionEnded } from "../src/auth/session-expiry";
 import * as api from "../src/events/client";
 import { eventHref, replaceEventSelection } from "../src/events/selection";
@@ -971,28 +978,56 @@ export function EventManagement({
               {saved ? (
                 <nav
                   aria-label="Tindakan untuk acara terpilih"
-                  className="flex flex-col gap-1 border-t pt-4 text-sm [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4"
+                  className="flex flex-col gap-2 border-t pt-4"
                 >
+                  <h3 className="text-sm font-medium">Terkait acara ini</h3>
                   {busy || blocked ? (
-                    <span className="text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Selesaikan tindakan ini atau muat ulang data untuk membuka
                       halaman terkait.
-                    </span>
+                    </p>
                   ) : (
-                    <>
-                      <a
-                        href={`/invitations?status=ACTIVE&eligibility=includes&eventId=${saved.id}`}
-                      >
-                        Lihat undangan aktif untuk acara ini, termasuk tamu yang
-                        mendaftar di lokasi
-                      </a>
-                      <a href={`/rsvps?eventId=${saved.id}`}>
-                        Lihat jawaban RSVP untuk acara ini
-                      </a>
-                      <a href={eventHref("/event-content", saved.id)}>
-                        Kelola materi acara
-                      </a>
-                    </>
+                    <ul className="divide-y rounded-md border text-sm">
+                      {(
+                        [
+                          [
+                            `/invitations?status=ACTIVE&eligibility=includes&eventId=${saved.id}`,
+                            "Lihat undangan aktif untuk acara ini, termasuk tamu yang mendaftar di lokasi",
+                            Mail,
+                          ],
+                          [
+                            `/rsvps?eventId=${saved.id}`,
+                            "Lihat jawaban RSVP untuk acara ini",
+                            CircleCheck,
+                          ],
+                          [
+                            eventHref("/event-content", saved.id),
+                            "Kelola materi acara",
+                            FolderOpen,
+                          ],
+                        ] as const
+                      ).map(([href, label, Icon]) => (
+                        <li
+                          key={label}
+                          className="first:*:rounded-t-md last:*:rounded-b-md"
+                        >
+                          <a
+                            href={href}
+                            className="flex min-h-11 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/50"
+                          >
+                            <Icon
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-muted-foreground"
+                            />
+                            <span className="flex-1">{label}</span>
+                            <ChevronRight
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-muted-foreground"
+                            />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </nav>
               ) : null}

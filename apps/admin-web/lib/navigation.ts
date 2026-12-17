@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   CalendarDays,
   History,
   ChartColumn,
@@ -36,6 +37,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: "Pengaturan",
     items: [
       { label: "Acara", href: "/events", icon: CalendarDays },
+      { label: "Aturan RSVP", href: "/settings/rsvp", icon: CalendarClock },
       { label: "Materi Acara", href: "/event-content", icon: FolderOpen },
       { label: "Musik", href: "/settings/music", icon: Music },
       {
