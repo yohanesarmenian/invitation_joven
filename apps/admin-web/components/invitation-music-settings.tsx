@@ -46,7 +46,7 @@ const trackOptions = [
   ["default", "Piano & gesek bawaan"],
   ["uploaded", "MP3 sendiri"],
 ] as const;
-const MAX_MUSIC_BYTES = 5 * 1024 * 1024;
+const MAX_MUSIC_BYTES = 10 * 1024 * 1024;
 
 async function fetchSettings(signal?: AbortSignal) {
   const response = await fetch(endpoint, {
@@ -159,7 +159,7 @@ export function InvitationMusicSettings({
     ) {
       setFeedback({
         type: "error",
-        text: "Pilih file MP3 yang ukurannya maksimal 5 MB.",
+        text: "Pilih file MP3 yang ukurannya maksimal 10 MB.",
       });
       if (fileInput.current) fileInput.current.value = "";
       return;
@@ -238,7 +238,7 @@ export function InvitationMusicSettings({
         setFeedback({
           type: "error",
           text: form
-            ? "Tidak dapat memakai file ini. Gunakan MP3 yang valid dengan ukuran maksimal 5 MB."
+            ? "Tidak dapat memakai file ini. Gunakan MP3 yang valid dengan ukuran maksimal 10 MB."
             : "Periksa pilihan lagu dan volume awal.",
         });
         return;
@@ -386,7 +386,7 @@ export function InvitationMusicSettings({
                 </p>
               </div>
               <FieldDescription id="invitation-music-upload-hint">
-                Maksimal 5 MB. MP3 lama akan diganti saat Anda memilih Simpan
+                Maksimal 10 MB. MP3 lama akan diganti saat Anda memilih Simpan
                 pengaturan.
               </FieldDescription>
             </Field>

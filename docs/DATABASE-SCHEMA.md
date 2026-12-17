@@ -12,6 +12,10 @@ Published JSON is a separately persisted snapshot; draft edits never rewrite it.
 
 Local completion additions (15 October 2026) require no migration: reporting reads existing RSVP/check-in tables, and public calendar exposes the existing nullable `Event.endsAt`. No parking/rundown persistence or actual per-person attendance is added.
 
+## Invitation music upload limit
+
+Migration `20261219090000_invitation_music_10mb` widens the `invitation_music_upload` check from 5 MiB to 10 MiB (`octet_length("uploaded_bytes") BETWEEN 1 AND 10485760`). It only replaces a CHECK constraint: no data is rewritten, and existing rows already satisfy the wider bound. The API (`MAX_MUSIC_BYTES`) and the admin form use the same 10 MiB limit. Rollback: restore the 5 MiB check only after confirming no stored MP3 exceeds 5242880 bytes.
+
 This document describes the conceptual PostgreSQL schema. Do not create a Prisma schema in Phase 0 documentation.
 
 ## Modeling Decisions
