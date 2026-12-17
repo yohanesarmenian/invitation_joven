@@ -446,13 +446,20 @@ export function PublicRsvpForm({
       .length + childCount;
   const setChildren = (additionalChildren: number) =>
     edit({ ...draft, additionalChildren });
-  const hasAdult = invitation.invitees.some(
+  const namedAdults = invitation.invitees.filter(
     ({ category }) => category === "ADULT",
-  );
+  ).length;
+  // With two named adults the partner is already listed, so the extra guest is someone else.
+  const partnerIsExtra = namedAdults < 2;
   const partyChoices: [PartyMode, string][] = [["ALONE", "Saya hadir sendiri"]];
-  if (hasAdult) partyChoices.push(["FAMILY", "Saya hadir bersama keluarga"]);
-  if (hasAdult && invitation.rules.allowPlusOne)
-    partyChoices.push(["PLUS_ONE", "Saya hadir bersama pendamping"]);
+  if (namedAdults && invitation.rules.allowPlusOne)
+    partyChoices.push([
+      "PLUS_ONE",
+      partnerIsExtra
+        ? "Saya hadir bersama pasangan"
+        : "Saya hadir bersama satu orang lain",
+    ]);
+  if (namedAdults) partyChoices.push(["FAMILY", "Saya hadir bersama keluarga"]);
 
   const dietaryField = (
     <div className="rsvp-dietary">
@@ -676,7 +683,18 @@ export function PublicRsvpForm({
                 </fieldset>
               )}
               {draft.partyMode === "PLUS_ONE" && (
-                <p>Undangan ini mencakup satu pendamping tambahan.</p>
+                <>
+                  <p>
+                    {partnerIsExtra
+                      ? "Boleh juga bersama satu orang lain, misalnya teman atau saudara."
+                      : "Misalnya teman atau saudara."}
+                  </p>
+                  {partyReady && (
+                    <p className="rsvp-total" aria-live="polite">
+                      {`Total hadir: ${adultCount} orang`}
+                    </p>
+                  )}
+                </>
               )}
               {draft.partyMode === "FAMILY" && (
                 <>
@@ -689,7 +707,11 @@ export function PublicRsvpForm({
                           edit({ ...draft, plusOne: event.target.checked })
                         }
                       />
-                      <span>Sertakan satu pendamping tambahan</span>
+                      <span>
+                        {partnerIsExtra
+                          ? "Pasangan ikut hadir"
+                          : "Ajak satu orang lagi"}
+                      </span>
                     </label>
                   )}
                   <div className="rsvp-companion">

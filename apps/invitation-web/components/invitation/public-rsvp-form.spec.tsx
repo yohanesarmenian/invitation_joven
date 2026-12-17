@@ -72,7 +72,7 @@ describe("PublicRsvpForm rendering", () => {
     );
     expect(html).not.toContain("<form");
     expect(html).not.toMatch(
-      /Alex Guest|Robin Guest|tamu terkonfirmasi|\d+ orang|Pendamping tambahan|Anak tambahan/,
+      /Alex Guest|Robin Guest|tamu terkonfirmasi|\d+ orang|Pendamping tambahan|[Pp]asangan|Anak tambahan/,
     );
     expect(html).not.toContain("<textarea");
     expect(html).toContain("Ubah konfirmasi");
@@ -102,7 +102,8 @@ describe("PublicRsvpForm rendering", () => {
         },
       },
     });
-    expect(html).not.toContain("Pendamping tambahan");
+    expect(html).not.toContain("Saya hadir bersama pasangan");
+    expect(html).not.toContain("Pasangan ikut hadir");
     expect(html).not.toContain("Anak tambahan");
   });
   it("renders saved decline without editable controls or an active pass", () => {

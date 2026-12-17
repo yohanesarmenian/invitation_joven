@@ -147,7 +147,7 @@ export function partyIssue(
   )
     return `Silakan periksa jumlah anak (0 sampai ${childLimit(invitation)}).`;
   if (draft.plusOne && !invitation.rules.allowPlusOne)
-    return "Undangan ini tidak mencakup pendamping tambahan.";
+    return "Undangan ini tidak mencakup tamu dewasa tambahan.";
   if (draft.partyMode === "ALONE")
     return named.length === 1 &&
       !draft.plusOne &&
@@ -160,9 +160,9 @@ export function partyIssue(
       draft.plusOne &&
       draft.additionalChildren === 0
       ? null
-      : "Silakan pilih satu tamu dewasa yang akan hadir bersama pendamping.";
+      : "Silakan pilih satu tamu dewasa yang akan hadir.";
   return !adults || adults + Number(draft.plusOne) > 2
-    ? "Silakan pilih satu atau dua tamu dewasa, termasuk pendamping jika ada."
+    ? "Silakan pilih satu atau dua tamu dewasa, termasuk orang yang Anda ajak."
     : null;
 }
 

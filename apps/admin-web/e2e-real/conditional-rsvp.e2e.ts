@@ -6,7 +6,8 @@ import { runnerOrigins } from "./origins";
 const origins = runnerOrigins();
 const alone = "Saya hadir sendiri";
 const family = "Saya hadir bersama keluarga";
-const plusOne = "Saya hadir bersama pendamping";
+// Every household here names two adults, so the plus-one is not the partner.
+const plusOne = "Saya hadir bersama satu orang lain";
 const ceremony = "Morning Gathering";
 const reception = "Evening Celebration";
 const both = "Kedua sesi";
@@ -275,7 +276,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     await notes(guest).fill("Synthetic first dietary preference");
     await expect(
       guest.getByRole("region", { name: "Acara pilihan Anda" }),
-    ).not.toContainText(/orang|pendamping|anak/i);
+    ).not.toContainText(/orang|pendamping|pasangan|anak/i);
     await save(guest).click();
     await waitSaved(guest);
     const four = await read();
@@ -589,7 +590,9 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     const confirmation = page.getByRole("region", {
       name: "Konfirmasi RSVP Anda",
     });
-    await expect(confirmation).not.toContainText(/pendamping|\d+ orang/i);
+    await expect(confirmation).not.toContainText(
+      /pendamping|pasangan|\d+ orang/i,
+    );
     const sessions = confirmation.getByRole("listitem");
     await expect(sessions.filter({ hasText: ceremony })).toBeVisible();
     await expect(sessions.filter({ hasText: reception })).toBeVisible();

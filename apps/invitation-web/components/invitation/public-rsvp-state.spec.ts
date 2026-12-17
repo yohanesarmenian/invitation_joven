@@ -177,7 +177,7 @@ describe("conditional RSVP draft", () => {
         ...rsvpInvitation,
         rules: { ...rsvpInvitation.rules, allowPlusOne: false },
       }),
-    ).toMatch(/pendamping tambahan/);
+    ).toMatch(/tamu dewasa tambahan/);
     expect(
       validateRsvpDraft(
         { ...family, dietaryNotes: "x".repeat(501) },

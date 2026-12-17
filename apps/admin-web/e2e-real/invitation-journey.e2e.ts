@@ -32,9 +32,7 @@ async function accept(page: Page) {
   await page
     .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
     .check();
-  await page
-    .getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" })
-    .check();
+  await page.getByRole("checkbox", { name: "Pasangan ikut hadir" }).check();
   await page
     .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
     .fill("1");

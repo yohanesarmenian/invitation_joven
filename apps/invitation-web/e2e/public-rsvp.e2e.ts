@@ -193,7 +193,7 @@ test.describe("mobile family choices", () => {
     ]);
     await count.fill("2");
     const companion = page.getByRole("checkbox", {
-      name: "Sertakan satu pendamping tambahan",
+      name: "Pasangan ikut hadir",
     });
     const label = page.locator("label").filter({ has: companion });
     await expect(companion).toBeChecked();
@@ -202,7 +202,7 @@ test.describe("mobile family choices", () => {
     await label.tap();
     await expect(companion).toBeChecked();
     await expect(summary).not.toContainText(
-      /Test Guest|pendamping|anak|orang/i,
+      /Test Guest|pendamping|pasangan|anak|orang/i,
     );
     await summary.screenshot({
       path: test.info().outputPath("rencana-kehadiran-390.png"),
@@ -255,9 +255,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await page
       .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
       .check();
-    await page
-      .getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" })
-      .check();
+    await page.getByRole("checkbox", { name: "Pasangan ikut hadir" }).check();
     await expect(
       page.getByRole("checkbox", { name: "Saya datang bersama anak" }),
     ).toHaveCount(0);
@@ -476,6 +474,111 @@ for (const width of [320, 375, 412, 768, 1280]) {
 }
 
 for (const width of [360, 1280]) {
+  test(`partner wording follows the named adults at ${width}px`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const party = page.getByRole("group", { name: "Siapa yang akan hadir?" });
+    const choices = party.locator(
+      ":scope > .rsvp-choice:has(input[type=radio])",
+    );
+    const shot = async (name: string) => {
+      await page.evaluate(() => document.fonts.ready);
+      await party.screenshot({
+        path: resolve(
+          process.cwd(),
+          `../../test-results/partner-wording-screens/${name}-${width}.png`,
+        ),
+        animations: "disabled",
+      });
+    };
+    await open(page);
+    await accept(page);
+    await expect(choices).toHaveText([
+      "Saya hadir sendiri",
+      "Saya hadir bersama pasangan",
+      "Saya hadir bersama keluarga",
+    ]);
+    await party
+      .getByRole("radio", { name: "Saya hadir bersama pasangan", exact: true })
+      .check();
+    await expect(
+      party.getByText(
+        "Boleh juga bersama satu orang lain, misalnya teman atau saudara.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator(".rsvp-total")).toHaveText(
+      "Total hadir: 2 orang",
+    );
+    await shot("plus-one");
+    await party
+      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
+      .check();
+    await expect(
+      party.getByRole("checkbox", { name: "Pasangan ikut hadir", exact: true }),
+    ).toBeChecked();
+    await shot("family");
+
+    // With two named adults the partner is already listed, so "pasangan" would be false.
+    await configure(request, {
+      invitees: [
+        { id: "invitee-test-1", fullName: "Test Guest", category: "ADULT" },
+        { id: "invitee-test-2", fullName: "Partner Guest", category: "ADULT" },
+      ],
+    });
+    await open(page);
+    await accept(page);
+    await expect(choices).toHaveText([
+      "Saya hadir sendiri",
+      "Saya hadir bersama satu orang lain",
+      "Saya hadir bersama keluarga",
+    ]);
+    await party
+      .getByRole("radio", {
+        name: "Saya hadir bersama satu orang lain",
+        exact: true,
+      })
+      .check();
+    await party.getByRole("radio", { name: "Test Guest", exact: true }).check();
+    await expect(
+      party.getByText("Misalnya teman atau saudara.", { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".rsvp-total")).toHaveText(
+      "Total hadir: 2 orang",
+    );
+    await expect(party).not.toContainText(/pasangan/i);
+    await shot("two-adults-plus-one");
+    await party
+      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
+      .check();
+    await expect(
+      party.getByRole("checkbox", {
+        name: "Ajak satu orang lagi",
+        exact: true,
+      }),
+    ).not.toBeChecked();
+    await party
+      .getByRole("checkbox", { name: "Partner Guest", exact: true })
+      .check();
+    await expect(party).not.toContainText(/pasangan/i);
+    await shot("two-adults-family");
+    await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
+    await expect(
+      page.locator(".public-rsvp-form").getByRole("status"),
+    ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
+    expect((await submissions(request))[0]).toMatchObject({
+      partyMode: "FAMILY",
+      attendees: [
+        { type: "NAMED_INVITEE", inviteeId: "invitee-test-1", quantity: 1 },
+        { type: "NAMED_INVITEE", inviteeId: "invitee-test-2", quantity: 1 },
+      ],
+    });
+  });
+}
+
+for (const width of [360, 1280]) {
   test(`family child count stepper, total and submit at ${width}px`, async ({
     page,
     request,
@@ -497,7 +600,7 @@ for (const width of [360, 1280]) {
     const plus = page.getByRole("button", { name: "Tambah jumlah anak" });
     const total = page.locator(".rsvp-total");
     const companion = page.getByRole("checkbox", {
-      name: "Sertakan satu pendamping tambahan",
+      name: "Pasangan ikut hadir",
     });
     await expect(count).toHaveValue("0");
     await expect(
@@ -571,7 +674,7 @@ test("a stored child count above five is both the prefill and the limit", async 
     page.getByRole("button", { name: "Tambah jumlah anak" }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("checkbox", { name: "Sertakan satu pendamping tambahan" }),
+    page.getByRole("checkbox", { name: "Pasangan ikut hadir" }),
   ).toHaveCount(0);
   await expect(page.locator(".rsvp-total")).toHaveText(
     "Total hadir: 8 orang (1 dewasa, 7 anak)",
@@ -1203,7 +1306,7 @@ test("loads accepted state and keeps its draft on a version conflict", async ({
   ).toBeChecked();
   await expect(
     page.getByRole("radio", {
-      name: "Saya hadir bersama pendamping",
+      name: "Saya hadir bersama pasangan",
       exact: true,
     }),
   ).toBeChecked();
@@ -1244,7 +1347,7 @@ test("declined initial state hides stale values and respects companion permissio
     .check();
   await expect(
     page.getByRole("radio", {
-      name: "Saya hadir bersama pendamping",
+      name: "Saya hadir bersama pasangan",
       exact: true,
     }),
   ).toHaveCount(0);
