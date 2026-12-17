@@ -48,7 +48,16 @@ export function ToolbarSearch({
   useEffect(() => {
     latest.current = { value, onSearch, epoch };
   });
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    // Back/forward changes the URL before the list re-renders with its query; a pause ending in
+    // between would push the typing onto the old filters.
+    const drop = () => clearTimeout(timer.current);
+    window.addEventListener("popstate", drop);
+    return () => {
+      window.removeEventListener("popstate", drop);
+      drop();
+    };
+  }, []);
   function send(typed: string) {
     clearTimeout(timer.current);
     const search = typed.trim();
