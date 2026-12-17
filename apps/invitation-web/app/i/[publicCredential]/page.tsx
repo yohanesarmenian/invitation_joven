@@ -17,6 +17,7 @@ import {
   type EditRsvpDietary,
 } from "@/src/server/public-rsvp";
 import { PublicRsvpForm } from "@/components/invitation/public-rsvp-form";
+import { awaitsRsvp } from "@/components/invitation/public-rsvp-state";
 import { GuestMessageForm } from "@/components/invitation/guest-message-form";
 import {
   retrievePublicWishes,
@@ -95,6 +96,9 @@ export default async function PublicInvitationPage({
     })),
     greetingName: result.data.invitation.greetingName,
     rsvpDeadlineAt: result.data.invitation.rsvpDeadlineAt,
+    awaitingRsvp: awaitsRsvp(
+      initialRsvp.status === "success" ? initialRsvp.data : null,
+    ),
   };
 
   return (
@@ -125,6 +129,7 @@ export default async function PublicInvitationPage({
               })),
             }}
             initialResult={initialRsvp}
+            contactPhone={result.data.invitation.rsvpContactPhone}
             submitAction={submitRsvp}
             reloadAction={reloadRsvp}
           />

@@ -4,7 +4,7 @@ import {
   createInvitationApiClient,
   type ApiPaths,
 } from "@wedding-invitation/api-client/src/index";
-import { errorCode } from "../auth/auth-state";
+import { errorCode, errorField } from "../auth/auth-state";
 import {
   count,
   isCateringLive,
@@ -38,7 +38,8 @@ export type {
   RsvpPolicyUpdate,
   Summary,
 } from "./contract";
-type Result<T> = { kind: "ok"; data: T } | { kind: "error"; code: string };
+type Result<T> =
+  { kind: "ok"; data: T } | { kind: "error"; code: string; field?: string };
 const client = () =>
   createInvitationApiClient({
     credentials: "same-origin",
@@ -66,6 +67,7 @@ async function run<T>(
               ? "CSRF_INVALID"
               : "FORBIDDEN"
             : (errorCode(error) ?? "NETWORK_ERROR"),
+      ...(errorField(error) && { field: errorField(error) }),
     };
   } catch {
     return { kind: "error", code: "NETWORK_ERROR" };

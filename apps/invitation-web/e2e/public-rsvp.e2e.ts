@@ -363,6 +363,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       page.getByRole("heading", { name: "Terima Kasih!", exact: true }),
     ).toHaveCSS("outline-style", "none");
     await expect(page.getByText(arrival, { exact: true })).toBeVisible();
+    await expectNoReplyRequest(page);
     await noticeScreenshot(page, testInfo, `accepted-${width}`);
     await expectNoCheckin(page);
     await expect(rsvpShortcut(page, "Lihat jawaban RSVP")).toBeAttached();
@@ -444,6 +445,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
     });
     await expect(page.getByText(arrival, { exact: true })).toHaveCount(0);
     await noticeScreenshot(page, testInfo, `declined-${width}`);
+    await expectNoReplyRequest(page);
     await expectNoCheckin(page);
     await expect(rsvpShortcut(page, "Lihat jawaban RSVP")).toBeAttached();
     expect((await page.locator("body").innerText()).includes(firstPass)).toBe(
@@ -618,9 +620,7 @@ for (const width of [320, 375, 412, 1280]) {
     await send.click();
     await expect(alert).toContainText("RSVP sudah ditutup");
     await expect(alert).toBeFocused();
-    await expect(
-      page.getByText("Paling lambat 8 November 2031 pukul 23.59 WIB."),
-    ).toBeVisible();
+    await expectNoReplyRequest(page);
     await expect(send).toBeDisabled();
     await expect(dietary).toBeDisabled();
     await expectNoCheckin(page);
@@ -1294,6 +1294,83 @@ for (const width of [320, 375, 412]) {
     ).toBe(true);
   });
 }
+
+async function expectNoReplyRequest(page: Page) {
+  const copy = page.locator(".rsvp-section-copy");
+  await expect(copy.locator("#rsvp-title")).toBeAttached();
+  await expect(copy.locator(".figma-rsvp-intro, .rsvp-reply-date")).toHaveCount(
+    0,
+  );
+}
+
+test("a saved answer keeps the reply request hidden after reload", async ({
+  page,
+  request,
+}) => {
+  await configure(request, {
+    rsvp: accepted,
+    deadline: "2031-11-08T16:59:59Z",
+  });
+  await open(page);
+  await expectNoReplyRequest(page);
+  await open(page);
+  await expectNoReplyRequest(page);
+  await editSaved(page);
+  await expectNoReplyRequest(page);
+});
+
+const CONTACT_PHONE = "6281234567890";
+
+for (const [reason, rsvp] of [
+  ["DEADLINE_PASSED", null],
+  ["CHECKED_IN", accepted],
+] as const) {
+  test(`locked RSVP ${reason} offers a guest-initiated WhatsApp contact`, async ({
+    page,
+    request,
+  }) => {
+    await configure(request, {
+      rsvp,
+      editBlockedReason: reason,
+      contactPhone: CONTACT_PHONE,
+    });
+    await open(page);
+    await expectNoReplyRequest(page);
+    const contact = page.getByRole("link", { name: "Hubungi pengantin" });
+    await expect(contact).toBeVisible();
+    const href = await contact.getAttribute("href");
+    expect(href).toMatch(
+      new RegExp(`^whatsapp://send\\?phone=${CONTACT_PHONE}&text=`),
+    );
+    const text = new URL(
+      href!.replace("whatsapp://", "https://x/"),
+    ).searchParams.get("text")!;
+    expect(text).not.toMatch(/https?:|\/i\/|Test Guest|Test Household/);
+    const web = page.getByRole("link", { name: "Buka WhatsApp Web" });
+    await expect(web).toHaveAttribute(
+      "href",
+      href!.replace("whatsapp://send", "https://web.whatsapp.com/send"),
+    );
+    await expect(web).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await submissions(request)).toHaveLength(0);
+  });
+}
+
+test("locked RSVP without a valid contact keeps the text fallback", async ({
+  page,
+  request,
+}) => {
+  await configure(request, {
+    rsvp: accepted,
+    editBlockedReason: "CHECKED_IN",
+    contactPhone: "+6281234567890",
+  });
+  await open(page);
+  await expect(page.getByText(/Hubungi kedua mempelai/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Hubungi pengantin" }),
+  ).toHaveCount(0);
+});
 
 for (const reason of ["DEADLINE_PASSED", "CHECKED_IN"] as const) {
   test(`saved confirmation respects server editing restriction ${reason}`, async ({

@@ -24,6 +24,7 @@ import {
 import { launchWhatsApp } from "../src/distribution/handoff";
 import { formatWibShort } from "../src/forms/wib-date-time";
 import { displayPhone } from "../src/invitations/phone";
+import { hasInvitationLink } from "../src/invitations/message-template";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback, type FeedbackTone } from "./action-feedback";
 import { DistributionStatusBadge } from "./status-badge";
@@ -140,6 +141,8 @@ export function DistributionQueue({
   const currentId = current?.invitationId;
   const shown = card?.id === currentId ? card : null;
   const prepared = shown?.prepared;
+  const missingLink =
+    !!prepared && !hasInvitationLink(prepared.message, prepared.publicUrl);
   const shownNotice = notice?.id === currentId ? notice : null;
   const confirming =
     !!prepared &&
@@ -258,7 +261,7 @@ export function DistributionQueue({
   }
 
   async function openWhatsApp() {
-    if (!prepared || busy) return;
+    if (!prepared || busy || missingLink) return;
     const id = prepared.invitationId;
     setBusy("open");
     setNotice(null);
@@ -284,9 +287,14 @@ export function DistributionQueue({
         });
         return;
       }
+      if (!hasInvitationLink(fresh.message, fresh.publicUrl)) {
+        setChanged(null);
+        return;
+      }
       if (
         fresh.recipientPhone !== prepared.recipientPhone ||
-        fresh.message !== prepared.message
+        fresh.message !== prepared.message ||
+        fresh.publicUrl !== prepared.publicUrl
       ) {
         setChanged(id);
         return;
@@ -490,7 +498,28 @@ export function DistributionQueue({
                   <dt className="text-muted-foreground">Tautan pribadi</dt>
                   <dd className="wrap-anywhere">{prepared.publicUrl}</dd>
                 </dl>
-                {changed === prepared.invitationId && (
+                {missingLink && !shownNotice?.next && (
+                  <ActionFeedback tone="error">
+                    <p>
+                      Pesan belum memuat tautan undangan ini. Minta pemilik
+                      menambahkan [LINK UNDANGAN] ke template, lalu muat ulang
+                      pesan.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={!!busy}
+                      onClick={() => {
+                        setCard(null);
+                        setNotice(null);
+                        setReloads((n) => n + 1);
+                      }}
+                    >
+                      Muat ulang pesan
+                    </Button>
+                  </ActionFeedback>
+                )}
+                {!missingLink && changed === prepared.invitationId && (
                   <ActionFeedback tone="warning">
                     Nomor atau pesan baru saja berubah. Periksa yang tampil di
                     atas, lalu tekan Buka WhatsApp sekali lagi.
@@ -552,7 +581,9 @@ export function DistributionQueue({
                     <p className="text-sm text-muted-foreground">
                       {MANUAL_CONFIRMATION}
                     </p>
-                    <WhatsAppFallback invitationId={prepared.invitationId} />
+                    {!missingLink && (
+                      <WhatsAppFallback invitationId={prepared.invitationId} />
+                    )}
                   </div>
                 )}
                 {/* Phones: the two main actions stay in reach at the bottom of the screen; defer and skip wait in a menu. */}
@@ -573,7 +604,7 @@ export function DistributionQueue({
                         type="button"
                         variant="secondary"
                         className="min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        disabled={!!busy || missingLink}
                         onClick={() => void openWhatsApp()}
                       >
                         {busy === "open" ? "Memeriksa…" : "Buka WhatsApp lagi"}
@@ -584,7 +615,7 @@ export function DistributionQueue({
                       <Button
                         type="button"
                         className="col-span-2 min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        disabled={!!busy || missingLink}
                         onClick={() => void openWhatsApp()}
                       >
                         {busy === "open" ? "Memeriksa…" : "Buka WhatsApp"}
@@ -593,7 +624,7 @@ export function DistributionQueue({
                         type="button"
                         variant="secondary"
                         className="min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        disabled={!!busy || missingLink}
                         onClick={() =>
                           navigator.clipboard.writeText(prepared.message).then(
                             () => toast.success("Pesan disalin."),

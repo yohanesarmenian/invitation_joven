@@ -16,6 +16,7 @@ import {
   getInvitationDetail,
 } from "../../../../src/invitations/server-invitations";
 import { started } from "../../../../src/started";
+import { getGeneralDeadline } from "../../../../src/invitations/general-deadline";
 import Loading from "./loading";
 
 export const metadata = { title: "Detail Undangan" };
@@ -35,6 +36,7 @@ export default async function InvitationDetailPage({
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
   if (!managesInvitations(session.auth.user.roles))
     redirect(accountHome(session.auth.user.roles));
+  const owner = isOwner(session.auth.user.roles);
   return (
     <>
       {search.updated === "1" && (
@@ -58,10 +60,12 @@ export default async function InvitationDetailPage({
       <Suspense fallback={<Loading />}>
         <DetailContent
           csrfToken={session.auth.csrfToken}
-          owner={isOwner(session.auth.user.roles)}
+          owner={owner}
           sender={sendsInvitations(session.auth.user.roles)}
           id={id}
           read={read}
+          // The RSVP policy is OWNER-only; other roles see the custom deadline or "follows general".
+          generalDeadline={owner ? started(getGeneralDeadline()) : undefined}
         />
       </Suspense>
     </>

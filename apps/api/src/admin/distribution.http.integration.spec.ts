@@ -791,7 +791,11 @@ describe("manual WhatsApp distribution", () => {
     expect(one.statusCode).toBe(200);
     expect(one.headers["cache-control"]).toBe("no-store");
     const url = await publicUrl(withTemplate);
+    const policy = await prisma.weddingRsvpPolicy.findUniqueOrThrow({
+      where: { id: 1 },
+    });
     expect(one.json()).toEqual({
+      effectiveRsvpDeadlineAt: policy.initialDeadlineAt?.toISOString() ?? null,
       invitationId: withTemplate,
       linkVersion: 1,
       message: fillMessageTemplate(template.body, {

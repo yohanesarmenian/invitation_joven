@@ -355,6 +355,15 @@ export class DistributionPreparedDto extends DistributionStateDto {
 
   @ApiProperty({ description: "Bearer link; never log it.", type: String })
   publicUrl: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Effective RSVP deadline: the invitation's own, else the general policy's. null means none.",
+    format: "date-time",
+    nullable: true,
+    type: String,
+  })
+  effectiveRsvpDeadlineAt?: string | null;
 }
 
 export class DistributionStatusRequestDto {

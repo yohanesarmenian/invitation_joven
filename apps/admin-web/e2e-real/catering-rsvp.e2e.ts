@@ -357,6 +357,10 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await expect(initialDeadline.time).toHaveAttribute("aria-invalid", "true");
     await initialDeadline.time.fill("00.30");
     await initialDeadline.time.blur();
+    await page.locator("#rsvpContactPhone").fill("081234567890");
+    await page
+      .getByRole("checkbox", { name: "Tampilkan nomor ini kepada tamu" })
+      .check();
     await page
       .getByRole("checkbox", {
         name: "Izinkan tamu yang sudah menjawab mengubah RSVP setelah batas waktu umum",
@@ -422,8 +426,9 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     const guest = await mobile.newPage();
     await openInvitation(guest, accepted.publicCredential);
     await expect(
-      guest.getByText("Paling lambat 2 Januari 2026 pukul 00.30 WIB."),
+      guest.getByRole("button", { name: "Ubah konfirmasi", exact: true }),
     ).toBeVisible();
+    await expect(guest.locator(".rsvp-reply-date")).toHaveCount(0);
     await guest
       .getByRole("button", { name: "Ubah konfirmasi", exact: true })
       .click();
@@ -458,9 +463,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
 
     const firstReply = await secondTimezone.newPage();
     await openInvitation(firstReply, pending.publicCredential);
-    await expect(
-      firstReply.getByText("Paling lambat 2 Januari 2026 pukul 00.30 WIB."),
-    ).toBeVisible();
+    await expect(firstReply.locator(".rsvp-reply-date")).toHaveCount(0);
     await expect(
       firstReply.getByRole("button", { name: "Kirim RSVP", exact: true }),
     ).toBeDisabled();
@@ -469,6 +472,11 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
         "Batas waktu RSVP telah lewat. Hubungi kedua mempelai jika Anda memerlukan bantuan.",
       ),
     ).toBeVisible();
+    const contact = firstReply.getByRole("link", { name: "Hubungi pengantin" });
+    await expect(contact).toBeVisible();
+    const contactUrl = new URL((await contact.getAttribute("href"))!);
+    expect(contactUrl.searchParams.get("phone")).toBe("6281234567890");
+    expect(contactUrl.href.includes(pending.publicCredential)).toBe(false);
     expect(
       await fixture.prisma.rSVP.count({ where: { invitationId: pending.id } }),
     ).toBe(0);

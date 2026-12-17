@@ -39,11 +39,17 @@ export function phoneChanged(phone: string | null) {
 export const UNKNOWN_SAVE =
   "Belum pasti tersimpan. Periksa koneksi lalu tekan lagi, tanda tidak akan tercatat dua kali.";
 
+/** Shown when a message would reach the guest without the invitation's current link. */
+export const NO_LINK =
+  "Pesan belum memuat tautan undangan ini, jadi WhatsApp tidak dibuka. Template perlu memuat [LINK UNDANGAN].";
+
 export function sendFailure(
-  result: DistributionFailure,
+  result: DistributionFailure | { kind: "no-link" },
   writing = false,
 ): string | null {
   switch (result.kind) {
+    case "no-link":
+      return NO_LINK;
     case "session-ended":
       sessionEnded();
       return null;

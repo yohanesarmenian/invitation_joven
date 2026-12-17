@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { acceptedRsvp, rsvpInvitation } from "./public-rsvp.fixtures";
 import {
+  awaitsRsvp,
   changePartyMode,
   createRsvpDraft,
   restoreSavedDraft,
@@ -183,5 +184,30 @@ describe("conditional RSVP draft", () => {
         rsvpInvitation,
       ),
     ).toMatch(/500/);
+  });
+});
+
+describe("awaitsRsvp", () => {
+  const read = { canEdit: true, editBlockedReason: null, checkinPass: null };
+  it("asks for a first answer while RSVP is open", () => {
+    expect(awaitsRsvp(null)).toBe(true);
+    expect(awaitsRsvp({ ...read, rsvp: null })).toBe(true);
+    expect(
+      awaitsRsvp({ ...read, rsvp: { ...acceptedRsvp, status: "PENDING" } }),
+    ).toBe(true);
+  });
+  it("stops asking once answered or locked", () => {
+    for (const status of ["ACCEPTED", "DECLINED"] as const)
+      expect(awaitsRsvp({ ...read, rsvp: { ...acceptedRsvp, status } })).toBe(
+        false,
+      );
+    expect(
+      awaitsRsvp({
+        ...read,
+        canEdit: false,
+        editBlockedReason: "DEADLINE_PASSED",
+        rsvp: null,
+      }),
+    ).toBe(false);
   });
 });

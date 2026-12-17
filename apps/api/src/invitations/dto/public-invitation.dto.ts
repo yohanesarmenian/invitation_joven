@@ -77,6 +77,14 @@ export class PublicInvitationDto {
   })
   rsvpDeadlineAt: string | null;
 
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      "Contact the couple chose to show when RSVP is closed. WhatsApp digits in E.164 without +.",
+  })
+  rsvpContactPhone: string | null;
+
   @ApiProperty({ type: () => [PublicInvitationEventDto] })
   events: PublicInvitationEventDto[];
 

@@ -6,6 +6,7 @@ import {
   getEvents,
   getInvitationDetail,
 } from "../src/invitations/server-invitations";
+import type { GeneralDeadline } from "../src/invitations/deadline-help";
 import { InvitationReadError } from "./invitation-list";
 import { InvitationDetail } from "./invitation-detail";
 import { InvitationRowSharing } from "./invitation-row-sharing";
@@ -27,6 +28,8 @@ type DetailProps = {
       Awaited<ReturnType<typeof getEvents>>,
     ]
   >;
+  /** OWNER only: the general deadline an invitation without its own deadline follows. */
+  generalDeadline?: Promise<GeneralDeadline>;
 };
 
 export async function DetailContent(props: DetailProps) {
@@ -47,6 +50,7 @@ async function detailBody({
   sender,
   id,
   read = Promise.all([getInvitationDetail(id), getEvents()]),
+  generalDeadline,
 }: DetailProps): Promise<{
   title: string;
   description?: ReactNode;
@@ -144,6 +148,7 @@ async function detailBody({
         owner={owner}
         sender={sender}
         publicInvitationOrigin={result.data.publicInvitationOrigin ?? null}
+        generalDeadline={await generalDeadline}
       />
     ),
   };

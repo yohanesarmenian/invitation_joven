@@ -357,7 +357,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(99);
+    expect(routes).toHaveLength(101);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -371,6 +371,8 @@ describe("admin read HTTP integration", () => {
         "POST /api/admin/reception/corrections",
         "POST /api/admin/reception/exceptions",
         "POST /api/admin/invitations",
+        "GET /api/admin/invitations/:invitationId/reminders",
+        "POST /api/admin/invitations/:invitationId/reminders",
         "POST /api/admin/invitations/:invitationId/invitees",
         "DELETE /api/admin/invitees/:inviteeId",
         "GET /api/admin/messages",
@@ -425,6 +427,7 @@ describe("admin read HTTP integration", () => {
       "GET /api/admin/invitations/:invitationId",
       "GET /api/admin/invitations/:invitationId/messages",
       "GET /api/admin/invitations/:invitationId/public-url",
+      "GET /api/admin/invitations/:invitationId/reminders",
       "GET /api/admin/message-template",
       "GET /api/admin/message-template/export.xlsx",
       "GET /api/admin/message-template/export/summary",
@@ -473,6 +476,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/:invitationId/archive",
       "POST /api/admin/invitations/:invitationId/invitees",
       "POST /api/admin/invitations/:invitationId/regenerate-token",
+      "POST /api/admin/invitations/:invitationId/reminders",
       "POST /api/admin/invitations/bulk-archive",
       "POST /api/admin/invitations/bulk-delete",
       "POST /api/admin/invitations/inviter",
@@ -575,6 +579,7 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/:invitationId/archive",
       "POST /api/admin/invitations/:invitationId/invitees",
       "POST /api/admin/invitations/:invitationId/regenerate-token",
+      "POST /api/admin/invitations/:invitationId/reminders",
       "POST /api/admin/invitations/bulk-archive",
       "POST /api/admin/invitations/bulk-delete",
       "POST /api/admin/invitations/inviter",
@@ -1544,7 +1549,14 @@ describe("admin read HTTP integration", () => {
       });
 
     expect(response.statusCode).toBe(200);
+    const policy = await prisma.weddingRsvpPolicy.findUniqueOrThrow({
+      where: { id: 1 },
+    });
     expect(response.json()).toEqual({
+      effectiveRsvpDeadlineAt:
+        (
+          afterPublicUrl.rsvpDeadlineAt ?? policy.initialDeadlineAt
+        )?.toISOString() ?? null,
       publicTokenVersion: 1,
       publicUrl: `${PUBLIC_ORIGIN}/i/${formatShortSegment({
         name: afterPublicUrl.greetingName ?? afterPublicUrl.displayName,

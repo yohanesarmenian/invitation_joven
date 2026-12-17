@@ -62,6 +62,7 @@ describe("generated API client", () => {
         invitees: [],
         rsvp: null,
         rsvpDeadlineAt: null,
+        rsvpContactPhone: null,
         rules: {
           allowPlusOne: false,
           maxAdditionalChildren: 0,
@@ -73,6 +74,7 @@ describe("generated API client", () => {
     });
 
     expect(response.invitation.rsvp).toBeNull();
+    expect(response.invitation.rsvpContactPhone).toBeNull();
     expect(typeof client.GET).toBe("function");
   });
 

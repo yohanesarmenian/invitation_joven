@@ -7,7 +7,6 @@ import type { CredentialLookupHash } from "../security/credential.types.js";
 import type { PublicInvitationResponseDto } from "./dto/public-invitation.dto.js";
 import { InvitationNotAvailableError } from "./invitation-not-available.error.js";
 import { resolvePublicLookupHash } from "./public-credential-resolver.js";
-import { readRsvpPolicy } from "./rsvp-policy.js";
 import {
   mapPublicInvitationResponse,
   type PublicInvitationProjection,
@@ -131,11 +130,16 @@ export async function readPublicInvitationProjectionForLookupHash(
     },
   });
 
+  const policy = await tx.weddingRsvpPolicy.findUniqueOrThrow({
+    where: { id: 1 },
+    select: { initialDeadlineAt: true, rsvpContactPhone: true },
+  });
+
   return {
     displayName: invitation.displayName,
     greetingName: invitation.greetingName,
-    rsvpDeadlineAt:
-      invitation.rsvpDeadlineAt ?? (await readRsvpPolicy(tx)).initialDeadlineAt,
+    rsvpDeadlineAt: invitation.rsvpDeadlineAt ?? policy.initialDeadlineAt,
+    rsvpContactPhone: policy.rsvpContactPhone,
     events,
     invitees,
     allowPlusOne: invitation.allowPlusOne,

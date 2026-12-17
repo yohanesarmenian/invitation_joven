@@ -4,7 +4,15 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/invitations/new",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-import { CreateInvitationForm } from "../components/create-invitation-form";
+const prepared = vi.hoisted(() => vi.fn());
+vi.mock("../components/send-confirmation", async (original) => ({
+  ...(await original<typeof import("../components/send-confirmation")>()),
+  usePrepared: prepared,
+}));
+import {
+  CreateInvitationForm,
+  InvitationCreated,
+} from "../components/create-invitation-form";
 import { EditInvitationForm } from "../components/edit-invitation-form";
 import { WeddingSessionDetails } from "../components/wedding-session-option";
 import {
@@ -183,4 +191,83 @@ it("marks a saved custom deadline and offers the way back to the general one", (
   );
   expect(html).toContain("Khusus undangan ini · " + formatWib(custom));
   expect(html).toContain(`Kosongkan untuk kembali ke batas umum (${at}).`);
+});
+
+const invitationId = "11111111-1111-4111-8111-111111111111";
+const publicUrl = "https://invite.example.com/i/" + "A".repeat(43);
+const created = (owner: boolean) =>
+  renderToStaticMarkup(
+    <InvitationCreated
+      invitationId={invitationId}
+      publicUrl={publicUrl}
+      guestName="Dita"
+      owner={owner}
+      csrfToken="c"
+    />,
+  );
+const genericWhatsApp = (html: string) => {
+  expect(html).not.toContain("tidak dicatat");
+  expect(html).not.toContain("You are invited");
+  expect(html).not.toMatch(
+    /href="(whatsapp:|https:\/\/(wa\.me|web\.whatsapp\.com|api\.whatsapp\.com))/,
+  );
+};
+
+it("success offers OWNER the recorded WhatsApp send to the stored number before the link", () => {
+  prepared.mockReturnValue([
+    {
+      invitationId,
+      recipientPhone: "6281234567890",
+      status: "PENDING",
+      needsCheck: false,
+    },
+    vi.fn(),
+    undefined,
+  ]);
+  const html = created(true);
+  expect(prepared).toHaveBeenCalledWith(invitationId, true);
+  expect(html).toContain("Dita");
+  expect(html).toContain("+6281234567890");
+  const send = html.indexOf("Siapkan pesan WhatsApp");
+  expect(send).toBeGreaterThan(html.indexOf("Kirim lewat WhatsApp"));
+  expect(send).toBeLessThan(html.indexOf('id="created-public-url"'));
+  // One primary action: copying the link steps back once WhatsApp leads.
+  expect(html).toMatch(/data-variant="secondary"[^>]*>Salin tautan</);
+  expect(html).toContain("Bagikan hanya kepada tamu yang dituju.");
+  expect(html).toContain(">Buka undangan<");
+  expect(html.indexOf("Buat undangan lain")).toBeGreaterThan(send);
+  expect(html).toContain(`href="/invitations/${invitationId}"`);
+  genericWhatsApp(html);
+});
+
+it("success without a stored number, or before it loads, offers only the link to OWNER", () => {
+  prepared.mockReturnValue([
+    { invitationId, recipientPhone: null },
+    vi.fn(),
+    undefined,
+  ]);
+  const blank = created(true);
+  expect(blank).toContain("Nomor WhatsApp belum diisi.");
+  expect(blank).not.toContain("Siapkan pesan WhatsApp");
+  expect(blank).toMatch(/data-variant="default"[^>]*>Salin tautan</);
+  genericWhatsApp(blank);
+  prepared.mockReturnValue([undefined, vi.fn(), { kind: "unavailable" }]);
+  expect(created(true)).toContain("Nomor WhatsApp belum dapat dimuat.");
+  prepared.mockReturnValue([undefined, vi.fn(), undefined]);
+  const loading = created(true);
+  expect(loading).toContain("Memuat nomor WhatsApp…");
+  expect(loading).not.toContain("Siapkan pesan WhatsApp");
+});
+
+it("success gives other roles the link and the way to manage it, never WhatsApp", () => {
+  prepared.mockClear();
+  const html = created(false);
+  expect(prepared).not.toHaveBeenCalled();
+  expect(html).not.toContain("WhatsApp");
+  expect(html).toMatch(/data-variant="default"[^>]*>Salin tautan</);
+  expect(html).toContain("Bagikan hanya kepada tamu yang dituju.");
+  expect(html).toContain(
+    `href="/invitations/${invitationId}">Kelola undangan ini</a>`,
+  );
+  genericWhatsApp(html);
 });

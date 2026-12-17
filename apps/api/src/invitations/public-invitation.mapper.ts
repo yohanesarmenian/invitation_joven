@@ -30,6 +30,8 @@ export interface PublicInvitationProjection {
   readonly displayName: string;
   readonly greetingName: string | null;
   readonly rsvpDeadlineAt: Date | null;
+  /** OWNER opt-in contact for closed RSVP, WhatsApp digits without +. */
+  readonly rsvpContactPhone: string | null;
   readonly events: readonly PublicInvitationEventProjection[];
   readonly invitees: readonly PublicInvitationInviteeProjection[];
   readonly allowPlusOne: boolean;
@@ -76,6 +78,7 @@ export function mapPublicInvitationResponse(
       displayName: projection.displayName,
       greetingName: projection.greetingName,
       rsvpDeadlineAt: toIsoDate(projection.rsvpDeadlineAt),
+      rsvpContactPhone: projection.rsvpContactPhone,
       events: projection.events.map((event) => ({
         id: event.id,
         slug: event.slug,

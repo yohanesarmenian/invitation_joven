@@ -14,6 +14,7 @@ import { listHref, type InvitationQuery } from "../src/invitations/query";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
 import { BulkActions, SelectAllRows, SelectRow } from "./bulk-actions";
 import { InvitationRowMenu } from "./invitation-row-menu";
+import { ReminderMenuItem, ReminderScope } from "./invitation-reminder";
 import { InvitationFilters } from "./invitation-filters";
 import { Button } from "./ui/button";
 import { InfoTip } from "./info-tip";
@@ -319,6 +320,38 @@ export function InvitationList({
                   item.eligibleEvents.length - MAX_ELIGIBLE_SESSIONS;
                 const needsEvents =
                   !item.eligibleEvents.length || extraEvents > 0;
+                // OWNER follow-up: only active invitations still waiting for an answer; the API checks the deadline.
+                const remindable =
+                  owner &&
+                  !!data.publicInvitationOrigin &&
+                  item.status === "ACTIVE" &&
+                  item.rsvpStatus === "PENDING";
+                const menu = (
+                  <InvitationRowMenu
+                    invitationId={item.id}
+                    displayName={item.displayName}
+                    active={item.status === "ACTIVE"}
+                    owner={owner}
+                    csrfToken={csrfToken}
+                    emptiedHref={
+                      items.length === 1 && page.number > 1
+                        ? listHref(query, page.number - 1)
+                        : undefined
+                    }
+                    publicInvitationOrigin={
+                      item.status === "ACTIVE"
+                        ? (data.publicInvitationOrigin ?? undefined)
+                        : undefined
+                    }
+                  >
+                    <RowLinks
+                      id={item.id}
+                      active={item.status === "ACTIVE"}
+                      checkEvents={needsEvents}
+                    />
+                    {remindable && <ReminderMenuItem />}
+                  </InvitationRowMenu>
+                );
                 return (
                   <TableRow key={item.id} role="row">
                     {selectable && (
@@ -439,29 +472,20 @@ export function InvitationList({
                       role="cell"
                       className="py-2 pr-2 pl-1 text-right sm:pl-1"
                     >
-                      <InvitationRowMenu
-                        invitationId={item.id}
-                        displayName={item.displayName}
-                        active={item.status === "ACTIVE"}
-                        owner={owner}
-                        csrfToken={csrfToken}
-                        emptiedHref={
-                          items.length === 1 && page.number > 1
-                            ? listHref(query, page.number - 1)
-                            : undefined
-                        }
-                        publicInvitationOrigin={
-                          item.status === "ACTIVE"
-                            ? (data.publicInvitationOrigin ?? undefined)
-                            : undefined
-                        }
-                      >
-                        <RowLinks
-                          id={item.id}
-                          active={item.status === "ACTIVE"}
-                          checkEvents={needsEvents}
-                        />
-                      </InvitationRowMenu>
+                      {remindable ? (
+                        <ReminderScope
+                          invitationId={item.id}
+                          displayName={item.displayName}
+                          csrfToken={csrfToken}
+                          publicInvitationOrigin={
+                            data.publicInvitationOrigin ?? undefined
+                          }
+                        >
+                          {menu}
+                        </ReminderScope>
+                      ) : (
+                        menu
+                      )}
                     </TableCell>
                   </TableRow>
                 );

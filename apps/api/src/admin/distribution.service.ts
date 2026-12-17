@@ -25,6 +25,7 @@ import { DEFAULT_MESSAGE_TEMPLATE } from "./admin-message-template.controller.js
 import {
   AdminReadService,
   mapMessageTemplateSummary,
+  effectiveRsvpDeadline,
   messageTemplateSummarySelect,
   messageTemplateWhere,
   parseMessageTemplateFilter,
@@ -591,22 +592,32 @@ export class DistributionService {
     scope: DistributionScope,
   ): Promise<DistributionPreparedDto> {
     if (!isUuid(invitationId)) notFound();
-    const [row, general] = await Promise.all([
+    const [row, general, generalDeadlineAt] = await Promise.all([
       this.prisma.invitation.findUnique({
-        select: stateSelect,
+        select: { ...stateSelect, rsvpDeadlineAt: true },
         where: { id: invitationId },
       }),
       this.prisma.invitationMessageTemplate.findUnique({ where: { id: 1 } }),
+      this.reads.readGeneralRsvpDeadline(),
     ]);
     this.assertReachable(row, scope);
     const publicUrl = this.reads.buildPublicUrl(row);
+    const effectiveRsvpDeadlineAt = effectiveRsvpDeadline(
+      row.rsvpDeadlineAt,
+      generalDeadlineAt,
+    );
     return {
       ...mapState(row),
+      effectiveRsvpDeadlineAt,
       message: fillMessageTemplate(
         row.messageTemplate?.body ??
           general?.template ??
           DEFAULT_MESSAGE_TEMPLATE,
-        { link: publicUrl, name: row.greetingName ?? row.displayName },
+        {
+          deadlineAt: effectiveRsvpDeadlineAt,
+          link: publicUrl,
+          name: row.greetingName ?? row.displayName,
+        },
       ),
       publicUrl,
       recipientPhone: row.recipientPhone,

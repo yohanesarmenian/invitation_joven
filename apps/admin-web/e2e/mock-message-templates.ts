@@ -79,8 +79,14 @@ function seed(email: string) {
   }
 }
 
+// "nolink" logins start without [LINK UNDANGAN]; "-batas" logins name the RSVP deadline.
 export const generalTemplate = (email: string) =>
-  generals.get(email) ?? "Dear [Nama],\n\n[LINK UNDANGAN]";
+  generals.get(email) ??
+  (email.includes("nolink")
+    ? "Halo [Nama], sampai jumpa di hari bahagia kami."
+    : email.includes("-batas")
+      ? "Halo [Nama], mohon konfirmasi sebelum [BATAS RSVP]:\n[LINK UNDANGAN]"
+      : "Dear [Nama],\n\n[LINK UNDANGAN]");
 export const setGeneralTemplate = (email: string, template: string) =>
   generals.set(email, template);
 

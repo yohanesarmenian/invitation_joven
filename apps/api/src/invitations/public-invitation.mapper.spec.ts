@@ -6,6 +6,7 @@ const richProjection = {
   displayName: "The Santoso Family",
   greetingName: "Joven and Family",
   rsvpDeadlineAt: new Date("2026-11-01T12:00:00.000Z"),
+  rsvpContactPhone: "6281234567890",
   publicTokenHash: "private-lookup-hash",
   publicTokenVersion: 7,
   status: "ACTIVE",
@@ -78,6 +79,7 @@ function mapSingleEvent(googleMapsUrl: string | null) {
     displayName: "Guest",
     greetingName: null,
     rsvpDeadlineAt: null,
+    rsvpContactPhone: null,
     events: [
       {
         id: "event",
@@ -114,6 +116,7 @@ describe("mapPublicInvitationResponse", () => {
         displayName: "The Santoso Family",
         greetingName: "Joven and Family",
         rsvpDeadlineAt: "2026-11-01T12:00:00.000Z",
+        rsvpContactPhone: "6281234567890",
         events: [
           {
             id: "event-reception",
@@ -166,6 +169,7 @@ describe("mapPublicInvitationResponse", () => {
       displayName: "Guest",
       greetingName: null,
       rsvpDeadlineAt: null,
+      rsvpContactPhone: null,
       events: [
         {
           id: "event",
@@ -187,6 +191,7 @@ describe("mapPublicInvitationResponse", () => {
     expect(response.invitation).toMatchObject({
       greetingName: null,
       rsvpDeadlineAt: null,
+      rsvpContactPhone: null,
       rsvp: null,
     });
     expect(response.invitation.events[0]).toEqual({
@@ -221,6 +226,7 @@ describe("mapPublicInvitationResponse", () => {
       "displayName",
       "greetingName",
       "rsvpDeadlineAt",
+      "rsvpContactPhone",
       "events",
       "invitees",
       "rules",

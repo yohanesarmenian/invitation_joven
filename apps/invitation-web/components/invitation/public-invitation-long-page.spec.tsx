@@ -10,6 +10,7 @@ const DUMMY_CREDENTIAL = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbC";
 
 function renderInvitation(
   invitation: Partial<PublicInvitationResponse["invitation"]> = {},
+  awaitingRsvp = true,
 ) {
   const baseInvitation = {
     displayName: "The Example Household",
@@ -48,6 +49,7 @@ function renderInvitation(
       version: 9,
     },
     rsvpDeadlineAt: "2026-12-25T00:00:00.000Z",
+    rsvpContactPhone: null,
     rules: {
       allowPlusOne: true,
       maxAdditionalChildren: 2,
@@ -58,7 +60,7 @@ function renderInvitation(
   return renderToStaticMarkup(
     createElement(PublicInvitationLongPage, {
       initialNow: Date.parse("2026-10-15T00:00:00Z"),
-      invitation: baseInvitation,
+      invitation: { ...baseInvitation, awaitingRsvp },
       rsvpForm: createElement("div", { "data-rsvp-slot": true }, "RSVP form"),
       guestMessageForm: createElement(GuestMessageForm, {
         invitationName:
@@ -320,6 +322,18 @@ describe("PublicInvitationLongPage", () => {
         "rsvp-reply-date",
       );
     }
+  });
+
+  it("drops the reply request and deadline once no new answer is awaited", () => {
+    const html = renderInvitation(
+      { rsvpDeadlineAt: "2027-01-09T07:00:00.000Z" },
+      false,
+    );
+    expect(html).toContain("Konfirmasi Kehadiran &amp; Informasi Makanan");
+    expect(html).toContain('data-rsvp-slot="true"');
+    expect(html).not.toContain("Mohon konfirmasi");
+    expect(html).not.toContain("rsvp-reply-date");
+    expect(html).not.toContain("Paling lambat");
   });
 
   it("keeps the RSVP slot independent and renders the wishes gallery in section 11", () => {
