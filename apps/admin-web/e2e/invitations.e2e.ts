@@ -863,7 +863,7 @@ test("create: the owner sends the new invitation by recorded WhatsApp with its e
     0,
   );
   await send
-    .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Siapkan Pesan", exact: true })
     .click();
   // No own deadline: [BATAS RSVP] is the general one from the public link read.
   const preview = send.getByLabel("Pratinjau pesan");

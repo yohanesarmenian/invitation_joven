@@ -322,6 +322,15 @@ export class AdminInvitationListItemDto {
   })
   lastOpenedAt?: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      "When a sender marked the message sent (distribution status SENT), else null. Omitted for INVITATION_MANAGER.",
+    format: "date-time",
+    nullable: true,
+    type: String,
+  })
+  sentAt?: string | null;
+
   @ApiProperty({ format: "date-time", nullable: true, type: String })
   rsvpDeadlineAt: string | null;
 

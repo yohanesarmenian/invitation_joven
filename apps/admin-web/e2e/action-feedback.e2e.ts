@@ -72,7 +72,7 @@ test("personal message feedback announces preview, successful copy and read fail
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await page
-    .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Siapkan Pesan", exact: true })
     .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Periksa isi pesan" }),
@@ -84,11 +84,12 @@ test("personal message feedback announces preview, successful copy and read fail
   await expect(page.getByLabel("Bahasa pesan")).toHaveCount(0);
   const text = await preview.inputValue();
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
-  await expect(page.locator("[data-sonner-toast]")).toContainText(
-    "Pesan WhatsApp disalin.",
-  );
+  // The copy is confirmed beside "Tandai terkirim", never recorded by itself.
+  await expect(
+    page.getByRole("group", { name: "Konfirmasi pengiriman" }),
+  ).toContainText("Pesan disalin. Sudah dikirim?");
   await expect
     .poll(async () =>
       // The OS clipboard may pad line ends; compare the visible text only.
@@ -108,7 +109,7 @@ test("personal message feedback announces preview, successful copy and read fail
       },
     });
   });
-  await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Salin Pesan" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "template pesan berubah" }),
   ).toBeVisible();
@@ -127,20 +128,20 @@ test("personal message feedback announces preview, successful copy and read fail
   });
   await signOutFromMenu(page);
   await expect(
-    page.getByRole("button", { name: "Salin pesan WhatsApp" }),
+    page.getByRole("button", { name: "Salin Pesan" }),
   ).toBeDisabled();
   await expect(preview).toHaveValue(
     /Tautan terbaru ditambahkan setelah verifikasi/,
   );
   releaseLogout();
   await expect(
-    page.getByRole("button", { name: "Salin pesan WhatsApp" }),
+    page.getByRole("button", { name: "Salin Pesan" }),
   ).toBeEnabled();
   await page.route("**/api/admin/invitations/*/public-url", (route) =>
     route.fulfill({ status: 503, json: { error: { code: "UNAVAILABLE" } } }),
   );
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveAttribute(
     "data-variant",
@@ -171,10 +172,10 @@ test("personal message clipboard fallback uses a nonfatal warning", async ({
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   await page
-    .getByRole("button", { name: "Siapkan pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Siapkan Pesan", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Papan klip tidak tersedia" }),
@@ -188,7 +189,7 @@ test("WhatsApp receives the template preview only after explicit handoff", async
   await login(page, "list-owner@example.com");
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
   await expect(preview).toHaveValue(/^Dear Greeting 1,\n\nhttp/);
   const text = await preview.inputValue();
@@ -219,7 +220,7 @@ test("a sharing composer mounted during sign-out stays locked", async ({
     .click();
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
   const prepare = page.getByRole("button", {
-    name: "Siapkan pesan WhatsApp",
+    name: "Siapkan Pesan",
   });
   await expect(prepare).toBeDisabled();
   releaseLogout();
@@ -242,7 +243,7 @@ for (const width of [360, 1440]) {
       ).toBeVisible();
       const sharing = page.getByRole("region", { name: "Bagikan undangan" });
       const prepare = sharing.getByRole("button", {
-        name: "Siapkan pesan WhatsApp",
+        name: "Siapkan Pesan",
       });
       await expect(prepare).toBeEnabled();
       const preview = sharing.getByLabel("Pratinjau pesan");

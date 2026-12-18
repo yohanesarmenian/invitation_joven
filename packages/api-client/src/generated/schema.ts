@@ -2491,6 +2491,11 @@ export interface components {
              * @description Omitted for INVITATION_MANAGER.
              */
             lastOpenedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When a sender marked the message sent (distribution status SENT), else null. Omitted for INVITATION_MANAGER.
+             */
+            sentAt?: string | null;
             /** Format: date-time */
             rsvpDeadlineAt: string | null;
             /** Format: date-time */

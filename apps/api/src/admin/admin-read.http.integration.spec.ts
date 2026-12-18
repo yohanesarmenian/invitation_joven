@@ -1049,6 +1049,54 @@ describe("admin read HTTP integration", () => {
     }
   });
 
+  it("lists sentAt only for invitations a sender marked sent", async () => {
+    const session = await createOwnerAndSession();
+    const sentAt = new Date("2026-12-18T09:30:00.000Z");
+    const sent = await createInvitation(credentialService, {
+      displayName: "Sent Family",
+    });
+    const skipped = await createInvitation(credentialService, {
+      displayName: "Skipped Family",
+    });
+    await createInvitation(credentialService, {
+      displayName: "Untouched Family",
+    });
+    await prisma.invitationDistribution.createMany({
+      data: [
+        {
+          invitationId: sent.invitation.id,
+          sentAt,
+          sentByAdminUserId: session.owner.id,
+          sentLinkVersion: 1,
+          status: "SENT",
+        },
+        { invitationId: skipped.invitation.id, status: "SKIPPED" },
+      ],
+    });
+    const list = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: "/api/admin/invitations?sortBy=displayName&sortOrder=asc",
+      });
+
+    expect(list.statusCode).toBe(200);
+    expect(
+      list
+        .json()
+        .items.map((item: { displayName: string; sentAt: string | null }) => [
+          item.displayName,
+          item.sentAt,
+        ]),
+    ).toEqual([
+      ["Sent Family", sentAt.toISOString()],
+      ["Skipped Family", null],
+      ["Untouched Family", null],
+    ]);
+  });
+
   it("filters across the whole wedding and keeps the active overview independent of pagination", async () => {
     const session = await createOwnerAndSession();
     const a = await createEvent({

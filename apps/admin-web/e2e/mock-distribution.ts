@@ -58,6 +58,12 @@ const id = (n: number) =>
 // Per login, so one spec's sends never show up in another spec's queue.
 const worlds = new Map<string, World>();
 
+/** The list's `sentAt`, read like the API's join on invitation_distributions. */
+export function sentAtFor(email: string, invitationId: string) {
+  const row = worlds.get(email)?.rows.find((r) => r.id === invitationId);
+  return row?.status === "SENT" ? row.sentAt : null;
+}
+
 function seed(viewerId: string): World {
   const row = (
     n: number,

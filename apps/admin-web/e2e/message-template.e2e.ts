@@ -53,12 +53,12 @@ test("a saved message template drives the preview and the copied message", async
 
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   await expect(page.getByLabel("Pratinjau pesan")).toHaveValue(
     /^Halo Greeting 1! \[Acara\] http:\/\/localhost:3000\/i\/\S+$/,
   );
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   await expect
@@ -76,7 +76,7 @@ test("a saved message template drives the preview and the copied message", async
   await expect(
     page
       .locator("[data-sonner-toast]")
-      .filter({ hasText: "Pesan WhatsApp disalin." }),
+      .filter({ hasText: "Pesan disalin." }),
   ).toBeVisible();
   expect(await clipboard()).toBe(detailText);
 
@@ -456,10 +456,10 @@ test("sharing uses the assigned template and a one-time override that is never s
   await row("Household 01")
     .getByRole("link", { name: "Household 01", exact: true })
     .click();
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   await expect(page.getByTestId("share-template")).toHaveText("Keluarga Pria");
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))

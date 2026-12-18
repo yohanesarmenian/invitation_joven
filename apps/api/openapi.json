@@ -10992,6 +10992,12 @@
             "format": "date-time",
             "nullable": true
           },
+          "sentAt": {
+            "type": "string",
+            "description": "When a sender marked the message sent (distribution status SENT), else null. Omitted for INVITATION_MANAGER.",
+            "format": "date-time",
+            "nullable": true
+          },
           "rsvpDeadlineAt": {
             "type": "string",
             "format": "date-time",

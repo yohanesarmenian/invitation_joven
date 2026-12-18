@@ -177,6 +177,7 @@ createServer(async (request, response) => {
       "openCount",
       "firstOpenedAt",
       "lastOpenedAt",
+      "sentAt",
       "opened",
       "unopened",
     ]);

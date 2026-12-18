@@ -39,6 +39,8 @@ import { Textarea } from "./ui/textarea";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
 import { FormActions } from "./ui/form-actions";
 
+const PENDING_LINK = "[Tautan terbaru ditambahkan setelah verifikasi]";
+
 /** deadlineAt: the effective RSVP deadline the preview shows; kept when the bearer link is cleared. */
 type Draft = {
   context: MessageContext;
@@ -71,6 +73,8 @@ export function PersonalInviteMessage({
   // One-time override; never saved and reset with every fresh preview.
   const [choice, setChoice] = useState(AS_ASSIGNED);
   const [link, setLink] = useState<string>();
+  // The prompt to mark the send reads "Pesan disalin" until the message changes or WhatsApp opens.
+  const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<{
     tone: FeedbackTone;
     text: string;
@@ -177,6 +181,7 @@ export function PersonalInviteMessage({
       const deadlineAt = result.data.effectiveRsvpDeadlineAt ?? null;
       const context = details.data;
       setLink(publicUrl);
+      if (action !== "copy") setCopied(false);
       if (action === "template" || !draft) {
         setDraft({ context, version: publicTokenVersion, deadlineAt });
         setChoice(AS_ASSIGNED);
@@ -204,6 +209,7 @@ export function PersonalInviteMessage({
       const deadlineMoved = !change && text !== fill(draft.deadlineAt);
       if (change || !resolved || deadlineMoved) {
         setDraft({ context, version: publicTokenVersion, deadlineAt });
+        setCopied(false);
         if (change === "choice" || change === "assignment")
           setChoice(AS_ASSIGNED);
         setFeedback({
@@ -249,7 +255,9 @@ export function PersonalInviteMessage({
         await navigator.clipboard.writeText(text);
         if (!controller.signal.aborted) {
           setFeedback(undefined);
-          toast.success("Pesan WhatsApp disalin.");
+          setCopied(true);
+          // Otherwise the confirmation below says it, next to "Tandai terkirim".
+          if (!send || send.status === "SENT") toast.success("Pesan disalin.");
         }
       } catch {
         if (controller.signal.aborted) return;
@@ -276,15 +284,20 @@ export function PersonalInviteMessage({
 
   const busy = !hydrated || pending || signingOut;
   const resolved = draft && resolveShare(draft.context, choice);
+  const shownLink = link ?? PENDING_LINK;
+  const message =
+    draft &&
+    fillMessageTemplate(resolved?.body ?? "", {
+      name: draft.context.name,
+      link: shownLink,
+      deadlineAt: draft.deadlineAt,
+    });
+  // Only a message that carries the invitation link can be marked sent from here.
+  const sendable = Boolean(
+    resolved && message && hasInvitationLink(message, shownLink),
+  );
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
-      {send && (
-        <SendConfirmation
-          prepared={send}
-          csrfToken={csrfToken}
-          onChange={setSend}
-        />
-      )}
       <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
         <Button
           ref={prepare}
@@ -292,7 +305,7 @@ export function PersonalInviteMessage({
           disabled={busy}
           onClick={() => void share("template")}
         >
-          {draft ? "Muat ulang pesan" : "Siapkan pesan WhatsApp"}
+          {draft ? "Muat ulang pesan" : "Siapkan Pesan"}
         </Button>
         {copyLink}
       </div>
@@ -313,11 +326,7 @@ export function PersonalInviteMessage({
               lang="id"
               rows={12}
               className="max-h-96"
-              value={fillMessageTemplate(resolved?.body ?? "", {
-                name: draft.context.name,
-                link: link ?? "[Tautan terbaru ditambahkan setelah verifikasi]",
-                deadlineAt: draft.deadlineAt,
-              })}
+              value={message}
               readOnly
             />
             <FieldDescription>
@@ -334,8 +343,7 @@ export function PersonalInviteMessage({
           </Field>
           <div className="col-span-full flex flex-col gap-2">
             <p className="text-muted-foreground">
-              Periksa penerima di WhatsApp sebelum mengirim.{" "}
-              {NOT_PROOF_OF_DELIVERY}
+              Periksa penerima sebelum mengirim. {NOT_PROOF_OF_DELIVERY}
             </p>
             <FormActions>
               <Button
@@ -344,6 +352,7 @@ export function PersonalInviteMessage({
                 onClick={() => {
                   setDraft(undefined);
                   setLink(undefined);
+                  setCopied(false);
                   setFeedback(undefined);
                   prepare.current?.focus();
                 }}
@@ -357,7 +366,7 @@ export function PersonalInviteMessage({
                 onClick={() => void share("copy")}
                 type="button"
               >
-                Salin pesan WhatsApp
+                Salin Pesan
               </Button>
               <Button
                 disabled={busy}
@@ -369,6 +378,14 @@ export function PersonalInviteMessage({
             </FormActions>
           </div>
         </div>
+      )}
+      {send && (
+        <SendConfirmation
+          prepared={send}
+          csrfToken={csrfToken}
+          onChange={setSend}
+          ready={sendable ? (copied ? "copied" : "prepared") : undefined}
+        />
       )}
       {pending && <p role="status">Memeriksa tautan dan detail undangan…</p>}
       {feedback && (

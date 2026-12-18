@@ -225,20 +225,24 @@ export function useHandoffReturn(invitationId: string, csrfToken?: string) {
 }
 
 /**
- * Status, number and, after a handoff, the explicit "Tandai terkirim". Survives a refresh:
- * the server keeps "WhatsApp dibuka" until the sender confirms or the row changes.
+ * Status, number and the explicit "Tandai terkirim", offered once the message is ready or after a
+ * handoff. The handoff prompt survives a refresh: the server keeps "WhatsApp dibuka" until the
+ * sender confirms or the row changes.
  */
 export function SendConfirmation({
   prepared,
   csrfToken,
   onChange,
   phone = false,
+  ready,
 }: {
   prepared: DistributionPrepared;
   csrfToken: string;
   onChange: (next: DistributionPrepared) => void;
   /** The list dialog names the number; the detail already shows it in Ringkasan. */
   phone?: boolean;
+  /** The sender has the message in hand, for any channel: prepared, or just copied. */
+  ready?: "prepared" | "copied";
 }) {
   const hydrated = useHydrated();
   const [busy, setBusy] = useState(false);
@@ -255,10 +259,9 @@ export function SendConfirmation({
     };
   }, []);
   const id = prepared.invitationId;
-  const awaiting =
-    prepared.status !== "SENT" &&
-    !dismissed &&
-    (prepared.needsCheck || (hydrated && handedOff(id)));
+  const handoff =
+    !dismissed && (prepared.needsCheck || (hydrated && handedOff(id)));
+  const awaiting = prepared.status !== "SENT" && (handoff || Boolean(ready));
 
   async function confirm() {
     if (inFlight.current) return;
@@ -316,7 +319,13 @@ export function SendConfirmation({
           aria-label="Konfirmasi pengiriman"
           className="grid gap-2 rounded-lg border p-3"
         >
-          <p className="font-medium">Sudah menekan Kirim di WhatsApp?</p>
+          <p className="font-medium" aria-live="polite">
+            {ready === "copied"
+              ? "Pesan disalin. Sudah dikirim?"
+              : handoff
+                ? "Sudah menekan Kirim di WhatsApp?"
+                : "Sudah mengirim pesan ini?"}
+          </p>
           <p className="text-muted-foreground">
             {prepared.opened &&
               `WhatsApp dibuka ${formatWibShort(prepared.opened.at)}. `}
@@ -331,17 +340,19 @@ export function SendConfirmation({
             >
               {busy ? "Menyimpan…" : "Tandai terkirim"}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => {
-                setDismissed(true);
-                forgetHandoff(id);
-              }}
-            >
-              Belum terkirim
-            </Button>
+            {handoff && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setDismissed(true);
+                  forgetHandoff(id);
+                }}
+              >
+                Belum terkirim
+              </Button>
+            )}
           </div>
         </div>
       )}

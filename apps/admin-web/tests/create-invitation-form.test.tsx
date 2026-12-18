@@ -228,7 +228,7 @@ it("success offers OWNER the recorded WhatsApp send to the stored number before 
   expect(prepared).toHaveBeenCalledWith(invitationId, true);
   expect(html).toContain("Dita");
   expect(html).toContain("+6281234567890");
-  const send = html.indexOf("Siapkan pesan WhatsApp");
+  const send = html.indexOf("Siapkan Pesan");
   expect(send).toBeGreaterThan(html.indexOf("Kirim lewat WhatsApp"));
   expect(send).toBeLessThan(html.indexOf('id="created-public-url"'));
   // One primary action: copying the link steps back once WhatsApp leads.
@@ -248,7 +248,7 @@ it("success without a stored number, or before it loads, offers only the link to
   ]);
   const blank = created(true);
   expect(blank).toContain("Nomor WhatsApp belum diisi.");
-  expect(blank).not.toContain("Siapkan pesan WhatsApp");
+  expect(blank).not.toContain("Siapkan Pesan");
   expect(blank).toMatch(/data-variant="default"[^>]*>Salin tautan</);
   genericWhatsApp(blank);
   prepared.mockReturnValue([undefined, vi.fn(), { kind: "unavailable" }]);
@@ -256,7 +256,7 @@ it("success without a stored number, or before it loads, offers only the link to
   prepared.mockReturnValue([undefined, vi.fn(), undefined]);
   const loading = created(true);
   expect(loading).toContain("Memuat nomor WhatsApp…");
-  expect(loading).not.toContain("Siapkan pesan WhatsApp");
+  expect(loading).not.toContain("Siapkan Pesan");
 });
 
 it("success gives other roles the link and the way to manage it, never WhatsApp", () => {

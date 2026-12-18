@@ -17,6 +17,7 @@ import {
   setGeneralTemplate,
 } from "./mock-message-templates";
 import { MOCK_GENERAL_DEADLINE } from "./mock-reports";
+import { sentAtFor } from "./mock-distribution";
 import { formatRsvpDeadline } from "../src/invitations/message-template";
 type Row = AdminInvitationListResponse["items"][number];
 type Detail = AdminInvitationDetailResponse["invitation"];
@@ -140,6 +141,7 @@ function rowsFor(email: string) {
       updatedAt: current.updatedAt,
       eligibleEvents: current.eligibility.map(({ event }) => event),
       messageTemplate: assignedTemplate(email, row.id),
+      sentAt: sentAtFor(email, row.id),
     };
   });
 }
