@@ -31,7 +31,13 @@ export default async function ProtectedLayout({
         <SessionGuard auth={session.auth} />
       </AdminShell>
       {/* Bottom corner: never over the breadcrumb, h1 or a dialog title; one toast at a time. */}
-      <Toaster position="bottom-right" visibleToasts={1} richColors={false} />
+      <Toaster
+        position="bottom-right"
+        visibleToasts={1}
+        richColors={false}
+        offset={{ bottom: "var(--toast-bottom, 24px)" }}
+        mobileOffset={{ bottom: "var(--toast-bottom, 16px)" }}
+      />
       <PasswordUpdatedToast />
     </>
   );

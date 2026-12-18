@@ -25,6 +25,20 @@ const MIXED_SELECTION =
   "Undangan aktif dan yang diarsipkan tidak bisa dipilih bersamaan.";
 const noun = { invitation: "undangan", message: "ucapan" };
 
+// Lifts the bottom-corner toasts above the sticky bar so a lasting notice never covers its buttons.
+function clearToasts(bar: HTMLDivElement) {
+  const root = document.documentElement.style;
+  // bottom-4 plus an 8px gap.
+  const observer = new ResizeObserver(() =>
+    root.setProperty("--toast-bottom", `${bar.offsetHeight + 24}px`),
+  );
+  observer.observe(bar);
+  return () => {
+    observer.disconnect();
+    root.removeProperty("--toast-bottom");
+  };
+}
+
 const Selection = createContext<{
   eligible: string[];
   allLabel: string;
@@ -216,6 +230,7 @@ export function BulkActions({
       {children}
       {count > 0 && (
         <div
+          ref={clearToasts}
           role="region"
           aria-label={`Pilihan ${noun[kind]}`}
           className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-md"
