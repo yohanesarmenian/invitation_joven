@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { formatWibShort } from "../src/forms/wib-date-time";
 import { displayPhone } from "../src/invitations/phone";
 import {
   GENERAL_TEMPLATE,
@@ -456,20 +455,6 @@ export function DistributionTable({
                     <DistributionStatusBadge
                       status={item.needsCheck ? "NEEDS_CHECK" : item.status}
                     />
-                    {item.status === "SENT" && item.sentAt && (
-                      <span className="mt-1 block text-xs text-muted-foreground tabular-nums">
-                        <time dateTime={item.sentAt}>
-                          {formatWibShort(item.sentAt)}
-                        </time>
-                        {item.sentByEmail &&
-                          item.sentByEmail !== item.assignee?.email && (
-                            <span className="hidden wrap-anywhere xl:inline">
-                              {" "}
-                              · {item.sentByEmail}
-                            </span>
-                          )}
-                      </span>
-                    )}
                     {item.linkChangedAfterSend && (
                       <span className="mt-1 block text-xs text-warning-foreground">
                         Tautan diganti setelah dikirim

@@ -183,6 +183,10 @@ test("detail: the owner's prompt survives a refresh and a double confirm records
   await expect(page.getByTestId("send-status")).toContainText(
     "Ditandai terkirim",
   );
+  // The detail is where the owner reads who marked it sent and when.
+  await expect(page.getByTestId("send-status")).toContainText(
+    /oleh owner-wa-detail@example\.com \(\d{1,2} \w{3}, \d{2}\.\d{2}\)/,
+  );
   await expect(prompt(page)).toHaveCount(0);
 });
 
