@@ -341,6 +341,8 @@ export async function mockInvitations(
       const parts = url.pathname.split("/");
       const id = parts[4];
       const action = parts[5];
+      // A detail read may come first (the dashboard no longer lists invitations), so seed the rows.
+      if (id) rowsFor(session.email);
       let current = id ? details.get(stateKey(session.email, id)) : undefined;
       if (!current && id === detail.invitation.id) {
         current = cloneDetail(detail.invitation);

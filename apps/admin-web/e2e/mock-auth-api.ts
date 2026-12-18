@@ -256,6 +256,10 @@ createServer(async (request, response) => {
                   name: "Wedding ceremony",
                 },
                 expectedAttendeeCount: 11,
+                acceptedInvitations: 5,
+                pendingInvitations: 3,
+                pendingEstimate: 7,
+                estimatedTotal: 18,
               },
               {
                 event: {
@@ -264,6 +268,10 @@ createServer(async (request, response) => {
                   name: "Reception",
                 },
                 expectedAttendeeCount: 6,
+                acceptedInvitations: 4,
+                pendingInvitations: 0,
+                pendingEstimate: 0,
+                estimatedTotal: 6,
               },
             ],
       }),

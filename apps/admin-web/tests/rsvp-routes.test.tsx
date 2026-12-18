@@ -185,14 +185,32 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
       rsvp={rsvpDetail.rsvp}
       history={[
         {
+          id: "33333333-3333-4333-8333-333333333333",
+          createdAt: "2026-11-10T01:00:00Z",
+          action: "INITIAL_SUBMISSION",
+          actorCategory: "GUEST_LINK",
+          actorRole: null,
+          actorAdminUserId: null,
+          actorEmail: null,
+          revision: 1,
+          overrideReason: null,
+          summary: [
+            "Hadir · 3 orang (2 dewasa, 1 anak) · Reception 3",
+            "Catatan makanan: None",
+          ],
+          changes: [],
+        },
+        {
           id: "11111111-1111-4111-8111-111111111111",
           createdAt: "2026-11-11T03:15:00Z",
           action: "OWNER_OVERRIDE",
           actorCategory: "ADMIN",
           actorRole: "OWNER",
           actorAdminUserId: "22222222-2222-4222-8222-222222222222",
+          actorEmail: "owner@example.com",
           revision: 123,
           overrideReason: "Reception assistance",
+          summary: [],
           changes: [
             {
               field: "dietaryNotes",
@@ -210,12 +228,20 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
     "11 Nov 2026, 10.15",
     "WIB",
     "Diubah oleh pemilik",
-    "Pemilik",
     "Reception assistance",
     "Dietary requirements",
     "&lt;script&gt;",
   ])
     expect(html).toContain(value);
+  const [first, second] = html.split("<li").slice(1);
+  // The first answer reads as a summary, with the guest link as the actor and no arrows.
+  expect(first).toContain("RSVP pertama");
+  expect(first).toContain("Pemegang tautan undangan");
+  expect(first).toContain("Hadir · 3 orang (2 dewasa, 1 anak) · Reception 3");
+  expect(first).not.toContain("→");
+  // Later entries name the admin by email and list only what changed.
+  expect(second).toContain("owner@example.com");
+  expect(second).toContain("None → &lt;script&gt;synthetic&lt;/script&gt;");
   expect(html).not.toContain("<script>");
   expect(html).not.toContain("v123");
   expect(html).not.toContain("Accepted v3");
@@ -292,10 +318,12 @@ it("renders RSVP detail as one summary card plus the tables and history", () => 
     "Diubah oleh pemilik",
     "Email pengubah",
     "Alasan perubahan",
-  ]) {
-    expect(summary).not.toContain(`>${label}</dt>`);
-    expect(history).toContain(`>${label}</dt>`);
-  }
+  ])
+    expect(html).not.toContain(`>${label}</dt>`);
+  // The current answer's author is one line, with the reason only when given.
+  expect(history).toContain("Diubah oleh owner@example.com · ");
+  expect(history).toContain("Alasan: Guest replied by phone");
+  expect(summary).not.toContain("owner@example.com");
   expect(history).toMatch(
     new RegExp(`datetime="${rsvpDetail.rsvp.updatedAt}"`, "i"),
   );

@@ -3,6 +3,17 @@ import type { UpdateAdminGuestMessageResponse as GuestMessageItem } from "@weddi
 import { hiddenMessageItem, messageItem } from "../tests/message-fixtures";
 
 const csrfRejected = new Set<string>();
+// Row 11 (second newest) for every session: longer than the row clamp and the dialog box, with guest line breaks.
+export const LONG_WISH = [
+  "Selamat menempuh hidup baru untuk kalian berdua!",
+  "",
+  "Kami sekeluarga ikut berbahagia mendengar kabar ini. Semoga rumah tangga kalian selalu dipenuhi kasih, kesabaran, dan tawa, dan semoga setiap tantangan justru membuat kalian makin dekat satu sama lain.",
+  "",
+  "Mohon maaf kami belum bisa hadir di resepsi karena masih bertugas di luar kota, tetapi doa kami menyertai kalian sepanjang hari bahagia itu.",
+  "",
+  "Peluk hangat,",
+  "Keluarga besar Om Hendra di Bandung",
+].join("\n");
 const state = new Map<string, GuestMessageItem[]>();
 
 function rowsFor(email: string) {
@@ -44,7 +55,9 @@ function rowsFor(email: string) {
           message:
             index === 0
               ? "Congratulations from <script>window.__xss = true</script>"
-              : `Message body ${index + 1}`,
+              : index === 10
+                ? LONG_WISH
+                : `Message body ${index + 1}`,
           createdAt: new Date(Date.UTC(2026, 9, 1, 1, index, 0)).toISOString(),
           isHidden: index % 3 === 0,
         };

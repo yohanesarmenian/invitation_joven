@@ -108,8 +108,41 @@ export class AdminDashboardExpectedByEventDto {
   @ApiProperty({ type: () => AdminDashboardEventDto })
   event: AdminDashboardEventDto;
 
-  @ApiProperty({ minimum: 0, type: Number })
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Confirmed people: accepted RSVPs attending this event.",
+  })
   expectedAttendeeCount: number;
+
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Eligible invitations that answered Hadir for this event.",
+  })
+  acceptedInvitations: number;
+
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Eligible invitations without an answer (no RSVP or PENDING).",
+  })
+  pendingInvitations: number;
+
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description:
+      "Maximum people from pending invitations: 1, plus 1 when a partner is allowed, plus the expected children.",
+  })
+  pendingEstimate: number;
+
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "expectedAttendeeCount + pendingEstimate.",
+  })
+  estimatedTotal: number;
 }
 
 export class AdminDashboardResponseDto {
@@ -119,7 +152,11 @@ export class AdminDashboardResponseDto {
   @ApiProperty({ type: () => AdminDashboardRsvpMetricsDto })
   rsvp: AdminDashboardRsvpMetricsDto;
 
-  @ApiProperty({ type: () => [AdminDashboardExpectedByEventDto] })
+  @ApiProperty({
+    type: () => [AdminDashboardExpectedByEventDto],
+    description:
+      "One row per active event in display order, zeros included. Active, non-walk-in invitations only.",
+  })
   expectedByEvent: AdminDashboardExpectedByEventDto[];
 }
 
@@ -682,8 +719,25 @@ export class AdminRsvpHistoryEntryDto {
   revision: number;
   @ApiProperty({ type: String, nullable: true })
   overrideReason: string | null;
-  @ApiProperty({ type: () => [AdminRsvpHistoryChangeDto] })
+  @ApiProperty({
+    type: [String],
+    description:
+      "Indonesian summary of the saved answer. Filled when the entry has no earlier answer to compare, or nothing visible changed; empty otherwise.",
+  })
+  summary: string[];
+  @ApiProperty({
+    type: () => [AdminRsvpHistoryChangeDto],
+    description:
+      "Indonesian before/after of the answer fields that changed (Kehadiran, Jumlah hadir, Dewasa, Anak, Acara, Catatan makanan), derived at read time from the stored snapshots.",
+  })
   changes: AdminRsvpHistoryChangeDto[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      "Email of the admin who made the change; null for guest-link changes or a removed admin.",
+  })
+  actorEmail: string | null;
 }
 
 export class AdminRsvpDetailResponseDto {

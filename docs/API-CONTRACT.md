@@ -53,7 +53,7 @@ See [WALKIN-ATTENDANCE.md](WALKIN-ATTENDANCE.md) for the four new OWNER/GUEST_MA
 
 ## Phase 4B — saved RSVP confirmation and history
 
-See [RSVP confirmation and audit contract](RSVP-CONFIRMATION-HISTORY.md). Dedicated public RSVP GET additionally returns required `canEdit: boolean` and `editBlockedReason: "DEADLINE_PASSED" | "CHECKED_IN" | null`. PUT keeps its existing response shape. The existing OWNER-only Admin RSVP detail response additionally returns `history[]` with timestamp, action, actor metadata, internal revision, reason and normalized field changes. Public APIs never return history. Generated OpenAPI/API-client types are authoritative for field shapes.
+See [RSVP confirmation and audit contract](RSVP-CONFIRMATION-HISTORY.md). Dedicated public RSVP GET additionally returns required `canEdit: boolean` and `editBlockedReason: "DEADLINE_PASSED" | "CHECKED_IN" | null`. PUT keeps its existing response shape. The existing OWNER-only Admin RSVP detail response additionally returns `history[]` with timestamp, action, actor metadata, internal revision, reason, `actorEmail` (admin entries only, `null` for guest-link entries) and display wording derived from the stored snapshots: the first answer (or a revision that kept the same answer) has Indonesian `summary` lines and empty `changes`; a later revision has empty `summary` and only the changed fields in `changes` (`Kehadiran`, `Jumlah hadir`, `Dewasa`, `Anak`, `Acara`, `Catatan makanan`; only `Kehadiran` and `Catatan makanan` when the new answer is not `ACCEPTED`). Stored rows are never rewritten; legacy-shaped snapshots are read leniently. Public APIs never return history. Generated OpenAPI/API-client types are authoritative for field shapes.
 
 Current-version genuine no-ops return canonical RSVP/pass without a revision increment or audit event. Every effective guest/OWNER mutation and audit append commit atomically; audit failure rolls back the mutation. Deadline, check-in and stale-version validation precede the no-op decision. An uncertain mutation must be reconciled by GET before another explicit save.
 
@@ -80,8 +80,8 @@ Manual invitation-message preview uses the existing OWNER public-url read. The O
 All reporting endpoints are read-only, OWNER-only, use the shared session enforcement, and return `Cache-Control: no-store`. Staff and forced-password-change sessions are denied. No credential, credential hash, pass, QR payload, notes intended for internal administration, or guest message content is projected.
 
 - `GET /api/admin/reports/summary`: optional `archived=exclude|include` (default exclude), optional UUID `eventId`. Returns `generatedAt` (UTC ISO instant), `archived`, and `events[]`: event id/name/isActive, expectedAttendeeCount and expectedHouseholds from accepted attending RSVP selections, actualAttendeeCount and checkedInHouseholds from persisted CheckinRecord, and notArrivedHouseholds from accepted attending selections with no record for that household/event. Includes catalog events even at zero; retains historical inactive events. The counts are independently aggregated to avoid joins multiplying attendance.
-- `GET /api/admin/reports/households`: same filters, `kind=RSVP|CHECKIN|NOT_ARRIVED` (default RSVP), shared `page`/`pageSize` defaults and limits. Fixed sort displayName ASC, invitationId ASC, eventId ASC. Returns generatedAt, items and shared page metadata. RSVP is one row per household, including no response as PENDING; eventId restricts to households eligible for that event. CHECKIN is one confirmed household/event record; NOT_ARRIVED is one accepted attending household/event without a record. RSVP rows have no per-event counts. All rows include invitationId, displayName, invitationStatus, rsvpStatus, dietaryNotes, rsvpHouseholdSize (sum of RSVPAttendee.quantity), nullable eventId/eventName/expectedAttendeeCount/actualAttendeeCount/checkedInAt/method/operatorEmail. RSVP size describes intended household composition, not actual attendance. Dietary notes and operator email are OWNER-only personal data.
-- `GET /api/admin/reports/export`: same filters, `kind=SUMMARY|RSVP|CHECKIN|NOT_ARRIVED` (default SUMMARY); no pagination. CSV uses the same projections/sort. Export limit is 10,000 detail rows; exceeding it returns `409 REPORT_TOO_LARGE` and requires an event filter. UTF-8 BOM, CRLF, escaped quotes/newlines, neutralized spreadsheet formulas. UTC timestamps have explicit `Utc` headers. Filename is static per report kind. Never accepts user filenames or formula strings as expressions.
+- `GET /api/admin/reports/households`: same filters, `kind=RSVP|CHECKIN|NOT_ARRIVED` (default RSVP), optional `rsvpStatus=PENDING|ACCEPTED|DECLINED` (no RSVP counts as PENDING; any other value is `400`), shared `page`/`pageSize` defaults and limits. Fixed sort displayName ASC, invitationId ASC, eventId ASC. Returns generatedAt, items and shared page metadata. RSVP is one row per household, including no response as PENDING; eventId restricts to households eligible for that event. CHECKIN is one confirmed household/event record; NOT_ARRIVED is one accepted attending household/event without a record. RSVP rows carry `eventCounts[]` (`eventId`, `expectedAttendeeCount`) for the attending selections of an ACCEPTED RSVP, in event display order and the same event scope as the filter; other kinds return `[]`. All rows include invitationId, displayName, invitationStatus, rsvpStatus, dietaryNotes, rsvpHouseholdSize (sum of RSVPAttendee.quantity), nullable rsvpId, adultCount and childCount (children are `ADDITIONAL_CHILD` plus named invitees in the `CHILD` category; everyone else is an adult), nullable eventId/eventName/expectedAttendeeCount/actualAttendeeCount/checkedInAt/method/operatorEmail. RSVP size describes intended household composition, not actual attendance. Dietary notes and operator email are OWNER-only personal data.
+- `GET /api/admin/reports/export`: same filters, `kind=SUMMARY|RSVP|CHECKIN|NOT_ARRIVED` (default SUMMARY); no pagination and no `rsvpStatus` filter. CSV uses the same projections/sort, then `adultCount`, `childCount` and, for `kind=RSVP`, one people column per in-scope event headed by the event name (0 when the household is not attending). The RSVP Excel export adds `Dewasa` and `Anak` columns. Export limit is 10,000 detail rows; exceeding it returns `409 REPORT_TOO_LARGE` and requires an event filter. UTF-8 BOM, CRLF, escaped quotes/newlines, neutralized spreadsheet formulas. UTC timestamps have explicit `Utc` headers. Filename is static per report kind. Never accepts user filenames or formula strings as expressions.
 - `GET /api/admin/reports/export.xlsx`: OWNER-only RSVP workbook with the same `eventId` and `archived` filters and 10,000-detail-row limit. `Detail RSVP` has one row per matching invitation and one confirmed headcount column per selected session. `Ringkasan per sesi` sums those headcounts and counts matching accepted invitations in the same snapshot. Guest text is stored as text cells. The private attachment uses `Cache-Control: no-store`.
 
 Unknown query keys/invalid values return `400 VALIDATION_ERROR`. Each response/export is a repeatable-read database snapshot; separate refresh/export requests can reflect later commits. UI displays freshness and offers explicit refresh. No real-time stream, new tables or migrations.
@@ -843,7 +843,11 @@ Response:
         "slug": "holy-matrimony",
         "name": "Holy Matrimony"
       },
-      "expectedAttendeeCount": 120
+      "expectedAttendeeCount": 120,
+      "acceptedInvitations": 45,
+      "pendingInvitations": 30,
+      "pendingEstimate": 70,
+      "estimatedTotal": 190
     }
   ]
 }
@@ -856,7 +860,12 @@ Definitions:
 - `invitations.openedActive`: `ACTIVE` invitation with `openCount > 0`.
 - `rsvp.accepted` / `rsvp.declined`: `RSVP.status` counts belonging to `ACTIVE` invitations.
 - `rsvp.pending`: `ACTIVE` invitations with **no RSVP row** or with an RSVP row whose status is `PENDING`. RSVP rows are created lazily, so an absent row is the normal pending state.
-- `expectedByEvent[].expectedAttendeeCount`: for `ACTIVE` invitations with an `ACCEPTED` RSVP, the sum of `RSVPEventSelection.expectedAttendeeCount` over attending selections, grouped by `Event`.
+- `expectedByEvent[].expectedAttendeeCount`: for `ACTIVE` invitations with an `ACCEPTED` RSVP, the sum of `RSVPEventSelection.expectedAttendeeCount` over attending selections, grouped by `Event`, excluding walk-in invitations (equals the Katering live `rsvpExpected`).
+- `expectedByEvent` has one row per active event in display order, zeros included.
+- `expectedByEvent[].acceptedInvitations`: households counted in `expectedAttendeeCount`.
+- `expectedByEvent[].pendingInvitations`: `ACTIVE`, non-walk-in invitations eligible for the event (`InvitationEvent`) with no RSVP or a `PENDING` one.
+- `expectedByEvent[].pendingEstimate`: the maximum those pending households may bring, `1 + (allowPlusOne ? 1 : 0) + maxAdditionalChildren` each.
+- `expectedByEvent[].estimatedTotal`: `expectedAttendeeCount + pendingEstimate`.
 
 Archived invitations are excluded from every `rsvp` and `expectedByEvent` metric and are reported only through `invitations.archived`.
 

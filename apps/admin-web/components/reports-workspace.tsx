@@ -2,6 +2,7 @@
 import { formatWib } from "../src/forms/wib-date-time";
 import { toast } from "sonner";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as api from "../src/reports/client";
 import { sessionEnded } from "../src/auth/session-expiry";
@@ -25,8 +26,17 @@ import { RsvpStatusBadge } from "./status-badge";
 import { ListFooter } from "./list-footer";
 import { ActionFeedback } from "./action-feedback";
 import { homeLink, LoadError, PageError } from "./page-error";
+import { StatusTabs } from "./status-tabs";
+import { ClampedText } from "./clamped-text";
 
-// Column headers stay on one line; row headers (names) may wrap.
+type RsvpStatus = api.RsvpStatusFilter | "";
+const statusOptions = [
+  ["ACCEPTED", "Hadir", "accepted"],
+  ["PENDING", "Belum menjawab", "pending"],
+  ["DECLINED", "Tidak hadir", "declined"],
+  ["", "Semua", "invitations"],
+] as const;
+
 function ReportTable({
   label,
   children,
@@ -90,6 +100,7 @@ export function ReportsWorkspace({
     [rows, setRows] = useState(initial?.list ?? null),
     [eventId, setEvent] = useState(""),
     [archived, setArchived] = useState(false),
+    [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>("ACCEPTED"),
     [page, setPage] = useState(1),
     [reload, setReload] = useState(0),
     [loading, setLoading] = useState(!initial),
@@ -99,7 +110,7 @@ export function ReportsWorkspace({
   const [eventOptions, setEventOptions] = useState<api.Summary["events"]>(
     initial?.summary.events ?? [],
   );
-  const readKey = `${archived}|${eventId}|${page}|${reload}`;
+  const readKey = `${archived}|${eventId}|${rsvpStatus}|${page}|${reload}`;
   // A ref, not a flag: StrictMode re-runs the effect and must skip it again.
   const skip = useRef(initial ? readKey : "");
   useEffect(() => {
@@ -112,7 +123,7 @@ export function ReportsWorkspace({
     };
     void Promise.all([
       api.summary(filter),
-      api.list(filter, "RSVP", page),
+      api.list(filter, "RSVP", page, rsvpStatus || undefined),
     ]).then(([s, r]) => {
       if (!live) return;
       setLoading(false);
@@ -146,7 +157,7 @@ export function ReportsWorkspace({
     return () => {
       live = false;
     };
-  }, [archived, eventId, page, reload, router, readKey]);
+  }, [archived, eventId, rsvpStatus, page, reload, router, readKey]);
   function changed() {
     epoch.current++;
     setLoading(true);
@@ -210,6 +221,12 @@ export function ReportsWorkspace({
         : "File CSV diunduh. Jaga kerahasiaan catatan makanan dan data staf.",
     );
   }
+  // Same event scope as the row counts: the chosen event, or every listed event.
+  const eventColumns = (summary?.events ?? []).filter(
+    (event) => !eventId || event.id === eventId,
+  );
+  const sideTotal = (key: (typeof statusOptions)[number][2]) =>
+    (summary?.sides ?? []).reduce((sum, side) => sum + side[key], 0);
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-4" aria-label="Filter laporan RSVP">
@@ -361,35 +378,85 @@ export function ReportsWorkspace({
             <CardTitle asChild>
               <h2 className="text-base">Rincian per undangan</h2>
             </CardTitle>
+            <StatusTabs
+              label="Saring rincian menurut jawaban RSVP"
+              value={rsvpStatus}
+              options={statusOptions.map(
+                ([status, text, key]) =>
+                  [status, text, sideTotal(key)] as const,
+              )}
+              href={() => "/reports?tab=rsvp"}
+              onChange={(status) => {
+                changed();
+                setRsvpStatus(status);
+              }}
+            />
             {rows.items.length === 0 ? (
               <p>Tidak ada undangan yang cocok</p>
             ) : (
               <ReportTable label="Satu baris per undangan">
                 <TableHeader>
                   <TableRow>
-                    {["Undangan", "RSVP", "Jumlah tamu", "Catatan makanan"].map(
-                      (label) => (
-                        <TableHead scope="col" key={label}>
-                          {label}
-                        </TableHead>
-                      ),
-                    )}
+                    {[
+                      "Undangan",
+                      "RSVP",
+                      ...eventColumns.map((event) => event.name),
+                      "Catatan makanan",
+                    ].map((label, index) => (
+                      <TableHead scope="col" key={`${index}-${label}`}>
+                        {label}
+                      </TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.items.map((r) => (
                     <TableRow key={`${r.invitationId}-${r.eventId ?? "rsvp"}`}>
                       <TableHead scope="row">
-                        {r.displayName}
+                        <Link
+                          href={
+                            r.rsvpId
+                              ? `/rsvps/${r.rsvpId}`
+                              : `/invitations/${r.invitationId}`
+                          }
+                          prefetch={false}
+                          className="underline underline-offset-4"
+                        >
+                          {r.displayName}
+                        </Link>
                         {r.invitationStatus === "ARCHIVED"
                           ? " (diarsipkan)"
                           : ""}
+                        {r.rsvpStatus === "ACCEPTED" && (
+                          <span className="block text-sm font-normal text-muted-foreground">
+                            {r.adultCount} dewasa
+                            {r.childCount ? ` · ${r.childCount} anak` : ""}
+                          </span>
+                        )}
                       </TableHead>
                       <TableCell>
                         <RsvpStatusBadge status={r.rsvpStatus} />
                       </TableCell>
-                      <TableCell>{r.rsvpHouseholdSize}</TableCell>
-                      <TableCell>{r.dietaryNotes ?? "—"}</TableCell>
+                      {eventColumns.map((event) => {
+                        const people = r.eventCounts.find(
+                          (count) => count.eventId === event.id,
+                        )?.expectedAttendeeCount;
+                        return (
+                          <TableCell key={event.id} className="tabular-nums">
+                            {people ?? "—"}
+                          </TableCell>
+                        );
+                      })}
+                      <TableCell>
+                        {r.dietaryNotes ? (
+                          <ClampedText
+                            text={r.dietaryNotes}
+                            className="max-w-80 min-w-48"
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

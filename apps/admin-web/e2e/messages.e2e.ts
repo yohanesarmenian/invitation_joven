@@ -7,6 +7,7 @@ import {
   rowMenuTrigger,
 } from "./helpers/row-menu";
 import { deleteDialogLook } from "./helpers/delete-dialog";
+import { LONG_WISH } from "./mock-messages";
 
 async function login(page: Page, email = "message-owner@example.com") {
   await page.goto("/login");
@@ -607,4 +608,73 @@ test("message list fits all required widths", async ({ page }) => {
       .evaluate((body) => body.scrollWidth);
     expect(bodyWidth).toBeLessThanOrEqual(width + 1);
   }
+});
+
+test("a clamped wish expands in its row and every moderation dialog quotes it whole", async ({
+  page,
+}) => {
+  await login(page, "message-wish@example.com");
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/messages");
+    const longRow = page
+      .locator("tbody tr")
+      .filter({ hasText: "Selamat menempuh hidup baru" });
+    const text = longRow.getByTestId("guest-message-text");
+    const more = longRow.getByRole("button", { name: "Selengkapnya" });
+    await expect(more).toHaveText("Selengkapnya ▾");
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(
+      await text.evaluate((el) => el.scrollHeight > el.clientHeight + 1),
+    ).toBe(true);
+    // Short wishes fit their clamp, so they get no toggle.
+    const shortRow = page
+      .locator("tbody tr")
+      .filter({ hasText: "Message body 3" });
+    await expect(shortRow.getByTestId("guest-message-text")).toBeVisible();
+    await expect(
+      shortRow.getByRole("button", { name: "Selengkapnya" }),
+    ).toHaveCount(0);
+    await more.click();
+    const less = longRow.getByRole("button", { name: "Tutup" });
+    await expect(less).toHaveText("Tutup ▴");
+    await expect(less).toHaveAttribute("aria-expanded", "true");
+    // Expanded keeps the guest's own line breaks.
+    expect(await text.innerText()).toBe(LONG_WISH);
+    await less.click();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+  }
+
+  const longRow = page
+    .locator("tbody tr")
+    .filter({ hasText: "Selamat menempuh hidup baru" });
+  for (const [action, name] of [
+    ["Sembunyikan", "Sembunyikan ucapan?"],
+    ["Hapus", "Hapus ucapan permanen?"],
+  ] as const) {
+    await chooseRowAction(longRow, action);
+    const dialog = page.getByRole("alertdialog", { name });
+    const quote = dialog.locator("blockquote");
+    expect(await quote.innerText()).toBe(LONG_WISH);
+    await expect(dialog.locator("figcaption")).toContainText(
+      "Message Guest 11 · Message Household 11",
+    );
+    // Too long for the dialog: it scrolls and takes keyboard focus to do so.
+    expect(
+      await quote.evaluate((el) => el.scrollHeight > el.clientHeight),
+    ).toBe(true);
+    await expect(quote).toHaveAttribute("tabindex", "0");
+    await dialog.getByRole("button", { name: "Batal" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  // A short wish fits, so its quote adds no tab stop.
+  await chooseRowAction(
+    page.locator("tbody tr").filter({ hasText: "Message body 3" }),
+    "Hapus",
+  );
+  const dialog = page.getByRole("alertdialog", {
+    name: "Hapus ucapan permanen?",
+  });
+  await expect(dialog.locator("blockquote")).toHaveText("Message body 3");
+  await expect(dialog.locator("blockquote")).not.toHaveAttribute("tabindex");
 });

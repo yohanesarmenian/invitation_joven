@@ -36,6 +36,28 @@ function messageForResult(result: ModerateMessageResult) {
   }
 }
 
+/** The whole wish, so hiding, showing or deleting never relies on the clamped row. */
+function WishQuote({ sender, message }: { sender: string; message: string }) {
+  const [scrolls, setScrolls] = useState(false);
+  return (
+    <figure className="flex flex-col gap-1 rounded-md border bg-muted/40 p-3 text-sm">
+      <figcaption className="font-medium wrap-anywhere">{sender}</figcaption>
+      {/* A long wish scrolls; only then is it a tab stop, so keyboard users can scroll it. */}
+      <blockquote
+        ref={(element) => {
+          if (element)
+            setScrolls(element.scrollHeight > element.clientHeight + 1);
+        }}
+        tabIndex={scrolls ? 0 : undefined}
+        aria-label={`Ucapan dari ${sender}`}
+        className="max-h-48 overflow-y-auto whitespace-pre-wrap wrap-anywhere"
+      >
+        {message}
+      </blockquote>
+    </figure>
+  );
+}
+
 /** The row menu of an Ucapan row: Sembunyikan/Tampilkan, then Hapus. Outcomes are toasts. */
 export function MessageModerationActions({
   csrfToken,
@@ -44,6 +66,8 @@ export function MessageModerationActions({
   messageId,
   refreshHref,
   name,
+  sender,
+  message,
   menuLabel,
   deletedHref,
 }: {
@@ -53,6 +77,8 @@ export function MessageModerationActions({
   messageId: string;
   refreshHref: string;
   name: string;
+  sender: string;
+  message: string;
   menuLabel: string;
   deletedHref: string;
 }) {
@@ -131,6 +157,7 @@ export function MessageModerationActions({
         menuLabel={menuLabel}
         csrfToken={token}
         deletedHref={deletedHref}
+        quote={<WishQuote sender={sender} message={message} />}
         menuItems={
           <DropdownMenuItem
             disabled={!hydrated || pending || uncertain}
@@ -151,6 +178,7 @@ export function MessageModerationActions({
           onCancel={() => setOpen(false)}
           onConfirm={() => void confirm()}
         >
+          <WishQuote sender={sender} message={message} />
           <p>
             {legacy
               ? "Ucapan lama ini tidak masuk galeri sampai tamunya memilih cara menampilkan nama."

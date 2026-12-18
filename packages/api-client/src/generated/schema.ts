@@ -2308,7 +2308,12 @@ export interface components {
             actorAdminUserId: string | null;
             revision: number;
             overrideReason: string | null;
+            /** @description Indonesian summary of the saved answer. Filled when the entry has no earlier answer to compare, or nothing visible changed; empty otherwise. */
+            summary: string[];
+            /** @description Indonesian before/after of the answer fields that changed (Kehadiran, Jumlah hadir, Dewasa, Anak, Acara, Catatan makanan), derived at read time from the stored snapshots. */
             changes: components["schemas"]["AdminRsvpHistoryChangeDto"][];
+            /** @description Email of the admin who made the change; null for guest-link changes or a removed admin. */
+            actorEmail: string | null;
         };
         AdminRsvpInvitationSummaryDto: {
             /** Format: uuid */
@@ -2380,11 +2385,21 @@ export interface components {
         };
         AdminDashboardExpectedByEventDto: {
             event: components["schemas"]["AdminDashboardEventDto"];
+            /** @description Confirmed people: accepted RSVPs attending this event. */
             expectedAttendeeCount: number;
+            /** @description Eligible invitations that answered Hadir for this event. */
+            acceptedInvitations: number;
+            /** @description Eligible invitations without an answer (no RSVP or PENDING). */
+            pendingInvitations: number;
+            /** @description Maximum people from pending invitations: 1, plus 1 when a partner is allowed, plus the expected children. */
+            pendingEstimate: number;
+            /** @description expectedAttendeeCount + pendingEstimate. */
+            estimatedTotal: number;
         };
         AdminDashboardResponseDto: {
             invitations: components["schemas"]["AdminDashboardInvitationMetricsDto"];
             rsvp: components["schemas"]["AdminDashboardRsvpMetricsDto"];
+            /** @description One row per active event in display order, zeros included. Active, non-walk-in invitations only. */
             expectedByEvent: components["schemas"]["AdminDashboardExpectedByEventDto"][];
         };
         AdminCatalogEventDto: {
@@ -3055,6 +3070,11 @@ export interface components {
             /** @description RSVP totals per invitation side in GROOM, BRIDE, SHARED, unassigned (null) order. */
             sides: components["schemas"]["ReportSideDto"][];
         };
+        ReportRowEventCountDto: {
+            /** Format: uuid */
+            eventId: string;
+            expectedAttendeeCount: number;
+        };
         ReportRowDto: {
             /** Format: uuid */
             invitationId: string;
@@ -3063,6 +3083,17 @@ export interface components {
             invitationStatus: "ACTIVE" | "ARCHIVED";
             /** @enum {string} */
             rsvpStatus: "PENDING" | "ACCEPTED" | "DECLINED";
+            /**
+             * Format: uuid
+             * @description The invitation's RSVP, for the RSVP detail link; null before any answer.
+             */
+            rsvpId: string | null;
+            /** @description Adults in the RSVP (every attendee that is not a child). */
+            adultCount: number;
+            /** @description Children in the RSVP: ADDITIONAL_CHILD plus named invitees in the CHILD category. */
+            childCount: number;
+            /** @description kind=RSVP: people per attending event of an accepted RSVP, in event display order and the same event scope as eventId. Empty for other kinds. */
+            eventCounts: components["schemas"]["ReportRowEventCountDto"][];
             dietaryNotes: string | null;
             rsvpHouseholdSize: number;
             /** Format: uuid */
@@ -7628,6 +7659,8 @@ export interface operations {
                 kind?: string;
                 page?: number;
                 pageSize?: number;
+                /** @description Only rows with this RSVP status (no RSVP counts as PENDING). Meant for kind=RSVP. Export is never status-filtered. */
+                rsvpStatus?: string;
             };
             header?: never;
             path?: never;

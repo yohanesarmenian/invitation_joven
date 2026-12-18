@@ -837,6 +837,10 @@ describe("admin read HTTP integration", () => {
             slug: "ceremony",
           },
           expectedAttendeeCount: 2,
+          acceptedInvitations: 1,
+          pendingInvitations: 0,
+          pendingEstimate: 0,
+          estimatedTotal: 2,
         },
       ],
       invitations: {

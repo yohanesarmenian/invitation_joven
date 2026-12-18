@@ -35,6 +35,7 @@ export function DeleteAdminRecord({
   menuItems,
   open,
   onClose,
+  quote,
 }: {
   kind: "invitation" | "event" | "message";
   id: string;
@@ -50,6 +51,8 @@ export function DeleteAdminRecord({
   /** Opened by an outside trigger, such as a row menu item: only the dialog renders. */
   open?: boolean;
   onClose?: () => void;
+  /** The record itself, shown in full before the warning (an Ucapan's whole wish). */
+  quote?: ReactNode;
 }) {
   const hydrated = useHydrated();
   const signingOut = useSignoutPending();
@@ -174,6 +177,7 @@ export function DeleteAdminRecord({
       onCancel={close}
       onConfirm={() => void remove()}
     >
+      {quote}
       <p>
         <strong>{name}</strong> akan dihapus permanen. Tindakan ini tidak dapat
         dibatalkan.

@@ -6,6 +6,7 @@ import {
 } from "../admin/dto/admin-read.dto.js";
 export const reportKinds = ["RSVP", "CHECKIN", "NOT_ARRIVED"] as const;
 export type ReportKind = (typeof reportKinds)[number];
+export const rsvpStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
 export class ReportFilterDto {
   @ApiPropertyOptional({ enum: ["exclude", "include"], default: "exclude" })
   archived?: string;
@@ -16,6 +17,12 @@ export class ReportListQueryDto extends ReportFilterDto {
   @ApiPropertyOptional({ minimum: 1, type: Number }) page?: number;
   @ApiPropertyOptional({ minimum: 1, maximum: 100, type: Number })
   pageSize?: number;
+  @ApiPropertyOptional({
+    enum: rsvpStatuses,
+    description:
+      "Only rows with this RSVP status (no RSVP counts as PENDING). Meant for kind=RSVP. Export is never status-filtered.",
+  })
+  rsvpStatus?: string;
 }
 export class ReportExportQueryDto extends ReportFilterDto {
   @ApiPropertyOptional({
@@ -55,12 +62,43 @@ export class ReportSummaryDto {
   })
   sides: ReportSideDto[];
 }
+export class ReportRowEventCountDto {
+  @ApiProperty({ format: "uuid", type: String }) eventId: string;
+  @ApiProperty({ minimum: 0, type: Number }) expectedAttendeeCount: number;
+}
 export class ReportRowDto {
   @ApiProperty({ format: "uuid", type: String }) invitationId: string;
   @ApiProperty({ type: String }) displayName: string;
   @ApiProperty({ enum: ["ACTIVE", "ARCHIVED"] }) invitationStatus: string;
-  @ApiProperty({ enum: ["PENDING", "ACCEPTED", "DECLINED"] })
+  @ApiProperty({ enum: rsvpStatuses })
   rsvpStatus: string;
+  @ApiProperty({
+    nullable: true,
+    format: "uuid",
+    type: String,
+    description:
+      "The invitation's RSVP, for the RSVP detail link; null before any answer.",
+  })
+  rsvpId: string | null;
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Adults in the RSVP (every attendee that is not a child).",
+  })
+  adultCount: number;
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description:
+      "Children in the RSVP: ADDITIONAL_CHILD plus named invitees in the CHILD category.",
+  })
+  childCount: number;
+  @ApiProperty({
+    type: () => [ReportRowEventCountDto],
+    description:
+      "kind=RSVP: people per attending event of an accepted RSVP, in event display order and the same event scope as eventId. Empty for other kinds.",
+  })
+  eventCounts: ReportRowEventCountDto[];
   @ApiProperty({ nullable: true, type: String }) dietaryNotes: string | null;
   @ApiProperty({ minimum: 0, type: Number }) rsvpHouseholdSize: number;
   @ApiProperty({ nullable: true, format: "uuid", type: String }) eventId:

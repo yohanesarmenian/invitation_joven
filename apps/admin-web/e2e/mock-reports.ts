@@ -55,37 +55,76 @@ const reports: Record<string, unknown> = {
     })),
     sides: [
       {
+        // Matches the Rincian rows below, so the status tab counts line up.
         side: "GROOM",
-        invitations: 60,
-        pending: 12,
-        accepted: 40,
-        declined: 8,
-        attendingHeadcount: 96,
+        invitations: 5,
+        pending: 2,
+        accepted: 2,
+        declined: 1,
+        attendingHeadcount: 5,
       },
     ],
   },
   "/api/admin/reports/households": {
     generatedAt: now,
     page: { number: 1, pageSize: 25, totalItems: 1, totalPages: 1 },
-    items: [
-      {
-        invitationId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
-        displayName: "Keluarga Bapak Hendra Wijaya",
-        invitationStatus: "ACTIVE",
-        rsvpStatus: "ACCEPTED",
-        rsvpHouseholdSize: 2,
-        dietaryNotes: "Vegetarian",
-        eventId: null,
-        eventName: null,
-        expectedAttendeeCount: null,
-        actualAttendeeCount: null,
-        checkedInAt: null,
-        method: null,
-        operatorEmail: null,
-      },
-    ],
+    items: [],
   },
 };
+
+const row = (
+  id: number,
+  displayName: string,
+  rsvpStatus: "ACCEPTED" | "PENDING" | "DECLINED",
+  people: Partial<{
+    rsvpId: string | null;
+    adultCount: number;
+    childCount: number;
+    eventCounts: { eventId: string; expectedAttendeeCount: number }[];
+    dietaryNotes: string | null;
+  }> = {},
+) => ({
+  invitationId: `aaaaaaaa-aaaa-4aaa-8aaa-${String(id).padStart(12, "0")}`,
+  rsvpId: `cccccccc-cccc-4ccc-8ccc-${String(id).padStart(12, "0")}`,
+  displayName,
+  invitationStatus: "ACTIVE",
+  rsvpStatus,
+  adultCount: 0,
+  childCount: 0,
+  eventCounts: [],
+  dietaryNotes: null,
+  ...people,
+  rsvpHouseholdSize: (people.adultCount ?? 0) + (people.childCount ?? 0),
+  eventId: null,
+  eventName: null,
+  expectedAttendeeCount: null,
+  actualAttendeeCount: null,
+  checkedInAt: null,
+  method: null,
+  operatorEmail: null,
+});
+// The Rincian rows: Hadir in both events, Hadir in one, a pending RSVP, one
+// invitation without an RSVP row yet, and a decline.
+const households = [
+  row(1, "Keluarga Bapak Hendra Wijaya", "ACCEPTED", {
+    adultCount: 2,
+    childCount: 2,
+    eventCounts: [
+      { eventId: "event-1", expectedAttendeeCount: 4 },
+      { eventId: "event-2", expectedAttendeeCount: 3 },
+    ],
+    dietaryNotes:
+      "Vegetarian untuk dua orang dewasa, satu anak alergi kacang tanah dan udang, mohon kursi dekat pintu keluar karena membawa kereta bayi.",
+  }),
+  row(2, "Ibu Sari Lestari", "ACCEPTED", {
+    adultCount: 1,
+    eventCounts: [{ eventId: "event-2", expectedAttendeeCount: 1 }],
+    dietaryNotes: "Tanpa gula",
+  }),
+  row(3, "Bapak Yusuf", "PENDING"),
+  row(4, "Keluarga Tono", "PENDING", { rsvpId: null }),
+  row(5, "Keluarga Rudi", "DECLINED"),
+];
 
 export async function mockReports(
   request: IncomingMessage,
@@ -109,6 +148,27 @@ export async function mockReports(
     response.end(
       JSON.stringify({
         error: { code: "UNAVAILABLE", message: "Mock", details: null },
+      }),
+    );
+    return true;
+  }
+  if (path === "/api/admin/reports/households") {
+    const status = new URL(request.url!, "http://localhost").searchParams.get(
+      "rsvpStatus",
+    );
+    const items = households.filter(
+      (item) => !status || item.rsvpStatus === status,
+    );
+    response.end(
+      JSON.stringify({
+        generatedAt: now,
+        page: {
+          number: 1,
+          pageSize: 25,
+          totalItems: items.length,
+          totalPages: 1,
+        },
+        items,
       }),
     );
     return true;

@@ -121,14 +121,7 @@ function RsvpProgress({
   );
 }
 
-export function Dashboard({
-  data,
-  eligible,
-}: {
-  data: AdminDashboardResponse;
-  /** Active invitations per event id, from the invitation overview; absent when that read failed. */
-  eligible?: Record<string, number>;
-}) {
+export function Dashboard({ data }: { data: AdminDashboardResponse }) {
   const { pending, accepted, declined } = data.rsvp;
   const total = pending + accepted + declined;
   const { active, openedActive, archived } = data.invitations;
@@ -233,49 +226,78 @@ export function Dashboard({
         <SectionHeading
           id="attendance-heading"
           title="Akan hadir per acara"
-          description="Jumlah tamu dari undangan aktif yang menjawab Hadir."
+          description="Dari undangan aktif: yang sudah pasti hadir dan perkiraan dari yang belum menjawab."
         />
         {data.expectedByEvent.length ? (
-          <Table>
-            <TableCaption className="sr-only">
-              Akan hadir per acara
-            </TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Acara</TableHead>
-                <TableHead scope="col" className="text-right">
-                  Undangan
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  Akan hadir
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.expectedByEvent.map((row) => (
-                <TableRow key={row.event.id}>
-                  <TableHead scope="row" className="whitespace-normal">
-                    {row.event.name}
+          <>
+            <Table
+              // The card wraps anywhere; numbers and units must break between words.
+              className="wrap-normal max-sm:[&_td,&_th]:text-[0.8125rem]"
+              containerProps={{
+                role: "region",
+                "aria-label": "Tabel akan hadir per acara",
+                tabIndex: 0,
+              }}
+            >
+              <TableCaption className="sr-only">
+                Akan hadir per acara
+              </TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">Acara</TableHead>
+                  <TableHead
+                    scope="col"
+                    className="text-right whitespace-normal"
+                  >
+                    Sudah pasti hadir
                   </TableHead>
-                  <TableCell className="text-right tabular-nums">
-                    {eligible?.[row.event.id] === undefined
-                      ? "—"
-                      : `${count(eligible[row.event.id]!)} undangan`}
-                  </TableCell>
-                  {/* Units, because households beside people read as a mismatch. */}
-                  <TableCell className="text-right tabular-nums">
-                    {`${count(row.expectedAttendeeCount)} orang`}
-                  </TableCell>
+                  <TableHead
+                    scope="col"
+                    className="text-right whitespace-normal"
+                  >
+                    Belum menjawab
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="text-right whitespace-normal"
+                  >
+                    Perkiraan total
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.expectedByEvent.map((row) => (
+                  <TableRow key={row.event.id}>
+                    <TableHead scope="row" className="whitespace-normal">
+                      {row.event.name}
+                    </TableHead>
+                    {/* Units, because households beside people read as a mismatch; \u00a0 keeps each number on its unit's line. */}
+                    <TableCell className="text-right tabular-nums">
+                      {`${count(row.expectedAttendeeCount)}\u00a0orang · ${count(row.acceptedInvitations)}\u00a0undangan`}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {row.pendingInvitations
+                        ? `${count(row.pendingInvitations)}\u00a0undangan · ±\u00a0${count(row.pendingEstimate)}\u00a0orang`
+                        : "0\u00a0undangan"}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">
+                      {`${row.pendingEstimate ? "±\u00a0" : ""}${count(row.estimatedTotal)}\u00a0orang`}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Perkiraan menganggap pasangan dan anak ikut. Angka berubah saat
+              tamu menjawab.
+            </p>
+          </>
         ) : (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>Belum ada tamu yang akan hadir</EmptyTitle>
+              <EmptyTitle>Belum ada acara aktif</EmptyTitle>
               <EmptyDescription>
-                Jumlahnya muncul setelah tamu menjawab Hadir dan memilih acara.
+                Jumlah tamu per acara muncul setelah acara diaktifkan.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
