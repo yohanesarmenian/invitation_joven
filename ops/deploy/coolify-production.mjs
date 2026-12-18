@@ -1194,7 +1194,7 @@ export async function deployProduction({
           "Deployment request outcome is uncertain. Inspect Coolify; do not retry automatically.",
         );
     }
-    // v4.7.10 and v4.7.11 can acknowledge an already-queued deployment by returning its ID.
+    // v4.7.10 through v4.7.12 can acknowledge an already-queued deployment by returning its ID.
     if (knownDeployments.has(receipt.deploymentUuid))
       throw new DeploymentError("Deployment UUID was reused unexpectedly.");
     await save("DEPLOY_QUEUED", "DEPLOYING");
