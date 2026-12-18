@@ -7,6 +7,7 @@ import {
   formatRsvpDeadline,
   hasInvitationLink,
 } from "../src/invitations/message-template";
+import { fillTemplateSample } from "../src/invitations/template-sample";
 
 const values = {
   name: "Budi & Sari",
@@ -145,4 +146,19 @@ it("hands the filled message to WhatsApp with every emoji intact", () => {
     expect(href).toContain("%F0%9F%98%8A");
     expect(href).toContain("%F0%9F%AB%B6%F0%9F%8F%BD");
   }
+});
+
+it("fills the template sample with the general deadline, or a label until it is read", () => {
+  const body = "[Nama] sebelum [BATAS RSVP]: [LINK UNDANGAN]";
+  const guest = "Bapak Budi & Ibu Sari";
+  const link = "https://undangan.contoh/i/budi-sari";
+  expect(fillTemplateSample(body, "2027-01-01T16:59:00.000Z")).toBe(
+    `${guest} sebelum 1 Januari 2027 pukul 23.59 WIB: ${link}`,
+  );
+  expect(fillTemplateSample(body, null)).toBe(
+    `${guest} sebelum tanpa batas waktu: ${link}`,
+  );
+  expect(fillTemplateSample("[batas rsvp]", undefined)).toBe(
+    "(batas RSVP umum dari Aturan RSVP)",
+  );
 });
