@@ -518,7 +518,7 @@ for (const action of ["archive", "delete"] as const) {
     await confirm();
     const reauth = page.getByRole("alertdialog", { name: "Masuk kembali" });
     await expect(reauth).toBeVisible();
-    // Notices sit above every layer, so they are hidden behind the sign-in.
+    // Notices are hidden behind the sign-in.
     await expect(notice).toBeHidden();
     await shot(page, `reauth-bulk-${action}`);
     await signInAgain(page);

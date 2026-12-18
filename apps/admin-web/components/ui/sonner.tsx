@@ -24,6 +24,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
+          // Above the sticky header and bars (z-10), below menus, popovers and dialogs (z-50).
+          zIndex: 40,
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",

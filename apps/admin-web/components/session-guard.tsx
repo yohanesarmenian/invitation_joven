@@ -418,7 +418,7 @@ function ReauthDialog({
   return (
     <AlertDialog open>
       {/* Opaque backdrop, portalled after any open page dialog so it covers that too;
-          toasts sit above every layer, so they are hidden until the page is shown again. */}
+          toasts are also hidden from assistive tech until the page is shown again. */}
       {createPortal(
         <div aria-hidden className="fixed inset-0 z-50 bg-muted">
           <style>{"[data-sonner-toaster]{display:none!important}"}</style>
