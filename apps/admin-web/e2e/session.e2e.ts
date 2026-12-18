@@ -504,6 +504,16 @@ for (const action of ["archive", "delete"] as const) {
     await confirm();
     const notice = page.locator("[data-sonner-toast]");
     await expect(notice).toBeVisible();
+    // It settles above the sticky bar, so trying again stays possible.
+    await expect
+      .poll(async () => {
+        const [toast, below] = [
+          await notice.boundingBox(),
+          await bar.boundingBox(),
+        ];
+        return toast!.y + toast!.height <= below!.y;
+      })
+      .toBe(true);
     await open.click();
     await confirm();
     const reauth = page.getByRole("alertdialog", { name: "Masuk kembali" });
