@@ -75,7 +75,7 @@ test("a sender opens each prepared message, confirms it, and can undo", async ({
   // Back from WhatsApp: the card waits for an explicit answer.
   await expect(cardTitle(page)).toHaveText("Budi dan Sari");
   await expect(card(page).getByText("Perlu dicek")).toBeVisible();
-  await expect(page.getByText(/Sistem tidak tahu apakah pesan/)).toBeVisible();
+  await expect(page.getByText(/Tandai terkirim setelah pesan benar-benar dikirim/)).toBeVisible();
   // In case no app took it: explicit links, the web one to the final destination.
   await expect(
     card(page).getByRole("link", { name: "WhatsApp Web" }),

@@ -322,9 +322,7 @@ export function SendConfirmation({
           <p className="font-medium" aria-live="polite">
             {ready === "copied"
               ? "Pesan disalin. Sudah dikirim?"
-              : handoff
-                ? "Sudah menekan Kirim di WhatsApp?"
-                : "Sudah mengirim pesan ini?"}
+              : "Sudah dikirim?"}
           </p>
           <p className="text-muted-foreground">
             {prepared.opened &&

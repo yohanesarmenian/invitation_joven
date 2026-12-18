@@ -165,7 +165,9 @@ test("detail: the owner's prompt survives a refresh and a double confirm records
   await expect(prompt(page)).toBeVisible();
   await expect(page.getByTestId("send-status")).toContainText("Perlu dicek");
   await page.reload();
-  await expect(prompt(page)).toBeVisible();
+  await expect(prompt(page)).toContainText(
+    /^Sudah dikirim\?WhatsApp dibuka \d{1,2} \w{3}, \d{2}\.\d{2}\. Tandai terkirim setelah pesan benar-benar dikirim lewat WhatsApp, Instagram, atau aplikasi lain\./,
+  );
   expect(writes).toEqual([]);
 
   await prompt(page)
@@ -204,7 +206,7 @@ test("detail: a message sent through any channel is marked once after Salin Pesa
   await expect(prompt(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   // Ready to mark as soon as the message is prepared, without opening WhatsApp.
-  await expect(prompt(page)).toContainText("Sudah mengirim pesan ini?");
+  await expect(prompt(page)).toContainText("Sudah dikirim?");
   await expect(
     prompt(page).getByRole("button", { name: "Belum terkirim" }),
   ).toHaveCount(0);
@@ -406,7 +408,7 @@ test("detail: after a failed first read the owner never opens a number Ringkasan
   expect(opened).toHaveLength(0);
   expect(marks).toHaveLength(0);
   // The prepared message may be marked sent, but nothing was handed to WhatsApp.
-  await expect(prompt(page)).toContainText("Sudah mengirim pesan ini?");
+  await expect(prompt(page)).toContainText("Sudah dikirim?");
 
   const url = await handOff(page, opened, press);
   expect(url.searchParams.get("phone")).toBe("6281234567890");
