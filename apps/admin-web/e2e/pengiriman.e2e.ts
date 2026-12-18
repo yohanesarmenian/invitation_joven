@@ -335,6 +335,11 @@ test("the owner sees progress, assigns a sender, and hears which rows changed", 
   await expect(
     table.getByRole("row").filter({ hasText: "Gita Permata" }),
   ).toContainText("Belum ditetapkan");
+  // The list shows only the status; who marked it sent and when stay on the detail.
+  const sent = table.getByRole("row").filter({ hasText: "Dewi Anggraini" });
+  await expect(sent).toContainText("Ditandai terkirim");
+  await expect(sent).not.toContainText("pemilik@example.com");
+  await expect(sent.locator("time")).toHaveCount(0);
 
   await table.getByRole("checkbox", { name: "Pilih Gita Permata" }).check();
   await table.getByRole("checkbox", { name: "Pilih Fajar Nugroho" }).check();
