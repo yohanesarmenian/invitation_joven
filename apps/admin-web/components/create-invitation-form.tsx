@@ -11,7 +11,6 @@ import {
 import {
   prepareInvitation,
   deadlineToIso,
-  categoryOptions,
   type CreateFields,
   type FormErrors,
 } from "../src/invitations/form-state";
@@ -57,7 +56,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "./ui/field";
-import { ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { sideLabel, sideLabels } from "../src/invitations/side";
 import {
   formTemplateRequest,
@@ -276,8 +275,6 @@ export function CreateInvitationForm({
     guestName: string;
     csrfToken: string;
   } | null>(null);
-  const [keys, setKeys] = useState([0]);
-  const nextKey = useRef(1);
   const busy = useRef(false);
   const token = useRef(csrfToken);
   // Pending is the create request in flight: leaving is held with a notice, as in the event editors.
@@ -304,7 +301,9 @@ export function CreateInvitationForm({
   const off = pending || locked || checking;
   const shownName =
     fields.greetingName?.trim() || withGuestDisplayName(fields).displayName;
-  const named = fields.invitees.filter((guest) => guest.fullName.trim()).length;
+  const guest = fields.invitees[0] ?? { fullName: "", label: "" };
+  const setGuest = (change: Partial<typeof guest>) =>
+    field("invitees", [{ ...guest, ...change }]);
   const extraChildren = /^\d+$/.test(fields.children)
     ? Number(fields.children)
     : 0;
@@ -457,17 +456,6 @@ export function CreateInvitationForm({
       feedback(result.message);
     }
   }
-  function addGuest() {
-    setKeys((current) => [...current, nextKey.current++]);
-    const index = fields.invitees.length;
-    field("invitees", [
-      ...fields.invitees,
-      { fullName: "", category: "ADULT", label: "" },
-    ]);
-    requestAnimationFrame(() =>
-      document.getElementById("invitee-" + index)?.focus(),
-    );
-  }
   const errorProps = (id: string) => ({
     "aria-invalid": Boolean(errors[id]),
     "aria-describedby": errors[id] ? id + "-error" : undefined,
@@ -555,136 +543,38 @@ export function CreateInvitationForm({
         <Card className="flex min-w-0 flex-col gap-5">
           <FieldSet disabled={off} className="@container gap-3">
             <FieldLegend className="sr-only">Data tamu</FieldLegend>
-            {error("invitees")}
-            {fields.invitees.map((row, index) => (
-              <FieldSet
-                key={keys[index]}
-                className={
-                  "grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-2 @2xs:grid-cols-[minmax(0,1fr)_7rem]" +
-                  (index ? " border-t pt-4" : "")
-                }
+            {/* One name per invitation, for example "Budi & Sisca" (OWNER 2026-12-18). */}
+            <Field data-invalid={Boolean(errors["invitee-0"]) || undefined}>
+              <FieldLabel htmlFor="invitee-0">Nama lengkap</FieldLabel>
+              <Input
+                id="invitee-0"
+                required
+                autoComplete="off"
+                value={guest.fullName}
+                onChange={(e) => setGuest({ fullName: e.target.value })}
+                {...errorProps("invitee-0")}
+              />
+              {error("invitee-0")}
+            </Field>
+            <Collapsible>
+              {disclosure(
+                "Label tamu (opsional)",
+                "max-w-full text-muted-foreground",
+              )}
+              <CollapsibleContent
+                forceMount
+                className="data-[state=closed]:hidden"
               >
-                <FieldLegend className="sr-only">Tamu {index + 1}</FieldLegend>
-                <Field
-                  data-invalid={
-                    Boolean(errors["invitee-" + index]) || undefined
-                  }
-                >
-                  <FieldLabel htmlFor={"invitee-" + index}>
-                    Nama lengkap
-                  </FieldLabel>
+                <Field>
+                  <FieldLabel htmlFor="label-0">Label (opsional)</FieldLabel>
                   <Input
-                    id={"invitee-" + index}
-                    required
-                    autoComplete="off"
-                    value={row.fullName}
-                    onChange={(e) =>
-                      field(
-                        "invitees",
-                        fields.invitees.map((item, i) =>
-                          i === index
-                            ? { ...item, fullName: e.target.value }
-                            : item,
-                        ),
-                      )
-                    }
-                    {...errorProps("invitee-" + index)}
+                    id="label-0"
+                    value={guest.label ?? ""}
+                    onChange={(e) => setGuest({ label: e.target.value })}
                   />
-                  {error("invitee-" + index)}
                 </Field>
-                <Field
-                  data-invalid={
-                    Boolean(errors["category-" + index]) || undefined
-                  }
-                >
-                  <FieldLabel htmlFor={"category-" + index}>
-                    Kategori
-                  </FieldLabel>
-                  <FormSelect
-                    id={"category-" + index}
-                    options={categoryOptions}
-                    value={row.category}
-                    onValueChange={(category) => {
-                      if (category === "ADULT" || category === "CHILD")
-                        field(
-                          "invitees",
-                          fields.invitees.map((item, i) =>
-                            i === index ? { ...item, category } : item,
-                          ),
-                        );
-                    }}
-                    {...errorProps("category-" + index)}
-                  />
-                  {error("category-" + index)}
-                </Field>
-                <Collapsible className="col-span-full flex flex-wrap items-center justify-between gap-x-3">
-                  {disclosure(
-                    "Label tamu (opsional)",
-                    "max-w-full text-muted-foreground",
-                  )}
-                  {fields.invitees.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      className="min-h-11 text-destructive"
-                      type="button"
-                      onClick={() => {
-                        setKeys((current) =>
-                          current.filter((_, i) => i !== index),
-                        );
-                        field(
-                          "invitees",
-                          fields.invitees.filter((_, i) => i !== index),
-                        );
-                        requestAnimationFrame(() =>
-                          document
-                            .getElementById("invitee-" + Math.max(0, index - 1))
-                            ?.focus(),
-                        );
-                      }}
-                    >
-                      <XIcon aria-hidden="true" />
-                      Hapus<span className="sr-only"> tamu {index + 1}</span>
-                    </Button>
-                  )}
-                  <CollapsibleContent
-                    forceMount
-                    className="basis-full data-[state=closed]:hidden"
-                  >
-                    <Field>
-                      <FieldLabel htmlFor={"label-" + index}>
-                        Label (opsional)
-                      </FieldLabel>
-                      <Input
-                        id={"label-" + index}
-                        value={row.label ?? ""}
-                        onChange={(e) =>
-                          field(
-                            "invitees",
-                            fields.invitees.map((item, i) =>
-                              i === index
-                                ? { ...item, label: e.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                  </CollapsibleContent>
-                  {/* Shares the last row's line so the primary action stays near the fold on phones. */}
-                  {index === fields.invitees.length - 1 && (
-                    <Button
-                      variant="ghost"
-                      className="ml-auto h-auto min-h-11 max-w-full"
-                      type="button"
-                      onClick={addGuest}
-                    >
-                      <PlusIcon aria-hidden="true" />
-                      Tambah tamu
-                    </Button>
-                  )}
-                </Collapsible>
-              </FieldSet>
-            ))}
+              </CollapsibleContent>
+            </Collapsible>
           </FieldSet>
 
           {event ? (
@@ -784,7 +674,7 @@ export function CreateInvitationForm({
               </Field>
               <Field data-invalid={Boolean(errors.children) || undefined}>
                 <FieldLabel htmlFor="additionalChildren">
-                  Jumlah anak
+                  Perkiraan jumlah anak
                 </FieldLabel>
                 {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
                 <Input
@@ -799,8 +689,8 @@ export function CreateInvitationForm({
                 />
                 {error("children")}
                 <FieldDescription>
-                  Anak yang namanya tidak tercantum. Menjadi isian awal saat
-                  tamu mengisi RSVP bersama keluarga.
+                  Angka ini akan terisi otomatis di RSVP dan bisa diubah oleh
+                  tamu.
                 </FieldDescription>
               </Field>
             </InvitationFormSection>
@@ -966,14 +856,14 @@ export function CreateInvitationForm({
                   <dd>{selectedSessions.map(({ name }) => name).join(", ")}</dd>
                 </div>
               )}
-              {named > 0 && (
+              {guest.fullName.trim() && (
                 <div>
                   <dt>Tamu</dt>
                   <dd>
                     {[
-                      `${named} terdaftar`,
+                      guest.fullName.trim(),
                       fields.allowPlusOne && "1 pendamping",
-                      extraChildren > 0 && `${extraChildren} anak`,
+                      extraChildren > 0 && `perkiraan ${extraChildren} anak`,
                     ]
                       .filter(Boolean)
                       .join(" · ")}

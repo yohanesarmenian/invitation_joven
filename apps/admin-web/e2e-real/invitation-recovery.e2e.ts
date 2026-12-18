@@ -200,9 +200,7 @@ test("real OWNER creates one invitation, copies/shares its link, guest opens and
     await guest
       .getByRole("radio", { name: "Dengan senang hati hadir" })
       .check();
-    await guest
-      .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
-      .check();
+    await expect(guest.getByText("Total hadir: 1 orang")).toBeVisible();
     await expect(guest.getByText("Sesi untuk undangan ini:")).toContainText(
       fixture.event.name,
     );

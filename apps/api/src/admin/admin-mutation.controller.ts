@@ -55,7 +55,6 @@ import {
   AdminBulkDeleteResponseDto,
   AdminInviteeMutationDto,
   ArchiveAdminInvitationResponseDto,
-  CreateAdminInviteeRequestDto,
   CreateAdminInvitationRequestDto,
   CreateAdminInvitationResponseDto,
   OverrideAdminRsvpRequestDto,
@@ -345,27 +344,6 @@ export class AdminMutationController {
     );
   }
 
-  @Post(":invitationId/invitees")
-  @ApiOperation({ summary: "Create admin invitation invitee" })
-  @ApiBody({ type: CreateAdminInviteeRequestDto })
-  @ApiCreatedResponse({ type: AdminInviteeMutationDto })
-  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
-  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
-  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
-  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
-  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
-  async createInvitee(
-    @Param("invitationId") invitationId: string,
-    @Body() body: CreateAdminInviteeRequestDto,
-    @Req() request: RequestWithAdminContext,
-  ): Promise<AdminInviteeMutationDto> {
-    return this.adminMutationService.createInvitee(
-      invitationId,
-      body,
-      adminActor(request),
-    );
-  }
-
   @Put(":invitationId/events")
   @HttpCode(200)
   @ApiOperation({ summary: "Replace admin invitation eligibility" })
@@ -462,24 +440,6 @@ export class AdminInviteeMutationController {
     return this.adminMutationService.updateInvitee(
       inviteeId,
       body,
-      adminActor(request),
-    );
-  }
-
-  @Delete(":inviteeId")
-  @HttpCode(204)
-  @ApiOperation({ summary: "Delete admin invitee" })
-  @ApiNoContentResponse()
-  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
-  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
-  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
-  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
-  async deleteInvitee(
-    @Param("inviteeId") inviteeId: string,
-    @Req() request: RequestWithAdminContext,
-  ): Promise<void> {
-    await this.adminMutationService.deleteInvitee(
-      inviteeId,
       adminActor(request),
     );
   }

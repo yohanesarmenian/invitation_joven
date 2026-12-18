@@ -164,7 +164,6 @@ type RsvpWrite =
   | { expectedVersion: number; dietaryNotes: string | null };
 let rsvpRequests: RsvpWrite[] = [];
 let rsvpRules = publicInvitationFixture.invitation.rules;
-let rsvpInvitees = publicInvitationFixture.invitation.invitees;
 let rsvpDelayMs = 0;
 let rsvpFailure: {
   status: number;
@@ -251,7 +250,6 @@ const server = createServer(async (request, response) => {
     passSequence = 0;
     rsvpRequests = [];
     rsvpRules = publicInvitationFixture.invitation.rules;
-    rsvpInvitees = publicInvitationFixture.invitation.invitees;
     rsvpDelayMs = 0;
     rsvpFailure = null;
     rsvpReadFailure = null;
@@ -372,7 +370,6 @@ const server = createServer(async (request, response) => {
       editBlockedReason?: PublicRsvpReadResponse["editBlockedReason"];
       checkinPass?: PublicRsvpReadResponse["checkinPass"];
       rules?: PublicInvitationResponse["invitation"]["rules"];
-      invitees?: PublicInvitationResponse["invitation"]["invitees"];
       delayMs?: number;
       failure?: typeof rsvpFailure;
       readFailure?: typeof rsvpReadFailure;
@@ -388,7 +385,6 @@ const server = createServer(async (request, response) => {
     syncPass();
     if (fixture.checkinPass !== undefined) checkinPass = fixture.checkinPass;
     if (fixture.rules) rsvpRules = fixture.rules;
-    if (fixture.invitees) rsvpInvitees = fixture.invitees;
     rsvpDelayMs = fixture.delayMs ?? 0;
     rsvpFailure = fixture.failure ?? null;
     rsvpReadFailure = fixture.readFailure ?? null;
@@ -584,7 +580,6 @@ const server = createServer(async (request, response) => {
               ],
             }
           : {}),
-        invitees: rsvpInvitees,
         rules: rsvpRules,
         rsvpDeadlineAt,
         rsvpContactPhone,

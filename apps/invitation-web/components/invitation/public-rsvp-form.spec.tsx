@@ -72,7 +72,7 @@ describe("PublicRsvpForm rendering", () => {
     );
     expect(html).not.toContain("<form");
     expect(html).not.toMatch(
-      /Alex Guest|Robin Guest|tamu terkonfirmasi|\d+ orang|Pendamping tambahan|[Pp]asangan|Anak tambahan/,
+      /Alex Guest|tamu terkonfirmasi|\d+ orang|Pendamping tambahan|[Pp]asangan|Anak tambahan/,
     );
     expect(html).not.toContain("<textarea");
     expect(html).toContain("Ubah konfirmasi");
@@ -102,7 +102,6 @@ describe("PublicRsvpForm rendering", () => {
         },
       },
     });
-    expect(html).not.toContain("Saya hadir bersama pasangan");
     expect(html).not.toContain("Pasangan ikut hadir");
     expect(html).not.toContain("Anak tambahan");
   });

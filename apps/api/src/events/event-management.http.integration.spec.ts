@@ -1119,16 +1119,25 @@ describe("OWNER event management with real PostgreSQL", () => {
     let freeze;
     try {
       await client.query("DELETE FROM events WHERE id=$1", [eventId]);
-      freeze = app.inject({
-        method: "POST",
-        url: "/api/admin/reports/catering/snapshots",
-        headers: owner,
-        payload: { eventId, includeArchived: false, operationId, expectedVersion: 0 },
-      }).then((response) => response);
+      freeze = app
+        .inject({
+          method: "POST",
+          url: "/api/admin/reports/catering/snapshots",
+          headers: owner,
+          payload: {
+            eventId,
+            includeArchived: false,
+            operationId,
+            expectedVersion: 0,
+          },
+        })
+        .then((response) => response);
       await blockedBy(pid);
       await client.query("COMMIT");
       expect((await freeze).statusCode).toBe(404);
-      expect(await prisma.cateringSnapshot.count({ where: { operationId } })).toBe(0);
+      expect(
+        await prisma.cateringSnapshot.count({ where: { operationId } }),
+      ).toBe(0);
     } finally {
       await client.query("ROLLBACK");
       await client.end();
@@ -1157,7 +1166,7 @@ describe("OWNER event management with real PostgreSQL", () => {
             rsvpDeadlineAt: null,
             notes: null,
             eventIds: [eventId],
-            invitees: [{ fullName: "Synthetic guest", category: "ADULT" }],
+            invitees: [{ fullName: "Synthetic guest" }],
           },
         })
         .then((r) => r);

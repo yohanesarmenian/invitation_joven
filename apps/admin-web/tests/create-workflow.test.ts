@@ -26,7 +26,7 @@ it("uses exactly the existing active event and defaults optional fields without 
       notes: null,
       side: null,
       eventIds: [single[0]!.id],
-      invitees: [{ fullName: "Guest", category: "ADULT", label: null }],
+      invitees: [{ fullName: "Guest", label: null }],
     },
   });
   expect(

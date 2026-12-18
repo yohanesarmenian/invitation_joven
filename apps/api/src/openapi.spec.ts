@@ -258,8 +258,6 @@ describe("OpenAPI contract", () => {
       document.paths["/api/admin/invitations/{invitationId}/archive"];
     const adminInvitationRegenerateTokenPath =
       document.paths["/api/admin/invitations/{invitationId}/regenerate-token"];
-    const adminInvitationInviteesPath =
-      document.paths["/api/admin/invitations/{invitationId}/invitees"];
     const adminInviteePath = document.paths["/api/admin/invitees/{inviteeId}"];
     const adminInvitationEventsPath =
       document.paths["/api/admin/invitations/{invitationId}/events"];
@@ -445,14 +443,10 @@ describe("OpenAPI contract", () => {
     expect(adminInvitationRegenerateTokenPath?.post?.responses).toHaveProperty(
       "409",
     );
-    expect(adminInvitationInviteesPath?.post).toBeDefined();
-    expect(adminInvitationInviteesPath?.post?.requestBody).toBeDefined();
-    expect(adminInvitationInviteesPath?.post?.responses).toHaveProperty("201");
-    expect(adminInvitationInviteesPath?.post?.responses).toHaveProperty("400");
-    expect(adminInvitationInviteesPath?.post?.responses).toHaveProperty("401");
-    expect(adminInvitationInviteesPath?.post?.responses).toHaveProperty("403");
-    expect(adminInvitationInviteesPath?.post?.responses).toHaveProperty("404");
-    expect(adminInvitationInviteesPath?.post?.responses).toHaveProperty("409");
+    // One named guest per invitation: invitees are only renamed, never added or removed.
+    expect(
+      document.paths["/api/admin/invitations/{invitationId}/invitees"],
+    ).toBeUndefined();
     expect(adminInviteePath?.patch).toBeDefined();
     expect(adminInviteePath?.patch?.requestBody).toBeDefined();
     expect(adminInviteePath?.patch?.responses).toHaveProperty("200");
@@ -461,12 +455,7 @@ describe("OpenAPI contract", () => {
     expect(adminInviteePath?.patch?.responses).toHaveProperty("403");
     expect(adminInviteePath?.patch?.responses).toHaveProperty("404");
     expect(adminInviteePath?.patch?.responses).toHaveProperty("409");
-    expect(adminInviteePath?.delete).toBeDefined();
-    expect(adminInviteePath?.delete?.responses).toHaveProperty("204");
-    expect(adminInviteePath?.delete?.responses).toHaveProperty("400");
-    expect(adminInviteePath?.delete?.responses).toHaveProperty("401");
-    expect(adminInviteePath?.delete?.responses).toHaveProperty("403");
-    expect(adminInviteePath?.delete?.responses).toHaveProperty("409");
+    expect(adminInviteePath?.delete).toBeUndefined();
     expect(adminInvitationEventsPath?.put).toBeDefined();
     expect(adminInvitationEventsPath?.put?.requestBody).toBeDefined();
     expect(adminInvitationEventsPath?.put?.responses).toHaveProperty("200");
@@ -684,7 +673,7 @@ describe("OpenAPI contract", () => {
     expect(schemas).toHaveProperty("UpdateAdminInvitationRequestDto");
     expect(schemas).toHaveProperty("ArchiveAdminInvitationResponseDto");
     expect(schemas).toHaveProperty("RegenerateInvitationTokenRequestDto");
-    expect(schemas).toHaveProperty("CreateAdminInviteeRequestDto");
+    expect(schemas).not.toHaveProperty("CreateAdminInviteeRequestDto");
     expect(schemas).toHaveProperty("UpdateAdminInviteeRequestDto");
     expect(schemas).toHaveProperty("AdminInviteeMutationDto");
     expect(schemas).toHaveProperty("ReplaceAdminInvitationEventsRequestDto");
@@ -1139,14 +1128,6 @@ describe("OpenAPI contract", () => {
       },
       required: ["expectedTokenVersion"],
     });
-    expect(schemas.CreateAdminInviteeRequestDto).toMatchObject({
-      properties: expect.objectContaining({
-        category: expect.objectContaining({ enum: ["ADULT", "CHILD"] }),
-        fullName: expect.objectContaining({ type: "string" }),
-        label: expect.objectContaining({ nullable: true }),
-      }),
-      required: ["fullName", "category"],
-    });
     expect(schemas.UpdateAdminInviteeRequestDto).toMatchObject({
       properties: expect.objectContaining({
         expectedUpdatedAt: expect.objectContaining({
@@ -1307,11 +1288,10 @@ describe("OpenAPI contract", () => {
     });
     expect(schemas.GuestImportParsedInviteeDto).toMatchObject({
       properties: {
-        category: expect.objectContaining({ enum: ["ADULT", "CHILD"] }),
         fullName: expect.objectContaining({ type: "string" }),
         label: expect.objectContaining({ nullable: true, type: "string" }),
       },
-      required: ["fullName", "category", "label"],
+      required: ["fullName", "label"],
     });
     expect(schemas.GuestImportParsedRowDto).toMatchObject({
       properties: expect.objectContaining({

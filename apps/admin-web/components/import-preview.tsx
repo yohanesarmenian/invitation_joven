@@ -182,13 +182,7 @@ export function ImportPreview({
                 <div className="flex flex-col gap-1">
                   <p>
                     <strong>Tamu</strong> ·{" "}
-                    {row.parsed.invitees
-                      .map(
-                        (g) =>
-                          g.fullName +
-                          (g.category === "CHILD" ? " (anak)" : ""),
-                      )
-                      .join(", ")}
+                    {row.parsed.invitees.map((g) => g.fullName).join(", ")}
                   </p>
                   <p>
                     <strong>Acara untuk seluruh undangan</strong> ·{" "}
@@ -215,7 +209,7 @@ export function ImportPreview({
                       {[
                         row.parsed.allowPlusOne ? "1 pendamping" : null,
                         row.parsed.maxAdditionalChildren > 0
-                          ? `${row.parsed.maxAdditionalChildren} anak`
+                          ? `perkiraan ${row.parsed.maxAdditionalChildren} anak`
                           : null,
                       ]
                         .filter(Boolean)
@@ -236,7 +230,7 @@ export function ImportPreview({
                       <dd>{row.parsed.allowPlusOne ? "Ya" : "Tidak"}</dd>
                     </div>
                     <div>
-                      <dt>Jumlah anak</dt>
+                      <dt>Perkiraan jumlah anak</dt>
                       <dd>{row.parsed.maxAdditionalChildren}</dd>
                     </div>
                     <div>
@@ -282,7 +276,7 @@ export function ImportPreview({
                       <ol className="list-decimal pl-6">
                         {row.parsed.invitees.map((i, index) => (
                           <li key={index}>
-                            {i.fullName} · {i.category}
+                            {i.fullName}
                             {i.label !== null ? ` · ${i.label}` : ""}
                           </li>
                         ))}

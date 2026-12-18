@@ -140,12 +140,11 @@ async function createInvitee(input: {
   invitationId: string;
   displayOrder: number;
   fullName?: string;
-  category?: InviteeCategory;
   label?: string | null;
 }) {
   return prisma.invitee.create({
     data: {
-      category: input.category ?? InviteeCategory.ADULT,
+      category: InviteeCategory.ADULT,
       displayOrder: input.displayOrder,
       fullName: input.fullName ?? `Invitee ${input.displayOrder}`,
       invitationId: input.invitationId,
@@ -224,30 +223,6 @@ function acceptedPublicRsvpPayload(inviteeId: string, eventId: string) {
   };
 }
 
-function responseKeys(value: unknown): string[] {
-  const keys = new Set<string>();
-
-  function visit(input: unknown): void {
-    if (Array.isArray(input)) {
-      input.forEach(visit);
-      return;
-    }
-
-    if (typeof input !== "object" || input === null) {
-      return;
-    }
-
-    for (const [key, nested] of Object.entries(input)) {
-      keys.add(key);
-      visit(nested);
-    }
-  }
-
-  visit(value);
-
-  return [...keys].sort();
-}
-
 describe("admin invitee and eligibility HTTP integration", () => {
   let app: NestFastifyApplication;
   let credentialService: CredentialService;
@@ -295,21 +270,11 @@ describe("admin invitee and eligibility HTTP integration", () => {
     });
     const routes = [
       {
-        method: "POST",
-        payload: { category: "ADULT", fullName: "New Guest", label: null },
-        url: `/api/admin/invitations/${invitation.id}/invitees`,
-      },
-      {
         method: "PATCH",
         payload: {
           expectedUpdatedAt: invitee.updatedAt.toISOString(),
           fullName: "Edited Guest",
         },
-        url: `/api/admin/invitees/${invitee.id}`,
-      },
-      {
-        method: "DELETE",
-        payload: undefined,
         url: `/api/admin/invitees/${invitee.id}`,
       },
       {
@@ -367,15 +332,6 @@ describe("admin invitee and eligibility HTTP integration", () => {
       expect(badOrigin.statusCode, route.url).toBe(403);
     }
 
-    const create = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: routes[0].payload,
-        url: routes[0].url,
-      });
     const update = await app
       .getHttpAdapter()
       .getInstance()
@@ -386,7 +342,7 @@ describe("admin invitee and eligibility HTTP integration", () => {
           expectedUpdatedAt: invitee.updatedAt.toISOString(),
           label: "edited",
         },
-        url: routes[1].url,
+        url: routes[0].url,
       });
     const replace = await app
       .getHttpAdapter()
@@ -394,176 +350,12 @@ describe("admin invitee and eligibility HTTP integration", () => {
       .inject({
         headers: ownerHeaders(session),
         method: "PUT",
-        payload: routes[3].payload,
-        url: routes[3].url,
-      });
-    const deletable = await createInvitee({
-      displayOrder: 9,
-      invitationId: invitation.id,
-    });
-    const remove = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${deletable.id}`,
+        payload: routes[1].payload,
+        url: routes[1].url,
       });
 
-    expect(create.statusCode).toBe(201);
     expect(update.statusCode).toBe(200);
     expect(replace.statusCode).toBe(200);
-    expect(remove.statusCode).toBe(204);
-  });
-
-  it("creates invitees with server displayOrder allocation and validation", async () => {
-    const session = await createOwnerAndSession();
-    const event = await createEvent({ displayOrder: 1 });
-    const { invitation } = await createInvitation(credentialService, {
-      eventIds: [event.id],
-    });
-    const archived = await createInvitation(credentialService, {
-      status: InvitationStatus.ARCHIVED,
-    });
-    await createInvitee({ displayOrder: 0, invitationId: invitation.id });
-    await createInvitee({ displayOrder: 2, invitationId: invitation.id });
-    const before = await prisma.invitation.findUniqueOrThrow({
-      where: { id: invitation.id },
-    });
-
-    const created = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: {
-          category: "ADULT",
-          fullName: "  Alex Guest  ",
-          label: "  VIP ",
-        },
-        url: `/api/admin/invitations/${invitation.id}/invitees`,
-      });
-    const duplicateName = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: { category: "CHILD", fullName: "Alex Guest", label: "   " },
-        url: `/api/admin/invitations/${invitation.id}/invitees`,
-      });
-    const emptyHousehold = await createInvitation(credentialService);
-    const first = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: { category: "ADULT", fullName: "First Guest" },
-        url: `/api/admin/invitations/${emptyHousehold.invitation.id}/invitees`,
-      });
-    const invalids = [
-      { category: "ADULT", fullName: "   " },
-      { category: "TEEN", fullName: "Bad Category" },
-      { category: "ADULT", displayOrder: 4, fullName: "Client Order" },
-    ];
-
-    for (const payload of invalids) {
-      const response = await app
-        .getHttpAdapter()
-        .getInstance()
-        .inject({
-          headers: ownerHeaders(session),
-          method: "POST",
-          payload,
-          url: `/api/admin/invitations/${invitation.id}/invitees`,
-        });
-      expect(response.statusCode).toBe(400);
-    }
-
-    const missing = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: { category: "ADULT", fullName: "Missing Parent" },
-        url: `/api/admin/invitations/${randomUUID()}/invitees`,
-      });
-    const archivedResponse = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "POST",
-        payload: { category: "ADULT", fullName: "Archived Parent" },
-        url: `/api/admin/invitations/${archived.invitation.id}/invitees`,
-      });
-    const after = await prisma.invitation.findUniqueOrThrow({
-      where: { id: invitation.id },
-    });
-
-    expect(created.statusCode).toBe(201);
-    expect(created.json()).toMatchObject({
-      category: "ADULT",
-      displayOrder: 3,
-      fullName: "Alex Guest",
-      invitationId: invitation.id,
-      label: "VIP",
-    });
-    expect(duplicateName.statusCode).toBe(201);
-    expect(duplicateName.json()).toMatchObject({
-      category: "CHILD",
-      displayOrder: 4,
-      fullName: "Alex Guest",
-      label: null,
-    });
-    expect(first.statusCode).toBe(201);
-    expect(first.json().displayOrder).toBe(0);
-    expect(missing.statusCode).toBe(404);
-    expect(archivedResponse.statusCode).toBe(409);
-    expect(after.publicTokenHash).toBe(before.publicTokenHash);
-    expect(after.publicTokenVersion).toBe(before.publicTokenVersion);
-    expect(after.openCount).toBe(before.openCount);
-    expect(await prisma.rSVP.count()).toBe(0);
-    expect(responseKeys(created.json())).not.toContain("publicTokenHash");
-    expect(responseKeys(created.json())).not.toContain("qrPayload");
-  });
-
-  it("serializes concurrent invitee creates with distinct displayOrder values", async () => {
-    const session = await createOwnerAndSession();
-    const { invitation } = await createInvitation(credentialService);
-    await createInvitee({ displayOrder: 2, invitationId: invitation.id });
-
-    const [left, right] = await Promise.all([
-      app
-        .getHttpAdapter()
-        .getInstance()
-        .inject({
-          headers: ownerHeaders(session),
-          method: "POST",
-          payload: { category: "ADULT", fullName: "Left" },
-          url: `/api/admin/invitations/${invitation.id}/invitees`,
-        }),
-      app
-        .getHttpAdapter()
-        .getInstance()
-        .inject({
-          headers: ownerHeaders(session),
-          method: "POST",
-          payload: { category: "ADULT", fullName: "Right" },
-          url: `/api/admin/invitations/${invitation.id}/invitees`,
-        }),
-    ]);
-    const orders = [left.json().displayOrder, right.json().displayOrder].sort();
-
-    expect(left.statusCode).toBe(201);
-    expect(right.statusCode).toBe(201);
-    expect(orders).toEqual([3, 4]);
-    expect(
-      await prisma.invitee.count({ where: { invitationId: invitation.id } }),
-    ).toBe(3);
   });
 
   it("updates invitees with optimistic concurrency and preserves RSVP snapshots", async () => {
@@ -573,7 +365,6 @@ describe("admin invitee and eligibility HTTP integration", () => {
       eventIds: [event.id],
     });
     const invitee = await createInvitee({
-      category: InviteeCategory.ADULT,
       displayOrder: 0,
       fullName: "Original Name",
       invitationId: invitation.id,
@@ -609,7 +400,6 @@ describe("admin invitee and eligibility HTTP integration", () => {
         headers: ownerHeaders(session),
         method: "PATCH",
         payload: {
-          category: "CHILD",
           expectedUpdatedAt: loadedUpdatedAt,
           fullName: "  Updated Name ",
           label: "",
@@ -636,6 +426,19 @@ describe("admin invitee and eligibility HTTP integration", () => {
         method: "PATCH",
         payload: {
           displayOrder: 99,
+          expectedUpdatedAt: updated.json().updatedAt,
+        },
+        url: `/api/admin/invitees/${invitee.id}`,
+      });
+    // The named guest is always an adult; children are only a count.
+    const childCategory = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: ownerHeaders(session),
+        method: "PATCH",
+        payload: {
+          category: "CHILD",
           expectedUpdatedAt: updated.json().updatedAt,
         },
         url: `/api/admin/invitees/${invitee.id}`,
@@ -684,7 +487,7 @@ describe("admin invitee and eligibility HTTP integration", () => {
 
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toMatchObject({
-      category: "CHILD",
+      category: "ADULT",
       fullName: "Updated Name",
       label: null,
     });
@@ -693,6 +496,7 @@ describe("admin invitee and eligibility HTTP integration", () => {
     );
     expect(stale.statusCode).toBe(409);
     expect(immutable.statusCode).toBe(400);
+    expect(childCategory.statusCode).toBe(400);
     expect(missing.statusCode).toBe(404);
     expect(archived.statusCode).toBe(409);
     expect(afterInvitee.fullName).toBe("Updated Name");
@@ -745,154 +549,6 @@ describe("admin invitee and eligibility HTTP integration", () => {
 
     expect([left.statusCode, right.statusCode].sort()).toEqual([200, 409]);
     expect(["Left", "Right"]).toContain(after.fullName);
-  });
-
-  it("deletes only unreferenced invitees and is retry-safe", async () => {
-    const session = await createOwnerAndSession();
-    const event = await createEvent({ displayOrder: 1 });
-    const { invitation } = await createInvitation(credentialService, {
-      eventIds: [event.id],
-    });
-    const kept = await createInvitee({
-      displayOrder: 0,
-      invitationId: invitation.id,
-    });
-    const deleted = await createInvitee({
-      displayOrder: 1,
-      invitationId: invitation.id,
-    });
-    const referenced = await createInvitee({
-      displayOrder: 2,
-      invitationId: invitation.id,
-    });
-    const rsvp = await createAcceptedRsvp({
-      eventId: event.id,
-      invitationId: invitation.id,
-      inviteeId: referenced.id,
-    });
-
-    const first = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${deleted.id}`,
-      });
-    const repeat = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${deleted.id}`,
-      });
-    const missing = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${randomUUID()}`,
-      });
-    const malformed = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: "/api/admin/invitees/not-a-uuid",
-      });
-    const referencedResponse = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${referenced.id}`,
-      });
-    const archivedInvitation = await createInvitation(credentialService, {
-      status: InvitationStatus.ARCHIVED,
-    });
-    const archivedInvitee = await createInvitee({
-      displayOrder: 0,
-      invitationId: archivedInvitation.invitation.id,
-    });
-    const archived = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${archivedInvitee.id}`,
-      });
-    const remaining = await prisma.invitee.findMany({
-      orderBy: { displayOrder: "asc" },
-      where: { invitationId: invitation.id },
-    });
-    const afterRsvp = await prisma.rSVP.findUniqueOrThrow({
-      include: { attendees: true, eventSelections: true },
-      where: { id: rsvp.id },
-    });
-
-    expect(first.statusCode).toBe(204);
-    expect(repeat.statusCode).toBe(204);
-    expect(missing.statusCode).toBe(204);
-    expect(malformed.statusCode).toBe(400);
-    expect(referencedResponse.statusCode).toBe(409);
-    expect(archived.statusCode).toBe(409);
-    expect(remaining.map((item) => item.id)).toEqual([kept.id, referenced.id]);
-    expect(remaining.map((item) => item.displayOrder)).toEqual([0, 2]);
-    expect(afterRsvp.attendees).toEqual(rsvp.attendees);
-    expect(afterRsvp.eventSelections).toEqual(rsvp.eventSelections);
-  });
-
-  it("preserves the delete versus public RSVP reference invariant", async () => {
-    const session = await createOwnerAndSession();
-    const event = await createEvent({ displayOrder: 1 });
-    const { invitation, publicCredential } = await createInvitation(
-      credentialService,
-      {
-        eventIds: [event.id],
-      },
-    );
-    const invitee = await createInvitee({
-      displayOrder: 0,
-      invitationId: invitation.id,
-    });
-
-    const [remove, rsvp] = await Promise.all([
-      app
-        .getHttpAdapter()
-        .getInstance()
-        .inject({
-          headers: ownerHeaders(session),
-          method: "DELETE",
-          url: `/api/admin/invitees/${invitee.id}`,
-        }),
-      app
-        .getHttpAdapter()
-        .getInstance()
-        .inject({
-          method: "PUT",
-          payload: acceptedPublicRsvpPayload(invitee.id, event.id),
-          url: `/api/public/invitations/${publicCredential}/rsvp`,
-        }),
-    ]);
-    const inviteeAfter = await prisma.invitee.findUnique({
-      where: { id: invitee.id },
-    });
-    const attendeeAfter = await prisma.rSVPAttendee.findFirst({
-      where: { inviteeId: invitee.id },
-    });
-
-    expect([204, 409]).toContain(remove.statusCode);
-    expect([200, 422]).toContain(rsvp.statusCode);
-    if (inviteeAfter === null) {
-      expect(attendeeAfter).toBeNull();
-    } else {
-      expect(attendeeAfter?.inviteeId).toBe(invitee.id);
-    }
   });
 
   it("replaces eligibility declaratively with referential safety", async () => {

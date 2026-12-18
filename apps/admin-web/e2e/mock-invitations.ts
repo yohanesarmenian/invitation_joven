@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import type {
   AdminInvitationDetailResponse,
   AdminInvitationListResponse,
-  CreateAdminInviteeRequest,
   CreateAdminInvitationRequest,
   ReplaceAdminInvitationEventsRequest,
   UpdateAdminInviteeRequest,
@@ -584,7 +583,7 @@ export async function mockInvitations(
     if (
       !body.displayName.trim() ||
       !body.eventIds.length ||
-      !body.invitees.length
+      body.invitees.length !== 1
     ) {
       fail(400, "VALIDATION_ERROR");
       return true;
@@ -638,7 +637,7 @@ export async function mockInvitations(
       invitees: body.invitees.map((invitee, index) => ({
         id: randomUUID(),
         fullName: invitee.fullName,
-        category: invitee.category,
+        category: "ADULT" as const,
         label: invitee.label ?? null,
         displayOrder: index + 1,
         updatedAt: row.updatedAt,
@@ -693,7 +692,6 @@ export async function mockInvitations(
       const nextInvitee = {
         ...found.invitee,
         fullName: body.fullName ?? found.invitee.fullName,
-        category: body.category ?? found.invitee.category,
         label: body.label === undefined ? found.invitee.label : body.label,
         updatedAt,
       };
@@ -707,27 +705,6 @@ export async function mockInvitations(
       details.set(stateKey(session.email, next.id), next);
       syncRow(session.email, next);
       response.end(JSON.stringify(inviteeMutation(next.id, nextInvitee)));
-      return true;
-    }
-    if (request.method === "DELETE") {
-      if (inviteeId === "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb") {
-        fail(409, "CONFLICT");
-        return true;
-      }
-      const updatedAt = new Date(
-        Date.parse(found.current.updatedAt) + 1000,
-      ).toISOString();
-      const next: Detail = {
-        ...found.current,
-        invitees: found.current.invitees.filter(
-          (invitee) => invitee.id !== inviteeId,
-        ),
-        updatedAt,
-      };
-      details.set(stateKey(session.email, next.id), next);
-      syncRow(session.email, next);
-      response.statusCode = 204;
-      response.end();
       return true;
     }
     fail(405, "METHOD_NOT_ALLOWED");
@@ -897,38 +874,6 @@ export async function mockInvitations(
         publicUrl: `http://localhost:3000/i/mock-${current.id}-${next}`,
       }),
     );
-    return true;
-  }
-  if (request.method === "POST" && action === "invitees") {
-    const body = await readBody<CreateAdminInviteeRequest>(request);
-    if (
-      !body.fullName.trim() ||
-      (body.category !== "ADULT" && body.category !== "CHILD")
-    ) {
-      fail(400, "VALIDATION_ERROR");
-      return true;
-    }
-    const updatedAt = new Date(
-      Date.parse(current.updatedAt) + 1000,
-    ).toISOString();
-    const invitee = {
-      id: randomUUID(),
-      fullName: body.fullName.trim(),
-      category: body.category,
-      label: body.label ?? null,
-      displayOrder:
-        Math.max(0, ...current.invitees.map((row) => row.displayOrder)) + 1,
-      updatedAt,
-    };
-    const next: Detail = {
-      ...current,
-      invitees: [...current.invitees, invitee],
-      updatedAt,
-    };
-    details.set(stateKey(session.email, current.id), next);
-    syncRow(session.email, next);
-    response.statusCode = 201;
-    response.end(JSON.stringify(inviteeMutation(current.id, invitee)));
     return true;
   }
   if (request.method === "PUT" && action === "events") {

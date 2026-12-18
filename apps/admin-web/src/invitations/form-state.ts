@@ -10,10 +10,6 @@ export type CreateFields = Omit<
   "rsvpDeadlineAt" | "maxAdditionalChildren"
 > & { deadline: string; children: string };
 export type FormErrors = Record<string, string>;
-export const categoryOptions = [
-  ["ADULT", "Dewasa"],
-  ["CHILD", "Anak"],
-] as const;
 // Explicit Jakarta wall time, independent of the browser/server timezone.
 export function deadlineToIso(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(value))
@@ -56,14 +52,8 @@ export function prepareInvitation(
     errors.eventIds = "Pilih setidaknya satu acara aktif.";
   else if (fields.eventIds.length > MAX_ELIGIBLE_SESSIONS)
     errors.eventIds = `Pilih maksimal ${MAX_ELIGIBLE_SESSIONS} acara.`;
-  if (!fields.invitees.length)
-    errors.invitees = "Tambahkan setidaknya satu tamu.";
-  fields.invitees.forEach((invitee, index) => {
-    if (!invitee.fullName.trim())
-      errors[`invitee-${index}`] = "Masukkan nama lengkap tamu.";
-    if (invitee.category !== "ADULT" && invitee.category !== "CHILD")
-      errors[`category-${index}`] = "Pilih Dewasa atau Anak.";
-  });
+  if (!fields.invitees[0]?.fullName.trim())
+    errors["invitee-0"] = "Masukkan nama lengkap tamu.";
   return {
     errors,
     body: {
@@ -80,9 +70,9 @@ export function prepareInvitation(
       ...(fields.inviter && { inviter: fields.inviter }),
       side: fields.side ?? null,
       eventIds: fields.eventIds,
-      invitees: fields.invitees.map((row) => ({
+      // One name per invitation, for example "Budi & Sisca" (OWNER 2026-12-18).
+      invitees: fields.invitees.slice(0, 1).map((row) => ({
         fullName: row.fullName.trim(),
-        category: row.category,
         label: nullable(row.label),
       })),
     },

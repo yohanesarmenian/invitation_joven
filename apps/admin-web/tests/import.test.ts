@@ -196,9 +196,7 @@ it("renders normalized fields, local deadline, ordered invitees and structured i
     "WIB",
     "2027-01-16T11:30:00.000Z",
     "Example Adult",
-    "Example Child",
-    "ADULT",
-    "CHILD",
+    "Example Guest",
     "Parent",
     "ceremony, reception",
     "VALID_WITH_WARNINGS",
@@ -208,7 +206,7 @@ it("renders normalized fields, local deadline, ordered invitees and structured i
   ])
     expect(html).toContain(part);
   expect(html.indexOf("Example Adult")).toBeLessThan(
-    html.indexOf("Example Child"),
+    html.indexOf("Example Guest"),
   );
 });
 const NativeRequest = Request,

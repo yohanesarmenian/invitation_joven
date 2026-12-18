@@ -974,7 +974,7 @@ describe("admin RSVP HTTP integration", () => {
     ).toHaveLength(0);
   });
 
-  it("serializes OWNER/public/eligibility/invitee races through the Invitation lock", async () => {
+  it("serializes OWNER/public/eligibility races through the Invitation lock", async () => {
     const session = await createOwnerAndSession();
     const event = await createEvent(1);
     const { invitation, publicCredential } = await createInvitation(
@@ -1081,36 +1081,5 @@ describe("admin RSVP HTTP integration", () => {
       },
     });
     expect(selection === null || eligibility !== null).toBe(true);
-
-    const latest = await prisma.rSVP.findUniqueOrThrow({
-      where: { invitationId: invitation.id },
-    });
-    const [deleteInvitee, ownerWithInvitee] = await Promise.all([
-      app.inject({
-        headers: ownerHeaders(session),
-        method: "DELETE",
-        url: `/api/admin/invitees/${invitee.id}`,
-      }),
-      app.inject({
-        headers: ownerHeaders(session),
-        method: "PUT",
-        payload: acceptedPayload({
-          eventId: event.id,
-          expectedVersion: latest.version,
-          inviteeId: invitee.id,
-        }),
-        url: `/api/admin/invitations/${invitation.id}/rsvp`,
-      }),
-    ]);
-    expect([deleteInvitee.statusCode, ownerWithInvitee.statusCode]).toEqual(
-      expect.arrayContaining([409]),
-    );
-    const attendee = await prisma.rSVPAttendee.findFirst({
-      where: { inviteeId: invitee.id, rsvp: { invitationId: invitation.id } },
-    });
-    const storedInvitee = await prisma.invitee.findUnique({
-      where: { id: invitee.id },
-    });
-    expect(attendee === null || storedInvitee !== null).toBe(true);
   });
 });

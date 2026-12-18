@@ -80,7 +80,7 @@ async function createSession(role: AdminRole, email?: string) {
 
 function csvRow(displayName: string) {
   const invitees = JSON.stringify([
-    { category: "ADULT", fullName: `${displayName} Guest`, label: null },
+    { fullName: `${displayName} Guest`, label: null },
   ]).replaceAll('"', '""');
   return `"${displayName}",Guests,false,0,2027-01-16 18:30,"import note","${invitees}",true`;
 }
@@ -181,7 +181,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     displayName,
     eventIds: [ceremonyId],
     greetingName: "Guests",
-    invitees: [{ category: "ADULT", fullName: "Named Guest", label: null }],
+    invitees: [{ fullName: "Named Guest", label: null }],
     maxAdditionalChildren: 0,
     notes: "manager note",
     rsvpDeadlineAt: null,
@@ -314,13 +314,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       ],
       ["PUT", `/api/admin/invitations/${id}/events`, { eventIds: [] }],
       ["PUT", `/api/admin/invitations/${id}/rsvp`, {}],
-      [
-        "POST",
-        `/api/admin/invitations/${id}/invitees`,
-        { category: "ADULT", fullName: "Extra", label: null },
-      ],
       ["PATCH", `/api/admin/invitees/${inviteeId}`, { fullName: "Renamed" }],
-      ["DELETE", `/api/admin/invitees/${inviteeId}`, undefined],
       ["PATCH", `/api/admin/messages/${randomUUID()}`, { isHidden: true }],
       ["DELETE", `/api/admin/messages/${randomUUID()}`, undefined],
       ["POST", "/api/admin/invitations/bulk-archive", { ids: [id] }],

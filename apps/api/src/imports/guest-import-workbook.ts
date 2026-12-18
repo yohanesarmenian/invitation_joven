@@ -9,8 +9,8 @@ import type {
 
 export const MAX_IMPORT_ROWS = 500;
 const MAX_WEDDING_SESSIONS = 100;
-const MAX_GUESTS_PER_HOUSEHOLD = 20;
-const MAX_GUEST_ROWS = MAX_IMPORT_ROWS * MAX_GUESTS_PER_HOUSEHOLD;
+// Leaves room for extra Guests rows so they get a row error instead of a file error.
+const MAX_GUEST_ROWS = MAX_IMPORT_ROWS * 20;
 export const GUEST_WORKBOOK_MIME =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const GUEST_WORKBOOK_PATH = "guest-import-template.xlsx";
@@ -27,7 +27,9 @@ const INVITATION_HEADERS = [
   "RSVPDeadlineWIB",
   "Notes",
 ];
-const GUEST_HEADERS = ["HouseholdRef", "FullName", "Category", "Label"];
+const GUEST_HEADERS = ["HouseholdRef", "FullName", "Label"];
+// Workbooks downloaded before children became a count only still carry Category.
+const LEGACY_GUEST_HEADERS = ["HouseholdRef", "FullName", "Category", "Label"];
 const EVENT_HEADERS = [
   "OptionKey",
   "EventSlug",
@@ -182,12 +184,12 @@ export async function createGuestWorkbook(
       "Add one Invitations row for each person, couple, or household. Give each row a unique HouseholdRef such as F001.",
     ],
     [
-      "Add named guests",
-      "Add one Guests row per person. Repeat the same HouseholdRef for everyone sharing an invitation, in the order you want their names shown.",
+      "Add the guest name",
+      'Add exactly one Guests row per invitation. Write a couple as one name, for example "Budi & Sisca".',
     ],
     [
-      "Guest categories",
-      "Select Adult or Child. Label and GreetingName are optional. HouseholdRef is case-insensitive and can contain up to 32 letters, digits, underscores or hyphens.",
+      "Children",
+      "List adults only. Enter children as a number in AdditionalChildren. Label and GreetingName are optional. HouseholdRef is case-insensitive and can contain up to 32 letters, digits, underscores or hyphens.",
     ],
     [
       "Wedding sessions",
@@ -227,7 +229,7 @@ export async function createGuestWorkbook(
     [...INVITATION_HEADERS, ...selectionHeaders(options)],
     [19, 34, 30, 21, 21, 24, 36, 48],
   );
-  const guests = worksheet(workbook, "Guests", GUEST_HEADERS, [19, 36, 18, 30]);
+  worksheet(workbook, "Guests", GUEST_HEADERS, [19, 36, 30]);
   const eventSheet = worksheet(
     workbook,
     "Events",
@@ -271,7 +273,6 @@ export async function createGuestWorkbook(
     }
   }
   dropdown(invitations, "D", MAX_IMPORT_ROWS + 1, '"Yes,No"');
-  dropdown(guests, "C", MAX_GUEST_ROWS + 1, '"Adult,Child"');
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
@@ -465,10 +466,12 @@ export function readGuestWorkbook(
     readText,
     options.length === 1 ? options[0]!.label : undefined,
   );
+  const legacyGuests =
+    workbook.getWorksheet("Guests")?.getCell("C1").value === "Category";
   const guests = readRows(
     workbook,
     "Guests",
-    GUEST_HEADERS,
+    legacyGuests ? LEGACY_GUEST_HEADERS : GUEST_HEADERS,
     MAX_GUEST_ROWS,
     readText,
   );
@@ -516,43 +519,54 @@ export function readGuestWorkbook(
     }
     if (matches.length !== 1) continue;
     const household = matches[0]!;
-    const [, fullName, category, label] = cells;
+    const [, fullName, category, label] = legacyGuests
+      ? cells
+      : [cells[0], cells[1], null, cells[2]];
     const column =
       typeof fullName !== "string" || !fullName
         ? "FullName"
-        : category !== "Adult" && category !== "Child"
+        : category !== null && category !== "" && category !== "Adult"
           ? "Category"
           : label !== null && typeof label !== "string"
             ? "Label"
             : null;
-    if (column) {
+    if (column === "Category" && category === "Child") {
       household.errors!.push(
         rowError(
           household.rowNumber,
           column,
           "Guests row " +
             rowNumber +
-            ": enter a name, select Adult or Child, and use text for the optional label.",
+            ": children are not listed by name. Remove this row and enter the number in AdditionalChildren.",
           "invitees",
         ),
       );
-    } else if (household.invitees!.length === MAX_GUESTS_PER_HOUSEHOLD) {
-      if (!household.errors!.some((error) => error.column === "Guests")) {
-        household.errors!.push(
-          rowError(
-            household.rowNumber,
-            "Guests",
-            "Guests row " +
-              rowNumber +
-              ": this reference exceeds 20 named guests.",
-            "invitees",
-          ),
-        );
-      }
+    } else if (column) {
+      household.errors!.push(
+        rowError(
+          household.rowNumber,
+          column,
+          "Guests row " +
+            rowNumber +
+            ": enter a name, leave Category blank or select Adult, and use text for the optional label.",
+          "invitees",
+        ),
+      );
+    } else if (household.invitees!.length > 0) {
+      // One name per invitation (OWNER 2026-12-18); couples share one name.
+      household.errors!.push(
+        rowError(
+          household.rowNumber,
+          "Guests",
+          "Guests row " +
+            rowNumber +
+            ': each invitation has one name. Write a couple as one name, for example "Budi & Sisca", or give this guest their own invitation.',
+          "invitees",
+        ),
+      );
     } else {
       household.invitees!.push({
         fullName: fullName as string,
-        category: category === "Adult" ? "ADULT" : "CHILD",
         label: (label as string | null) || null,
       });
     }

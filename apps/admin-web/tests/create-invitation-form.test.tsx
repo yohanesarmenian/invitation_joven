@@ -33,8 +33,8 @@ it("puts the guest first, then sessions, then the optional phone, without steps 
     expect(index, marker).toBeGreaterThan(-1);
     return index;
   };
-  expect(at('id="invitee-0"')).toBeLessThan(at('id="category-0"'));
-  expect(at('id="category-0"')).toBeLessThan(at("Acara</legend>"));
+  expect(html).not.toContain('id="category-0"');
+  expect(at('id="invitee-0"')).toBeLessThan(at("Acara</legend>"));
   expect(at("Acara</legend>")).toBeLessThan(at('id="recipientPhone"'));
   expect(at('id="recipientPhone"')).toBeLessThan(at("Pendamping dan anak"));
   expect(at("Pendamping dan anak")).toBeLessThan(
@@ -178,7 +178,7 @@ it("edits name and WhatsApp first, with other settings in groups showing current
   expect(index("Nama di undangan dan pesan")).toBeLessThan(
     index("Batas RSVP dan catatan"),
   );
-  expect(html).toContain("1 pendamping · 2 anak");
+  expect(html).toContain("1 pendamping · perkiraan 2 anak");
   expect(html).toContain("Belum ada batas umum · Ada catatan");
   expect(html).not.toContain("diperbarui oleh pengguna lain");
 });

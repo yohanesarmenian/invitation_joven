@@ -85,11 +85,10 @@ const CREATE_FIELDS = new Set([
   "invitees",
 ]);
 const MAX_ASSIGNMENTS = 100;
-const INVITEE_FIELDS = new Set(["fullName", "category", "label"]);
+const INVITEE_FIELDS = new Set(["fullName", "label"]);
 const UPDATE_INVITEE_FIELDS = new Set([
   "expectedUpdatedAt",
   "fullName",
-  "category",
   "label",
 ]);
 const REPLACE_EVENTS_FIELDS = new Set(["eventIds"]);
@@ -107,7 +106,6 @@ const OVERRIDE_REASON_MAX_CODE_POINTS = 500;
 type PlainObject = Record<string, unknown>;
 
 export type NormalizedInviteeInput = {
-  category: InviteeCategory;
   fullName: string;
   label: string | null;
 };
@@ -147,7 +145,6 @@ type NormalizedUpdateInput = {
 type NormalizedInviteeUpdateInput = {
   expectedUpdatedAt: Date;
   values: {
-    category?: InviteeCategory;
     fullName?: string;
     label?: string | null;
   };
@@ -535,22 +532,15 @@ function normalizeInviteeInput(body: unknown): NormalizedInviteeInput {
 
   assertKnownKeys(body, INVITEE_FIELDS);
 
-  if (
-    body.category !== InviteeCategory.ADULT &&
-    body.category !== InviteeCategory.CHILD
-  ) {
-    validationError();
-  }
-
   return {
-    category: body.category,
     fullName: normalizeRequiredText(body.fullName),
     label: normalizeNullableText(body.label),
   };
 }
 
+// One named adult per invitation; children are only a count (OWNER 2026-12-18).
 function normalizeInvitees(value: unknown): NormalizedInviteeInput[] {
-  if (!Array.isArray(value) || value.length === 0) {
+  if (!Array.isArray(value) || value.length !== 1) {
     validationError();
   }
 
@@ -795,17 +785,6 @@ function normalizeInviteeUpdateInput(
     values.fullName = normalizeRequiredText(body.fullName);
   }
 
-  if (Object.hasOwn(body, "category")) {
-    if (
-      body.category !== InviteeCategory.ADULT &&
-      body.category !== InviteeCategory.CHILD
-    ) {
-      validationError();
-    }
-
-    values.category = body.category;
-  }
-
   if (Object.hasOwn(body, "label")) {
     values.label = normalizeNullableText(body.label);
   }
@@ -849,15 +828,6 @@ function mapInviteeMutation(row: InviteeMutationRow): AdminInviteeMutationDto {
     label: row.label,
     updatedAt: row.updatedAt.toISOString(),
   };
-}
-
-function isPrismaKnownErrorCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === code
-  );
 }
 
 export type CreatedAdminInvitationGraph = {
@@ -932,7 +902,7 @@ export async function createAdminInvitationGraph(
   });
   await tx.invitee.createMany({
     data: input.invitees.map((invitee, index) => ({
-      category: invitee.category,
+      category: InviteeCategory.ADULT,
       displayOrder: index,
       fullName: invitee.fullName,
       invitationId: id,
@@ -1430,43 +1400,6 @@ export class AdminMutationService {
     };
   }
 
-  async createInvitee(
-    invitationId: string,
-    body: unknown,
-    actor: AdminActor,
-  ): Promise<AdminInviteeMutationDto> {
-    assertUuid(invitationId);
-    const input = normalizeInviteeInput(body);
-
-    const invitee = await this.prisma.$transaction(async (tx) => {
-      const invitation = await this.lockInvitation(tx, invitationId);
-      this.assertInvitationActive(invitation);
-
-      const maxOrder = await tx.invitee.aggregate({
-        _max: { displayOrder: true },
-        where: { invitationId: invitation.id },
-      });
-
-      const created = await tx.invitee.create({
-        data: {
-          category: input.category,
-          displayOrder: (maxOrder._max.displayOrder ?? -1) + 1,
-          fullName: input.fullName,
-          invitationId: invitation.id,
-          label: input.label,
-        },
-        select: this.inviteeMutationSelect(),
-      });
-      await recordAdminActivity(tx, actor, {
-        action: "INVITEE_CREATED",
-        invitationId: invitation.id,
-      });
-      return created;
-    });
-
-    return mapInviteeMutation(invitee);
-  }
-
   async updateInvitee(
     inviteeId: string,
     body: unknown,
@@ -1521,55 +1454,6 @@ export class AdminMutationService {
     });
 
     return mapInviteeMutation(invitee);
-  }
-
-  async deleteInvitee(inviteeId: string, actor: AdminActor): Promise<void> {
-    assertUuid(inviteeId);
-
-    await this.prisma.$transaction(async (tx) => {
-      const owner = await tx.invitee.findUnique({
-        select: { invitationId: true },
-        where: { id: inviteeId },
-      });
-
-      if (owner === null) {
-        return;
-      }
-
-      const invitation = await this.lockInvitation(tx, owner.invitationId);
-      this.assertInvitationActive(invitation);
-
-      const current = await tx.invitee.findUnique({
-        select: { id: true, invitationId: true },
-        where: { id: inviteeId },
-      });
-
-      if (current === null || current.invitationId !== invitation.id) {
-        return;
-      }
-
-      const referenceCount = await tx.rSVPAttendee.count({
-        where: { inviteeId: current.id },
-      });
-
-      if (referenceCount > 0) {
-        conflict("Invitee is referenced by an RSVP.");
-      }
-
-      try {
-        await tx.invitee.delete({ where: { id: current.id } });
-      } catch (error) {
-        if (isPrismaKnownErrorCode(error, "P2003")) {
-          conflict("Invitee is referenced by an RSVP.");
-        }
-
-        throw error;
-      }
-      await recordAdminActivity(tx, actor, {
-        action: "INVITEE_DELETED",
-        invitationId: invitation.id,
-      });
-    });
   }
 
   async replaceInvitationEvents(

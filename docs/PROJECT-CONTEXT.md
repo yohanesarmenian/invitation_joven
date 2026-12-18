@@ -52,11 +52,10 @@ Development Rules define how future changes move through this hierarchy. Impleme
 ## Key Domain Rules
 
 - One Invitation equals one household or invited group.
-- One invitation can contain multiple named Invitees.
-- Known spouse and known children are normal named Invitees.
+- One Invitation has exactly one named Invitee (OWNER decision 2026-12-18). A couple is written as one name, for example "Budi & Sisca"; there is never a separate name for each person. The API, admin forms and both imports accept exactly one name, stored as `ADULT`. Children are a count only.
 - Optional unnamed adult companion is represented as `PLUS_ONE`.
 - Optional unnamed/additional children are represented as `ADDITIONAL_CHILD`.
-- `Invitation.max_additional_children` is the household's expected count of unnamed/additional children ("Jumlah anak"). It prefills the RSVP family form and is not a cap; the child limit is `max(5, stored)` (OWNER decision 2026-12-17).
+- `Invitation.max_additional_children` is the household's expected count of unnamed/additional children ("Jumlah anak"). Admin labels it "Perkiraan jumlah anak". It prefills the RSVP child count and is not a cap; the child limit is `max(5, stored)` (OWNER decision 2026-12-17).
 - Invitation public credentials and check-in credentials are different bearer credentials.
 - Credentials are deterministically derived server-side from a deployment secret, namespace, stable record id, and credential version.
 - Plaintext public invitation and check-in credentials are not persisted.

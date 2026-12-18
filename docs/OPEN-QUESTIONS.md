@@ -135,7 +135,14 @@ QR scanner and venue check-in contract decisions. These are now authoritative fo
 
 - **Child count meaning** - Decision: the stored `Invitation.maxAdditionalChildren` (`max_additional_children`) keeps its name but now means the household's expected count of unnamed children ("Jumlah anak"). It is a prefill, not a cap. Date: 2026-12-17. Consequence: no migration; the Excel/CSV column is renamed "Jumlah anak" and the importer still accepts the legacy "Tambahan anak" header.
 - **Child limit** - Decision: guests and the OWNER override may report 0 to `max(5, stored)` unnamed children. The API is the authority (`ADDITIONAL_CHILD_LIMIT_EXCEEDED`), mirrored in the public and admin forms; reception allowed counts use the same limit. Date: 2026-12-17.
+- **Children are a count only** - Decision: admins and imports no longer name children. Downloaded templates drop the category column; older files still parse, blank or Dewasa/Adult is accepted, and Anak/Child rows are row errors pointing to "Jumlah anak". Date: 2026-12-18. Superseded in part by the one-name decision below.
 - **Public family form** - Decision: the child count field is always shown in family mode, prefilled on a new RSVP, with a −/+ stepper and the hint "Isi 0 jika tidak membawa anak."; the companion checkbox starts checked when plus-one is permitted and never asks a name; a live total is shown; zero children with no companion is valid; a saved accepted RSVP restores its answer. Date: 2026-12-17.
+
+## Resolved by OWNER decision 2026-12-18 (one name per invitation)
+
+- **One name per invitation** - Decision: an invitation holds exactly one name, and a couple is written as one name, for example "Budi & Sisca". There is never a separate entry for each person. Date: 2026-12-18. Consequence: the admin create form has one "Nama lengkap" field (no "Tambah tamu"; "Label tamu" stays optional), the detail page only edits that name, and both imports reject a second name with a row error.
+- **No legacy named children** - Decision: production has no named-child data, so legacy support is removed rather than kept. The admin Dewasa/Anak column, the "edit keeps CHILD" path and the guest named-child RSVP branch are deleted. The guest RSVP has one flow: "Pasangan ikut hadir" checkbox, "Anak yang ikut" stepper and total. Date: 2026-12-18.
+- **API enforces it** - Decision: create, invitee edit and both imports accept exactly one invitee with `fullName` and optional `label`; `category` is no longer an input and the server stores `ADULT`. The create-invitee and delete-invitee endpoints are removed. Date: 2026-12-18. Consequence: no DB migration; the `category` column and enum stay, and response DTOs still report `category` (always `ADULT`). This supersedes the earlier multi-invitee and `CHILD` input acceptance.
 
 ## Phase-Blocking Questions
 

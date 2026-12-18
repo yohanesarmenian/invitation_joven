@@ -72,7 +72,7 @@ export const body: CreateAdminInvitationRequest = {
   notes: null,
   side: null,
   eventIds: [events[0]!.id],
-  invitees: [{ fullName: "Sample guest", category: "ADULT", label: null }],
+  invitees: [{ fullName: "Sample guest", label: null }],
 };
 export const detail: AdminInvitationDetailResponse = {
   invitation: {
@@ -102,14 +102,6 @@ export const detail: AdminInvitationDetailResponse = {
         label: null,
         displayOrder: 1,
         updatedAt: "2026-10-01T00:00:01.000Z",
-      },
-      {
-        id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-        fullName: "Sample child",
-        category: "CHILD",
-        label: "Child",
-        displayOrder: 2,
-        updatedAt: "2026-10-01T00:00:02.000Z",
       },
     ],
     eligibility: [{ event: events[0]! }, { event: events[1]! }],

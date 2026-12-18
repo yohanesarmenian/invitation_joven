@@ -333,7 +333,6 @@ async function snapshot(runId) {
            SELECT json_agg(
              json_build_object(
                'fullName', "iv"."full_name",
-               'category', "iv"."category",
                'label', "iv"."label",
                'displayOrder', "iv"."display_order"
              )
@@ -409,7 +408,7 @@ async function xlsx(runId, outputPath) {
     1,
     "2027-01-16 18:30",
     "XLSX synthetic note",
-    JSON.stringify([{ category: "ADULT", fullName: "XLSX Adult" }]),
+    JSON.stringify([{ fullName: "XLSX Adult" }]),
     false,
     true,
   ]);
@@ -427,12 +426,14 @@ async function fillTemplate(runId, outputPath) {
     list.addRows([
       [
         prefix + " Bima xlsx",
-        "Bima",
+        "Bima & Sari",
         prefix + " Ceremony",
         prefix + " Reception",
       ],
-      ["", "Sari", "", "", "Anak"],
       [prefix + " Rina xlsx", "Rina", prefix + " Reception"],
+      // A second name under an invitation must be rejected.
+      [prefix + " Dewi xlsx", "Dewi", prefix + " Reception"],
+      ["", "Joko"],
     ]);
     await workbook.xlsx.writeFile(outputPath);
     return { outputPath };
@@ -452,10 +453,20 @@ async function fillTemplate(runId, outputPath) {
     1,
     "2027-01-16 18:30",
   ];
+  const rejected = ["V2-02", displayPrefix(runId) + " Excel Two Names"];
   if (
     workbook.getWorksheet("Instructions").getCell("B3").value === "dropdown"
   ) {
     invites.getRow(2).values = [...row, null, events.getCell("F4").value];
+    invites.getRow(3).values = [
+      ...rejected,
+      null,
+      "No",
+      0,
+      null,
+      null,
+      events.getCell("F4").value,
+    ];
   } else {
     const selections = [];
     events.eachRow((event, rowNumber) => {
@@ -465,10 +476,20 @@ async function fillTemplate(runId, outputPath) {
         );
     });
     invites.getRow(2).values = [...row, null, ...selections];
+    invites.getRow(3).values = [
+      ...rejected,
+      null,
+      "No",
+      0,
+      null,
+      null,
+      ...selections,
+    ];
   }
   guests.addRows([
-    ["V2-01", "Excel Adult", "Adult"],
-    ["v2-01", "Excel Child", "Child"],
+    ["V2-01", "Excel Adult"],
+    ["V2-02", "Excel Solo"],
+    ["v2-02", "Excel Second"],
   ]);
   await workbook.xlsx.writeFile(outputPath);
   return { outputPath };

@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { acceptedRsvp, rsvpInvitation } from "./public-rsvp.fixtures";
 import {
+  acceptRsvp,
   awaitsRsvp,
-  changePartyMode,
   createRsvpDraft,
   restoreSavedDraft,
   sameAttendance,
   sessionOptions,
   toRsvpRequest,
+  totalLabel,
   validateRsvpDraft,
+  type RsvpDraft,
 } from "./public-rsvp-state";
 
 const uniform = {
@@ -19,21 +21,38 @@ const uniform = {
     expectedAttendeeCount: 4,
   })),
 };
+const withRules = (maxAdditionalChildren: number, allowPlusOne = true) => ({
+  ...rsvpInvitation,
+  rules: { allowPlusOne, maxAdditionalChildren },
+});
+const accept = (
+  invitation: typeof rsvpInvitation,
+  saved?: RsvpDraft | null,
+): RsvpDraft =>
+  acceptRsvp(
+    { ...createRsvpDraft(null), sessionIds: ["event-1"] },
+    invitation,
+    saved,
+  );
+const party = (
+  invitation: typeof rsvpInvitation,
+  plusOne: boolean,
+  additionalChildren: number,
+) => ({ ...accept(invitation), plusOne, additionalChildren });
 
-describe("conditional RSVP draft", () => {
-  it("starts unanswered and requires a session and party before accepting", () => {
+describe("RSVP draft", () => {
+  it("starts unanswered and requires a session before accepting", () => {
     const draft = createRsvpDraft(null);
     expect(draft.status).toBe("");
     expect(draft.sessionIds).toEqual([]);
-    expect(draft.namedInviteeIds).toEqual([]);
     expect(validateRsvpDraft(draft, rsvpInvitation)).toMatch(
       /pilih apakah Anda dapat hadir/,
     );
     expect(
       validateRsvpDraft({ ...draft, status: "ACCEPTED" }, rsvpInvitation),
     ).toMatch(/sesi pernikahan/);
-    expect(() => toRsvpRequest({ ...draft, status: "ACCEPTED" }, null)).toThrow(
-      "party choice",
+    expect(() => toRsvpRequest(draft, rsvpInvitation, null)).toThrow(
+      "attendance choice",
     );
   });
   it("uses configured labels and stable IDs without classifying the names", () => {
@@ -60,16 +79,16 @@ describe("conditional RSVP draft", () => {
       ]).map(({ ids }) => ids),
     ).toEqual([["c"], ["r"], ["c", "r"]]);
   });
-  it("reopens an explicit family with the exact identities, quantities and sessions", () => {
+  it("reopens a saved party with the exact quantities and sessions", () => {
     const draft = restoreSavedDraft(rsvpInvitation, uniform)!;
-    expect(draft).toMatchObject({
-      partyMode: "FAMILY",
-      namedInviteeIds: ["invitee-1"],
-      additionalChildren: 2,
+    expect(draft).toEqual({
+      status: "ACCEPTED",
+      sessionIds: ["event-1", "event-2"],
       plusOne: true,
+      additionalChildren: 2,
       dietaryNotes: "No seafood",
     });
-    expect(toRsvpRequest(draft, 7)).toEqual({
+    expect(toRsvpRequest(draft, rsvpInvitation, 7)).toEqual({
       status: "ACCEPTED",
       partyMode: "FAMILY",
       expectedVersion: 7,
@@ -80,84 +99,53 @@ describe("conditional RSVP draft", () => {
     expect(
       sameAttendance({ ...draft, dietaryNotes: "Different notes" }, draft),
     ).toBe(true);
+    expect(sameAttendance({ ...draft, plusOne: false }, draft)).toBe(false);
   });
-  it("recognizes a saved family of one without guessing Alone", () => {
-    const saved = {
+  it("does not restore a party this form cannot show", () => {
+    const twoNamed = {
       ...uniform,
-      attendeeQuantityTotal: 1,
-      attendees: [uniform.attendees[0]!],
-      eventSelections: uniform.eventSelections.map((event) => ({
-        ...event,
-        expectedAttendeeCount: 1,
-      })),
+      attendees: [
+        ...uniform.attendees,
+        { type: "NAMED_INVITEE" as const, inviteeId: "invitee-2", quantity: 1 },
+      ],
     };
-    expect(restoreSavedDraft(rsvpInvitation, saved)?.partyMode).toBe("FAMILY");
-  });
-  it("treats unequal counts, unnamed companions and missing identities as unsupported", () => {
-    expect(
-      restoreSavedDraft(rsvpInvitation, {
-        ...acceptedRsvp,
-        partyMode: "FAMILY",
-      }),
-    ).toBeNull();
-    expect(
-      restoreSavedDraft(rsvpInvitation, {
+    for (const saved of [
+      { ...acceptedRsvp, partyMode: "FAMILY" as const },
+      twoNamed,
+      {
         ...uniform,
         attendees: [
-          { type: "UNNAMED_COMPANION", inviteeId: null, quantity: 4 },
+          { type: "UNNAMED_COMPANION" as const, inviteeId: null, quantity: 4 },
         ],
-      }),
-    ).toBeNull();
-    expect(
-      restoreSavedDraft(rsvpInvitation, { ...uniform, partyMode: undefined }),
-    ).toBeNull();
+      },
+      {
+        ...uniform,
+        attendees: [
+          { type: "NAMED_INVITEE" as const, inviteeId: "other", quantity: 1 },
+          ...uniform.attendees.slice(1),
+        ],
+      },
+    ])
+      expect(restoreSavedDraft(rsvpInvitation, saved)).toBeNull();
     expect(
       restoreSavedDraft({ ...rsvpInvitation, invitees: [] }, uniform),
     ).toBeNull();
   });
-  it("preserves selected identity by ID with reordered inputs", () => {
-    const second = {
-      id: "adult-2",
-      fullName: "Second adult",
-      category: "ADULT" as const,
-    };
+  it("names only the first invitee when an invitation carries more", () => {
     const invitation = {
       ...rsvpInvitation,
-      invitees: [...rsvpInvitation.invitees, second].reverse(),
+      invitees: [
+        ...rsvpInvitation.invitees,
+        { id: "invitee-2", fullName: "Sam Guest", category: "ADULT" as const },
+      ],
     };
-    const draft = changePartyMode(
-      { ...createRsvpDraft(null), status: "ACCEPTED", sessionIds: ["event-2"] },
-      invitation,
-      "ALONE",
-    );
-    expect(draft.namedInviteeIds).toEqual([]);
-    const selected = { ...draft, namedInviteeIds: [second.id] };
-    expect(toRsvpRequest(selected, null).attendees).toEqual([
-      { type: "NAMED_INVITEE", inviteeId: second.id, quantity: 1 },
-    ]);
-  });
-  it("handles children without a companion and derives the same count per session", () => {
-    const family = {
-      ...restoreSavedDraft(rsvpInvitation, uniform)!,
-      plusOne: false,
-      namedInviteeIds: ["invitee-1", "invitee-2"],
-    };
-    expect(validateRsvpDraft(family, rsvpInvitation)).toBeNull();
     expect(
-      toRsvpRequest(family, 7).eventSelections.map(
-        ({ expectedAttendeeCount }) => expectedAttendeeCount,
-      ),
-    ).toEqual([4, 4]);
+      toRsvpRequest(party(invitation, false, 0), invitation, null).attendees,
+    ).toEqual([{ type: "NAMED_INVITEE", inviteeId: "invitee-1", quantity: 1 }]);
   });
-  it("clears children and companions when switching branches and keeps decline empty", () => {
-    const family = restoreSavedDraft(rsvpInvitation, uniform)!;
-    const plusOne = changePartyMode(family, rsvpInvitation, "PLUS_ONE");
-    expect(toRsvpRequest(plusOne, 7).attendees.map(({ type }) => type)).toEqual(
-      ["NAMED_INVITEE", "PLUS_ONE"],
-    );
-    const alone = changePartyMode(plusOne, rsvpInvitation, "ALONE");
-    expect(toRsvpRequest(alone, 7).attendees).toHaveLength(1);
-    expect(toRsvpRequest({ ...family, status: "DECLINED" }, 7)).toEqual({
+  it("keeps decline empty", () => {
+    const declined = { ...party(rsvpInvitation, true, 2), status: "DECLINED" };
+    expect(toRsvpRequest(declined as RsvpDraft, rsvpInvitation, 7)).toEqual({
       expectedVersion: 7,
       status: "DECLINED",
       attendees: [],
@@ -165,102 +153,116 @@ describe("conditional RSVP draft", () => {
       dietaryNotes: null,
     });
   });
-  it("rejects stale allowances and invalid counts without changing data", () => {
-    const family = restoreSavedDraft(rsvpInvitation, uniform)!;
-    for (const additionalChildren of [-1, 1.5, 6, Number.NaN]) {
+  it("rejects invalid counts, a disallowed partner and long notes", () => {
+    const draft = party(rsvpInvitation, true, 2);
+    for (const additionalChildren of [-1, 1.5, 6, Number.NaN])
       expect(
-        validateRsvpDraft({ ...family, additionalChildren }, rsvpInvitation),
+        validateRsvpDraft({ ...draft, additionalChildren }, rsvpInvitation),
       ).toMatch(/jumlah anak \(0 sampai 5\)/);
-    }
-    expect(
-      validateRsvpDraft(family, {
-        ...rsvpInvitation,
-        rules: { ...rsvpInvitation.rules, allowPlusOne: false },
-      }),
-    ).toMatch(/tamu dewasa tambahan/);
+    expect(validateRsvpDraft(draft, withRules(2, false))).toMatch(
+      /tamu dewasa tambahan/,
+    );
     expect(
       validateRsvpDraft(
-        { ...family, dietaryNotes: "x".repeat(501) },
+        { ...draft, dietaryNotes: "x".repeat(501) },
         rsvpInvitation,
       ),
     ).toMatch(/500/);
+    expect(
+      validateRsvpDraft(draft, { ...rsvpInvitation, invitees: [] }),
+    ).toMatch(/belum mencantumkan nama tamu/);
   });
 });
 
-describe("household child count", () => {
-  const start = {
-    ...createRsvpDraft(null),
-    status: "ACCEPTED" as const,
-    sessionIds: ["event-1"],
-  };
-  const withStored = (maxAdditionalChildren: number, allowPlusOne = true) => ({
-    ...rsvpInvitation,
-    rules: { allowPlusOne, maxAdditionalChildren },
-  });
-  it("prefills a new family with the stored count and the companion", () => {
-    const family = changePartyMode(start, withStored(2), "FAMILY");
-    expect(family).toMatchObject({ additionalChildren: 2, plusOne: true });
-    expect(changePartyMode(start, withStored(2, false), "FAMILY").plusOne).toBe(
-      false,
-    );
-    expect(
-      validateRsvpDraft({ ...family, additionalChildren: 3 }, withStored(2)),
-    ).toBeNull();
-  });
-  it("limits the count to max(5, stored)", () => {
-    const blank = changePartyMode(start, withStored(0), "FAMILY");
-    expect(blank.additionalChildren).toBe(0);
-    for (const additionalChildren of [0, 1, 5])
-      expect(
-        validateRsvpDraft({ ...blank, additionalChildren }, withStored(0)),
-      ).toBeNull();
-    expect(
-      validateRsvpDraft({ ...blank, additionalChildren: 6 }, withStored(0)),
-    ).toMatch(/jumlah anak/);
-    const seven = changePartyMode(start, withStored(7), "FAMILY");
-    expect(seven.additionalChildren).toBe(7);
-    expect(validateRsvpDraft(seven, withStored(7))).toBeNull();
-    expect(
-      validateRsvpDraft({ ...seven, additionalChildren: 8 }, withStored(7)),
-    ).toMatch(/0 sampai 7/);
-  });
-  it("accepts a family with no children and no companion", () => {
-    const family = changePartyMode(start, withStored(0, false), "FAMILY");
-    expect(family).toMatchObject({
-      namedInviteeIds: ["invitee-1"],
+describe("guest party", () => {
+  it("starts with the partner off and the estimated children", () => {
+    expect(accept(withRules(2))).toMatchObject({
+      status: "ACCEPTED",
       plusOne: false,
+      additionalChildren: 2,
+    });
+    expect(validateRsvpDraft(accept(withRules(2)), withRules(2))).toBeNull();
+    expect(accept(withRules(0)).additionalChildren).toBe(0);
+  });
+
+  it("keeps partner and children independent under the derived mode", () => {
+    const invitation = withRules(2);
+    const cases = [
+      [true, 2, "FAMILY", 4],
+      [true, 0, "PLUS_ONE", 2],
+      [false, 0, "ALONE", 1],
+      [false, 3, "FAMILY", 4],
+    ] as const;
+    for (const [plusOne, children, mode, total] of cases) {
+      const request = toRsvpRequest(
+        party(invitation, plusOne, children),
+        invitation,
+        null,
+      );
+      expect(
+        validateRsvpDraft(party(invitation, plusOne, children), invitation),
+      ).toBeNull();
+      expect(request.partyMode).toBe(mode);
+      expect(request.attendees[0]).toEqual({
+        type: "NAMED_INVITEE",
+        inviteeId: "invitee-1",
+        quantity: 1,
+      });
+      expect(request.eventSelections[0]?.expectedAttendeeCount).toBe(total);
+    }
+  });
+
+  it.each([
+    [2, 5, null],
+    [2, 6, "jumlah anak (0 sampai 5)"],
+    [0, 5, null],
+    [7, 7, null],
+    [7, 8, "jumlah anak (0 sampai 7)"],
+    [2, -1, "jumlah anak (0 sampai 5)"],
+  ])("estimate %i allows %i children: %s", (estimate, children, issue) => {
+    const invitation = withRules(estimate);
+    const result = validateRsvpDraft(
+      party(invitation, false, children),
+      invitation,
+    );
+    if (issue) expect(result).toContain(issue);
+    else expect(result).toBeNull();
+  });
+
+  it("restores a saved answer over the estimate, including zero children", () => {
+    const invitation = withRules(2);
+    const saved = restoreSavedDraft(invitation, {
+      ...acceptedRsvp,
+      partyMode: "PLUS_ONE",
+      attendeeQuantityTotal: 2,
+      attendees: acceptedRsvp.attendees.slice(0, 2),
+      eventSelections: [
+        { eventId: "event-1", attending: true, expectedAttendeeCount: 2 },
+      ],
+    });
+    expect(saved).toMatchObject({ plusOne: true, additionalChildren: 0 });
+    expect(accept(invitation, saved)).toMatchObject({
+      plusOne: true,
       additionalChildren: 0,
     });
-    expect(validateRsvpDraft(family, withStored(0, false))).toBeNull();
-  });
-  it("restores the saved family answer, not the stored default", () => {
-    const invitation = withStored(4);
-    const saved = restoreSavedDraft(invitation, uniform)!;
-    expect(saved).toMatchObject({ additionalChildren: 2, plusOne: true });
-    const away = changePartyMode(saved, invitation, "ALONE", saved);
-    expect(away).toMatchObject({ additionalChildren: 0, plusOne: false });
-    const back = changePartyMode(
-      { ...away, plusOne: false },
-      invitation,
-      "FAMILY",
-      saved,
-    );
-    expect(back).toMatchObject({ additionalChildren: 2, plusOne: true });
-    const savedAlone = { ...saved, partyMode: "ALONE" as const };
+    // A declined answer is not a party to restore.
     expect(
-      changePartyMode(away, invitation, "FAMILY", savedAlone)
-        .additionalChildren,
-    ).toBe(4);
+      accept(invitation, { ...saved!, status: "DECLINED" }).additionalChildren,
+    ).toBe(2);
   });
-  it("does not pre-check the companion when two named adults could both come", () => {
-    const invitation = {
-      ...withStored(1),
-      invitees: [
-        ...rsvpInvitation.invitees,
-        { id: "adult-2", fullName: "Sam Guest", category: "ADULT" as const },
-      ],
-    };
-    expect(changePartyMode(start, invitation, "FAMILY").plusOne).toBe(false);
+
+  it("shows 1 orang alone and splits adults and children only with children", () => {
+    const invitation = withRules(0);
+    expect(totalLabel(party(invitation, false, 0))).toBe(
+      "Total hadir: 1 orang",
+    );
+    expect(totalLabel(party(invitation, true, 0))).toBe("Total hadir: 2 orang");
+    expect(totalLabel(party(invitation, false, 2))).toBe(
+      "Total hadir: 3 orang (1 dewasa, 2 anak)",
+    );
+    expect(totalLabel(party(invitation, true, 2))).toBe(
+      "Total hadir: 4 orang (2 dewasa, 2 anak)",
+    );
   });
 });
 

@@ -45,14 +45,8 @@ export default async function InvitationDetailPage({
       {search.archived === "1" && (
         <SuccessToast message="Undangan diarsipkan." />
       )}
-      {search.inviteeCreated === "1" && (
-        <SuccessToast message="Tamu ditambahkan." />
-      )}
       {search.inviteeUpdated === "1" && (
         <SuccessToast message="Data tamu diperbarui." />
-      )}
-      {search.inviteeDeleted === "1" && (
-        <SuccessToast message="Tamu dihapus." />
       )}
       {search.eventsUpdated === "1" && (
         <SuccessToast message="Pilihan acara disimpan." />

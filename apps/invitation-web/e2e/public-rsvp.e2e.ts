@@ -72,9 +72,15 @@ async function accept(page: Page) {
   await page
     .getByRole("radio", { name: "Holy Matrimony Test", exact: true })
     .check();
-  await page
-    .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
-    .check();
+}
+
+const SCREENS = "../../test-results/rsvp-pasangan-anak-screens";
+async function partyShot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole("group", { name: "Jumlah tamu" }).screenshot({
+    path: resolve(process.cwd(), `${SCREENS}/${name}.png`),
+    animations: "disabled",
+  });
 }
 
 const firstPass = "fixture-pass-1-".padEnd(43, "x");
@@ -174,14 +180,11 @@ test.describe("mobile family choices", () => {
     });
     await open(page);
     await accept(page);
-    const family = page.getByRole("radio", {
-      name: "Saya hadir bersama keluarga",
-    });
     await expect(page.getByText("Anda boleh mengajak hingga")).toHaveCount(0);
-    await family.tap();
-    const count = page.getByRole("spinbutton", {
-      name: "Jumlah anak yang ikut",
-    });
+    await expect(
+      page.getByRole("group", { name: "Jumlah tamu" }).getByRole("radio"),
+    ).toHaveCount(0);
+    const count = page.getByRole("spinbutton", { name: "Anak yang ikut" });
     const summary = page.getByRole("region", {
       name: "Acara pilihan Anda",
     });
@@ -196,6 +199,8 @@ test.describe("mobile family choices", () => {
       name: "Pasangan ikut hadir",
     });
     const label = page.locator("label").filter({ has: companion });
+    await expect(companion).not.toBeChecked();
+    await label.tap();
     await expect(companion).toBeChecked();
     await label.tap();
     await expect(companion).not.toBeChecked();
@@ -210,8 +215,10 @@ test.describe("mobile family choices", () => {
     await count.fill("0");
     await expect(summary).not.toContainText("2 anak");
     await expect(label).toHaveCSS("outline-style", "none");
-    await family.focus();
-    // Radio group keyboard navigation exits directly to the optional companion checkbox.
+    await page
+      .getByRole("radio", { name: "Holy Matrimony Test", exact: true })
+      .focus();
+    // The session radio group exits directly to the optional partner checkbox.
     await page.keyboard.press("Tab");
     await expect(companion).toBeFocused();
     await expect(companion).toHaveCSS("outline-style", "solid");
@@ -252,16 +259,14 @@ for (const width of [320, 375, 412, 768, 1280]) {
         exact: true,
       })
       .check();
-    await page
-      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-      .check();
-    await page.getByRole("checkbox", { name: "Pasangan ikut hadir" }).check();
-    await expect(
-      page.getByRole("checkbox", { name: "Saya datang bersama anak" }),
-    ).toHaveCount(0);
-    await page
-      .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
-      .fill("2");
+    const partner = page.getByRole("checkbox", { name: "Pasangan ikut hadir" });
+    const children = page.getByRole("spinbutton", { name: "Anak yang ikut" });
+    await expect(partner).not.toBeChecked();
+    await expect(children).toHaveValue("2");
+    await partner.check();
+    await expect(page.locator(".rsvp-total")).toHaveText(
+      "Total hadir: 4 orang (2 dewasa, 2 anak)",
+    );
     const dietary = page.getByRole("textbox", {
       name: "Ada alergi atau kebutuhan makanan khusus? (opsional)",
     });
@@ -420,9 +425,13 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await expect(
       page.getByRole("radio", { name: "Holy Matrimony Test", exact: true }),
     ).not.toBeChecked();
-    await expect(
-      page.getByRole("spinbutton", { name: "Jumlah anak yang ikut" }),
-    ).toHaveCount(0);
+    await expect(children).toHaveCount(0);
+    await page
+      .getByRole("radio", { name: "Holy Matrimony Test", exact: true })
+      .check();
+    // Re-accepting restores the saved party, not the dashboard estimate.
+    await expect(children).toHaveValue("2");
+    await expect(partner).toBeChecked();
     await page
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
       .check();
@@ -474,150 +483,41 @@ for (const width of [320, 375, 412, 768, 1280]) {
 }
 
 for (const width of [360, 1280]) {
-  test(`partner wording follows the named adults at ${width}px`, async ({
+  test(`partner and children change independently at ${width}px`, async ({
     page,
     request,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    const party = page.getByRole("group", { name: "Siapa yang akan hadir?" });
-    const choices = party.locator(
-      ":scope > .rsvp-choice:has(input[type=radio])",
-    );
-    const shot = async (name: string) => {
-      await page.evaluate(() => document.fonts.ready);
-      await party.screenshot({
-        path: resolve(
-          process.cwd(),
-          `../../test-results/partner-wording-screens/${name}-${width}.png`,
-        ),
-        animations: "disabled",
-      });
-    };
-    await open(page);
-    await accept(page);
-    await expect(choices).toHaveText([
-      "Saya hadir sendiri",
-      "Saya hadir bersama pasangan",
-      "Saya hadir bersama keluarga",
-    ]);
-    await party
-      .getByRole("radio", { name: "Saya hadir bersama pasangan", exact: true })
-      .check();
-    await expect(
-      party.getByText(
-        "Boleh juga bersama satu orang lain, misalnya teman atau saudara.",
-        { exact: true },
-      ),
-    ).toBeVisible();
-    await expect(page.locator(".rsvp-total")).toHaveText(
-      "Total hadir: 2 orang",
-    );
-    await shot("plus-one");
-    await party
-      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-      .check();
-    await expect(
-      party.getByRole("checkbox", { name: "Pasangan ikut hadir", exact: true }),
-    ).toBeChecked();
-    await shot("family");
-
-    // With two named adults the partner is already listed, so "pasangan" would be false.
-    await configure(request, {
-      invitees: [
-        { id: "invitee-test-1", fullName: "Test Guest", category: "ADULT" },
-        { id: "invitee-test-2", fullName: "Partner Guest", category: "ADULT" },
-      ],
-    });
-    await open(page);
-    await accept(page);
-    await expect(choices).toHaveText([
-      "Saya hadir sendiri",
-      "Saya hadir bersama satu orang lain",
-      "Saya hadir bersama keluarga",
-    ]);
-    await party
-      .getByRole("radio", {
-        name: "Saya hadir bersama satu orang lain",
-        exact: true,
-      })
-      .check();
-    await party.getByRole("radio", { name: "Test Guest", exact: true }).check();
-    await expect(
-      party.getByText("Misalnya teman atau saudara.", { exact: true }),
-    ).toBeVisible();
-    await expect(page.locator(".rsvp-total")).toHaveText(
-      "Total hadir: 2 orang",
-    );
-    await expect(party).not.toContainText(/pasangan/i);
-    await shot("two-adults-plus-one");
-    await party
-      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-      .check();
-    await expect(
-      party.getByRole("checkbox", {
-        name: "Ajak satu orang lagi",
-        exact: true,
-      }),
-    ).not.toBeChecked();
-    await party
-      .getByRole("checkbox", { name: "Partner Guest", exact: true })
-      .check();
-    await expect(party).not.toContainText(/pasangan/i);
-    await shot("two-adults-family");
-    await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
-    await expect(
-      page.locator(".public-rsvp-form").getByRole("status"),
-    ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
-    expect((await submissions(request))[0]).toMatchObject({
-      partyMode: "FAMILY",
-      attendees: [
-        { type: "NAMED_INVITEE", inviteeId: "invitee-test-1", quantity: 1 },
-        { type: "NAMED_INVITEE", inviteeId: "invitee-test-2", quantity: 1 },
-      ],
-    });
-  });
-}
-
-for (const width of [360, 1280]) {
-  test(`family child count stepper, total and submit at ${width}px`, async ({
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    // The default fixture has no named children and no stored child count.
+    // The default fixture has no child estimate.
     await configure(request, {
       rules: { allowPlusOne: true, maxAdditionalChildren: 0 },
     });
     await open(page);
     await accept(page);
-    await page
-      .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-      .check();
-    const count = page.getByRole("spinbutton", {
-      name: "Jumlah anak yang ikut",
-    });
+    const count = page.getByRole("spinbutton", { name: "Anak yang ikut" });
     const minus = page.getByRole("button", { name: "Kurangi jumlah anak" });
     const plus = page.getByRole("button", { name: "Tambah jumlah anak" });
     const total = page.locator(".rsvp-total");
-    const companion = page.getByRole("checkbox", {
-      name: "Pasangan ikut hadir",
-    });
+    const partner = page.getByRole("checkbox", { name: "Pasangan ikut hadir" });
     await expect(count).toHaveValue("0");
-    await expect(
-      page.getByText("Isi 0 jika tidak membawa anak.", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(/Isi 0/)).toHaveCount(0);
+    await expect(page.getByText(/namanya tidak tercantum/)).toHaveCount(0);
     await expect(minus).toBeDisabled();
-    await expect(companion).toBeChecked();
-    await expect(total).toHaveText("Total hadir: 2 orang (2 dewasa, 0 anak)");
+    await expect(partner).not.toBeChecked();
+    await expect(total).toHaveText("Total hadir: 1 orang");
+    await partyShot(page, `start-${width}`);
+    await partner.check();
+    await expect(total).toHaveText("Total hadir: 2 orang");
     for (let i = 0; i < 5; i += 1) await plus.click();
     await expect(count).toHaveValue("5");
     await expect(plus).toBeDisabled();
     await minus.click();
     await expect(count).toHaveValue("4");
     await expect(total).toHaveText("Total hadir: 6 orang (2 dewasa, 4 anak)");
-    await companion.uncheck();
+    await partner.uncheck();
+    await expect(count).toHaveValue("4");
     await expect(total).toHaveText("Total hadir: 5 orang (1 dewasa, 4 anak)");
-    await companion.check();
+    await partner.check();
     await expect(total).toHaveText("Total hadir: 6 orang (2 dewasa, 4 anak)");
     const sizes = await page
       .locator(".rsvp-stepper")
@@ -627,16 +527,7 @@ for (const width of [360, 1280]) {
         ),
       );
     expect(sizes.every((height) => height >= 44)).toBe(true);
-    await page.evaluate(() => document.fonts.ready);
-    await page
-      .getByRole("group", { name: "Siapa yang akan hadir?" })
-      .screenshot({
-        path: resolve(
-          process.cwd(),
-          `../../test-results/child-count-screens/family-${width}.png`,
-        ),
-        animations: "disabled",
-      });
+    await partyShot(page, `partner-children-${width}`);
     await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
     await expect(
       page.locator(".public-rsvp-form").getByRole("status"),
@@ -655,21 +546,94 @@ for (const width of [360, 1280]) {
   });
 }
 
-test("a stored child count above five is both the prefill and the limit", async ({
+for (const width of [390, 1280]) {
+  test(`dashboard estimate 2 prefills a first RSVP and a saved 0 wins on reload at ${width}px`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await configure(request, {
+      rules: { allowPlusOne: true, maxAdditionalChildren: 2 },
+    });
+    await open(page);
+    await accept(page);
+    const count = page.getByRole("spinbutton", { name: "Anak yang ikut" });
+    const minus = page.getByRole("button", { name: "Kurangi jumlah anak" });
+    const plus = page.getByRole("button", { name: "Tambah jumlah anak" });
+    const total = page.locator(".rsvp-total");
+    const partner = page.getByRole("checkbox", { name: "Pasangan ikut hadir" });
+    await expect(count).toHaveValue("2");
+    await expect(count).toHaveAttribute("max", "5");
+    await expect(partner).not.toBeChecked();
+    // A parent can come with the children and no partner.
+    await expect(total).toHaveText("Total hadir: 3 orang (1 dewasa, 2 anak)");
+    await partyShot(page, `estimate-2-first-${width}`);
+    for (let i = 0; i < 3; i += 1) await plus.click();
+    await expect(count).toHaveValue("5");
+    await expect(plus).toBeDisabled();
+    for (let i = 0; i < 5; i += 1) await minus.click();
+    await expect(count).toHaveValue("0");
+    await expect(minus).toBeDisabled();
+    await expect(total).toHaveText("Total hadir: 1 orang");
+    await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
+    await expect(
+      page.locator(".public-rsvp-form").getByRole("status"),
+    ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
+    expect((await submissions(request))[0]).toMatchObject({
+      partyMode: "ALONE",
+      attendees: [
+        { type: "NAMED_INVITEE", inviteeId: "invitee-test-1", quantity: 1 },
+      ],
+    });
+    // The saved guest summary stays private: no names or head counts.
+    await expect(page.locator(".rsvp-confirmation")).not.toContainText(
+      /Test Guest|pasangan|anak|orang/i,
+    );
+
+    await open(page);
+    await editSaved(page);
+    await expect(count).toHaveValue("0");
+    await expect(partner).not.toBeChecked();
+    await partner.check();
+    await expect(total).toHaveText("Total hadir: 2 orang");
+    await page
+      .getByRole("button", { name: "Simpan perubahan", exact: true })
+      .click();
+    await expect(
+      page.locator(".public-rsvp-form").getByRole("status"),
+    ).toContainText("Konfirmasi kehadiran Anda telah tersimpan.");
+    expect((await submissions(request))[1]).toMatchObject({
+      partyMode: "PLUS_ONE",
+      attendees: [
+        { type: "NAMED_INVITEE", inviteeId: "invitee-test-1", quantity: 1 },
+        { type: "PLUS_ONE", inviteeId: null, quantity: 1 },
+      ],
+    });
+
+    await page.reload();
+    await page.getByRole("button", { name: "Buka undangan" }).click();
+    await page.getByRole("button", { name: "Lanjut tanpa musik" }).click();
+    await editSaved(page);
+    await expect(count).toHaveValue("0");
+    await expect(partner).toBeChecked();
+    await expect(total).toHaveText("Total hadir: 2 orang");
+    await partyShot(page, `saved-0-reopened-${width}`);
+  });
+}
+
+test("a stored child count above five is both the prefill and the limit, with partner disabled", async ({
   page,
   request,
 }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
   await configure(request, {
     rules: { allowPlusOne: false, maxAdditionalChildren: 7 },
   });
   await open(page);
   await accept(page);
-  await page
-    .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-    .check();
-  await expect(
-    page.getByRole("spinbutton", { name: "Jumlah anak yang ikut" }),
-  ).toHaveValue("7");
+  const count = page.getByRole("spinbutton", { name: "Anak yang ikut" });
+  await expect(count).toHaveValue("7");
+  await expect(count).toHaveAttribute("max", "7");
   await expect(
     page.getByRole("button", { name: "Tambah jumlah anak" }),
   ).toBeDisabled();
@@ -679,6 +643,14 @@ test("a stored child count above five is both the prefill and the limit", async 
   await expect(page.locator(".rsvp-total")).toHaveText(
     "Total hadir: 8 orang (1 dewasa, 7 anak)",
   );
+  await partyShot(page, "estimate-7-no-partner-390");
+  await count.fill("8");
+  await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
+  await expect(
+    page.locator(".rsvp-information-section").getByRole("alert"),
+  ).toContainText("Silakan periksa jumlah anak (0 sampai 7)");
+  expect(await submissions(request)).toHaveLength(0);
+  await count.fill("7");
   await page.getByRole("button", { name: "Kirim RSVP", exact: true }).click();
   await expect(
     page.locator(".public-rsvp-form").getByRole("status"),
@@ -690,7 +662,7 @@ test("a stored child count above five is both the prefill and the limit", async 
   });
 });
 
-test("validates progressive choice and incomplete family before a request", async ({
+test("validates progressive choice and an out-of-range child count before a request", async ({
   page,
   request,
 }) => {
@@ -716,22 +688,10 @@ test("validates progressive choice and incomplete family before a request", asyn
   await page
     .getByRole("radio", { name: "Holy Matrimony Test", exact: true })
     .check();
-  await send.click();
-  await expect(alert).toContainText("Silakan pilih siapa yang akan hadir.");
-  await page
-    .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-    .check();
-  await expect(
-    page.getByText("Isi 0 jika tidak membawa anak.", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
-    .fill("");
+  const count = page.getByRole("spinbutton", { name: "Anak yang ikut" });
+  await count.fill("");
   await send.click();
   await expect(alert).toContainText("Silakan periksa jumlah anak (0 sampai 5)");
-  const count = page.getByRole("spinbutton", {
-    name: "Jumlah anak yang ikut",
-  });
   await count.fill("6");
   await send.click();
   await expect(alert).toContainText("Silakan periksa jumlah anak (0 sampai 5)");
@@ -1120,7 +1080,7 @@ for (const [code, button, group] of [
     "Periksa pilihan sesi",
     "Sesi mana yang akan Anda hadiri?",
   ],
-  ["PLUS_ONE_NOT_ALLOWED", "Periksa daftar tamu", "Siapa yang akan hadir?"],
+  ["PLUS_ONE_NOT_ALLOWED", "Periksa daftar tamu", "Jumlah tamu"],
 ] as const) {
   test(`${code} guides correction without blind retry`, async ({
     page,
@@ -1153,8 +1113,8 @@ for (const [code, button, group] of [
     await configure(request, {});
     if (code === "PLUS_ONE_NOT_ALLOWED")
       await page
-        .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
-        .check();
+        .getByRole("checkbox", { name: "Pasangan ikut hadir", exact: true })
+        .uncheck();
     else
       await page
         .getByRole("radio", { name: "Reception Test", exact: true })
@@ -1305,10 +1265,7 @@ test("loads accepted state and keeps its draft on a version conflict", async ({
     page.getByRole("radio", { name: "Holy Matrimony Test", exact: true }),
   ).toBeChecked();
   await expect(
-    page.getByRole("radio", {
-      name: "Saya hadir bersama pasangan",
-      exact: true,
-    }),
+    page.getByRole("checkbox", { name: "Pasangan ikut hadir", exact: true }),
   ).toBeChecked();
   await page
     .getByRole("button", { name: /^(Kirim RSVP|Simpan perubahan)$/ })
@@ -1330,7 +1287,13 @@ test("declined initial state hides stale values and respects companion permissio
   request,
 }) => {
   await configure(request, {
-    rsvp: { ...accepted, status: "DECLINED", partyMode: undefined },
+    // A saved decline stores no dietary note (the API writes null).
+    rsvp: {
+      ...accepted,
+      status: "DECLINED",
+      partyMode: undefined,
+      dietaryNotes: null,
+    },
     rules: { allowPlusOne: false, maxAdditionalChildren: 0 },
   });
   await open(page);
@@ -1346,18 +1309,18 @@ test("declined initial state hides stale values and respects companion permissio
     .getByRole("radio", { name: "Holy Matrimony Test", exact: true })
     .check();
   await expect(
-    page.getByRole("radio", {
-      name: "Saya hadir bersama pasangan",
-      exact: true,
-    }),
+    page.getByRole("checkbox", { name: "Pasangan ikut hadir" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("radio", { name: "Saya hadir sendiri", exact: true }),
-  ).not.toBeChecked();
-  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+    page.getByRole("group", { name: "Jumlah tamu" }).getByRole("radio"),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("spinbutton", { name: "Anak yang ikut" }),
+  ).toHaveValue("0");
+  await expect(page.locator(".rsvp-total")).toHaveText("Total hadir: 1 orang");
   await expect(
     page.locator(".public-rsvp-form").getByRole("textbox"),
-  ).toHaveCount(0);
+  ).toHaveValue("");
 });
 
 test("initial GET failure never enables a create-only form", async ({
@@ -1398,7 +1361,7 @@ test("attendance and event choices are keyboard operable with visible focus", as
   await page.keyboard.press("Space");
   await expect(event).toBeChecked();
   await expect(
-    page.getByRole("radio", { name: "Saya hadir sendiri", exact: true }),
+    page.getByRole("checkbox", { name: "Pasangan ikut hadir", exact: true }),
   ).toBeVisible();
   expect(
     await event.evaluate((element) => getComputedStyle(element).outlineStyle),

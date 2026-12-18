@@ -229,8 +229,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete admin invitee */
-        delete: operations["AdminInviteeMutationController_deleteInvitee"];
+        delete?: never;
         options?: never;
         head?: never;
         /** Update admin invitee */
@@ -557,23 +556,6 @@ export interface paths {
         put?: never;
         /** Regenerate admin invitation public URL */
         post: operations["AdminMutationController_regenerateInvitationToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/invitations/{invitationId}/invitees": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create admin invitation invitee */
-        post: operations["AdminMutationController_createInvitee"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1904,8 +1886,6 @@ export interface components {
             /** Format: date-time */
             expectedUpdatedAt: string;
             fullName?: string;
-            /** @enum {string} */
-            category?: "ADULT" | "CHILD";
             label?: string | null;
         };
         AdminInviteeMutationDto: {
@@ -2044,8 +2024,6 @@ export interface components {
         };
         CreateAdminInvitationInviteeDto: {
             fullName: string;
-            /** @enum {string} */
-            category: "ADULT" | "CHILD";
             label?: string | null;
         };
         CreateAdminInvitationRequestDto: {
@@ -2069,6 +2047,7 @@ export interface components {
             messageTemplateId?: string | null;
             /** @description One or two active wedding sessions. */
             eventIds: string[];
+            /** @description Exactly one named guest per invitation, for example "Budi & Sisca". The server stores it as ADULT; children are counted in maxAdditionalChildren. */
             invitees: components["schemas"]["CreateAdminInvitationInviteeDto"][];
         };
         InvitationMessageTemplateSummaryDto: {
@@ -2280,12 +2259,6 @@ export interface components {
              * @description Effective RSVP deadline: the invitation's own, else the general policy's. null means none.
              */
             effectiveRsvpDeadlineAt?: string | null;
-        };
-        CreateAdminInviteeRequestDto: {
-            fullName: string;
-            /** @enum {string} */
-            category: "ADULT" | "CHILD";
-            label?: string | null;
         };
         ReplaceAdminInvitationEventsRequestDto: {
             /** @description Complete eligibility set. An empty set explicitly revokes all eligibility where permitted. */
@@ -2932,8 +2905,6 @@ export interface components {
         };
         GuestImportParsedInviteeDto: {
             fullName: string;
-            /** @enum {string} */
-            category: "ADULT" | "CHILD";
             label: string | null;
         };
         GuestImportMessageTemplateRefDto: {
@@ -4305,55 +4276,6 @@ export interface operations {
                 };
             };
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-        };
-    };
-    AdminInviteeMutationController_deleteInvitee: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5834,69 +5756,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminInvitationPublicUrlResponseDto"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
-                };
-            };
-        };
-    };
-    AdminMutationController_createInvitee: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateAdminInviteeRequestDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminInviteeMutationDto"];
                 };
             };
             400: {
