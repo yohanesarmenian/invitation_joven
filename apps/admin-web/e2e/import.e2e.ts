@@ -133,9 +133,8 @@ test("complete workflow, actual download and multipart wire request, exact selec
   expect(uploadResponse.headers()["x-test-multipart-verified"]).toBe("true");
   await expect(page.getByText("2027-01-16 18:30")).toBeVisible();
   await expect(page.getByText("ceremony, reception")).toBeVisible();
-  await page.getByText("Tamu (2) — baris 2", { exact: true }).click();
-  await expect(page.getByText("Example Adult · ADULT · Parent")).toBeVisible();
-  await expect(page.getByText("Example Child · CHILD")).toBeVisible();
+  await page.getByText("Tamu (1) — baris 2", { exact: true }).click();
+  await expect(page.getByText("Example Adult · Parent")).toBeVisible();
   await expect(
     page.getByLabel("Pilih baris 5", { exact: true }),
   ).toBeDisabled();
@@ -453,12 +452,15 @@ test("500 households retain independent selection and last-row keyboard details"
   await expect(page.getByTestId("import-row")).toHaveCount(500);
   await page.getByLabel("Pilih baris 501", { exact: true }).uncheck();
   await expect(
-    page.getByText("499 undangan · 998 tamu dipilih.", { exact: true }),
+    page.getByText("499 undangan · 499 tamu dipilih.", { exact: true }),
   ).toBeVisible();
-  await page.getByText("Tamu (2) — baris 501", { exact: true }).focus();
+  await page.getByText("Tamu (1) — baris 501", { exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByTestId("import-row").last().getByText("Example Child · CHILD"),
+    page
+      .getByTestId("import-row")
+      .last()
+      .getByText("Example Adult · Parent", { exact: true }),
   ).toBeVisible();
 });
 for (const width of [320, 375, 412, 768, 1280])

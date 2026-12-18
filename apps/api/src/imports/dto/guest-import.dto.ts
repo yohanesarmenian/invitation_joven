@@ -66,9 +66,6 @@ export class GuestImportParsedInviteeDto {
   @ApiProperty({ type: String })
   fullName: string;
 
-  @ApiProperty({ enum: ["ADULT", "CHILD"], type: String })
-  category: "ADULT" | "CHILD";
-
   @ApiProperty({ nullable: true, type: String })
   label: string | null;
 }

@@ -598,7 +598,7 @@ test("create form payload is unchanged by Checkbox migration", async ({
       "22222222-2222-4222-8222-222222222222",
       "11111111-1111-4111-8111-111111111111",
     ],
-    invitees: [{ fullName: "Payload guest", category: "ADULT", label: null }],
+    invitees: [{ fullName: "Payload guest", label: null }],
   });
 });
 
@@ -696,7 +696,7 @@ test("invalid optional settings reopen and focus their accessible error without 
   page,
 }) => {
   await form(page);
-  await page.getByLabel("Jumlah anak", { exact: true }).fill("-1");
+  await page.getByLabel("Perkiraan jumlah anak", { exact: true }).fill("-1");
   await page
     .getByText("Pendamping dan anak", {
       exact: true,
@@ -713,7 +713,9 @@ test("invalid optional settings reopen and focus their accessible error without 
   await page
     .getByRole("button", { name: "Buat undangan", exact: true })
     .click();
-  await expect(page.getByLabel("Jumlah anak", { exact: true })).toBeFocused();
+  await expect(
+    page.getByLabel("Perkiraan jumlah anak", { exact: true }),
+  ).toBeFocused();
   await expect(page.locator("#children-error")).toBeVisible();
   await expect(page.locator("#additionalChildren")).toHaveAttribute(
     "aria-describedby",
@@ -752,18 +754,15 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
   await form(page, "create-success@example.com");
   await expect(page.getByLabel("Reception", { exact: true })).toHaveCount(0);
   await page.getByLabel("Sapaan", { exact: true }).fill("  Dear guests ");
-  await page.getByLabel("Jumlah anak", { exact: true }).fill("2");
+  await page.getByLabel("Perkiraan jumlah anak", { exact: true }).fill("2");
   await setWibDateTime(page, "Batas waktu RSVP (WIB)", "2026-12-25T23:59");
   await page.getByLabel("Catatan internal").fill(" private note ");
   await page.getByLabel("Izinkan satu pendamping").check();
-  await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
-  await expect(page.locator("#invitee-1")).toBeFocused();
-  await page.locator("#invitee-1").fill("Sample guest");
-  await chooseOption(
-    page.getByRole("group", { name: "Tamu 2", exact: true }),
-    "Kategori",
-    "Anak",
-  );
+  // One name per invitation; children are a count only.
+  await expect(
+    page.getByRole("button", { name: "Tambah tamu", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Kategori", { exact: true })).toHaveCount(0);
   let posts = 0;
   let payload: unknown;
   let secure = false;
@@ -820,10 +819,7 @@ test("create exact body, event order, duplicate names, double-submit and fresh s
     notes: "private note",
     side: null,
     eventIds: [events[0]!.id],
-    invitees: [
-      { fullName: "Sample guest", category: "ADULT", label: null },
-      { fullName: "Sample guest", category: "CHILD", label: null },
-    ],
+    invitees: [{ fullName: "Sample guest", label: null }],
   });
   expect(
     await page.evaluate(() => localStorage.length + sessionStorage.length),
@@ -941,46 +937,14 @@ test("detail manages invitees and event eligibility with explicit conflict recov
     page.getByRole("checkbox", { name: /Old event/ }),
   ).toBeDisabled();
 
-  let inviteePosts = 0;
-  let createPayload: unknown;
-  let createSecure = false;
-  await page.route("**/api/admin/invitations/*/invitees", async (route) => {
-    inviteePosts++;
-    createPayload = route.request().postDataJSON();
-    const headers = await route.request().allHeaders();
-    createSecure =
-      Boolean(headers["x-csrf-token"]) &&
-      headers.origin === "http://localhost:3001" &&
-      !headers["idempotency-key"];
-    await route.fulfill({ response: await route.fetch() });
-  });
-  await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
-  await page.getByLabel("Nama lengkap", { exact: true }).fill("Sample guest");
-  await chooseOption(page, "Kategori", "Dewasa");
-  await page.getByLabel("Label (opsional)").fill("  duplicate  ");
-  await page
-    .getByRole("button", { name: "Tambah tamu", exact: true })
-    .last()
-    .evaluate((button: HTMLButtonElement) => {
-      button.click();
-      button.click();
-    });
-  await expect(page).toHaveURL(/inviteeCreated=1/);
-  expect(inviteePosts).toBe(1);
-  expect(createSecure).toBe(true);
-  expect(createPayload).toEqual({
-    fullName: "Sample guest",
-    category: "ADULT",
-    label: "duplicate",
-  });
-  // Keep request interception active while the replacement document hydrates.
-  await expect(page.locator("[data-sonner-toast]")).toContainText(
-    "Tamu ditambahkan.",
-  );
-  await expect(page.getByText("Sample guest")).toHaveCount(2);
+  // One name per invitation (OWNER 2026-12-18): no adding or deleting names.
+  await expect(
+    page.getByRole("button", { name: "Tambah tamu", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Kategori", { exact: true })).toHaveCount(0);
 
   const sampleRow = page.getByRole("row", {
-    name: /Sample guest Dewasa Tidak ada/,
+    name: /Sample guest Tidak ada/,
   });
   await expect(rowMenuTrigger(sampleRow)).toBeEnabled();
 
@@ -1003,8 +967,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   });
   await chooseRowAction(sampleRow, "Ubah");
   await page.getByLabel("Nama lengkap", { exact: true }).fill("Edited guest");
-  await chooseOption(page, "Kategori", "Anak");
-  await page.getByLabel("Label (opsional)").fill("Child");
+  await page.getByLabel("Label (opsional)").fill("Teman kantor");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   // The conflict notice must sit inside the open form, not behind its backdrop.
   await expect(
@@ -1019,8 +982,7 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   expect(patchPayload).toEqual({
     expectedUpdatedAt: "2026-10-01T00:00:01.000Z",
     fullName: "Edited guest",
-    category: "CHILD",
-    label: "Child",
+    label: "Teman kantor",
   });
   await page.unroute("**/api/admin/invitees/*");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
@@ -1030,75 +992,12 @@ test("detail manages invitees and event eligibility with explicit conflict recov
   );
   await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
 
-  const editedRow = page.getByRole("row", { name: /Edited guest Anak Child/ });
-  const deleteGuest = () => chooseRowAction(editedRow, "Hapus");
-  await checkConfirmationKeyboard(
-    page,
-    rowMenuTrigger(editedRow),
-    "Hapus tamu",
-    deleteGuest,
-  );
-  await deleteGuest();
-  await expect(
-    page
-      .getByRole("alertdialog", { name: "Hapus tamu" })
-      .getByRole("button", { name: "Hapus tamu" }),
-  ).toHaveAttribute("data-variant", "destructive");
-  await page
-    .getByRole("alertdialog", { name: "Hapus tamu" })
-    .getByRole("button", { name: "Hapus tamu" })
-    .click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "tercantum dalam RSVP" }),
-  ).toBeVisible();
-  await expect(page.getByText("Edited guest", { exact: true })).toBeVisible();
-
-  // A rejected delete closes the modal so its feedback is reachable.
-  let rejectDelete!: () => void;
-  const deleteHeld = new Promise<void>((resolve) => {
-    rejectDelete = resolve;
+  const editedRow = page.getByRole("row", {
+    name: /Edited guest Teman kantor/,
   });
-  await page.route("**/api/admin/invitees/*", async (route) => {
-    if (route.request().method() !== "DELETE") return route.continue();
-    await deleteHeld;
-    await route.fulfill({
-      status: 403,
-      json: { error: { code: "FORBIDDEN", message: "x" } },
-    });
-  });
-  await deleteGuest();
-  const deleteDialog = page.getByRole("alertdialog", { name: "Hapus tamu" });
-  await deleteDialog.getByRole("button", { name: "Hapus tamu" }).click();
-  // Escape must not dismiss the modal while the request is in flight.
-  await expect(
-    deleteDialog.getByRole("button", { name: "Menghapus…" }),
-  ).toBeDisabled();
+  await rowMenuTrigger(editedRow).click();
+  await expect(page.getByRole("menuitem", { name: "Hapus" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(deleteDialog).toBeVisible();
-  rejectDelete();
-  await expect(
-    page.getByRole("alertdialog", { name: "Hapus tamu" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("alert").filter({ hasText: "akses" }),
-  ).toBeVisible();
-  await page.unroute("**/api/admin/invitees/*");
-
-  await chooseRowAction(
-    page.getByRole("row", { name: /Sample child Anak Child/ }),
-    "Hapus",
-  );
-  await page
-    .getByRole("alertdialog", { name: "Hapus tamu" })
-    .getByRole("button", { name: "Hapus tamu" })
-    .click();
-  await expect(page).toHaveURL(/inviteeDeleted=1/);
-  await expect(page.locator("[data-sonner-toast]")).toContainText(
-    "Tamu dihapus.",
-  );
-  await expect(
-    page.getByRole("row", { name: /Sample child Anak Child/ }),
-  ).toHaveCount(0);
 
   let eventPayload: unknown;
   await page.route("**/api/admin/invitations/*/events", async (route) => {
@@ -1194,7 +1093,7 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await page
     .getByRole("button", { name: "Pendamping dan anak", exact: true })
     .click();
-  await page.getByLabel("Jumlah anak", { exact: true }).fill("2");
+  await page.getByLabel("Perkiraan jumlah anak", { exact: true }).fill("2");
   await page.getByLabel("Izinkan satu pendamping").check();
   let patchBody: unknown;
   await page.route("**/api/admin/invitations/*", async (route) => {
@@ -1466,10 +1365,6 @@ test("client validation focuses errors without POST, dynamic remove retains rows
     page.getByText("Pilih setidaknya satu acara aktif."),
   ).toHaveCount(0);
   expect(posts).toBe(0);
-  await page.getByRole("button", { name: "Tambah tamu", exact: true }).click();
-  await page.locator("#invitee-1").fill("Keep guest");
-  await page.getByRole("button", { name: "Hapus tamu 1", exact: true }).click();
-  await expect(page.locator("#invitee-0")).toHaveValue("Keep guest");
 });
 for (const [status, code, copy] of [
   [400, "VALIDATION_ERROR", "Undangan ditolak."],
@@ -1605,10 +1500,9 @@ test("list and dynamic create fit all required widths; keyboard controls work", 
         }),
       ).toBeVisible();
       if (path.endsWith("new")) {
-        await page
-          .getByRole("button", { name: "Tambah tamu", exact: true })
-          .click();
-        await expect(page.locator("#invitee-1")).toBeFocused();
+        // toHaveCount retries; a strict locator fails at once if two copies briefly coexist (seen in CI).
+        await expect(page.locator("#invitee-0")).toHaveCount(1);
+        await expect(page.locator("#invitee-0")).toBeVisible();
       } else {
         await expect(
           page.getByRole("region", { name: "Tabel undangan" }),

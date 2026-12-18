@@ -339,7 +339,7 @@ export function EditInvitationForm({
               label="Pendamping dan anak"
               value={[
                 fields.allowPlusOne ? "1 pendamping" : "Tanpa pendamping",
-                `${fields.children.trim() || "0"} anak`,
+                `perkiraan ${fields.children.trim() || "0"} anak`,
               ].join(" · ")}
             >
               <Field orientation="horizontal">
@@ -356,7 +356,7 @@ export function EditInvitationForm({
               </Field>
               <Field data-invalid={Boolean(errors.children) || undefined}>
                 <FieldLabel htmlFor="additionalChildren">
-                  Jumlah anak
+                  Perkiraan jumlah anak
                 </FieldLabel>
                 {/* Not id="children": a form control with that id shadows form.children, which Radix Select walks. */}
                 <Input
@@ -371,6 +371,10 @@ export function EditInvitationForm({
                   {...errorProps("children")}
                 />
                 {error("children")}
+                <FieldDescription>
+                  Angka ini akan terisi otomatis di RSVP dan bisa diubah oleh
+                  tamu.
+                </FieldDescription>
               </Field>
             </InvitationFormSection>
             {/* Open from the start when the template list failed, so its notice is visible. */}

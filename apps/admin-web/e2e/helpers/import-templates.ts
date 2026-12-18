@@ -100,9 +100,7 @@ export function templatePreview(fields: Record<string, string>) {
       displayName: line.name,
       greetingName: null,
       maxAdditionalChildren: 0,
-      invitees: [
-        { fullName: line.name, category: "ADULT" as const, label: null },
-      ],
+      invitees: [{ fullName: line.name, label: null }],
       eligibleEventSlugs: ["ceremony"],
       eligibleEventNames: ["Ceremony"],
       ...(side && { side }),

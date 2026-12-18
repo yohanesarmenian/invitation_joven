@@ -82,7 +82,7 @@ const fieldLabels: Record<string, string> = {
   inviter: "pengundang",
   notes: "catatan internal",
   allowPlusOne: "pendamping",
-  maxAdditionalChildren: "jumlah anak",
+  maxAdditionalChildren: "perkiraan jumlah anak",
   rsvpDeadlineAt: "batas waktu RSVP",
   fullName: "nama tamu",
   category: "kategori tamu",

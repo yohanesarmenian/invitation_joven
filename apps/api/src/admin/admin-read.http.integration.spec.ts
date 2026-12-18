@@ -204,7 +204,6 @@ async function createInvitation(
     eventIds?: string[];
     greetingName?: string | null;
     invitees?: Array<{
-      category?: InviteeCategory;
       fullName: string;
       label?: string | null;
     }>;
@@ -257,7 +256,7 @@ async function createInvitation(
   if (input.invitees !== undefined) {
     await prisma.invitee.createMany({
       data: input.invitees.map((invitee, index) => ({
-        category: invitee.category ?? InviteeCategory.ADULT,
+        category: InviteeCategory.ADULT,
         displayOrder: index,
         fullName: invitee.fullName,
         invitationId: invitation.id,
@@ -357,7 +356,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(104);
+    expect(routes).toHaveLength(102);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -373,8 +372,6 @@ describe("admin read HTTP integration", () => {
         "POST /api/admin/invitations",
         "GET /api/admin/invitations/:invitationId/reminders",
         "POST /api/admin/invitations/:invitationId/reminders",
-        "POST /api/admin/invitations/:invitationId/invitees",
-        "DELETE /api/admin/invitees/:inviteeId",
         "GET /api/admin/messages",
         "GET /api/admin/staff",
         "GET /api/admin/invitations/:invitationId/messages",
@@ -403,7 +400,6 @@ describe("admin read HTTP integration", () => {
       "DELETE /api/admin/event-content/:eventId/assets/:assetId",
       "DELETE /api/admin/event-management/:eventId",
       "DELETE /api/admin/invitations/:invitationId",
-      "DELETE /api/admin/invitees/:inviteeId",
       "DELETE /api/admin/message-templates/:id",
       "DELETE /api/admin/messages/:messageId",
       "GET /api/admin/activity",
@@ -474,7 +470,6 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitation-music/upload",
       "POST /api/admin/invitations",
       "POST /api/admin/invitations/:invitationId/archive",
-      "POST /api/admin/invitations/:invitationId/invitees",
       "POST /api/admin/invitations/:invitationId/regenerate-token",
       "POST /api/admin/invitations/:invitationId/reminders",
       "POST /api/admin/invitations/:invitationId/unarchive",
@@ -554,7 +549,6 @@ describe("admin read HTTP integration", () => {
       "DELETE /api/admin/event-content/:eventId/assets/:assetId",
       "DELETE /api/admin/event-management/:eventId",
       "DELETE /api/admin/invitations/:invitationId",
-      "DELETE /api/admin/invitees/:inviteeId",
       "DELETE /api/admin/message-templates/:id",
       "DELETE /api/admin/messages/:messageId",
       "PATCH /api/admin/invitations/:invitationId",
@@ -580,7 +574,6 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitation-music/upload",
       "POST /api/admin/invitations",
       "POST /api/admin/invitations/:invitationId/archive",
-      "POST /api/admin/invitations/:invitationId/invitees",
       "POST /api/admin/invitations/:invitationId/regenerate-token",
       "POST /api/admin/invitations/:invitationId/reminders",
       "POST /api/admin/invitations/:invitationId/unarchive",
@@ -891,7 +884,7 @@ describe("admin read HTTP integration", () => {
     await createInvitation(credentialService, {
       displayName: "Smith Family",
       greetingName: "The Smiths",
-      invitees: [{ fullName: "John Smith" }, { fullName: "Jane Smith" }],
+      invitees: [{ fullName: "John & Jane Smith" }],
       notes: "private notes",
       rsvp: RSVPStatus.ACCEPTED,
     });
@@ -904,7 +897,7 @@ describe("admin read HTTP integration", () => {
     const twins = await createInvitation(credentialService, {
       displayName: "Twin Household",
       greetingName: "Twins",
-      invitees: [{ fullName: "Twin One" }, { fullName: "Twin Two" }],
+      invitees: [{ fullName: "Twin One & Twin Two" }],
       publicTokenVersion: 7,
     });
 
@@ -981,7 +974,7 @@ describe("admin read HTTP integration", () => {
     expect(searchInvitee.json().items).toHaveLength(1);
     expect(searchInvitee.json().items[0]).toMatchObject({
       displayName: "Twin Household",
-      inviteeCount: 2,
+      inviteeCount: 1,
       rsvpStatus: "PENDING",
     });
     expect(searchInvitee.body).not.toContain("publicTokenVersion");
@@ -1310,10 +1303,7 @@ describe("admin read HTTP integration", () => {
       displayName: "Detail Household",
       eventIds: [event.id],
       greetingName: "Detail",
-      invitees: [
-        { fullName: "Adult Guest", label: "Parent" },
-        { category: InviteeCategory.CHILD, fullName: "Child Guest" },
-      ],
+      invitees: [{ fullName: "Adult Guest", label: "Parent" }],
       notes: "admin-only notes",
       publicTokenVersion: 3,
       rsvp: RSVPStatus.ACCEPTED,
@@ -1425,7 +1415,7 @@ describe("admin read HTTP integration", () => {
       body.invitation.invitees.map(
         (item: { fullName: string }) => item.fullName,
       ),
-    ).toEqual(["Adult Guest", "Child Guest"]);
+    ).toEqual(["Adult Guest"]);
     expect(body.invitation.invitees).toEqual([
       expect.objectContaining({
         category: "ADULT",
@@ -1434,14 +1424,6 @@ describe("admin read HTTP integration", () => {
         id: invitees[0]!.id,
         label: "Parent",
         updatedAt: invitees[0]!.updatedAt.toISOString(),
-      }),
-      expect.objectContaining({
-        category: "CHILD",
-        displayOrder: 1,
-        fullName: "Child Guest",
-        id: invitees[1]!.id,
-        label: null,
-        updatedAt: invitees[1]!.updatedAt.toISOString(),
       }),
     ]);
     expect(body.invitation.eligibility[0].event).toMatchObject({

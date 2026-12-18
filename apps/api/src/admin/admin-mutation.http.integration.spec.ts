@@ -161,10 +161,7 @@ function validCreateBody(eventIds: string[]) {
     displayName: "Created Household",
     eventIds,
     greetingName: "Created Guests",
-    invitees: [
-      { category: "ADULT", fullName: "Alex Guest", label: "Primary" },
-      { category: "CHILD", fullName: "Alex Guest", label: null },
-    ],
+    invitees: [{ fullName: "Alex Guest", label: "Primary" }],
     maxAdditionalChildren: 2,
     notes: "admin note",
     rsvpDeadlineAt: "2026-12-25T16:59:59.000Z",
@@ -426,12 +423,6 @@ describe("admin invitation mutations HTTP integration", () => {
             fullName: "Alex Guest",
             label: "Primary",
           },
-          {
-            category: "CHILD",
-            displayOrder: 1,
-            fullName: "Alex Guest",
-            label: null,
-          },
         ],
         publicTokenVersion: 1,
         rsvp: null,
@@ -457,7 +448,7 @@ describe("admin invitation mutations HTTP integration", () => {
     expect(invitation.publicTokenHash).not.toBe(publicCredential);
     expect(invitation.rsvp).toBeNull();
     expect(invitation.invitees.map((invitee) => invitee.displayOrder)).toEqual([
-      0, 1,
+      0,
     ]);
     expect(
       invitation.invitationEvents.map((row) => row.eventId).sort(),
@@ -544,9 +535,15 @@ describe("admin invitation mutations HTTP integration", () => {
       ],
       ["missing event", { eventIds: [randomUUID()] }],
       ["inactive event", { eventIds: [inactive.id] }],
+      ["invalid invitee", { invitees: [{ fullName: "   " }] }],
+      ["no invitee", { invitees: [] }],
       [
-        "invalid invitee",
-        { invitees: [{ category: "ADULT", fullName: "   " }] },
+        "two invitees",
+        { invitees: [{ fullName: "Budi" }, { fullName: "Sisca" }] },
+      ],
+      [
+        "invitee category",
+        { invitees: [{ category: "CHILD", fullName: "Budi & Sisca" }] },
       ],
       ["invalid capacity", { maxAdditionalChildren: -1 }],
       ["invalid plus-one", { allowPlusOne: "yes" }],

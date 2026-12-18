@@ -140,7 +140,6 @@ export class ReceptionActionsService {
           invitees: [
             {
               fullName: command.leadName,
-              category: "ADULT",
               label: "Lead guest",
             },
           ],

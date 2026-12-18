@@ -576,7 +576,7 @@ describe("message template library HTTP integration", () => {
         displayName: `Keluarga ${side}`,
         eventIds: [event.id],
         greetingName: null,
-        invitees: [{ category: "ADULT", fullName: "Tamu", label: null }],
+        invitees: [{ fullName: "Tamu", label: null }],
         maxAdditionalChildren: 0,
         messageTemplateId,
         notes: null,

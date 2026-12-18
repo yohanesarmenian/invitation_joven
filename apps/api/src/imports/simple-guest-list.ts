@@ -28,6 +28,12 @@ export const simpleHeaders = [
   "Nomor WhatsApp",
   "Pengundang",
 ];
+// Children are a count only, so new downloads drop "Kategori". Files that still
+// have it are read in the legacy layout; files without it get a blank inserted.
+const categoryIndex = 4;
+export const templateHeaders = simpleHeaders.filter(
+  (_, i) => i !== categoryIndex,
+);
 // Files downloaded before the 2026-12-17 rename keep the old child column label.
 const legacyChildHeader = "Tambahan anak";
 const isSimpleHeader = (header: unknown, index: number) =>
@@ -46,8 +52,8 @@ const sides = new Map<string, "GROOM" | "BRIDE" | "SHARED">([
   ["shared", "SHARED"],
 ]);
 const both = "Kedua sesi";
-const maxGuests = 20;
-const maxRows = MAX_IMPORT_ROWS * maxGuests;
+// Leaves room for stray rows so they get a row error instead of a file error.
+const maxRows = MAX_IMPORT_ROWS * 20;
 const referenceSheet = "Pilihan sesi";
 const templateSheet = "Pilihan templat";
 const key = (s: string) =>
@@ -81,8 +87,8 @@ export async function createSimpleWorkbook(
   const sheet = worksheet(
     book,
     simpleSheet,
-    simpleHeaders,
-    [32, 32, 34, 34, 16, 16, 18, 22, 28, 20, 18],
+    templateHeaders,
+    [32, 32, 34, 34, 16, 18, 22, 28, 20, 18],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -99,9 +105,8 @@ export async function createSimpleWorkbook(
     "SesiTunggal",
   );
   dropdown(sheet, "D", maxRows + 1, "SesiTunggal");
-  dropdown(sheet, "E", maxRows + 1, '"Dewasa,Anak"');
-  dropdown(sheet, "F", maxRows + 1, '"Ya,Tidak"');
-  dropdown(sheet, "H", maxRows + 1, sideDropdown);
+  dropdown(sheet, "E", maxRows + 1, '"Ya,Tidak"');
+  dropdown(sheet, "G", maxRows + 1, sideDropdown);
   // The id column lets a later import tell a renamed template from an unknown one.
   const templateChoices = book.addWorksheet(templateSheet, {
     state: "veryHidden",
@@ -115,26 +120,25 @@ export async function createSimpleWorkbook(
       "PilihanTemplat",
     );
     // A warning, not an error, so a template that does not exist yet can still be typed.
-    dropdown(sheet, "I", maxRows + 1, "PilihanTemplat", "warning");
+    dropdown(sheet, "H", maxRows + 1, "PilihanTemplat", "warning");
   }
   dropdown(
     sheet,
-    "K",
+    "J",
     maxRows + 1,
     '"' + Object.values(inviterLabels).join(",") + '"',
   );
-  sheet.getCell("K1").note =
-    "Opsional. Pilih Ayah, Ibu, atau Mempelai di baris pertama undangan. Kosongkan jika belum ditentukan.";
-  sheet.getCell("A1").note =
-    "Isi untuk memulai undangan baru. Kosongkan untuk menambahkan tamu ke undangan tepat di atasnya.";
-  sheet.getCell("C1").note =
-    "Pilih sesi di baris pertama setiap undangan. Anggota pada baris berikutnya mengikuti pilihan itu.";
-  sheet.getCell("H1").note =
-    "Opsional. Pilih Mempelai Pria, Mempelai Wanita, atau Bersama di baris pertama undangan. Kosongkan bila belum ditentukan.";
-  sheet.getCell("I1").note =
-    "Opsional. Nama template pesan WhatsApp di baris pertama undangan. Kosongkan untuk memakai template default pihak ini atau pesan umum.";
   sheet.getCell("J1").note =
-    "Opsional. Nomor WhatsApp di baris pertama undangan, misalnya 0812 3456 7890 atau +62 812 3456 7890. Nomor luar negeri diawali + dan kode negara.";
+    "Opsional. Pilih Ayah, Ibu, atau Mempelai. Kosongkan jika belum ditentukan.";
+  sheet.getCell("A1").note =
+    'Isi satu baris per undangan dengan satu nama, misalnya "Budi & Sisca".';
+  sheet.getCell("C1").note = "Pilih sesi untuk undangan ini.";
+  sheet.getCell("G1").note =
+    "Opsional. Pilih Mempelai Pria, Mempelai Wanita, atau Bersama. Kosongkan bila belum ditentukan.";
+  sheet.getCell("H1").note =
+    "Opsional. Nama template pesan WhatsApp. Kosongkan untuk memakai template default pihak ini atau pesan umum.";
+  sheet.getCell("I1").note =
+    "Opsional. Nomor WhatsApp, misalnya 0812 3456 7890 atau +62 812 3456 7890. Nomor luar negeri diawali + dan kode negara.";
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
@@ -165,14 +169,16 @@ export function readSimpleSheet(
   // getCell would create H1, so count the header cells instead.
   // Older downloads have 7 (no Pihak), 8 (no Templat Pesan), 9 (no Nomor WhatsApp) or 10 (no Pengundang) columns.
   const header = book.getWorksheet(simpleSheet)?.getRow(1);
-  const headers = simpleHeaders.slice(
+  const legacy = header?.getCell(categoryIndex + 1).value === "Kategori";
+  const layout = legacy ? simpleHeaders : templateHeaders;
+  const headers = layout.slice(
     0,
     Math.min(
-      Math.max(header?.cellCount ?? 0, legacyWidth),
-      simpleHeaders.length,
+      Math.max(header?.cellCount ?? 0, legacyWidth - Number(!legacy)),
+      layout.length,
     ),
   );
-  if (header?.getCell(7).value === legacyChildHeader)
+  if (legacy && header?.getCell(7).value === legacyChildHeader)
     headers[6] = legacyChildHeader;
   const rows = readRows(
     book,
@@ -212,6 +218,15 @@ export function simpleGuestRows(
   events: readonly WorkbookEvent[],
   baseHeaders: readonly string[],
 ): WorkbookRow[] {
+  if (rows[0] && rows[0].cells[categoryIndex] !== "Kategori")
+    rows = rows.map((row, i) => ({
+      ...row,
+      cells: [
+        ...row.cells.slice(0, categoryIndex),
+        ...(row.cells.length > categoryIndex ? [i ? "" : "Kategori"] : []),
+        ...row.cells.slice(categoryIndex),
+      ],
+    }));
   const headers = rows[0]?.cells ?? [];
   if (
     headers.length < 3 ||
@@ -279,6 +294,15 @@ export function simpleGuestRows(
             : "Baris tamu " + rowNumber + ": " + message,
         ),
       );
+    if (!starts) {
+      // One name per invitation (OWNER 2026-12-18); couples share one name.
+      error(
+        "Nama tamu",
+        'Satu undangan hanya memuat satu nama. Tulis nama bersama di satu baris, misalnya "Budi & Sisca", atau isi Nama di undangan untuk memulai undangan baru.',
+      );
+      last = rowNumber;
+      continue;
+    }
     for (const [index, value] of cells.entries()) {
       if (
         value != null &&
@@ -292,18 +316,14 @@ export function simpleGuestRows(
     }
     if (cells.length > headers.length)
       error("Daftar tamu", "Ada data di luar kolom contoh Excel.");
-    if (starts && !household)
+    if (!household)
       error(
         simpleHeaders[0]!,
         "Isi nama di undangan untuk memulai keluarga ini.",
       );
-    if (starts && companion && !["ya", "tidak"].includes(key(companion)))
+    if (companion && !["ya", "tidak"].includes(key(companion)))
       error("Pendamping", "Pilih Ya atau Tidak.");
-    if (
-      starts &&
-      children &&
-      (!/^\d+$/.test(children) || Number(children) > 2147483647)
-    )
+    if (children && (!/^\d+$/.test(children) || Number(children) > 2147483647))
       error(
         "Jumlah anak",
         "Isi jumlah anak dengan bilangan bulat nol atau lebih.",
@@ -313,32 +333,15 @@ export function simpleGuestRows(
         (item) => key(inviterLabels[item]) === key(inviter),
       );
       if (!picked) error("Pengundang", "Pilih Ayah, Ibu, atau Mempelai.");
-      else if (starts) group.inviter = picked;
-      else if (picked !== group.inviter)
-        error(
-          "Pengundang",
-          "Samakan pengundang dengan baris pertama atau mulai undangan baru.",
-        );
+      else group.inviter = picked;
     }
     if (side) {
       const picked = sides.get(key(side).replace(/^pihak\s+/, ""));
       if (!picked)
         error("Pihak", "Pilih Mempelai Pria, Mempelai Wanita, atau Bersama.");
-      else if (starts) group.side = picked;
-      else if (picked !== group.side)
-        error(
-          "Pihak",
-          "Anggota satu undangan mengikuti pihak yang sama. Untuk pihak berbeda, mulai undangan baru.",
-        );
+      else group.side = picked;
     }
-    if (template) {
-      if (starts) group.messageTemplateName = template;
-      else if (key(template) !== key(group.messageTemplateName ?? ""))
-        error(
-          "Templat Pesan",
-          "Anggota satu undangan memakai template yang sama. Untuk template berbeda, mulai undangan baru.",
-        );
-    }
+    if (template) group.messageTemplateName = template;
     if (phone) {
       // Excel may store the number as a numeric cell that dropped its leading 0.
       const raw = cells[9];
@@ -346,7 +349,7 @@ export function simpleGuestRows(
         typeof raw === "number" ? raw : phone,
       );
       if (!result.ok) error("Nomor WhatsApp", result.message);
-      else if (starts) {
+      else {
         group.recipientPhone = result.digits;
         if (result.warning)
           (group.warnings ??= []).push({
@@ -354,55 +357,32 @@ export function simpleGuestRows(
             code: "RECIPIENT_PHONE_REFORMATTED",
             field: "recipientPhone",
           });
-      } else if (result.digits !== group.recipientPhone)
-        error(
-          "Nomor WhatsApp",
-          "Anggota satu undangan memakai nomor WhatsApp yang sama. Untuk nomor berbeda, mulai undangan baru.",
-        );
+      }
     }
-    if (!starts && (companion || children))
+    let picked = [session, second]
+      .filter(Boolean)
+      .map((s) => labels.indexOf(key(s)));
+    if (labels.length === 1 && !session && !second) picked = [0];
+    if (labels.length === 2 && key(session) === key(both) && !second)
+      picked = [0, 1];
+    const flags = labels.map((_, i) => picked.includes(i));
+    if (
+      !picked.length ||
+      picked.includes(-1) ||
+      new Set(picked).size !== picked.length ||
+      (!session && second)
+    )
+      error("Sesi", "Pilih satu atau dua sesi aktif dari daftar.");
+    else group.cells.splice(baseHeaders.length, labels.length, ...flags);
+    if (!guest) error("Nama tamu", "Isi nama tamu.");
+    else if (key(category) === "anak")
       error(
-        "Pendamping",
-        "Atur pendamping dan jumlah anak hanya di baris pertama undangan.",
+        "Kategori",
+        "Anak tidak dicatat sebagai nama tamu. Hapus baris ini dan isi kolom Jumlah anak di baris undangan.",
       );
-    if (starts || session || second) {
-      let picked = [session, second]
-        .filter(Boolean)
-        .map((s) => labels.indexOf(key(s)));
-      if (labels.length === 1 && !session && !second) picked = [0];
-      if (labels.length === 2 && key(session) === key(both) && !second)
-        picked = [0, 1];
-      const flags = labels.map((_, i) => picked.includes(i));
-      if (
-        !picked.length ||
-        picked.includes(-1) ||
-        new Set(picked).size !== picked.length ||
-        (!session && second)
-      )
-        error("Sesi", "Pilih satu atau dua sesi aktif dari daftar.");
-      else if (starts)
-        group.cells.splice(baseHeaders.length, labels.length, ...flags);
-      else if (
-        flags.some((value, i) => group!.cells[baseHeaders.length + i] !== value)
-      )
-        error(
-          "Sesi",
-          "Anggota satu undangan mengikuti sesi yang sama. Untuk sesi berbeda, mulai undangan baru.",
-        );
-    }
-    if (!guest || (category && !["anak", "dewasa"].includes(key(category))))
-      error(
-        "Nama tamu",
-        "Isi nama tamu. Untuk kategori pilih Dewasa atau Anak.",
-      );
-    else if (group.invitees!.length >= maxGuests)
-      error("Nama tamu", "Satu undangan dapat memuat maksimal 20 nama.");
-    else
-      group.invitees!.push({
-        fullName: guest,
-        category: key(category) === "anak" ? "CHILD" : "ADULT",
-        label: null,
-      });
+    else if (category && key(category) !== "dewasa")
+      error("Kategori", "Kosongkan kolom Kategori atau isi Dewasa.");
+    else group.invitees!.push({ fullName: guest, label: null });
     last = rowNumber;
   }
   if (result.length === 1)

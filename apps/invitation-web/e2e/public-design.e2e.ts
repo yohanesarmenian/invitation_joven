@@ -143,9 +143,6 @@ for (const width of [320, 375, 412, 768, 1280]) {
     await form
       .getByRole("radio", { name: "Holy Matrimony Test", exact: true })
       .check();
-    await form
-      .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
-      .check();
     await expect(
       form.getByRole("region", { name: "Acara pilihan Anda" }),
     ).not.toContainText("Test Guest");

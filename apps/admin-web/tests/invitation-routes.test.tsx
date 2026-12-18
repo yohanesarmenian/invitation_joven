@@ -348,11 +348,10 @@ it("maps detail fields and excludes sensitive values", () => {
   for (const value of [
     "Internal note",
     "Sample guest",
-    "Sample child",
     "Reception",
     "Old event",
     "Nonaktif",
-    "Tambah tamu",
+    "Daftar tamu",
     "Simpan pilihan acara",
     "Hadir",
     "2 seluruhnya, 1 disembunyikan",

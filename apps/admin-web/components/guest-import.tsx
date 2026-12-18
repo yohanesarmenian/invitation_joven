@@ -546,13 +546,13 @@ export function GuestImport({
             </AccordionTrigger>
             <AccordionContent className={accordionBody}>
               <p>
-                Isi satu baris per orang. Isi kolom “Nama di undangan” untuk
-                memulai undangan baru. Untuk menambahkan orang ke undangan di
-                atasnya, kosongkan kolom “Nama di undangan” dan “Sesi”.
+                Isi satu baris per undangan. Setiap undangan memuat satu nama
+                tamu. Untuk pasangan, tulis keduanya dalam satu nama, misalnya
+                “Budi &amp; Sisca”.
               </p>
               <Table className="max-w-2xl table-fixed caption-top">
                 <TableCaption className="mt-0 mb-2 text-left">
-                  Contoh undangan bersama dan perorangan
+                  Contoh undangan pasangan dan perorangan
                 </TableCaption>
                 <TableHeader>
                   <TableRow>
@@ -563,18 +563,13 @@ export function GuestImport({
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell>Keluarga Bima</TableCell>
-                    <TableCell>Bima</TableCell>
+                    <TableCell>Bima &amp; Sari</TableCell>
+                    <TableCell>Bima &amp; Sari</TableCell>
                     <TableCell>
                       {sessionNames.length === 2
                         ? "Kedua sesi"
                         : (sessionOptions[0] ?? "Nama acara")}
                     </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell aria-label="Kosong"></TableCell>
-                    <TableCell>Sari</TableCell>
-                    <TableCell aria-label="Mengikuti undangan di atasnya"></TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>Rina</TableCell>
@@ -590,20 +585,19 @@ export function GuestImport({
                 dua acara tertentu, gunakan kolom “Sesi” dan “Sesi kedua”.
               </p>
               <p>
-                Kategori kosong berarti dewasa. Tulis Anak untuk anak yang
-                namanya tercantum. Pilihan pendamping (Ya/Tidak) dan jumlah anak
-                cukup diisi di baris pertama setiap undangan. Jumlah anak
-                menjadi isian awal saat tamu mengisi RSVP bersama keluarga.
+                Anak tidak ditulis namanya. Isi perkiraan anak yang ikut di
+                kolom Jumlah anak, dan pilihan pendamping (Ya/Tidak) di kolom
+                Pendamping. Angka ini akan terisi otomatis di RSVP dan bisa
+                diubah oleh tamu.
               </p>
               <p>
                 Pihak (opsional): tulis Mempelai Pria, Mempelai Wanita, atau
-                Bersama di baris pertama setiap undangan. Kosongkan jika belum
-                ditentukan.
+                Bersama. Kosongkan jika belum ditentukan.
               </p>
               <p>
-                Di kolom Pengundang, pilih Ayah, Ibu, atau Mempelai pada baris
-                pertama setiap undangan. Kosongkan jika belum ditentukan.
-                Pilihan ini tidak mengubah template pesan.
+                Di kolom Pengundang, pilih Ayah, Ibu, atau Mempelai. Kosongkan
+                jika belum ditentukan. Pilihan ini tidak mengubah template
+                pesan.
               </p>
             </AccordionContent>
           </AccordionItem>
@@ -634,7 +628,7 @@ export function GuestImport({
                     download(
                       new Blob(
                         [
-                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Kategori,Pendamping,Jumlah anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
+                          "\uFEFFNama di undangan,Nama tamu,Sesi,Sesi kedua,Pendamping,Jumlah anak,Pihak,Templat Pesan,Nomor WhatsApp,Pengundang\r\n",
                         ],
                         { type: "text/csv;charset=utf-8" },
                       ),
@@ -670,18 +664,17 @@ export function GuestImport({
               </div>
               <p>
                 Pertahankan nama kolom dari contoh. Isi allowPlusOne dengan true
-                atau false, dan maxAdditionalChildren dengan bilangan bulat nol
-                atau lebih. Batas waktu opsional menggunakan format YYYY-MM-DD
-                HH:mm. Waktu dalam WIB.
+                atau false, dan maxAdditionalChildren dengan perkiraan jumlah
+                anak (bilangan bulat nol atau lebih). Batas waktu opsional
+                menggunakan format YYYY-MM-DD HH:mm. Waktu dalam WIB.
               </p>
               <p>
-                Kolom invitees berisi array JSON. Gunakan kategori ADULT atau
-                CHILD dan label opsional. Contoh format:
+                Kolom invitees berisi array JSON dengan tepat satu nama tamu dan
+                label opsional. Anak cukup dihitung di maxAdditionalChildren.
+                Contoh format:
               </p>
               <code className="block rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
-                {
-                  '[{"fullName":"Example Adult","category":"ADULT","label":null}]'
-                }
+                {'[{"fullName":"Budi & Sisca","label":null}]'}
               </code>
               <p>
                 Gunakan nama kolom event:&lt;slug&gt; sesuai contoh. Isi satu

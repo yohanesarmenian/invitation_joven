@@ -432,9 +432,13 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     await guest
       .getByRole("button", { name: "Ubah konfirmasi", exact: true })
       .click();
-    await guest
-      .getByRole("button", { name: "Ubah Rincian Kehadiran", exact: true })
-      .click();
+    // One named attendee is the canonical party, so the full form opens directly.
+    await expect(
+      guest.getByRole("button", {
+        name: "Ubah Rincian Kehadiran",
+        exact: true,
+      }),
+    ).toHaveCount(0);
     await guest
       .getByRole("radio", { name: "Mohon maaf, tidak dapat hadir" })
       .check();

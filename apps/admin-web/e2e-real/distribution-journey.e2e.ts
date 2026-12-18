@@ -185,7 +185,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
       ) as string;
     expect(session).toBeTruthy();
     const list = book.getWorksheet("Daftar tamu")!;
-    const empty = [null, null, null, null, null, null];
+    const empty = [null, null, null, null, null];
     list.addRow([ayu, "Ayu", session, ...empty, "+62 812-0000-0001"]);
     list.addRow([bima, "Bima", session, ...empty, 81200000002, "Ibu"]);
     list.addRow([citra, "Citra", session]);

@@ -36,7 +36,7 @@ export function initialCreateFields(
     notes: "",
     eventIds:
       active.length === 1 && !weddingEventIssue(events) ? [active[0]!.id] : [],
-    invitees: [{ fullName: "", category: "ADULT", label: "" }],
+    invitees: [{ fullName: "", label: "" }],
   };
 }
 

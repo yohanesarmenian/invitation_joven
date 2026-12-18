@@ -13,10 +13,7 @@ export const rsvpInvitation: RsvpInvitation = {
     { id: "event-1", name: "Holy Matrimony", schedule: "08.00–10.00 WIB" },
     { id: "event-2", name: "Reception", schedule: "11.00–14.00 WIB" },
   ],
-  invitees: [
-    { id: "invitee-1", fullName: "Alex Guest", category: "ADULT" },
-    { id: "invitee-2", fullName: "Robin Guest", category: "CHILD" },
-  ],
+  invitees: [{ id: "invitee-1", fullName: "Alex Guest", category: "ADULT" }],
   rules: { allowPlusOne: true, maxAdditionalChildren: 2 },
 };
 

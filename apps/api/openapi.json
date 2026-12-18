@@ -1195,59 +1195,6 @@
         "tags": [
           "Admin"
         ]
-      },
-      "delete": {
-        "operationId": "AdminInviteeMutationController_deleteInvitee",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Delete admin invitee",
-        "tags": [
-          "Admin"
-        ]
       }
     },
     "/api/admin/messages/{messageId}": {
@@ -3269,88 +3216,6 @@
           }
         },
         "summary": "Regenerate admin invitation public URL",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/api/admin/invitations/{invitationId}/invitees": {
-      "post": {
-        "operationId": "AdminMutationController_createInvitee",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAdminInviteeRequestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminInviteeMutationDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Create admin invitation invitee",
         "tags": [
           "Admin"
         ]
@@ -8922,13 +8787,6 @@
           "fullName": {
             "type": "string"
           },
-          "category": {
-            "type": "string",
-            "enum": [
-              "ADULT",
-              "CHILD"
-            ]
-          },
           "label": {
             "type": "string",
             "nullable": true
@@ -9429,21 +9287,13 @@
           "fullName": {
             "type": "string"
           },
-          "category": {
-            "type": "string",
-            "enum": [
-              "ADULT",
-              "CHILD"
-            ]
-          },
           "label": {
             "type": "string",
             "nullable": true
           }
         },
         "required": [
-          "fullName",
-          "category"
+          "fullName"
         ]
       },
       "CreateAdminInvitationRequestDto": {
@@ -9513,6 +9363,9 @@
             "uniqueItems": true
           },
           "invitees": {
+            "description": "Exactly one named guest per invitation, for example \"Budi & Sisca\". The server stores it as ADULT; children are counted in maxAdditionalChildren.",
+            "maxItems": 1,
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CreateAdminInvitationInviteeDto"
@@ -10273,29 +10126,6 @@
         "required": [
           "publicUrl",
           "publicTokenVersion"
-        ]
-      },
-      "CreateAdminInviteeRequestDto": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "ADULT",
-              "CHILD"
-            ]
-          },
-          "label": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "fullName",
-          "category"
         ]
       },
       "ReplaceAdminInvitationEventsRequestDto": {
@@ -12771,13 +12601,6 @@
           "fullName": {
             "type": "string"
           },
-          "category": {
-            "type": "string",
-            "enum": [
-              "ADULT",
-              "CHILD"
-            ]
-          },
           "label": {
             "type": "string",
             "nullable": true
@@ -12785,7 +12608,6 @@
         },
         "required": [
           "fullName",
-          "category",
           "label"
         ]
       },

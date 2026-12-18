@@ -19,7 +19,6 @@ import {
   GuestImportPreviewStatus,
   GuestImportSourceFormat,
   InvitationSide,
-  InviteeCategory,
 } from "../generated/prisma/client.js";
 import { forbidden, notFound, validationError } from "../auth/auth-errors.js";
 import {
@@ -952,14 +951,14 @@ function parseInvitees(row: InternalRow, value: unknown) {
     return [];
   }
 
-  if (!Array.isArray(parsed) || parsed.length === 0) {
+  if (!Array.isArray(parsed) || parsed.length !== 1) {
     row.errors.push(
       issue(
         row.rowNumber,
         "invitees",
         "invitees",
         "INVALID_INVITEE",
-        "At least one invitee is required.",
+        'Exactly one invitee is required. Write a couple as one name, for example "Budi & Sisca".',
       ),
     );
     return [];
@@ -985,7 +984,7 @@ function parseInvitees(row: InternalRow, value: unknown) {
       }
 
       const keys = Object.keys(invitee);
-      const allowed = new Set(["fullName", "category", "label"]);
+      const allowed = new Set(["fullName", "label"]);
 
       if (keys.some((key) => !allowed.has(key))) {
         row.errors.push(
@@ -1003,10 +1002,6 @@ function parseInvitees(row: InternalRow, value: unknown) {
       const item = invitee as Record<string, unknown>;
       const fullName =
         typeof item.fullName === "string" ? item.fullName.trim() : "";
-      const category =
-        typeof item.category === "string"
-          ? item.category.trim().toUpperCase()
-          : "";
       const label =
         item.label === undefined || item.label === null
           ? null
@@ -1014,12 +1009,7 @@ function parseInvitees(row: InternalRow, value: unknown) {
             ? item.label.trim() || null
             : undefined;
 
-      if (
-        fullName.length === 0 ||
-        (category !== InviteeCategory.ADULT &&
-          category !== InviteeCategory.CHILD) ||
-        label === undefined
-      ) {
+      if (fullName.length === 0 || label === undefined) {
         row.errors.push(
           issue(
             row.rowNumber,
@@ -1032,11 +1022,7 @@ function parseInvitees(row: InternalRow, value: unknown) {
         return null;
       }
 
-      return {
-        category: category as InviteeCategory,
-        fullName,
-        label,
-      };
+      return { fullName, label };
     })
     .filter(
       (invitee): invitee is NonNullable<typeof invitee> => invitee !== null,
@@ -1954,7 +1940,6 @@ export class GuestImportService {
           eligibleEventSlugs: [...row.normalized.eventSlugs],
           greetingName: row.normalized.input.greetingName,
           invitees: row.normalized.input.invitees.map((invitee) => ({
-            category: invitee.category,
             fullName: invitee.fullName,
             label: invitee.label,
           })),

@@ -1,5 +1,5 @@
 "use client";
-import { ConfirmationDialog, focusOrigin } from "./confirmation-dialog";
+import { focusOrigin } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { WeddingSessionOption } from "./wedding-session-option";
 import { MAX_ELIGIBLE_SESSIONS } from "../src/invitations/session-selection";
@@ -13,16 +13,12 @@ import {
 import type {
   AdminEventsResponse,
   AdminInvitationDetailResponse,
-  CreateAdminInviteeRequest,
   UpdateAdminInviteeRequest,
 } from "@wedding-invitation/api-client/src/index";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
-  createInvitee,
-  deleteInvitee,
   replaceInvitationEvents,
   updateInvitee,
-  type DeleteInviteeResult,
   type InviteeMutationResult,
   type ReplaceInvitationEventsResult,
 } from "../src/invitations/lifecycle";
@@ -30,8 +26,6 @@ import { Button } from "./ui/button";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 import { RowActions } from "./row-actions";
 import { Input } from "./ui/input";
-import { FormSelect } from "./form-select";
-import { categoryOptions } from "../src/invitations/form-state";
 import {
   Table,
   TableBody,
@@ -55,18 +49,10 @@ import { FormActions } from "./ui/form-actions";
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type Invitee = Invitation["invitees"][number];
 type EventOption = AdminEventsResponse["events"][number];
-type Category = Invitee["category"];
-type InviteeFields = { fullName: string; category: Category; label: string };
+type InviteeFields = { fullName: string; label: string };
 type InviteeErrors = Partial<Record<keyof InviteeFields, string>>;
-type InviteeDialog =
-  | { mode: "create"; fields: InviteeFields }
-  | { mode: "edit"; invitee: Invitee; fields: InviteeFields };
+type InviteeDialog = { invitee: Invitee; fields: InviteeFields };
 
-const emptyFields: InviteeFields = {
-  fullName: "",
-  category: "ADULT",
-  label: "",
-};
 const subscribeToReadiness = () => () => {};
 const clientReady = () => true;
 const serverNotReady = () => false;
@@ -80,28 +66,17 @@ const nullable = (value: string) => {
 
 function prepareInvitee(
   fields: InviteeFields,
-  expectedUpdatedAt?: string,
-): {
-  body: CreateAdminInviteeRequest | UpdateAdminInviteeRequest;
-  errors: InviteeErrors;
-} {
+  expectedUpdatedAt: string,
+): { body: UpdateAdminInviteeRequest; errors: InviteeErrors } {
   const errors: InviteeErrors = {};
   if (!fields.fullName.trim()) errors.fullName = "Masukkan nama lengkap.";
   return {
     errors,
-    body:
-      expectedUpdatedAt === undefined
-        ? {
-            fullName: fields.fullName.trim(),
-            category: fields.category,
-            label: nullable(fields.label),
-          }
-        : {
-            expectedUpdatedAt,
-            fullName: fields.fullName.trim(),
-            category: fields.category,
-            label: nullable(fields.label),
-          },
+    body: {
+      expectedUpdatedAt,
+      fullName: fields.fullName.trim(),
+      label: nullable(fields.label),
+    },
   };
 }
 
@@ -110,8 +85,7 @@ function nextDetail(invitationId: string, query: string) {
 }
 
 function mutationMessage(
-  result:
-    InviteeMutationResult | DeleteInviteeResult | ReplaceInvitationEventsResult,
+  result: InviteeMutationResult | ReplaceInvitationEventsResult,
 ) {
   if (result.kind === "not-found") return "Data undangan tidak ditemukan.";
   if (result.kind === "validation")
@@ -152,11 +126,8 @@ export function InviteeEventManagement({
   const busy = useRef(false);
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(false);
-  const [pending, setPending] = useState<
-    "invitee" | "delete" | "events" | null
-  >(null);
+  const [pending, setPending] = useState<"invitee" | "events" | null>(null);
   const [dialog, setDialog] = useState<InviteeDialog | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Invitee | null>(null);
   const [errors, setErrors] = useState<InviteeErrors>({});
   const options = useMemo(
     () => eventOptions(events, invitation),
@@ -184,10 +155,7 @@ export function InviteeEventManagement({
     requestAnimationFrame(() => notice.current?.focus());
   }
   function handleCommon(
-    result:
-      | InviteeMutationResult
-      | DeleteInviteeResult
-      | ReplaceInvitationEventsResult,
+    result: InviteeMutationResult | ReplaceInvitationEventsResult,
   ) {
     if (result.kind === "session-ended") {
       sessionEnded();
@@ -200,22 +168,12 @@ export function InviteeEventManagement({
     }
     return false;
   }
-  function openCreate() {
-    opener.current = document.activeElement as HTMLElement | null;
-    setErrors({});
-    setDialog({ mode: "create", fields: emptyFields });
-  }
   function openEdit(invitee: Invitee) {
     opener.current = focusOrigin();
     setErrors({});
     setDialog({
-      mode: "edit",
       invitee,
-      fields: {
-        fullName: invitee.fullName,
-        category: invitee.category,
-        label: invitee.label ?? "",
-      },
+      fields: { fullName: invitee.fullName, label: invitee.label ?? "" },
     });
   }
   function setField<K extends keyof InviteeFields>(
@@ -231,10 +189,7 @@ export function InviteeEventManagement({
   async function submitInvitee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!dialog || busy.current || locked) return;
-    const prepared = prepareInvitee(
-      dialog.fields,
-      dialog.mode === "edit" ? dialog.invitee.updatedAt : undefined,
-    );
+    const prepared = prepareInvitee(dialog.fields, dialog.invitee.updatedAt);
     setErrors(prepared.errors);
     if (Object.keys(prepared.errors).length) {
       feedback("Periksa kolom yang ditandai.");
@@ -247,23 +202,12 @@ export function InviteeEventManagement({
     }
     busy.current = true;
     setPending("invitee");
-    const result =
-      dialog.mode === "create"
-        ? await createInvitee(
-            invitation.id,
-            prepared.body as CreateAdminInviteeRequest,
-            token.current,
-          )
-        : await updateInvitee(
-            dialog.invitee.id,
-            prepared.body as UpdateAdminInviteeRequest,
-            token.current,
-          );
+    const result = await updateInvitee(
+      dialog.invitee.id,
+      prepared.body,
+      token.current,
+    );
     // Success keeps the lock until the replacement document loads.
-    if (result.kind === "created") {
-      nextDetail(invitation.id, "inviteeCreated");
-      return;
-    }
     if (result.kind === "updated") {
       nextDetail(invitation.id, "inviteeUpdated");
       return;
@@ -273,30 +217,8 @@ export function InviteeEventManagement({
     if (handleCommon(result)) return;
     if (result.kind === "conflict") {
       feedback(
-        dialog.mode === "edit"
-          ? "Data tamu ini telah berubah. Isian Anda masih tersedia. Muat ulang detail terbaru jika siap mengganti isian."
-          : "Tamu belum dapat ditambahkan karena data undangan berubah. Muat ulang detail sebelum mencoba lagi.",
+        "Data tamu ini telah berubah. Isian Anda masih tersedia. Muat ulang detail terbaru jika siap mengganti isian.",
       );
-      return;
-    }
-    feedback(mutationMessage(result), result.kind === "uncertain");
-  }
-  async function confirmDelete() {
-    if (!deleteTarget || busy.current || locked) return;
-    busy.current = true;
-    setPending("delete");
-    const result = await deleteInvitee(deleteTarget.id, token.current);
-    if (result.kind === "deleted") {
-      nextDetail(invitation.id, "inviteeDeleted");
-      return;
-    }
-    setPending(null);
-    busy.current = false;
-    // Close the modal first: feedback behind a modal dialog is inert.
-    setDeleteTarget(null);
-    if (handleCommon(result)) return;
-    if (result.kind === "conflict") {
-      feedback("Tamu ini tercantum dalam RSVP dan tidak dapat dihapus.");
       return;
     }
     feedback(mutationMessage(result), result.kind === "uncertain");
@@ -373,18 +295,10 @@ export function InviteeEventManagement({
               <h2>Daftar tamu</h2>
             </CardTitle>
             <CardDescription>
-              Tambah, ubah, atau hapus tamu dalam undangan ini.
+              Satu nama untuk undangan ini, misalnya &ldquo;Budi &amp;
+              Sisca&rdquo;.
             </CardDescription>
           </CardHeader>
-          <Button
-            variant="secondary"
-            className="max-sm:w-full"
-            disabled={locked || pending !== null}
-            onClick={openCreate}
-            type="button"
-          >
-            Tambah tamu
-          </Button>
         </div>
         <Table
           className="table-fixed sm:min-w-[480px]"
@@ -399,13 +313,7 @@ export function InviteeEventManagement({
               <TableHead scope="col" className="text-muted-foreground">
                 Nama
               </TableHead>
-              {/* Below sm these join the name cell so the row menu stays on screen. */}
-              <TableHead
-                scope="col"
-                className="text-muted-foreground max-sm:hidden"
-              >
-                Kategori
-              </TableHead>
+              {/* Below sm the label joins the name cell so the row menu stays on screen. */}
               <TableHead
                 scope="col"
                 className="text-muted-foreground max-sm:hidden"
@@ -425,14 +333,12 @@ export function InviteeEventManagement({
                   className="h-auto py-2 whitespace-normal wrap-anywhere"
                 >
                   <span className="block">{invitee.fullName}</span>
-                  <span className="block text-sm font-normal text-muted-foreground sm:hidden">
-                    {invitee.category === "ADULT" ? "Dewasa" : "Anak"}
-                    {invitee.label && ` · ${invitee.label}`}
-                  </span>
+                  {invitee.label && (
+                    <span className="block text-sm font-normal text-muted-foreground sm:hidden">
+                      {invitee.label}
+                    </span>
+                  )}
                 </TableHead>
-                <TableCell className="wrap-anywhere max-sm:hidden">
-                  {invitee.category === "ADULT" ? "Dewasa" : "Anak"}
-                </TableCell>
                 <TableCell className="wrap-anywhere max-sm:hidden">
                   {invitee.label ?? "Tidak ada"}
                 </TableCell>
@@ -443,13 +349,6 @@ export function InviteeEventManagement({
                       onSelect={() => openEdit(invitee)}
                     >
                       Ubah
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={locked || pending !== null}
-                      onSelect={() => setDeleteTarget(invitee)}
-                    >
-                      Hapus
                     </DropdownMenuItem>
                   </RowActions>
                 </TableCell>
@@ -551,17 +450,13 @@ export function InviteeEventManagement({
             }}
           >
             <form
-              aria-label={
-                dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"
-              }
+              aria-label="Ubah tamu"
               className="flex flex-col gap-4"
               noValidate
               onSubmit={submitInvitee}
               ref={form}
             >
-              <DialogTitle>
-                {dialog.mode === "create" ? "Tambah tamu" : "Ubah tamu"}
-              </DialogTitle>
+              <DialogTitle>Ubah tamu</DialogTitle>
               {noticeBlock}
               <FieldSet disabled={pending === "invitee" || locked}>
                 <Field data-invalid={Boolean(errors.fullName) || undefined}>
@@ -582,17 +477,6 @@ export function InviteeEventManagement({
                       {errors.fullName}
                     </FieldError>
                   )}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="invitee-category">Kategori</FieldLabel>
-                  <FormSelect
-                    id="invitee-category"
-                    options={categoryOptions}
-                    value={dialog.fields.category}
-                    onValueChange={(category) =>
-                      setField("category", category as Category)
-                    }
-                  />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="invitee-label">
@@ -618,35 +502,12 @@ export function InviteeEventManagement({
                   Batal
                 </Button>
                 <Button disabled={locked || pending !== null} type="submit">
-                  {pending === "invitee"
-                    ? "Menyimpan…"
-                    : dialog.mode === "create"
-                      ? "Tambah tamu"
-                      : "Simpan perubahan"}
+                  {pending === "invitee" ? "Menyimpan…" : "Simpan perubahan"}
                 </Button>
               </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
-      )}
-      {deleteTarget && (
-        <ConfirmationDialog
-          heading="Hapus tamu"
-          id="delete-invitee-title"
-          describedBy="delete-invitee-desc"
-          confirmLabel="Hapus tamu"
-          destructive
-          pending={pending !== null}
-          pendingLabel="Menghapus…"
-          confirmDisabled={locked}
-          onCancel={() => setDeleteTarget(null)}
-          onConfirm={confirmDelete}
-        >
-          <p>
-            Hapus {deleteTarget.fullName}? Tamu yang tercantum dalam RSVP tidak
-            dapat dihapus.
-          </p>
-        </ConfirmationDialog>
       )}
     </>
   );

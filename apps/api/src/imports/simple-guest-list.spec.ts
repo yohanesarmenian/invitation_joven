@@ -5,6 +5,7 @@ import {
   readSimpleSheet,
   simpleGuestRows,
   simpleHeaders,
+  templateHeaders,
 } from "./simple-guest-list.js";
 
 const events = ["Sakramen", "Resepsi"].map((name) => ({
@@ -54,31 +55,40 @@ describe("simple guest list", () => {
     ]);
   });
 
-  it("starts a new household explicitly and continues its named guests with inherited sessions and deadline", () => {
+  it("reads one named guest per invitation row with its sessions and no deadline", () => {
     const rows = parse([
-      ["Keluarga Bima", "Bima", "Kedua sesi"],
-      ["", "Sari", ""],
+      ["Keluarga Bima", "Bima & Sari", "Kedua sesi"],
       ["Rina", "Rina", "Resepsi"],
     ]);
-    expect(rows.map((r) => r.invitees?.map((g) => g.fullName))).toEqual([
-      ["Bima", "Sari"],
-      ["Rina"],
+    expect(rows.map((r) => r.invitees)).toEqual([
+      [{ fullName: "Bima & Sari", label: null }],
+      [{ fullName: "Rina", label: null }],
     ]);
+    expect(rows.every((r) => r.errors?.length === 0)).toBe(true);
     expect(rows.map((r) => r.cells.slice(7))).toEqual([
       [true, true],
       [false, true],
     ]);
     expect(rows.every((r) => r.cells[4] === null)).toBe(true);
   });
-  it("keeps namesakes separate and flags conflicting session choices on the source row", () => {
+  it("keeps namesakes separate and rejects a second name row under an invitation", () => {
     const rows = parse([
       ["Keluarga Bima", "Bima", "Resepsi"],
-      ["", "Sari", "Sakramen"],
+      ["", "Sari", ""],
       ["Keluarga Bima", "Ayu", "Sakramen"],
     ]);
     expect(rows).toHaveLength(2);
-    expect(rows[0]?.errors?.[0]?.message).toContain("Baris tamu 3");
-    expect(rows[0]?.errors?.[0]?.rowNumber).toBe(2);
+    expect(rows[0]?.invitees).toEqual([{ fullName: "Bima", label: null }]);
+    expect(rows[0]?.errors).toEqual([
+      expect.objectContaining({
+        column: "Nama tamu",
+        rowNumber: 2,
+        message: expect.stringContaining(
+          "Baris tamu 3: Satu undangan hanya memuat satu nama.",
+        ),
+      }),
+    ]);
+    expect(rows[1]?.errors).toEqual([]);
   });
   it("rejects an unnamed first group and an unknown session", () => {
     expect(parse([["", "Sari", "Resepsi"]])[0]?.errors?.length).toBeGreaterThan(
@@ -88,7 +98,7 @@ describe("simple guest list", () => {
       parse([["Rina", "Rina", "Sesi lain"]])[0]?.errors?.length,
     ).toBeGreaterThan(0);
   });
-  it("keeps the inviter per household and rejects conflicting or unknown values", () => {
+  it("keeps the inviter per invitation and rejects unknown values", () => {
     const guest = (name: string, inviter: string) => [
       name,
       "Rina",
@@ -105,9 +115,7 @@ describe("simple guest list", () => {
     const rows = parse(
       [
         guest("One", " ayah "),
-        guest("", ""),
         guest("Two", "Ibu"),
-        guest("", "Ayah"),
         guest("Three", "Lain"),
         guest("Four", "Mempelai"),
       ],
@@ -120,14 +128,13 @@ describe("simple guest list", () => {
       "COUPLE",
     ]);
     expect(rows[0]?.errors).toEqual([]);
-    expect(rows[1]?.errors?.[0]?.column).toBe("Pengundang");
+    expect(rows[1]?.errors).toEqual([]);
     expect(rows[2]?.errors?.[0]?.column).toBe("Pengundang");
   });
   it("reads the optional Pihak column case-insensitively per household", () => {
     const rows = parse(
       [
         ["Keluarga Bima", "Bima", "Resepsi", "", "", "", "", "pria"],
-        ["", "Sari", "", "", "", "", "", "Pria"],
         ["Rina", "Rina", "Resepsi", "", "", "", "", "BRIDE"],
         ["Ayu", "Ayu", "Resepsi", "", "", "", "", "Pihak Wanita"],
         ["Adi", "Adi", "Resepsi", "", "", "", "", "Mempelai Pria"],
@@ -148,12 +155,11 @@ describe("simple guest list", () => {
     ]);
     expect(rows.every((r) => r.errors?.length === 0)).toBe(true);
   });
-  it("flags an unknown Pihak value and a member that changes Pihak", () => {
+  it("flags an unknown Pihak value", () => {
     const rows = parse(
       [
         ["Rina", "Rina", "Resepsi", "", "", "", "", "tetangga"],
         ["Keluarga Bima", "Bima", "Resepsi", "", "", "", "", "Pria"],
-        ["", "Sari", "", "", "", "", "", "Wanita"],
       ],
       simpleHeaders,
     );
@@ -163,7 +169,7 @@ describe("simple guest list", () => {
     });
     expect(rows[0]?.side).toBeUndefined();
     expect(rows[1]?.side).toBe("GROOM");
-    expect(rows[1]?.errors?.[0]?.message).toContain("Baris tamu 4");
+    expect(rows[1]?.errors).toEqual([]);
   });
   it("reads the Pihak column from Excel and still accepts templates without it", async () => {
     const book = new ExcelJS.Workbook();
@@ -173,16 +179,17 @@ describe("simple guest list", () => {
       >[0],
     );
     const sheet = book.getWorksheet("Daftar tamu")!;
-    expect(sheet.getCell("H2").dataValidation.formulae).toEqual([
+    expect(sheet.getCell("G2").dataValidation.formulae).toEqual([
       '"Mempelai Pria,Mempelai Wanita,Bersama"',
     ]);
     sheet.getRow(2).values = ["Rina", "Rina", "Resepsi"];
-    sheet.getCell("H2").value = "Wanita";
-    expect(readSimpleSheet(book, events)[1]?.cells[7]).toBe("Wanita");
-    // Simulate a pre-Pihak template: ExcelJS keeps spliced cells as empty slots.
-    sheet.spliceColumns(8, 1);
+    sheet.getCell("G2").value = "Wanita";
+    expect(readSimpleSheet(book, events)[1]?.cells[6]).toBe("Wanita");
+    // Simulate a pre-Pihak template, which still had Kategori: ExcelJS keeps spliced cells as empty slots.
+    sheet.spliceColumns(7, 4);
     for (const row of [sheet.getRow(1), sheet.getRow(2)])
-      (row as unknown as { _cells: unknown[] })._cells.length = 7;
+      (row as unknown as { _cells: unknown[] })._cells.length = 6;
+    sheet.spliceColumns(5, 0, ["Kategori"]);
     const legacy = readSimpleSheet(book, events);
     expect(legacy[0]?.cells).toEqual(simpleHeaders.slice(0, 7));
     expect(legacy[1]?.cells).toHaveLength(7);
@@ -204,8 +211,8 @@ describe("simple guest list", () => {
       >[0],
     );
     const sheet = book.getWorksheet("Daftar tamu")!;
-    expect(sheet.getCell("G1").value).toBe("Jumlah anak");
-    sheet.getRow(2).values = [...data[0]!.slice(0, 6), 2];
+    expect(sheet.getCell("F1").value).toBe("Jumlah anak");
+    sheet.getRow(2).values = ["Keluarga Bima", "Bima", "Resepsi", "", "Ya", 2];
     const excel = () => {
       const [header, ...rows] = readSimpleSheet(book, events);
       return parse(
@@ -214,19 +221,58 @@ describe("simple guest list", () => {
       );
     };
     expect(excel()).toEqual(csv);
+    // Files downloaded before 2026-12-17 still carry Kategori and the old child label.
+    sheet.spliceColumns(5, 0, ["Kategori"]);
     sheet.getCell("G1").value = "Tambahan anak";
     expect(excel()).toEqual(csv);
   });
-  it("normalizes the Nomor WhatsApp column per household", () => {
+  it("downloads without Kategori and reads that layout like the legacy one", async () => {
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(
+      (await createSimpleWorkbook(events)) as unknown as Parameters<
+        typeof book.xlsx.load
+      >[0],
+    );
+    const header = book.getWorksheet("Daftar tamu")!.getRow(1);
+    expect(header.values).toEqual([undefined, ...templateHeaders]);
+    expect(templateHeaders).not.toContain("Kategori");
+    const legacy = [["Keluarga Bima", "Bima", "Resepsi", "", "", "Ya", "2"]];
+    const current = [["Keluarga Bima", "Bima", "Resepsi", "", "Ya", "2"]];
+    expect(parse(current, templateHeaders)).toEqual(
+      parse(legacy, simpleHeaders),
+    );
+  });
+  it("rejects a legacy Anak row and points the admin to Jumlah anak", () => {
+    const rows = parse(
+      [
+        ["Keluarga Bima", "Bima", "Resepsi", "", "Dewasa"],
+        ["Dika", "Dika", "Resepsi", "", "Anak"],
+        ["Rina", "Rina", "Resepsi", "", "Remaja"],
+      ],
+      simpleHeaders.slice(0, 5),
+    );
+    expect(rows[0]?.invitees).toEqual([{ fullName: "Bima", label: null }]);
+    expect(rows[0]?.errors).toEqual([]);
+    expect(rows[1]?.errors).toEqual([
+      expect.objectContaining({
+        column: "Kategori",
+        message:
+          "Anak tidak dicatat sebagai nama tamu. Hapus baris ini dan isi kolom Jumlah anak di baris undangan.",
+      }),
+    ]);
+    expect(rows[2]?.errors?.[0]).toMatchObject({
+      column: "Kategori",
+      message: "Kosongkan kolom Kategori atau isi Dewasa.",
+    });
+  });
+  it("normalizes the Nomor WhatsApp column per invitation", () => {
     const pad = ["", "", "", "", "", ""];
     const rows = parse(
       [
         ["Keluarga Bima", "Bima", "Resepsi", ...pad, "0812-3456-7890"],
-        ["", "Sari", "", ...pad, "+62 812 3456 7890"],
         ["Rina", "Rina", "Resepsi", ...pad, 81234567890],
         ["Ayu", "Ayu", "Resepsi", ...pad, "12ab"],
         ["Dodi", "Dodi", "Resepsi", ...pad, ""],
-        ["", "Eka", "", ...pad, "081299999999"],
       ],
       simpleHeaders,
     );
@@ -241,18 +287,14 @@ describe("simple guest list", () => {
       expect.objectContaining({
         code: "RECIPIENT_PHONE_REFORMATTED",
         field: "recipientPhone",
-        rowNumber: 4,
+        rowNumber: 3,
       }),
     ]);
     expect(rows[2]?.errors?.[0]).toMatchObject({
       column: "Nomor WhatsApp",
       message: "Gunakan format 08… atau +kode negara",
-      rowNumber: 5,
+      rowNumber: 4,
     });
-    expect(rows[3]?.errors?.[0]).toMatchObject({
-      column: "Nomor WhatsApp",
-      rowNumber: 6,
-    });
-    expect(rows[3]?.errors?.[0]?.message).toContain("Baris tamu 7");
+    expect(rows[3]?.errors).toEqual([]);
   });
 });

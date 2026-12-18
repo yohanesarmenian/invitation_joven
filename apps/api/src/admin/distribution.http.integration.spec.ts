@@ -841,7 +841,7 @@ describe("manual WhatsApp distribution", () => {
       displayName: "Keluarga Telepon",
       eventIds: [ceremonyId],
       greetingName: null,
-      invitees: [{ category: "ADULT", fullName: "Tamu Telepon", label: null }],
+      invitees: [{ fullName: "Tamu Telepon", label: null }],
       maxAdditionalChildren: 0,
       notes: null,
       recipientPhone: "0812-3456-7890",
@@ -885,7 +885,7 @@ describe("manual WhatsApp distribution", () => {
       displayName: "Keluarga Salah",
       eventIds: [ceremonyId],
       greetingName: null,
-      invitees: [{ category: "ADULT", fullName: "Tamu", label: null }],
+      invitees: [{ fullName: "Tamu", label: null }],
       maxAdditionalChildren: 0,
       notes: null,
       recipientPhone: "0812",
@@ -893,7 +893,7 @@ describe("manual WhatsApp distribution", () => {
     });
     expect(badCreate.statusCode).toBe(400);
 
-    // Import: a numeric cell that lost its 0 warns, a bad number names its row, a member mismatch errors.
+    // Import: a numeric cell that lost its 0 warns, a bad number names its row.
     const download = await inject(
       primary,
       "GET",
@@ -902,15 +902,11 @@ describe("manual WhatsApp distribution", () => {
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(download.rawPayload as unknown as ExcelJS.Buffer);
     const sheet = book.getWorksheet("Daftar tamu")!;
-    expect(sheet.getCell("J1").value).toBe("Nomor WhatsApp");
+    expect(sheet.getCell("I1").value).toBe("Nomor WhatsApp");
     sheet.getRow(2).values = ["Keluarga Excel", "Excel", "Ceremony"];
-    sheet.getCell("J2").value = 81234567890;
+    sheet.getCell("I2").value = 81234567890;
     sheet.getRow(3).values = ["Keluarga Salah", "Salah", "Ceremony"];
-    sheet.getCell("J3").value = "12ab";
-    sheet.getRow(4).values = ["Keluarga Beda", "Beda", "Ceremony"];
-    sheet.getCell("J4").value = "081234567890";
-    sheet.getRow(5).values = ["", "Anggota"];
-    sheet.getCell("J5").value = "+442079460958";
+    sheet.getCell("I3").value = "12ab";
     const file = Buffer.from(await book.xlsx.writeBuffer());
     const boundary = `----wa-${randomUUID()}`;
     const payload = Buffer.concat([
@@ -940,7 +936,6 @@ describe("manual WhatsApp distribution", () => {
     expect(rows.map((r: { status: string }) => r.status)).toEqual([
       "VALID_WITH_WARNINGS",
       "ERROR",
-      "ERROR",
     ]);
     expect(rows[0].parsed.recipientPhone).toBe(PHONE);
     expect(rows[0].warnings).toEqual([
@@ -952,7 +947,6 @@ describe("manual WhatsApp distribution", () => {
     expect(rows[1].errors).toEqual([
       expect.objectContaining({ column: "Nomor WhatsApp", rowNumber: 3 }),
     ]);
-    expect(rows[2].errors[0].message).toContain("Baris tamu 5");
     expect(preview.body.includes("12ab")).toBe(false);
     const commit = await inject(
       primary,

@@ -7,7 +7,6 @@ import {
   type AdminInvitationDetailResponse,
   type AdminInvitationPublicUrlResponse,
   type ArchiveAdminInvitationResponse,
-  type CreateAdminInviteeRequest,
   type ReplaceAdminInvitationEventsRequest,
   type ReplaceAdminInvitationEventsResponse,
   type UpdateAdminInviteeRequest,
@@ -62,17 +61,11 @@ export type RegenerateTokenResult =
   | { kind: "rejected"; message: string; reload?: boolean };
 
 export type InviteeMutationResult =
-  | { kind: "created" | "updated"; data: AdminInviteeMutationResponse }
+  | { kind: "updated"; data: AdminInviteeMutationResponse }
   | {
       kind:
         "conflict" | "validation" | "not-found" | "session-ended" | "uncertain";
     }
-  | { kind: "csrf"; csrfToken: string; message: string }
-  | { kind: "rejected"; message: string; reload?: boolean };
-
-export type DeleteInviteeResult =
-  | { kind: "deleted" }
-  | { kind: "conflict" | "not-found" | "session-ended" | "uncertain" }
   | { kind: "csrf"; csrfToken: string; message: string }
   | { kind: "rejected"; message: string; reload?: boolean };
 
@@ -100,8 +93,6 @@ const publicUrlPath = (invitationId: string) =>
   `/api/admin/invitations/${encodeURIComponent(invitationId)}/public-url` as "/api/admin/invitations/{invitationId}/public-url";
 const regeneratePath = (invitationId: string) =>
   `/api/admin/invitations/${encodeURIComponent(invitationId)}/regenerate-token` as "/api/admin/invitations/{invitationId}/regenerate-token";
-const inviteesPath = (invitationId: string) =>
-  `/api/admin/invitations/${encodeURIComponent(invitationId)}/invitees` as "/api/admin/invitations/{invitationId}/invitees";
 const inviteePath = (inviteeId: string) =>
   `/api/admin/invitees/${encodeURIComponent(inviteeId)}` as "/api/admin/invitees/{inviteeId}";
 const invitationEventsPath = (invitationId: string) =>
@@ -345,41 +336,6 @@ export async function regenerateInvitationToken(
   }
 }
 
-export async function createInvitee(
-  invitationId: string,
-  body: CreateAdminInviteeRequest,
-  csrfToken: string,
-): Promise<InviteeMutationResult> {
-  try {
-    const { data, error, response } = await client().POST(
-      inviteesPath(invitationId),
-      {
-        body,
-        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
-      },
-    );
-    if (response.status === 201)
-      return isInviteeMutation(data)
-        ? { kind: "created", data }
-        : { kind: "uncertain" };
-    if (response.status === 401) return { kind: "session-ended" };
-    if (response.status === 403 && errorCode(error) === "CSRF_INVALID")
-      return csrfRecovery();
-    if (response.status === 403)
-      return { kind: "rejected", message: FORBIDDEN };
-    if (response.status === 404) return { kind: "not-found" };
-    const refusal = invitationTemplateRefusals[errorCode(error) ?? ""];
-    if (response.status === 409 && refusal)
-      return { kind: "rejected", message: refusal };
-    if (response.status === 409) return { kind: "conflict" };
-    if (response.status === 400 && errorCode(error) === "VALIDATION_ERROR")
-      return { kind: "validation" };
-    return { kind: "uncertain" };
-  } catch {
-    return { kind: "uncertain" };
-  }
-}
-
 export async function updateInvitee(
   inviteeId: string,
   body: UpdateAdminInviteeRequest,
@@ -409,28 +365,6 @@ export async function updateInvitee(
     if (response.status === 409) return { kind: "conflict" };
     if (response.status === 400 && errorCode(error) === "VALIDATION_ERROR")
       return { kind: "validation" };
-    return { kind: "uncertain" };
-  } catch {
-    return { kind: "uncertain" };
-  }
-}
-
-export async function deleteInvitee(
-  inviteeId: string,
-  csrfToken: string,
-): Promise<DeleteInviteeResult> {
-  try {
-    const { error, response } = await client().DELETE(inviteePath(inviteeId), {
-      headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
-    });
-    if (response.status === 204) return { kind: "deleted" };
-    if (response.status === 401) return { kind: "session-ended" };
-    if (response.status === 403 && errorCode(error) === "CSRF_INVALID")
-      return csrfRecovery();
-    if (response.status === 403)
-      return { kind: "rejected", message: FORBIDDEN };
-    if (response.status === 404) return { kind: "not-found" };
-    if (response.status === 409) return { kind: "conflict" };
     return { kind: "uncertain" };
   } catch {
     return { kind: "uncertain" };

@@ -31,9 +31,8 @@ import {
   type RsvpHeroAction,
 } from "./invitation-opening-context";
 import {
-  attendeeOptions,
+  acceptRsvp,
   awaitsRsvp,
-  changePartyMode,
   childLimit,
   createRsvpDraft,
   partyIssue,
@@ -42,8 +41,8 @@ import {
   selectedSession,
   sessionOptions,
   toRsvpRequest,
+  totalLabel,
   validateRsvpDraft,
-  type PartyMode,
   type RsvpDraft,
   type RsvpInvitation,
 } from "./public-rsvp-state";
@@ -272,7 +271,7 @@ export function PublicRsvpForm({
               expectedVersion: canonical.version,
               dietaryNotes: draft.dietaryNotes.trim() || null,
             }
-          : toRsvpRequest(draft, canonical?.version ?? null),
+          : toRsvpRequest(draft, invitation, canonical?.version ?? null),
       );
       if (result.status === "error") {
         recordFailure(result.error, "submit");
@@ -428,38 +427,12 @@ export function PublicRsvpForm({
     );
   }
 
-  const namedOptions = attendeeOptions(invitation, draft.partyMode);
-  const namedChildren = invitation.invitees.filter(
-    ({ category }) => category === "CHILD",
-  );
   const maxChildren = childLimit(invitation);
   const childCount = Number.isSafeInteger(draft.additionalChildren)
     ? draft.additionalChildren
     : 0;
-  const adultCount =
-    invitation.invitees.filter(
-      ({ id, category }) =>
-        category === "ADULT" && draft.namedInviteeIds.includes(id),
-    ).length + Number(draft.plusOne);
-  const totalChildren =
-    namedChildren.filter(({ id }) => draft.namedInviteeIds.includes(id))
-      .length + childCount;
   const setChildren = (additionalChildren: number) =>
     edit({ ...draft, additionalChildren });
-  const namedAdults = invitation.invitees.filter(
-    ({ category }) => category === "ADULT",
-  ).length;
-  // With two named adults the partner is already listed, so the extra guest is someone else.
-  const partnerIsExtra = namedAdults < 2;
-  const partyChoices: [PartyMode, string][] = [["ALONE", "Saya hadir sendiri"]];
-  if (namedAdults && invitation.rules.allowPlusOne)
-    partyChoices.push([
-      "PLUS_ONE",
-      partnerIsExtra
-        ? "Saya hadir bersama pasangan"
-        : "Saya hadir bersama satu orang lain",
-    ]);
-  if (namedAdults) partyChoices.push(["FAMILY", "Saya hadir bersama keluarga"]);
 
   const dietaryField = (
     <div className="rsvp-dietary">
@@ -567,14 +540,17 @@ export function PublicRsvpForm({
                       edit(
                         status === "DECLINED"
                           ? { ...createRsvpDraft(null), status }
-                          : {
-                              ...draft,
-                              status,
-                              sessionIds:
-                                sessions.length === 1
-                                  ? sessions[0]!.ids
-                                  : draft.sessionIds,
-                            },
+                          : acceptRsvp(
+                              {
+                                ...draft,
+                                sessionIds:
+                                  sessions.length === 1
+                                    ? sessions[0]!.ids
+                                    : draft.sessionIds,
+                              },
+                              invitation,
+                              savedDraft,
+                            ),
                       )
                     }
                   />
@@ -634,165 +610,62 @@ export function PublicRsvpForm({
                 notice?.section === "attendees" ? `${id}-error` : undefined
               }
             >
-              <legend>Siapa yang akan hadir?</legend>
-              {partyChoices.map(([mode, label]) => (
-                <label className="rsvp-choice" key={mode}>
+              <legend>Jumlah tamu</legend>
+              {invitation.rules.allowPlusOne && (
+                <label className="rsvp-choice">
                   <input
-                    type="radio"
-                    name={`${id}-party`}
-                    checked={draft.partyMode === mode}
-                    onChange={() =>
-                      edit(changePartyMode(draft, invitation, mode, savedDraft))
+                    type="checkbox"
+                    checked={draft.plusOne}
+                    onChange={(event) =>
+                      edit({ ...draft, plusOne: event.target.checked })
                     }
                   />
-                  <span>{label}</span>
+                  <span>Pasangan ikut hadir</span>
                 </label>
-              ))}
-              {draft.partyMode && namedOptions.length > 1 && (
-                <fieldset className="rsvp-group">
-                  <legend>
-                    {draft.partyMode === "FAMILY"
-                      ? "Tamu dewasa yang akan hadir"
-                      : "Pilih nama tamu yang diundang"}
-                  </legend>
-                  {namedOptions.map(({ id: inviteeId, fullName }) => (
-                    <label className="rsvp-choice" key={inviteeId}>
-                      <input
-                        type={
-                          draft.partyMode === "FAMILY" ? "checkbox" : "radio"
-                        }
-                        name={`${id}-named`}
-                        checked={draft.namedInviteeIds.includes(inviteeId)}
-                        onChange={(event) =>
-                          edit({
-                            ...draft,
-                            namedInviteeIds:
-                              draft.partyMode === "FAMILY"
-                                ? toggleId(
-                                    draft.namedInviteeIds,
-                                    inviteeId,
-                                    event.target.checked,
-                                  )
-                                : [inviteeId],
-                          })
-                        }
-                      />
-                      <span>{fullName}</span>
-                    </label>
-                  ))}
-                </fieldset>
               )}
-              {draft.partyMode === "PLUS_ONE" && (
-                <>
-                  <p>
-                    {partnerIsExtra
-                      ? "Boleh juga bersama satu orang lain, misalnya teman atau saudara."
-                      : "Misalnya teman atau saudara."}
-                  </p>
-                  {partyReady && (
-                    <p className="rsvp-total" aria-live="polite">
-                      {`Total hadir: ${adultCount} orang`}
-                    </p>
-                  )}
-                </>
-              )}
-              {draft.partyMode === "FAMILY" && (
-                <>
-                  {invitation.rules.allowPlusOne && (
-                    <label className="rsvp-choice">
-                      <input
-                        type="checkbox"
-                        checked={draft.plusOne}
-                        onChange={(event) =>
-                          edit({ ...draft, plusOne: event.target.checked })
-                        }
-                      />
-                      <span>
-                        {partnerIsExtra
-                          ? "Pasangan ikut hadir"
-                          : "Ajak satu orang lagi"}
-                      </span>
-                    </label>
-                  )}
-                  <div className="rsvp-companion">
-                    {namedChildren.length > 0 && (
-                      <p>Pilih anak yang akan hadir.</p>
-                    )}
-                    {namedChildren.map(({ id: inviteeId, fullName }) => (
-                      <label key={inviteeId} className="rsvp-choice">
-                        <input
-                          type="checkbox"
-                          checked={draft.namedInviteeIds.includes(inviteeId)}
-                          onChange={(event) =>
-                            edit({
-                              ...draft,
-                              namedInviteeIds: toggleId(
-                                draft.namedInviteeIds,
-                                inviteeId,
-                                event.target.checked,
-                              ),
-                            })
-                          }
-                        />
-                        <span>{fullName}</span>
-                      </label>
-                    ))}
-                    <div className="rsvp-count">
-                      <label htmlFor={`${id}-children`}>
-                        {namedChildren.length
-                          ? "Jumlah anak lain yang ikut"
-                          : "Jumlah anak yang ikut"}
-                      </label>
-                      <div className="rsvp-stepper">
-                        <button
-                          type="button"
-                          aria-label="Kurangi jumlah anak"
-                          disabled={childCount <= 0}
-                          onClick={() => setChildren(childCount - 1)}
-                        >
-                          −
-                        </button>
-                        <input
-                          id={`${id}-children`}
-                          type="number"
-                          inputMode="numeric"
-                          aria-describedby={`${id}-child-hint`}
-                          min={0}
-                          max={maxChildren}
-                          step={1}
-                          value={
-                            Number.isNaN(draft.additionalChildren)
-                              ? ""
-                              : draft.additionalChildren
-                          }
-                          onChange={(event) =>
-                            setChildren(event.target.valueAsNumber)
-                          }
-                        />
-                        <button
-                          type="button"
-                          aria-label="Tambah jumlah anak"
-                          disabled={childCount >= maxChildren}
-                          onClick={() =>
-                            setChildren(Math.min(maxChildren, childCount + 1))
-                          }
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                    <p id={`${id}-child-hint`}>
-                      {namedChildren.length
-                        ? "Anak yang namanya sudah dipilih tidak perlu dihitung lagi. Isi 0 jika tidak membawa anak lain."
-                        : "Isi 0 jika tidak membawa anak."}
-                    </p>
-                  </div>
-                  {partyReady && (
-                    <p className="rsvp-total" aria-live="polite">
-                      {`Total hadir: ${adultCount + totalChildren} orang (${adultCount} dewasa, ${totalChildren} anak)`}
-                    </p>
-                  )}
-                </>
+              <div className="rsvp-count">
+                <label htmlFor={`${id}-children`}>Anak yang ikut</label>
+                <div className="rsvp-stepper">
+                  <button
+                    type="button"
+                    aria-label="Kurangi jumlah anak"
+                    disabled={childCount <= 0}
+                    onClick={() => setChildren(childCount - 1)}
+                  >
+                    −
+                  </button>
+                  <input
+                    id={`${id}-children`}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={maxChildren}
+                    step={1}
+                    value={
+                      Number.isNaN(draft.additionalChildren)
+                        ? ""
+                        : draft.additionalChildren
+                    }
+                    onChange={(event) =>
+                      setChildren(event.target.valueAsNumber)
+                    }
+                  />
+                  <button
+                    type="button"
+                    aria-label="Tambah jumlah anak"
+                    disabled={childCount >= maxChildren}
+                    onClick={() =>
+                      setChildren(Math.min(maxChildren, childCount + 1))
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              {partyReady && (
+                <p className="rsvp-total" aria-live="polite">
+                  {totalLabel(draft)}
+                </p>
               )}
             </fieldset>
           )}
@@ -867,10 +740,6 @@ function RsvpContact({ phone }: { phone: string | null }) {
       </p>
     </div>
   );
-}
-
-function toggleId(ids: string[], id: string, checked: boolean) {
-  return checked ? [...ids, id] : ids.filter((item) => item !== id);
 }
 
 function SavedAttendance({

@@ -61,8 +61,6 @@ export type ArchiveAdminInvitationResponse =
   components["schemas"]["ArchiveAdminInvitationResponseDto"];
 export type RegenerateInvitationTokenRequest =
   components["schemas"]["RegenerateInvitationTokenRequestDto"];
-export type CreateAdminInviteeRequest =
-  components["schemas"]["CreateAdminInviteeRequestDto"];
 export type UpdateAdminInviteeRequest =
   components["schemas"]["UpdateAdminInviteeRequestDto"];
 export type AdminInviteeMutationResponse =
@@ -132,8 +130,6 @@ export type ArchiveAdminInvitationOperationResponse =
   paths["/api/admin/invitations/{invitationId}/archive"]["post"]["responses"]["200"]["content"]["application/json"];
 export type RegenerateInvitationTokenOperationResponse =
   paths["/api/admin/invitations/{invitationId}/regenerate-token"]["post"]["responses"]["200"]["content"]["application/json"];
-export type CreateAdminInviteeOperationResponse =
-  paths["/api/admin/invitations/{invitationId}/invitees"]["post"]["responses"]["201"]["content"]["application/json"];
 export type UpdateAdminInviteeOperationResponse =
   paths["/api/admin/invitees/{inviteeId}"]["patch"]["responses"]["200"]["content"]["application/json"];
 export type ReplaceAdminInvitationEventsOperationResponse =

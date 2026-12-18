@@ -90,9 +90,7 @@ async function acceptInBrowser(page: Page) {
   )
     await editSaved(page);
   await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
-  await page
-    .getByRole("radio", { name: "Saya hadir sendiri", exact: true })
-    .check();
+  await expect(page.getByText("Total hadir: 1 orang")).toBeVisible();
   await page
     .getByRole("button", { name: /^(Kirim RSVP|Simpan perubahan)$/ })
     .click();

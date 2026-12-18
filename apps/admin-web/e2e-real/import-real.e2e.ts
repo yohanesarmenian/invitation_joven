@@ -43,7 +43,6 @@ type Snapshot = {
     greetingName: string | null;
     hasPublicTokenHash: boolean;
     invitees: Array<{
-      category: string;
       displayOrder: number;
       fullName: string;
       label: string | null;
@@ -76,10 +75,10 @@ function csvRow(values: Array<string | number | boolean | null>): string {
   return values.map(csvCell).join(",");
 }
 
-function invitees(prefix: string): string {
+function invitees(prefix: string, ...more: string[]): string {
   return JSON.stringify([
-    { category: "ADULT", fullName: `${prefix} Adult`, label: "Primary" },
-    { category: "CHILD", fullName: `${prefix} Child`, label: null },
+    { fullName: `${prefix} Adult`, label: "Primary" },
+    ...more.map((fullName) => ({ fullName, label: null })),
   ]);
 }
 
@@ -134,6 +133,18 @@ function csvFixture(setup: Setup): Buffer {
         false,
         false,
         true,
+      ]),
+      csvRow([
+        `Phase9E ${setup.runId} Two Names`,
+        null,
+        false,
+        0,
+        null,
+        null,
+        invitees(`Phase9E ${setup.runId} Two`, "Second Name"),
+        true,
+        false,
+        null,
       ]),
     ].join("\r\n") + "\r\n",
     "utf8",
@@ -254,6 +265,13 @@ test.describe.serial("real guest import integration", () => {
     await expect(
       page.getByLabel("Pilih baris 4", { exact: true }),
     ).toBeDisabled();
+    // One name per invitation: a second invitee is a row error, never imported.
+    await expect(
+      page.getByText(/Exactly one invitee is required/).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Pilih baris 5", { exact: true }),
+    ).toBeDisabled();
     await page
       .getByLabel("Saya sudah memeriksa peringatan pada baris 3")
       .check();
@@ -307,14 +325,14 @@ test.describe.serial("real guest import integration", () => {
       delta(afterSuppressedCommit, afterValidate, "guestImportBatches"),
     ).toBe(1);
     expect(delta(afterSuppressedCommit, afterValidate, "invitations")).toBe(2);
-    expect(delta(afterSuppressedCommit, afterValidate, "invitees")).toBe(4);
+    expect(delta(afterSuppressedCommit, afterValidate, "invitees")).toBe(2);
     expect(
       delta(afterSuppressedCommit, afterValidate, "invitationEvents"),
     ).toBe(3);
     expect(delta(afterSuppressedCommit, afterValidate, "rsvps")).toBe(0);
     expect(afterSuppressedCommit.imports.at(-1)).toMatchObject({
       createdInvitationCount: 2,
-      createdInviteeCount: 4,
+      createdInviteeCount: 2,
       hasCommitFingerprint: true,
       previewStatus: "COMMITTED",
       sourceFormat: "CSV",
@@ -364,7 +382,7 @@ test.describe.serial("real guest import integration", () => {
     });
     expect(
       csvHousehold?.invitees.map((invitee) => invitee.displayOrder),
-    ).toEqual([0, 1]);
+    ).toEqual([0]);
     expect(csvHousehold?.events.map((event) => event.slug)).toEqual([
       fixture.ceremonySlug,
       fixture.receptionSlug,
@@ -483,16 +501,23 @@ test.describe.serial("real guest import integration", () => {
         await (await download).saveAs(file);
         const prefix = "Phase9E " + fixture.runId;
         const family = prefix + " Bima " + format,
-          solo = prefix + " Rina " + format;
+          solo = prefix + " Rina " + format,
+          rejected = prefix + " Dewi " + format;
         if (format === "xlsx") {
           helper("fill-template", fixture.runId, file);
           await page.locator("#import-file").setInputFiles(file);
         } else {
           const header = await readFile(file, "utf8");
           const rows = [
-            [family, "Bima", prefix + " Ceremony", prefix + " Reception"],
-            ["", "Sari", "", "", "Anak"],
+            [
+              family,
+              "Bima & Sari",
+              prefix + " Ceremony",
+              prefix + " Reception",
+            ],
             [solo, "Rina", prefix + " Reception"],
+            [rejected, "Dewi", prefix + " Reception"],
+            ["", "Joko"],
           ];
           await page.locator("#import-file").setInputFiles({
             name: "tamu.csv",
@@ -505,7 +530,17 @@ test.describe.serial("real guest import integration", () => {
           .getByRole("button", { name: "Periksa file", exact: true })
           .click();
         await expect(
-          page.getByText("2 undangan · 3 tamu dipilih."),
+          page.getByText("2 undangan · 2 tamu dipilih."),
+        ).toBeVisible();
+        // A name row under an invitation is a second name: rejected, not merged.
+        // xlsx titles the rejected card "Baris 4" and csv by name, so match its error.
+        await expect(
+          page
+            .getByRole("listitem")
+            .filter({
+              hasText: "Baris tamu 5: Satu undangan hanya memuat satu nama.",
+            })
+            .getByRole("heading", { name: "Kesalahan" }),
         ).toBeVisible();
         const card = page.getByRole("listitem").filter({
           has: page.getByRole("heading", {
@@ -513,7 +548,7 @@ test.describe.serial("real guest import integration", () => {
             exact: true,
           }),
         });
-        await expect(card.getByText(/Bima, Sari \(anak\)/)).toBeVisible();
+        await expect(card.getByText(/Bima & Sari/)).toBeVisible();
         await expect(card.getByText(/Ceremony dan .*Reception/)).toBeVisible();
         expect(
           await page.evaluate(
@@ -533,11 +568,11 @@ test.describe.serial("real guest import integration", () => {
         ).toBeVisible();
         const after = helper<Snapshot>("snapshot", fixture.runId);
         expect(delta(after, before, "invitations")).toBe(2);
-        expect(delta(after, before, "invitees")).toBe(3);
+        expect(delta(after, before, "invitees")).toBe(2);
         for (const [name, guests, sessions] of [
           [
             family,
-            ["Bima", "Sari"],
+            ["Bima & Sari"],
             [fixture.ceremonySlug, fixture.receptionSlug],
           ],
           [solo, ["Rina"], [fixture.receptionSlug]],
@@ -581,9 +616,21 @@ test.describe.serial("real guest import integration", () => {
     });
     await expect(row.getByText("VALID", { exact: true })).toBeVisible();
     await expect(row.getByText(/Ceremony, .*Reception/)).toBeVisible();
-    await row.getByText(/Tamu \(2\)/).click();
-    await expect(row.getByText("Excel Adult · ADULT")).toBeVisible();
-    await expect(row.getByText("Excel Child · CHILD")).toBeVisible();
+    await row.getByText(/Tamu \(1\)/).click();
+    await expect(row.getByText("Excel Adult", { exact: true })).toBeVisible();
+    // A second Guests row for one household is a row error, never a second name.
+    const rejected = page.getByRole("listitem").filter({
+      has: page.getByRole("heading", {
+        name: "Baris di lembar Invitations 3",
+        exact: true,
+      }),
+    });
+    await expect(rejected).toContainText(
+      "Guests row 4: each invitation has one name.",
+    );
+    await expect(
+      rejected.getByRole("checkbox", { name: "Pilih baris 3" }),
+    ).toBeDisabled();
     const preview = helper<Snapshot>("snapshot", fixture.runId);
     expect(delta(preview, before, "invitations")).toBe(0);
     expect(delta(preview, before, "invitees")).toBe(0);
@@ -600,11 +647,8 @@ test.describe.serial("real guest import integration", () => {
     const household = committed.scopedInvitations.find((entry) =>
       entry.displayName.endsWith("Excel Household"),
     );
-    expect(
-      household?.invitees.map(({ fullName, category }) => [fullName, category]),
-    ).toEqual([
-      ["Excel Adult", "ADULT"],
-      ["Excel Child", "CHILD"],
+    expect(household?.invitees.map(({ fullName }) => fullName)).toEqual([
+      "Excel Adult",
     ]);
     expect(household?.events.map(({ slug }) => slug)).toEqual(
       expect.arrayContaining([fixture.ceremonySlug, fixture.receptionSlug]),

@@ -23,8 +23,6 @@ export function childLimit(invitation: Pick<RsvpInvitation, "rules">) {
 export type RsvpDraft = {
   status: SubmitPublicRsvpRequest["status"] | "";
   sessionIds: string[];
-  partyMode: PartyMode | "";
-  namedInviteeIds: string[];
   plusOne: boolean;
   additionalChildren: number;
   dietaryNotes: string;
@@ -66,61 +64,57 @@ export function createRsvpDraft(
   return {
     status: rsvp?.status === "DECLINED" ? "DECLINED" : "",
     sessionIds: [],
-    partyMode: "",
-    namedInviteeIds: [],
     plusOne: false,
     additionalChildren: 0,
     dietaryNotes: rsvp?.dietaryNotes ?? "",
   };
 }
 
-export function attendeeOptions(
-  invitation: RsvpInvitation,
-  mode: RsvpDraft["partyMode"],
-) {
-  return invitation.invitees.filter(
-    ({ category }) => mode === "ALONE" || category === "ADULT",
-  );
+/** Every invitation names one adult; any further invitee is ignored. */
+function guestId(invitation: Pick<RsvpInvitation, "invitees">) {
+  return invitation.invitees[0]?.id ?? null;
 }
 
-export function changePartyMode(
+/** The persisted mode is derived from who comes, never chosen. */
+export function partyMode(
+  draft: Pick<RsvpDraft, "plusOne" | "additionalChildren">,
+): PartyMode {
+  if (draft.additionalChildren !== 0) return "FAMILY";
+  return draft.plusOne ? "PLUS_ONE" : "ALONE";
+}
+
+/** Accepting: the saved accepted answer wins, else no partner and the estimated children. */
+export function acceptRsvp(
   draft: RsvpDraft,
   invitation: RsvpInvitation,
-  partyMode: PartyMode,
   saved?: RsvpDraft | null,
 ): RsvpDraft {
-  const options = attendeeOptions(invitation, partyMode);
-  const previous = options.filter(({ id }) =>
-    draft.namedInviteeIds.includes(id),
-  );
-  const selected =
-    options.length === 1 ? options : previous.length === 1 ? previous : [];
-  let party = { plusOne: partyMode === "PLUS_ONE", additionalChildren: 0 };
-  // A saved family answer wins over the stored prefill when switching back.
-  if (partyMode === "FAMILY")
-    party =
-      saved?.partyMode === "FAMILY"
-        ? saved
-        : {
-            // Two named adults plus a companion would exceed the two-adult family.
-            plusOne: invitation.rules.allowPlusOne && options.length < 2,
-            additionalChildren: invitation.rules.maxAdditionalChildren,
-          };
+  const party =
+    saved?.status === "ACCEPTED"
+      ? saved
+      : {
+          plusOne: false,
+          additionalChildren: invitation.rules.maxAdditionalChildren,
+        };
   return {
     ...draft,
-    partyMode,
-    namedInviteeIds: selected.map(({ id }) => id),
+    status: "ACCEPTED",
     plusOne: party.plusOne,
     additionalChildren: party.additionalChildren,
   };
 }
 
+/** "1 orang" alone; the adult/child split only once children come. */
+export function totalLabel(draft: RsvpDraft): string {
+  const adults = 1 + Number(draft.plusOne);
+  const children = draft.additionalChildren;
+  return children
+    ? `Total hadir: ${adults + children} orang (${adults} dewasa, ${children} anak)`
+    : `Total hadir: ${adults} orang`;
+}
+
 export function attendeeTotal(draft: RsvpDraft): number {
-  return (
-    draft.namedInviteeIds.length +
-    Number(draft.plusOne) +
-    draft.additionalChildren
-  );
+  return 1 + Number(draft.plusOne) + draft.additionalChildren;
 }
 
 export function selectedSession(draft: RsvpDraft, invitation: RsvpInvitation) {
@@ -133,13 +127,8 @@ export function partyIssue(
   draft: RsvpDraft,
   invitation: RsvpInvitation,
 ): string | null {
-  if (!draft.partyMode) return "Silakan pilih siapa yang akan hadir.";
-  const named = invitation.invitees.filter(({ id }) =>
-    draft.namedInviteeIds.includes(id),
-  );
-  if (named.length !== draft.namedInviteeIds.length)
-    return "Silakan pilih nama yang tercantum di undangan ini.";
-  const adults = named.filter(({ category }) => category === "ADULT").length;
+  if (!guestId(invitation))
+    return "Undangan ini belum mencantumkan nama tamu. Silakan hubungi kedua mempelai.";
   if (
     !Number.isSafeInteger(draft.additionalChildren) ||
     draft.additionalChildren < 0 ||
@@ -148,22 +137,7 @@ export function partyIssue(
     return `Silakan periksa jumlah anak (0 sampai ${childLimit(invitation)}).`;
   if (draft.plusOne && !invitation.rules.allowPlusOne)
     return "Undangan ini tidak mencakup tamu dewasa tambahan.";
-  if (draft.partyMode === "ALONE")
-    return named.length === 1 &&
-      !draft.plusOne &&
-      draft.additionalChildren === 0
-      ? null
-      : "Silakan pilih satu nama tamu yang diundang.";
-  if (draft.partyMode === "PLUS_ONE")
-    return adults === 1 &&
-      named.length === 1 &&
-      draft.plusOne &&
-      draft.additionalChildren === 0
-      ? null
-      : "Silakan pilih satu tamu dewasa yang akan hadir.";
-  return !adults || adults + Number(draft.plusOne) > 2
-    ? "Silakan pilih satu atau dua tamu dewasa, termasuk orang yang Anda ajak."
-    : null;
+  return null;
 }
 
 export function restoreSavedDraft(
@@ -171,32 +145,28 @@ export function restoreSavedDraft(
   rsvp: SavedRsvp,
 ): RsvpDraft | null {
   if (rsvp.status !== "ACCEPTED") return createRsvpDraft(rsvp);
+  const named = rsvp.attendees.filter(({ type }) => type === "NAMED_INVITEE");
+  const plusOnes = rsvp.attendees.filter(({ type }) => type === "PLUS_ONE");
+  const children = rsvp.attendees.filter(
+    ({ type }) => type === "ADDITIONAL_CHILD",
+  );
+  // Anything but the invitation's own name, one partner and a child count is a legacy party this form cannot show.
   if (
-    !rsvp.partyMode ||
-    rsvp.attendees.some(({ type }) => type === "UNNAMED_COMPANION") ||
-    rsvp.attendees.some(
-      ({ type, quantity }) => type !== "ADDITIONAL_CHILD" && quantity !== 1,
-    ) ||
-    rsvp.attendees.filter(({ type }) => type === "PLUS_ONE").length > 1 ||
-    rsvp.attendees.filter(({ type }) => type === "ADDITIONAL_CHILD").length > 1
+    named.length !== 1 ||
+    named[0]!.inviteeId !== guestId(invitation) ||
+    named[0]!.quantity !== 1 ||
+    plusOnes.length > 1 ||
+    plusOnes.some(({ quantity }) => quantity !== 1) ||
+    children.length > 1 ||
+    named.length + plusOnes.length + children.length !== rsvp.attendees.length
   )
     return null;
-  const namedInviteeIds = rsvp.attendees
-    .filter(({ type }) => type === "NAMED_INVITEE")
-    .map(({ inviteeId }) => inviteeId ?? "");
-  const plusOne = rsvp.attendees.some(({ type }) => type === "PLUS_ONE");
-  const additionalChildren =
-    rsvp.attendees.find(({ type }) => type === "ADDITIONAL_CHILD")?.quantity ??
-    0;
   const attending = rsvp.eventSelections.filter((item) => item.attending);
-  const sessionIds = attending.map(({ eventId }) => eventId);
   const draft: RsvpDraft = {
     status: "ACCEPTED",
-    partyMode: rsvp.partyMode,
-    sessionIds,
-    namedInviteeIds,
-    plusOne,
-    additionalChildren,
+    sessionIds: attending.map(({ eventId }) => eventId),
+    plusOne: plusOnes.length === 1,
+    additionalChildren: children[0]?.quantity ?? 0,
     dietaryNotes: rsvp.dietaryNotes ?? "",
   };
   const total = attendeeTotal(draft);
@@ -217,11 +187,9 @@ export function sameAttendance(
   return Boolean(
     saved &&
     draft.status === saved.status &&
-    draft.partyMode === saved.partyMode &&
     draft.plusOne === saved.plusOne &&
     draft.additionalChildren === saved.additionalChildren &&
-    sameIds(draft.sessionIds, saved.sessionIds) &&
-    sameIds(draft.namedInviteeIds, saved.namedInviteeIds),
+    sameIds(draft.sessionIds, saved.sessionIds),
   );
 }
 
@@ -243,6 +211,7 @@ export function validateRsvpDraft(
 
 export function toRsvpRequest(
   draft: RsvpDraft,
+  invitation: RsvpInvitation,
   expectedVersion: number | null,
 ): SubmitPublicRsvpRequest {
   if (!draft.status) throw new Error("An attendance choice is required.");
@@ -254,13 +223,11 @@ export function toRsvpRequest(
       attendees: [],
       dietaryNotes: null,
     };
-  if (!draft.partyMode) throw new Error("A party choice is required.");
-  const attendees: SubmitPublicRsvpRequest["attendees"] =
-    draft.namedInviteeIds.map((inviteeId) => ({
-      type: "NAMED_INVITEE",
-      inviteeId,
-      quantity: 1,
-    }));
+  const inviteeId = guestId(invitation);
+  if (!inviteeId) throw new Error("The invitation names no guest.");
+  const attendees: SubmitPublicRsvpRequest["attendees"] = [
+    { type: "NAMED_INVITEE", inviteeId, quantity: 1 },
+  ];
   if (draft.plusOne)
     attendees.push({ type: "PLUS_ONE", inviteeId: null, quantity: 1 });
   if (draft.additionalChildren)
@@ -273,7 +240,7 @@ export function toRsvpRequest(
   return {
     expectedVersion,
     status: "ACCEPTED",
-    partyMode: draft.partyMode,
+    partyMode: partyMode(draft),
     attendees,
     eventSelections: draft.sessionIds.map((eventId) => ({
       eventId,

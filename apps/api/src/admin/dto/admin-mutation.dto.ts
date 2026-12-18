@@ -25,9 +25,6 @@ export class CreateAdminInvitationInviteeDto {
   @ApiProperty({ type: String })
   fullName: string;
 
-  @ApiProperty({ enum: adminInviteeCategories, type: String })
-  category: AdminInviteeCategory;
-
   @ApiPropertyOptional({ nullable: true, type: String })
   label?: string | null;
 }
@@ -87,7 +84,13 @@ export class CreateAdminInvitationRequestDto {
   })
   eventIds: string[];
 
-  @ApiProperty({ type: () => [CreateAdminInvitationInviteeDto] })
+  @ApiProperty({
+    description:
+      'Exactly one named guest per invitation, for example "Budi & Sisca". The server stores it as ADULT; children are counted in maxAdditionalChildren.',
+    maxItems: 1,
+    minItems: 1,
+    type: () => [CreateAdminInvitationInviteeDto],
+  })
   invitees: CreateAdminInvitationInviteeDto[];
 }
 
@@ -235,26 +238,12 @@ export class RegenerateInvitationTokenRequestDto {
   expectedTokenVersion: number;
 }
 
-export class CreateAdminInviteeRequestDto {
-  @ApiProperty({ type: String })
-  fullName: string;
-
-  @ApiProperty({ enum: adminInviteeCategories, type: String })
-  category: AdminInviteeCategory;
-
-  @ApiPropertyOptional({ nullable: true, type: String })
-  label?: string | null;
-}
-
 export class UpdateAdminInviteeRequestDto {
   @ApiProperty({ format: "date-time", type: String })
   expectedUpdatedAt: string;
 
   @ApiPropertyOptional({ type: String })
   fullName?: string;
-
-  @ApiPropertyOptional({ enum: adminInviteeCategories, type: String })
-  category?: AdminInviteeCategory;
 
   @ApiPropertyOptional({ nullable: true, type: String })
   label?: string | null;

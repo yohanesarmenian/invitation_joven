@@ -236,15 +236,7 @@ export function InvitationDetail({
                     {[...invitation.invitees]
                       .sort((a, b) => a.displayOrder - b.displayOrder)
                       .map((invitee) => (
-                        <li key={invitee.id}>
-                          {invitee.fullName}
-                          {invitee.category === "CHILD" && (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              · Anak
-                            </span>
-                          )}
-                        </li>
+                        <li key={invitee.id}>{invitee.fullName}</li>
                       ))}
                   </ul>
                 </CardContent>
@@ -408,7 +400,7 @@ export function InvitationDetail({
                     value: <BoolValue value={invitation.allowPlusOne} />,
                   },
                   {
-                    label: "Jumlah anak",
+                    label: "Perkiraan jumlah anak",
                     value: invitation.maxAdditionalChildren,
                   },
                   {

@@ -87,7 +87,6 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     await capture("04-rsvp.png");
     await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
     await page.getByRole("radio", { name: "Kedua sesi" }).check();
-    await page.getByRole("radio", { name: "Saya hadir sendiri" }).check();
     await expect(
       page.getByRole("textbox", {
         name: "Ada alergi atau kebutuhan makanan khusus? (opsional)",

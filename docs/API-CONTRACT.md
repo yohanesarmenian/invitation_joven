@@ -363,7 +363,7 @@ Validation:
 - Same named Invitee may appear only once.
 - `PLUS_ONE` requires null invitee, `quantity = 1`, and `allowPlusOne = true`.
 - At most one `PLUS_ONE` row per RSVP.
-- `ALONE` accepts one named invitee only. `FAMILY` accepts at least one named adult, with up to two adults including any permitted additional partner, plus eligible named children and additional children up to the child limit. `PLUS_ONE` accepts one named adult and one permitted additional companion. Each named adult or child retains their own invitee ID.
+- `ALONE` accepts one named invitee only. `FAMILY` accepts the named guest, the permitted partner if any, and additional children up to the child limit. `PLUS_ONE` accepts the named guest and one permitted additional companion. Every invitation has one named guest (OWNER decision 2026-12-18), so a party never names a second person; the partner is `PLUS_ONE` and children are `ADDITIONAL_CHILD` quantity.
 - `ADDITIONAL_CHILD` requires null invitee and quantity at least 1.
 - `maxAdditionalChildren` is the household's expected child count (OWNER decision 2026-12-17). It prefills the public family form and is not a cap. Total `ADDITIONAL_CHILD` quantity must not exceed the child limit `max(5, maxAdditionalChildren)`; the same limit applies to the OWNER override and to reception allowed counts. A family with zero children and no companion is valid.
 - The public form sends at most one additional-child row. Contradictory branch values return `422 RSVP_PARTY_INVALID`. A selected session count below the party size returns `422 RSVP_SESSION_COUNTS_MISMATCH`.
@@ -963,14 +963,11 @@ Request:
   "rsvpDeadlineAt": null,
   "notes": null,
   "eventIds": ["7d98761a-b7fc-4a2e-8df4-69b6f22d85b4"],
-  "invitees": [
-    { "fullName": "John Smith", "category": "ADULT" },
-    { "fullName": "Alice Smith", "category": "CHILD", "label": null }
-  ]
+  "invitees": [{ "fullName": "John & Jane Smith", "label": null }]
 }
 ```
 
-Invitee items use the existing `category` values `ADULT` and `CHILD`. There are no contact, phone, email, or CRM fields, and none may be invented.
+`invitees` must hold exactly one item (OWNER decision 2026-12-18). An invitation carries one name, and a couple is written as one name, for example "Budi & Sisca". Children are a count in `maxAdditionalChildren`, never names. The request has no `category` field; the server stores every invitee as `ADULT`. An empty array, a second item, or an unknown key such as `category` returns `400 VALIDATION_ERROR`. There are no contact, phone, email, or CRM fields, and none may be invented.
 
 Behavior — **one transaction**:
 
@@ -979,7 +976,7 @@ Behavior — **one transaction**:
 3. Derive the public credential through the existing deterministic invitation derivation, using namespace `invitation`, stable id = the newly allocated `Invitation.id`, and version `1`. Hash the derived credential to produce `public_token_hash`. Plaintext is never persisted.
 4. Insert the Invitation with `status = ACTIVE`, `public_token_version = 1`, and the `public_token_hash` derived in step 3, together with every canonical Invitation field.
 5. Create one `InvitationEvent` row per `eventId`.
-6. Create the invitees, assigning `displayOrder` from request array position (`0, 1, 2, ...`).
+6. Create the invitee with `displayOrder = 0` and `category = ADULT`.
 7. Commit.
 
 Credential coherence invariant: an Invitation must never become a committed row with a missing, placeholder, or mismatched `public_token_version` / `public_token_hash`. **Version and hash begin coherently at version 1**, in the same insert. A temporary or fake hash, a blank credential hash, a two-transaction setup, or a post-insert credential backfill on a `NOT NULL` column are all forbidden. The concrete Prisma mechanism may differ (for example a client-generated UUID supplied to `create`), but the invariant does not.
@@ -988,7 +985,7 @@ Rules:
 
 - `eventIds` must contain one or two distinct active Event UUIDs. Every referenced Event must exist. The catalog may contain more than two Events. Invalid, duplicate, unknown, inactive, zero, or more than two entries return `400 VALIDATION_ERROR` without writes.
 - Display/greeting/name text uses the existing project text normalization doctrine.
-- Duplicate invitee names are allowed. There is no uniqueness rule on `Invitee.fullName`.
+- Duplicate invitee names across invitations are allowed. There is no uniqueness rule on `Invitee.fullName`.
 - The Invitation, its `InvitationEvent` rows, its invitees, and the initial credential version/hash state all belong to **one** transaction. Failure of any write rolls back the whole create; there is no partially-created household.
 - **No RSVP row is created.** Phase 5 locks lazy RSVP creation: `expectedVersion: null` create-only semantics depend on the absence of an RSVP row, so no empty/`PENDING` RSVP row may be pre-created.
 
@@ -1014,7 +1011,7 @@ Response fields: `id`, `displayName`, `greetingName`, `status`, `allowPlusOne`, 
 
 Embedded relations:
 
-- `invitees` — full invitee DTOs (`id`, `fullName`, `category`, `label`, `displayOrder`, `updatedAt`).
+- `invitees` — full invitee DTOs (`id`, `fullName`, `category`, `label`, `displayOrder`, `updatedAt`). New invitations hold one invitee and `category` is always `ADULT`.
 - `eligibility` — current `InvitationEvent` rows with safe `Event` metadata (`id`, `slug`, `name`, `isActive`, `displayOrder`).
 - RSVP summary includes `status`, `version`, and `attendingEvents`, the safe Event metadata for saved selections with `attending = true`, in Event display order and UUID order. Current eligibility is reported separately.
 - Message summary only: `total` and `hidden` counts.
@@ -1172,29 +1169,13 @@ No `Idempotency-Key` header, no idempotency table, and no new schema column are 
 
 Authentication: OWNER for reads, OWNER plus CSRF plus exact origin for mutations. The owning Invitation must be `ACTIVE`; an archived invitation returns `409 CONFLICT`.
 
-### Create invitee
-
-`POST /api/admin/invitations/{invitationId}/invitees`
-
-Request:
-
-```json
-{ "fullName": "Alice Smith", "category": "CHILD", "label": null }
-```
-
-`fullName` is trimmed and must be non-empty. `label` is optional, trimmed, and blank normalizes to `null`. Only the existing `ADULT` and `CHILD` categories are accepted.
-
-Transaction: lock the Invitation row, compute the current maximum `displayOrder`, assign the next value, create the `Invitee`, commit. Concurrent creates serialize through the Invitation row lock.
-
-Duplicate names are allowed. Create is **not idempotent**, and admin-web must not auto-retry it after an uncertain result.
-
-Response: `201 Created` with the invitee DTO (`id`, `invitationId`, `fullName`, `displayOrder`, `category`, `label`, `createdAt`, `updatedAt`).
+There is no create or delete invitee endpoint (removed 2026-12-18). The single invitee is created with its invitation, and only its name and label can change.
 
 ### Update invitee
 
 `PATCH /api/admin/invitees/{inviteeId}`
 
-Writable: `fullName`, `category`, `label`.
+Writable: `fullName`, `label`. `fullName` is trimmed and must be non-empty. `label` is optional, trimmed, and blank normalizes to `null`. `category` is not accepted.
 
 Immutable: `id`, `invitationId`, `displayOrder`.
 
@@ -1204,27 +1185,13 @@ A missing invitee returns `404 NOT_FOUND`.
 
 **Phase 8 does not implement invitee reordering.** `displayOrder` stays stable once assigned.
 
-### Delete invitee
-
-`DELETE /api/admin/invitees/{inviteeId}`
-
-**Hard delete only.** No soft-delete or inactive state is added to the schema.
-
-Safety rule: if **any** `RSVPAttendee` row references this invitee, return `409 CONFLICT` and delete nothing. No implicit RSVP or attendee reconciliation is performed.
-
-If unreferenced, delete the invitee and return `204 No Content`.
-
-If the invitee is already absent, also return `204 No Content`, so a lost successful `DELETE` response can be retried safely.
-
-There is no inactive or archived invitee state in Phase 8.
-
 ### Post-RSVP invitee edit semantics
 
-Editing `Invitee.fullName`, `Invitee.category`, or `Invitee.label` does **not** rewrite existing `RSVPAttendee` rows.
+Editing `Invitee.fullName` or `Invitee.label` does **not** rewrite existing `RSVPAttendee` rows.
 
-An existing RSVP attendee composition is treated as a **submitted snapshot**. Name and category edits affect the invitation's invitee list, not historical RSVP composition. `RSVPAttendee.displayName` exists precisely to decouple the two.
+An existing RSVP attendee composition is treated as a **submitted snapshot**. Name edits affect the invitation's invitee list, not historical RSVP composition. `RSVPAttendee.displayName` exists precisely to decouple the two.
 
-If the RSVP itself needs correction, the OWNER uses the authenticated RSVP override flow. Name or category edits are never silently cascaded into a submitted RSVP.
+If the RSVP itself needs correction, the OWNER uses the authenticated RSVP override flow. Name edits are never silently cascaded into a submitted RSVP.
 
 ## Admin Event Endpoints
 
@@ -1489,20 +1456,20 @@ Guest message content remains plain text in admin surfaces: no `dangerouslySetIn
 
 ### Simple guest list (ADM-01–03)
 
-In Admin, open **Undangan → Impor daftar tamu**. The OWNER can download a one-entry-sheet Excel workbook (`GET /api/admin/imports/guest/template?layout=simple`) or a UTF-8 CSV. Each person occupies a row. A nonempty **Nama di undangan** starts a separate invitation, even when two invitations have the same name. An immediately following row with this cell empty adds a member to that invitation. Members inherit the family's sessions. Conflicting choices invalidate the family. Individual eligibility requires a separate invitation.
+In Admin, open **Undangan → Impor daftar tamu**. The OWNER can download a one-entry-sheet Excel workbook (`GET /api/admin/imports/guest/template?layout=simple`) or a UTF-8 CSV. Each invitation occupies one row with one **Nama tamu** (OWNER decision 2026-12-18). A couple is written as one name, for example "Budi & Sisca". A nonempty **Nama di undangan** starts a separate invitation, even when two invitations have the same name. A following row with this cell empty is a row error that says each invitation holds one name.
 
-The three leading columns are **Nama di undangan**, **Nama tamu**, and **Sesi**. Optional trailing columns are **Sesi kedua**, **Kategori**, **Pendamping**, and **Jumlah anak** (the expected child count stored as `maxAdditionalChildren`; files with the legacy **Tambahan anak** header are still accepted in Excel and CSV). Choose one active session by name, two named sessions in the two columns, or **Kedua sesi** when exactly two are active. With one active session a blank selection uses it. Excel retains the catalog binding in a hidden reference sheet. CSV resolves names against the current active catalog at validation. Both formats snapshot selected session identities for the existing commit-time check. Simple imports always store a null invitation deadline and inherit wedding policy. A version 3 preview contains one row per invitation, identified by its starting file row; member errors retain the family row key and identify the specific member row in their message. Existing warning acknowledgment, atomic commit and recovery rules apply.
+The three leading columns are **Nama di undangan**, **Nama tamu**, and **Sesi**. Optional trailing columns are **Sesi kedua**, **Pendamping**, and **Jumlah anak** (the expected child count stored as `maxAdditionalChildren`; files with the legacy **Tambahan anak** header are still accepted in Excel and CSV). Children are a count only. Downloaded templates have no **Kategori** column. Older files that still have it are read in the legacy layout: blank or **Dewasa** is accepted and **Anak** is a row error that points the admin to **Jumlah anak**. Choose one active session by name, two named sessions in the two columns, or **Kedua sesi** when exactly two are active. With one active session a blank selection uses it. Excel retains the catalog binding in a hidden reference sheet. CSV resolves names against the current active catalog at validation. Both formats snapshot selected session identities for the existing commit-time check. Simple imports always store a null invitation deadline and inherit wedding policy. A version 3 preview contains one row per invitation, identified by its file row; a rejected extra name row keeps the invitation's row key and names the extra row in its message. Existing warning acknowledgment, atomic commit and recovery rules apply.
 
 ### Advanced Excel guest-list template (UX02-B)
 
 An authenticated OWNER downloads the workbook from **Format CSV dan XLSX lama → Unduh templat Excel lama**. The read-only `GET /api/admin/imports/guest/template` returns a no-store Excel attachment built from currently active wedding sessions. Activate a session in **Events** if no template is available.
 
 1. Read **Instructions**. Add one row in **Invitations** for each individual, couple, or household. Assign each a unique workbook reference such as `F001`.
-2. Add one row per named guest in **Guests**, using the same `HouseholdRef` for people sharing a link. Guest order follows worksheet order. Select Adult or Child. Keep the **Events** reference sheet and workbook headers intact.
+2. Add exactly one row in **Guests** per invitation, using its `HouseholdRef`. Write a couple as one name, for example "Budi & Sisca". A second Guests row for the same household is a row error. Enter children as a number in `AdditionalChildren`. Older workbooks with a `Category` column still work: blank or Adult is accepted and Child is a row error. Keep the **Events** reference sheet and workbook headers intact.
 3. Choose a named session or both in the dropdown, or select Yes in one or two named columns if the catalog has more than two sessions. With one active session the workbook prefills that choice. Optional deadlines are WIB text in `YYYY-MM-DD HH:mm`.
 4. Save as XLSX and select **Validate file**. Review the normalized guest names, selected sessions, deadlines, and worksheet locations of errors. Correct any unmatched guest reference before the workbook can be previewed. Select the valid rows, explicitly acknowledge possible duplicate names, and confirm the import.
 
-Excel v2 accepts at most 500 invitations, 20 named guests per household, 2,000 characters per input cell, and a 5 MiB upload. Download a fresh template if the event catalog changes. An optional `templateVersion: 2` and the canonical session names identify the richer preview. The existing commit still uses only preview ID, selected Invitations row numbers, and warning acknowledgements. It rechecks identity, availability, and the reviewed name, start, and venue for selected sessions before writing.
+Excel v2 accepts at most 500 invitations, one named guest per invitation, 2,000 characters per input cell, and a 5 MiB upload. Download a fresh template if the event catalog changes. An optional `templateVersion: 2` and the canonical session names identify the richer preview. The existing commit still uses only preview ID, selected Invitations row numbers, and warning acknowledgements. It rechecks identity, availability, and the reviewed name, start, and venue for selected sessions before writing.
 
 ### Legacy CSV and flat XLSX template
 
@@ -1533,7 +1500,7 @@ One source row is one household and equals one `Invitation`. `includeRowNumbers`
 - Every new household must have one or two active Event columns set to true. Zero or more than two selected sessions produce a whole-row `INVALID_VALUE` for `eventIds`. Set the remaining columns to false or blank. Valid rows from the same file can still be selected and imported under the existing rules.
 - `maxAdditionalChildren`: non-negative safe integer. CSV accepts decimal integer text only; XLSX accepts an integer numeric cell or decimal integer text. Negative, fractional, `NaN`-like, and scientific strings are rejected.
 - `rsvpDeadlineLocal`: optional **text** in the exact format `YYYY-MM-DD HH:mm`, interpreted as `Asia/Jakarta` and normalized to a canonical UTC instant. Blank means `null`. The column is deliberately not named `rsvpDeadlineAt`. Ambiguous formats such as `16/01/2027` or `01/16/2027`, and Excel date-serial or date-formatted numeric cells, are rejected; workbook locale and timezone are never guessed.
-- `invitees`: JSON array of objects with exactly `fullName`, `category`, and optional `label`. `category` accepts `ADULT` and `CHILD`, trimmed and case-insensitive, canonicalized to the uppercase literal. `displayOrder` is not accepted; invitee display order is assigned server-side from array order starting at `0`. Duplicate invitee names are allowed and are not by themselves warnings. At least one invitee is required per imported household.
+- `invitees`: JSON array with exactly one object holding `fullName` and optional `label`. Any other key (including `category` and `displayOrder`) or a second object is rejected with `INVALID_INVITEE`. A couple is written as one name; children are counted in `maxAdditionalChildren`, not named. The server stores the invitee as `ADULT` with `displayOrder = 0`. Duplicate names across households are allowed and are not by themselves warnings.
 
 ### Validate import (preview)
 
@@ -1584,10 +1551,7 @@ Response:
         "maxAdditionalChildren": 2,
         "rsvpDeadlineLocal": "2027-01-16 18:30",
         "rsvpDeadlineAt": "2027-01-16T11:30:00.000Z",
-        "invitees": [
-          { "fullName": "John Smith", "category": "ADULT", "label": null },
-          { "fullName": "Alice Smith", "category": "CHILD", "label": null }
-        ],
+        "invitees": [{ "fullName": "John & Jane Smith", "label": null }],
         "eligibleEventSlugs": ["holy-matrimony", "reception"]
       }
     }
@@ -1595,7 +1559,7 @@ Response:
 }
 ```
 
-`parsed` contains the authoritative server-normalized household preview for rows that can be safely normalized. The browser must render from these values rather than reparsing the uploaded file. `rsvpDeadlineLocal` is the normalized source/local value in `YYYY-MM-DD HH:mm` interpreted as `Asia/Jakarta`; `rsvpDeadlineAt` is the canonical UTC ISO instant used by business creation. `eligibleEventSlugs` contains selected event slugs only, never Event UUIDs. Invitees contain only normalized `fullName`, `category`, and nullable `label`; server-assigned `displayOrder`, internal IDs, timestamps, credential material, and raw source cells are not part of the preview response.
+`parsed` contains the authoritative server-normalized household preview for rows that can be safely normalized. The browser must render from these values rather than reparsing the uploaded file. `rsvpDeadlineLocal` is the normalized source/local value in `YYYY-MM-DD HH:mm` interpreted as `Asia/Jakarta`; `rsvpDeadlineAt` is the canonical UTC ISO instant used by business creation. `eligibleEventSlugs` contains selected event slugs only, never Event UUIDs. Invitees contain only normalized `fullName` and nullable `label`; server-assigned `displayOrder`, internal IDs, timestamps, credential material, and raw source cells are not part of the preview response.
 
 Row statuses are `VALID`, `VALID_WITH_WARNINGS`, and `ERROR`. Each row issue is structured:
 

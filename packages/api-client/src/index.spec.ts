@@ -8,7 +8,6 @@ import {
   type AdminGuestMessageListResponse,
   type GuestImportValidateResponse,
   type ArchiveAdminInvitationResponse,
-  type CreateAdminInviteeRequest,
   type CreateAdminInvitationRequest,
   type CreateAdminInvitationResponse,
   type AdminInvitationDetailResponse,
@@ -274,9 +273,6 @@ describe("generated API client", () => {
     expect(
       assertApiPath("/api/admin/invitations/{invitationId}/regenerate-token"),
     ).toBe("/api/admin/invitations/{invitationId}/regenerate-token");
-    expect(
-      assertApiPath("/api/admin/invitations/{invitationId}/invitees"),
-    ).toBe("/api/admin/invitations/{invitationId}/invitees");
     expect(assertApiPath("/api/admin/invitees/{inviteeId}")).toBe(
       "/api/admin/invitees/{inviteeId}",
     );
@@ -298,11 +294,8 @@ describe("generated API client", () => {
       "/api/admin/rsvps/{rsvpId}",
     );
     expect(assertApiMethod("/api/admin/invitations", "post")).toBe("post");
-    expect(
-      assertApiMethod("/api/admin/invitations/{invitationId}/invitees", "post"),
-    ).toBe("post");
-    expect(assertApiMethod("/api/admin/invitees/{inviteeId}", "delete")).toBe(
-      "delete",
+    expect(assertApiMethod("/api/admin/invitees/{inviteeId}", "patch")).toBe(
+      "patch",
     );
     expect(assertApiMethod("/api/admin/rsvps", "get")).toBe("get");
     expect(assertApiMethod("/api/admin/rsvps/{rsvpId}", "get")).toBe("get");
@@ -427,13 +420,7 @@ describe("generated API client", () => {
       displayName: "Created Household",
       eventIds: ["11111111-1111-4111-8111-111111111111"],
       greetingName: null,
-      invitees: [
-        {
-          category: "ADULT",
-          fullName: "Adult Guest",
-          label: null,
-        },
-      ],
+      invitees: [{ fullName: "Adult Guest", label: null }],
       maxAdditionalChildren: 0,
       notes: null,
       rsvpDeadlineAt: null,
@@ -456,11 +443,6 @@ describe("generated API client", () => {
     };
     const regenerateRequest: RegenerateInvitationTokenRequest = {
       expectedTokenVersion: 1,
-    };
-    const createInviteeRequest: CreateAdminInviteeRequest = {
-      category: "ADULT",
-      fullName: "New Guest",
-      label: null,
     };
     const inviteeResponse: AdminInviteeMutationResponse = {
       category: "ADULT",
@@ -629,7 +611,7 @@ describe("generated API client", () => {
       "version",
     ]);
     expect(publicUrl.publicUrl).toContain("/i/");
-    expect(createRequest.invitees[0]?.category).toBe("ADULT");
+    expect(createRequest.invitees).toHaveLength(1);
     expect(createResponse.publicUrl).toContain("/i/");
     expect(updateRequest.expectedUpdatedAt).toBe(detail.invitation.updatedAt);
     expect(Object.keys(archiveResponse.invitation).sort()).toEqual([
@@ -639,7 +621,6 @@ describe("generated API client", () => {
     ]);
     expect(JSON.stringify(archiveResponse)).not.toContain("reason");
     expect(regenerateRequest.expectedTokenVersion).toBe(1);
-    expect(createInviteeRequest.category).toBe("ADULT");
     expect(updateInviteeRequest.expectedUpdatedAt).toBe(
       detail.invitation.invitees[0]?.updatedAt,
     );
@@ -714,13 +695,7 @@ describe("generated API client", () => {
             displayName: "Example Household",
             eligibleEventSlugs: ["ceremony"],
             greetingName: null,
-            invitees: [
-              {
-                category: "ADULT",
-                fullName: "Adult Guest",
-                label: null,
-              },
-            ],
+            invitees: [{ fullName: "Adult Guest", label: null }],
             maxAdditionalChildren: 0,
             rsvpDeadlineAt: "2027-01-16T11:30:00.000Z",
             rsvpDeadlineLocal: "2027-01-16 18:30",

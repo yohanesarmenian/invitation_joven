@@ -172,7 +172,7 @@ describe("guest import with message templates", () => {
   async function fill(
     book: ExcelJS.Workbook,
     lines: GuestLine[],
-    width = 10,
+    legacyWidth?: number,
   ): Promise<Buffer> {
     const sheet = book.getWorksheet("Daftar tamu")!;
     // Guests start on row 2, as an admin would type them.
@@ -184,13 +184,16 @@ describe("guest import with message templates", () => {
         "",
         "",
         "",
-        "",
         side,
         template,
-      ].slice(0, width);
+      ];
     });
-    if (width < 11) sheet.spliceColumns(width + 1, 11 - width);
-    if (width < 9)
+    // Older downloads had Kategori in column E and fewer trailing columns.
+    if (legacyWidth) {
+      sheet.spliceColumns(legacyWidth, 11 - legacyWidth);
+      sheet.spliceColumns(5, 0, ["Kategori"]);
+    }
+    if (legacyWidth && legacyWidth < 9)
       book.removeWorksheet(book.getWorksheet("Pilihan templat")!.id);
     return Buffer.from(await book.xlsx.writeBuffer());
   }
@@ -274,15 +277,14 @@ describe("guest import with message templates", () => {
     await prisma.$disconnect();
   });
 
-  it("commits the inviter from column K independently of the message template", async () => {
+  it("commits the inviter from column J independently of the message template", async () => {
     const book = await download();
     const sheet = book.getWorksheet("Daftar tamu")!;
-    expect(sheet.getCell("K2").dataValidation?.type).toBe("list");
+    expect(sheet.getCell("J2").dataValidation?.type).toBe("list");
     sheet.getRow(2).values = [
       "Keluarga Uji",
       "Uji",
       EVENT_NAME,
-      "",
       "",
       "",
       "",
@@ -312,7 +314,7 @@ describe("guest import with message templates", () => {
       "Pilihan templat",
     ]);
     expect(
-      fresh.getWorksheet("Daftar tamu")!.getCell("I2").dataValidation?.type,
+      fresh.getWorksheet("Daftar tamu")!.getCell("H2").dataValidation?.type,
     ).toBeUndefined();
     const beforeTemplates = await fill(fresh, [
       ["Keluarga Lama", "Lama", "Pria"],
@@ -401,7 +403,7 @@ describe("guest import with message templates", () => {
         .map((row) => (row as unknown[])[1]),
     ).toEqual(["Formal", "Santai", "Untuk Wanita"]);
     expect(
-      book.getWorksheet("Daftar tamu")!.getCell("I2").dataValidation,
+      book.getWorksheet("Daftar tamu")!.getCell("H2").dataValidation,
     ).toMatchObject({
       errorStyle: "warning",
       formulae: ["PilihanTemplat"],
@@ -410,11 +412,8 @@ describe("guest import with message templates", () => {
     const file = await fill(book, [
       ["Keluarga A", "Andi", "Pria", "Formal"],
       ["Keluarga B", "Budi", "Wanita", " SANTAI "],
-      ["", "Bunga", "", "santai"],
       ["Keluarga C", "Cici", "Wanita", "Untuk Wanita"],
       ["Keluarga D", "Dodi", "Bersama"],
-      ["Keluarga E", "Eko", "Pria", "Formal"],
-      ["", "Ema", "", "Santai"],
     ]);
     const preview = await validate(file);
     expect(preview.statusCode, preview.body).toBe(201);
@@ -430,13 +429,11 @@ describe("guest import with message templates", () => {
     ).toEqual([
       [2, "VALID", "Formal"],
       [3, "VALID", "Santai"],
-      [5, "VALID", "Untuk Wanita"],
-      [6, "VALID", null],
-      [7, "ERROR", "-"],
+      [4, "VALID", "Untuk Wanita"],
+      [5, "VALID", null],
     ]);
-    expect(rows[4]!.errors[0]).toMatchObject({ column: "Templat Pesan" });
     expect(
-      (await commit(preview.json().previewId, [2, 3, 5, 6])).statusCode,
+      (await commit(preview.json().previewId, [2, 3, 4, 5])).statusCode,
     ).toBe(200);
     expect(await assignments()).toEqual({
       "Keluarga A": ["GROOM", "Formal"],

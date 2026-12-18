@@ -70,11 +70,7 @@ function parsed(v: unknown) {
         templateSources.has(v.messageTemplateSource))) &&
     Array.isArray(v.invitees) &&
     v.invitees.every(
-      (i) =>
-        object(i) &&
-        text(i.fullName) &&
-        (i.category === "ADULT" || i.category === "CHILD") &&
-        nullableText(i.label),
+      (i) => object(i) && text(i.fullName) && nullableText(i.label),
     ) &&
     Array.isArray(v.eligibleEventSlugs) &&
     v.eligibleEventSlugs.every(text) &&

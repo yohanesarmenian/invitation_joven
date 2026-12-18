@@ -29,13 +29,13 @@ async function open(page: Page, credential: string) {
 }
 async function accept(page: Page) {
   await page.getByRole("radio", { name: "Dengan senang hati hadir" }).check();
-  await page
-    .getByRole("radio", { name: "Saya hadir bersama keluarga", exact: true })
-    .check();
-  await page.getByRole("checkbox", { name: "Pasangan ikut hadir" }).check();
-  await page
-    .getByRole("spinbutton", { name: "Jumlah anak yang ikut" })
-    .fill("1");
+  // One named adult: no party radios, the partner starts off and children start at the estimate.
+  const partner = page.getByRole("checkbox", { name: "Pasangan ikut hadir" });
+  const children = page.getByRole("spinbutton", { name: "Anak yang ikut" });
+  await expect(children).toHaveValue("1");
+  await expect(partner).not.toBeChecked();
+  await partner.check();
+  await children.fill("1");
   await page
     .getByLabel("Ada alergi atau kebutuhan makanan khusus? (opsional)")
     .fill("Synthetic no seafood");
@@ -147,7 +147,7 @@ test("OWNER create form persists one invitation and its WIB deadline, then the m
     await page.getByLabel("Nama undangan", { exact: true }).fill(name);
     await page.getByText("Pendamping dan anak", { exact: true }).click();
     await page.getByLabel("Izinkan satu pendamping").check();
-    await page.getByLabel("Jumlah anak", { exact: true }).fill("1");
+    await page.getByLabel("Perkiraan jumlah anak", { exact: true }).fill("1");
     await page.getByText("Batas RSVP dan catatan", { exact: true }).click();
     await setWibDateTime(page, "Batas waktu RSVP (WIB)", "2027-12-01T00:30");
     const response = page.waitForResponse(

@@ -14,10 +14,7 @@ it("builds exact generated payload, trims nullable text, preserves duplicate inv
       greetingName: " ",
       notes: " internal ",
       recipientPhone: " +65 8123 4567 ",
-      invitees: [
-        { fullName: " Twin ", category: "ADULT", label: " " },
-        { fullName: " Twin ", category: "CHILD", label: "youngest" },
-      ],
+      invitees: [{ fullName: " Budi & Sisca ", label: " " }],
     },
     events,
   );
@@ -27,10 +24,7 @@ it("builds exact generated payload, trims nullable text, preserves duplicate inv
     notes: "internal",
     // Sent as typed (trimmed); the API normalizes or rejects it.
     recipientPhone: "+65 8123 4567",
-    invitees: [
-      { fullName: "Twin", category: "ADULT", label: null },
-      { fullName: "Twin", category: "CHILD", label: "youngest" },
-    ],
+    invitees: [{ fullName: "Budi & Sisca", label: null }],
   });
 });
 it.each(["", "   ", null, undefined])(
@@ -53,7 +47,7 @@ it("requires identity, an active unique event and a named invitee", () => {
       { ...fields, displayName: " ", eventIds: [], invitees: [] },
       events,
     ).errors,
-  ).toHaveProperty("invitees");
+  ).toHaveProperty("invitee-0");
   expect(
     prepareInvitation({ ...fields, eventIds: [events[2]!.id] }, events).errors,
   ).toHaveProperty("eventIds");
@@ -64,10 +58,8 @@ it("requires identity, an active unique event and a named invitee", () => {
     ).errors,
   ).toHaveProperty("eventIds");
   expect(
-    prepareInvitation(
-      { ...fields, invitees: [{ fullName: " ", category: "ADULT" }] },
-      events,
-    ).errors,
+    prepareInvitation({ ...fields, invitees: [{ fullName: " " }] }, events)
+      .errors,
   ).toHaveProperty("invitee-0");
 });
 it("does not invent text limits or minimum future deadline", () => {

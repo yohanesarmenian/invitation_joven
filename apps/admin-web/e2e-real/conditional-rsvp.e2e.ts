@@ -4,16 +4,11 @@ import { createWorkflowFixture } from "../../api/scripts/admin-workflow-fixture"
 import { runnerOrigins } from "./origins";
 
 const origins = runnerOrigins();
-const alone = "Saya hadir sendiri";
-const family = "Saya hadir bersama keluarga";
-// Every household here names two adults, so the plus-one is not the partner.
-const plusOne = "Saya hadir bersama satu orang lain";
 const ceremony = "Morning Gathering";
 const reception = "Evening Celebration";
 const both = "Kedua sesi";
-const firstName = "Synthetic Adult Alpha";
-const secondName = "Synthetic Adult Bravo";
-const childName = "Synthetic Named Child";
+// One name per invitation; a couple is written as one name.
+const guestName = "Synthetic Alpha & Bravo";
 
 async function conditionalFixture() {
   const fixture = await createWorkflowFixture();
@@ -42,28 +37,15 @@ async function conditionalFixture() {
         children: 2,
       });
       households.push(guest.id);
-      const first = await fixture.prisma.invitee.findFirstOrThrow({
-        where: { invitationId: guest.id },
-      });
-      await fixture.prisma.invitee.update({
-        where: { id: first.id },
-        data: { fullName: firstName },
-      });
-      const second = await fixture.prisma.invitee.create({
-        data: {
-          invitationId: guest.id,
-          fullName: secondName,
-          category: "ADULT",
-          displayOrder: 2,
+      const first = await fixture.prisma.invitee.update({
+        where: {
+          id: (
+            await fixture.prisma.invitee.findFirstOrThrow({
+              where: { invitationId: guest.id },
+            })
+          ).id,
         },
-      });
-      const child = await fixture.prisma.invitee.create({
-        data: {
-          invitationId: guest.id,
-          fullName: childName,
-          category: "CHILD",
-          displayOrder: 3,
-        },
+        data: { fullName: guestName },
       });
       if (options.both)
         await fixture.prisma.invitationEvent.create({
@@ -72,8 +54,6 @@ async function conditionalFixture() {
       return {
         ...guest,
         first,
-        second,
-        child,
         url: `${origins.api}/api/public/invitations/${guest.publicCredential}/rsvp`,
       };
     },
@@ -112,8 +92,14 @@ async function open(page: Page, credential: string) {
 function radio(page: Page, name: string) {
   return page.getByRole("radio", { name, exact: true });
 }
-function check(page: Page, name: string) {
-  return page.getByRole("checkbox", { name, exact: true }).check();
+function partnerBox(page: Page) {
+  return page.getByRole("checkbox", { name: "Pasangan ikut hadir" });
+}
+function childCount(page: Page) {
+  return page.getByRole("spinbutton", { name: "Anak yang ikut" });
+}
+function total(page: Page) {
+  return page.getByText(/^Total hadir:/);
 }
 function notes(page: Page) {
   return page.getByRole("textbox", {
@@ -157,7 +143,7 @@ const children = (quantity: number) => ({
   quantity,
 });
 
-test("conditional public RSVP round-trips identities, session counts, family, and branch replacement", async ({
+test("conditional public RSVP round-trips the one name, session counts, partner, children, and branch replacement", async ({
   page,
   browser,
   request,
@@ -188,18 +174,21 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       radio(guest, "Mohon maaf, tidak dapat hadir"),
     ).not.toBeChecked();
     await expect(radio(guest, both)).toHaveCount(0);
-    await expect(radio(guest, family)).toHaveCount(0);
+    await expect(childCount(guest)).toHaveCount(0);
     await expect(notes(guest)).toHaveCount(0);
     expect((await read()).rsvp).toBeNull();
     await radio(guest, "Dengan senang hati hadir").focus();
     await guest.keyboard.press("Space");
     await expect(radio(guest, both)).toBeVisible();
-    await expect(radio(guest, family)).toHaveCount(0);
+    await expect(childCount(guest)).toHaveCount(0);
     await radio(guest, ceremony).check();
-    await radio(guest, alone).check();
-    await expect(radio(guest, firstName)).not.toBeChecked();
-    await expect(radio(guest, secondName)).not.toBeChecked();
-    await radio(guest, secondName).check();
+    // The one name always attends; only the partner and the child count are asked.
+    await expect(radio(guest, guestName)).toHaveCount(0);
+    await expect(partnerBox(guest)).not.toBeChecked();
+    // The stored child count is only a prefill; zero children stays valid.
+    await expect(childCount(guest)).toHaveValue("2");
+    await childCount(guest).fill("0");
+    await expect(total(guest)).toHaveText("Total hadir: 1 orang");
     await expect(notes(guest)).toBeVisible();
     await expect(
       guest.getByRole("region", { name: "Acara pilihan Anda" }),
@@ -221,11 +210,11 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     expect(first.rsvp).toMatchObject({
       partyMode: "ALONE",
       version: 1,
-      attendees: [named(household.second.id)],
+      attendees: [named(household.first.id)],
       eventSelections: [attending(fixture.ceremony.id, 1)],
     });
     expect((await persisted()).attendees).toMatchObject([
-      { inviteeId: household.second.id },
+      { inviteeId: household.first.id },
     ]);
     expect(
       await fixture.prisma.checkinPass.count({
@@ -233,46 +222,34 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       }),
     ).toBe(0);
 
-    await fixture.prisma.invitee.update({
-      where: { id: household.first.id },
-      data: { displayOrder: 4 },
-    });
     await open(guest, household.publicCredential);
     await edit(guest);
-    await expect(radio(guest, secondName)).toBeChecked();
-    await expect(radio(guest, firstName)).not.toBeChecked();
+    await expect(radio(guest, ceremony)).toBeChecked();
+    await expect(partnerBox(guest)).not.toBeChecked();
+    await expect(childCount(guest)).toHaveValue("0");
     await radio(guest, reception).check();
-    await radio(guest, family).check();
-    await check(guest, firstName);
-    const childCount = guest.getByRole("spinbutton", {
-      name: "Jumlah anak lain yang ikut",
-    });
-    // The stored child count is only a prefill; zero children stays valid.
-    await expect(childCount).toHaveValue("2");
-    await childCount.fill("0");
+    await partnerBox(guest).check();
+    await expect(total(guest)).toHaveText("Total hadir: 2 orang");
     await save(guest).click();
     await waitSaved(guest);
-    const twoAdults = await read();
-    expect(twoAdults.rsvp).toMatchObject({
-      partyMode: "FAMILY",
+    const withPartner = await read();
+    expect(withPartner.rsvp).toMatchObject({
+      partyMode: "PLUS_ONE",
       version: 2,
       attendeeQuantityTotal: 2,
-      attendees: expect.arrayContaining([
-        named(household.first.id),
-        named(household.second.id),
-      ]),
+      attendees: expect.arrayContaining([named(household.first.id), partner]),
       eventSelections: [attending(fixture.event.id, 2)],
     });
-    expect(twoAdults.rsvp.attendees).toHaveLength(2);
-    expect(twoAdults.checkinPass).toEqual(first.checkinPass);
+    expect(withPartner.rsvp.attendees).toHaveLength(2);
+    expect(withPartner.checkinPass).toEqual(first.checkinPass);
 
     await edit(guest);
     await radio(guest, both).check();
-    await guest
-      .getByRole("checkbox", { name: firstName, exact: true })
-      .uncheck();
-    await check(guest, childName);
-    await childCount.fill("2");
+    await expect(partnerBox(guest)).toBeChecked();
+    await childCount(guest).fill("2");
+    await expect(total(guest)).toHaveText(
+      "Total hadir: 4 orang (2 dewasa, 2 anak)",
+    );
     await notes(guest).fill("Synthetic first dietary preference");
     await expect(
       guest.getByRole("region", { name: "Acara pilihan Anda" }),
@@ -285,8 +262,8 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       version: 3,
       attendeeQuantityTotal: 4,
       attendees: expect.arrayContaining([
-        named(household.second.id),
-        named(household.child.id),
+        named(household.first.id),
+        partner,
         children(2),
       ]),
       eventSelections: expect.arrayContaining([
@@ -323,7 +300,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       expect(report.status()).toBe(200);
       expect((await report.json()).totals).toMatchObject({
         households: 1,
-        namedInvitees: 3,
+        namedInvitees: 1,
         events: [
           expect.objectContaining({ id: eventId, rsvpExpected: 4, actual: 0 }),
         ],
@@ -343,7 +320,6 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     });
     await open(guest, household.publicCredential);
     await edit(guest);
-    await expect(radio(guest, family)).toBeChecked();
     await expect(radio(guest, both)).toBeChecked();
     await expect(radio(guest, renamed)).toBeVisible();
     await expect(radio(guest, ceremony)).toHaveCount(0);
@@ -353,15 +329,8 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     expect((await read()).rsvp.eventSelections).toEqual(
       expect.arrayContaining(four.rsvp.eventSelections),
     );
-    await expect(
-      guest.getByRole("checkbox", { name: secondName, exact: true }),
-    ).toBeChecked();
-    await expect(
-      guest.getByRole("checkbox", { name: childName, exact: true }),
-    ).toBeChecked();
-    await expect(
-      guest.getByRole("spinbutton", { name: "Jumlah anak lain yang ikut" }),
-    ).toHaveValue("2");
+    await expect(partnerBox(guest)).toBeChecked();
+    await expect(childCount(guest)).toHaveValue("2");
     await notes(guest).fill("Synthetic updated dietary preference");
     await save(guest).click();
     await waitSaved(guest);
@@ -381,22 +350,14 @@ test("conditional public RSVP round-trips identities, session counts, family, an
     );
 
     await edit(guest);
-    await radio(guest, plusOne).check();
-    await expect(guest.getByRole("spinbutton")).toHaveCount(0);
-    await save(guest).click();
-    await waitSaved(guest);
-    expect((await read()).rsvp).toMatchObject({
-      partyMode: "PLUS_ONE",
-      attendeeQuantityTotal: 2,
-      attendees: expect.arrayContaining([named(household.second.id), partner]),
-    });
-    await edit(guest);
-    await radio(guest, alone).check();
+    await partnerBox(guest).uncheck();
+    await childCount(guest).fill("0");
+    await expect(total(guest)).toHaveText("Total hadir: 1 orang");
     await save(guest).click();
     await waitSaved(guest);
     expect((await read()).rsvp).toMatchObject({
       partyMode: "ALONE",
-      attendees: [named(household.second.id)],
+      attendees: [named(household.first.id)],
       attendeeQuantityTotal: 1,
     });
     await edit(guest);
@@ -420,7 +381,7 @@ test("conditional public RSVP round-trips identities, session counts, family, an
       await fixture.prisma.invitee.count({
         where: { invitationId: household.id },
       }),
-    ).toBe(3);
+    ).toBe(1);
     expect(
       await fixture.prisma.checkinPass.count({
         where: { invitationId: household.id, status: "REVOKED" },
@@ -531,7 +492,7 @@ test("unsupported session catalogs block acceptance while preserving existing RS
     await expect(
       page.getByText(/Sesi pernikahan untuk undangan ini perlu diperiksa/),
     ).toBeVisible();
-    await expect(radio(page, family)).toHaveCount(0);
+    await expect(childCount(page)).toHaveCount(0);
     await save(page).click();
     await expect(
       page.getByRole("form", { name: "RSVP Anda" }).getByRole("alert"),
@@ -597,7 +558,7 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     await expect(sessions.filter({ hasText: ceremony })).toBeVisible();
     await expect(sessions.filter({ hasText: reception })).toBeVisible();
     await edit(page);
-    await expect(radio(page, family)).toHaveCount(0);
+    await expect(partnerBox(page)).toHaveCount(0);
     await notes(page).fill("Synthetic legacy dietary change");
     await save(page).click();
     await waitSaved(page);
@@ -634,16 +595,11 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     expect((await persisted()).version).toBe(2);
     await radio(page, "Dengan senang hati hadir").check();
     await radio(page, both).check();
-    await radio(page, family).check();
-    await check(page, firstName);
-    // The legacy plus-one answer has no family answer to restore, so family mode prefills the stored count.
-    const otherChildren = page.getByRole("spinbutton", {
-      name: "Jumlah anak lain yang ikut",
-      exact: true,
-    });
-    await expect(otherChildren).toHaveValue("2");
-    await otherChildren.fill("0");
-    await expect(otherChildren).toHaveValue("0");
+    // The legacy answer cannot be restored, so the form starts from no partner and the stored count.
+    await expect(partnerBox(page)).not.toBeChecked();
+    await expect(childCount(page)).toHaveValue("2");
+    await childCount(page).fill("0");
+    await expect(total(page)).toHaveText("Total hadir: 1 orang");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -656,7 +612,7 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
     await waitSaved(page);
     const replacement = await persisted();
     expect(replacement).toMatchObject({
-      publicPartyMode: "FAMILY",
+      publicPartyMode: "ALONE",
       version: 3,
     });
     expect(replacement.attendees).toMatchObject([
@@ -668,8 +624,8 @@ test("legacy counts and unnamed companions remain intact on diet edits until del
       ),
     ).toEqual([1, 1]);
     await edit(page);
-    await expect(radio(page, family)).toBeChecked();
-    await expect(radio(page, alone)).not.toBeChecked();
+    await expect(partnerBox(page)).not.toBeChecked();
+    await expect(childCount(page)).toHaveValue("0");
 
     await fixture.prisma.checkinRecord.create({
       data: {
@@ -711,7 +667,7 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
       status: "ACCEPTED",
       expectedVersion: null,
       partyMode: "ALONE",
-      attendees: [named(household.second.id)],
+      attendees: [named(household.first.id)],
       eventSelections: [attending(fixture.event.id, 1)],
     };
     const invalidCases = [
@@ -769,14 +725,14 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
         "BAD_REQUEST",
       ],
       [
-        { ...valid, attendees: [named(outsider.second.id)] },
+        { ...valid, attendees: [named(outsider.first.id)] },
         422,
         "RSVP_ATTENDEE_INVALID",
       ],
       [
         {
           ...valid,
-          attendees: [named(household.second.id), named(household.second.id)],
+          attendees: [named(household.first.id), named(household.first.id)],
         },
         422,
         "RSVP_ATTENDEE_INVALID",
@@ -803,7 +759,7 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
         {
           ...valid,
           partyMode: "FAMILY",
-          attendees: [named(household.first.id), named(household.second.id)],
+          attendees: [...valid.attendees, children(1)],
           eventSelections: [attending(fixture.event.id, 1)],
         },
         422,
@@ -829,7 +785,7 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
       data: {
         status: "ACCEPTED",
         expectedVersion: null,
-        attendees: [named(outsider.first.id), named(outsider.second.id)],
+        attendees: [named(outsider.first.id), partner],
         eventSelections: [
           attending(fixture.event.id, 2),
           attending(fixture.ceremony.id, 1),
@@ -862,7 +818,7 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
     await expect(page.getByText("Sesi untuk undangan ini:")).toContainText(
       reception,
     );
-    await expect(radio(page, plusOne)).toHaveCount(0);
+    await expect(partnerBox(page)).toHaveCount(0);
     await radio(page, "Mohon maaf, tidak dapat hadir").check();
     await expect(notes(page)).toHaveCount(0);
     await save(page, true).click();
@@ -871,7 +827,7 @@ test("reception-only flow and real HTTP reject forged RSVP parties without writi
       await fixture.prisma.invitee.count({
         where: { invitationId: household.id },
       }),
-    ).toBe(3);
+    ).toBe(1);
   } finally {
     await fixture.remove();
   }

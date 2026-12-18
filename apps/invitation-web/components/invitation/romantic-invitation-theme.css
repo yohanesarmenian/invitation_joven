@@ -1017,20 +1017,13 @@
   border-bottom: 1px solid var(--romantic-line);
 }
 
+/* The child label sits beside its stepper while it fits, else wraps above it. */
 .rsvp-count {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 20px;
   padding-block: 12px;
-}
-
-/* A narrow screen wraps the label beside the stepper into three lines. */
-@media (width < 640px) {
-  .rsvp-count {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
 }
 
 .rsvp-stepper {
@@ -1076,20 +1069,11 @@
 }
 
 .public-rsvp-form .rsvp-total {
-  margin: 8px 0 0;
-  padding: 12px 14px;
-  border-radius: 6px;
+  margin: 4px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--romantic-line);
   color: var(--romantic-ink);
-  background: var(--romantic-tint);
   font-weight: 600;
-}
-
-.rsvp-count small {
-  display: block;
-}
-
-.rsvp-count > span {
-  line-height: 1.6;
 }
 
 .public-rsvp-form :is(input[type="number"], textarea),

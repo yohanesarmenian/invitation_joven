@@ -1219,6 +1219,8 @@ describe("PublicRsvpService", () => {
     { stored: 0, children: 5, accepted: true },
     { stored: 0, children: 6, accepted: false },
     { stored: 2, children: 3, accepted: true },
+    { stored: 2, children: 5, accepted: true },
+    { stored: 2, children: 6, accepted: false },
     { stored: 7, children: 7, accepted: true },
     { stored: 7, children: 8, accepted: false },
   ])(
@@ -1255,6 +1257,66 @@ describe("PublicRsvpService", () => {
       }
     },
   );
+
+  it("rejects a second extra adult and children under a partner-only mode", async () => {
+    const fixture = await createFixture({ allowPlusOne: true });
+    const adult = {
+      inviteeId: fixture.adultInviteeId,
+      quantity: 1,
+      type: RSVPAttendeeType.NAMED_INVITEE,
+    };
+    const plusOne = { quantity: 1, type: RSVPAttendeeType.PLUS_ONE };
+    const selection = (count: number) => [
+      {
+        attending: true,
+        eventId: fixture.eventId,
+        expectedAttendeeCount: count,
+      },
+    ];
+
+    await expectDomainError(
+      service.submitPublicRsvp(
+        acceptedCommand(fixture, {
+          attendees: [adult, plusOne, plusOne],
+          eventSelections: selection(3),
+          partyMode: "FAMILY",
+        }),
+      ),
+      "RSVP_ATTENDEE_INVALID",
+    );
+    await expectDomainError(
+      service.submitPublicRsvp(
+        acceptedCommand(fixture, {
+          attendees: [
+            adult,
+            plusOne,
+            { quantity: 2, type: RSVPAttendeeType.ADDITIONAL_CHILD },
+          ],
+          eventSelections: selection(4),
+          partyMode: "PLUS_ONE",
+        }),
+      ),
+      "RSVP_PARTY_INVALID",
+    );
+    // A named child, a partner and counted children are each one person, counted once.
+    const result = await service.submitPublicRsvp(
+      acceptedCommand(fixture, {
+        attendees: [
+          adult,
+          {
+            inviteeId: fixture.childInviteeId,
+            quantity: 1,
+            type: RSVPAttendeeType.NAMED_INVITEE,
+          },
+          plusOne,
+          { quantity: 2, type: RSVPAttendeeType.ADDITIONAL_CHILD },
+        ],
+        eventSelections: selection(5),
+        partyMode: "FAMILY",
+      }),
+    );
+    expect(result.rsvp.attendeeQuantityTotal).toBe(5);
+  });
 
   it("normalizes dietary notes and rejects overlong values", async () => {
     const emptyFixture = await createFixture();

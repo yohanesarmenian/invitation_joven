@@ -297,7 +297,7 @@ test("text enlargement preserves optional fields, errors and keyboard focus", as
       exact: true,
     })
     .click();
-  await page.getByLabel("Jumlah anak", { exact: true }).fill("-1");
+  await page.getByLabel("Perkiraan jumlah anak", { exact: true }).fill("-1");
   await page
     .getByText("Pendamping dan anak", {
       exact: true,

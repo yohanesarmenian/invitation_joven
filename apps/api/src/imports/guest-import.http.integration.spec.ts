@@ -175,8 +175,7 @@ function csv(rows: string[]) {
 
 function inviteesJson() {
   return JSON.stringify([
-    { category: "ADULT", fullName: "Alex Guest", label: "Primary" },
-    { category: "CHILD", fullName: "Little Guest", label: null },
+    { fullName: "Alex Guest", label: "Primary" },
   ]).replaceAll('"', '""');
 }
 
@@ -229,7 +228,7 @@ async function validWorkbook(
     1,
     options.serialDeadline ? 44927 : "2027-01-16 18:30",
     "note",
-    JSON.stringify([{ category: "ADULT", fullName: "Alex Guest" }]),
+    JSON.stringify([{ fullName: "Alex Guest" }]),
     options.formula
       ? { formula: "TRUE()", result: true }
       : (options.eventValue ?? true),
@@ -242,7 +241,7 @@ async function validWorkbook(
       1,
       "2027-01-16 18:30",
       "note",
-      JSON.stringify([{ category: "ADULT", fullName: "Alex Guest" }]),
+      JSON.stringify([{ fullName: "Alex Guest" }]),
       true,
     ]);
   }
@@ -465,7 +464,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
   it("keeps namesake invitations separate and rejects stale session identity for simple CSV", async () => {
     const session = await createOwnerAndSession();
     const csv =
-      '"Nama di undangan";"Nama tamu";"Sesi"\r\nKeluarga Bima;Bima;Import ceremony\r\n;Sari;\r\nKeluarga Bima;Dita;Import ceremony';
+      '"Nama di undangan";"Nama tamu";"Sesi"\r\nKeluarga Bima;Bima & Sari;Import ceremony\r\nKeluarga Bima;Dita;Import ceremony';
     const preview = await upload(app, session, Buffer.from(csv), "tamu.csv");
     expect(preview.statusCode).toBe(201);
     const { rows, previewId } = preview.json();
@@ -473,7 +472,9 @@ describe("POST /api/admin/imports/guest/validate", () => {
       "VALID_WITH_WARNINGS",
       "VALID_WITH_WARNINGS",
     ]);
-    expect(rows[0].parsed.invitees).toHaveLength(2);
+    expect(rows[0].parsed.invitees).toEqual([
+      { fullName: "Bima & Sari", label: null },
+    ]);
     expect(rows[1].parsed.invitees).toHaveLength(1);
     await prisma.event.update({
       where: { slug: "ceremony" },
@@ -482,8 +483,8 @@ describe("POST /api/admin/imports/guest/validate", () => {
     const before = await counts();
     const commit = await commitImport(app, session, {
       previewId,
-      includeRowNumbers: [2, 4],
-      acknowledgedWarningRowNumbers: [2, 4],
+      includeRowNumbers: [2, 3],
+      acknowledgedWarningRowNumbers: [2, 3],
     });
     expect(commit.statusCode).toBe(409);
     expect(commit.json().error.code).toBe("IMPORT_PREVIEW_STALE");
@@ -563,7 +564,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     ]);
   });
 
-  it("downloads an OWNER-only Excel template and commits individual, couple and household rows once", async () => {
+  it("downloads an OWNER-only Excel template and commits one named guest per invitation once", async () => {
     const reception = await createEvent({ displayOrder: 2, slug: "reception" });
     await createEvent({ displayOrder: 3, slug: "inactive", isActive: false });
     const session = await createOwnerAndSession();
@@ -639,12 +640,9 @@ describe("POST /api/admin/imports/guest/validate", () => {
       choices[2],
     ];
     guests.addRows([
-      ["i01", "Individual Adult", "Adult"],
-      ["c01", "Couple Adult 1", "Adult"],
-      ["C01", "Couple Adult 2", "Adult"],
-      ["F01", "Household Adult", "Adult", "Parent"],
-      ["F01", "Household Child", "Child"],
-      ["f01", "Household Adult 2", "Adult"],
+      ["i01", "Individual Adult"],
+      ["c01", "Budi & Sisca"],
+      ["F01", "Household Adult", "Parent"],
     ]);
     const before = await counts();
     const response = await upload(
@@ -663,11 +661,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
       eligibleEventNames: ["Import ceremony", "Import reception"],
       eligibleEventSlugs: ["ceremony", "reception"],
       rsvpDeadlineAt: "2027-01-16T11:30:00.000Z",
-      invitees: [
-        { fullName: "Household Adult", category: "ADULT", label: "Parent" },
-        { fullName: "Household Child", category: "CHILD", label: null },
-        { fullName: "Household Adult 2", category: "ADULT", label: null },
-      ],
+      invitees: [{ fullName: "Household Adult", label: "Parent" }],
     });
     expect(await counts()).toEqual({
       ...before,
@@ -701,7 +695,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(commit.statusCode).toBe(200);
     expect(commit.json().importBatch).toMatchObject({
       createdInvitationCount: 3,
-      createdInviteeCount: 6,
+      createdInviteeCount: 3,
     });
     expect((await commitImport(app, session, body)).json()).toEqual(
       commit.json(),
@@ -711,12 +705,12 @@ describe("POST /api/admin/imports/guest/validate", () => {
       guestImportPreviews: before.guestImportPreviews + 1,
       guestImportBatches: before.guestImportBatches + 1,
       invitations: before.invitations + 3,
-      invitees: before.invitees + 6,
+      invitees: before.invitees + 3,
       invitationEvents: before.invitationEvents + 4,
     });
   });
 
-  it("prefills a single active session and pinpoints duplicate references, missing guests, invalid category and text dates", async () => {
+  it("prefills a single active session and pinpoints duplicate references, missing or extra guests, a legacy child row and text dates", async () => {
     const session = await createOwnerAndSession();
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(
@@ -771,10 +765,13 @@ describe("POST /api/admin/imports/guest/validate", () => {
       null,
       sessionChoice,
     ];
+    // A workbook downloaded before children became a count only still has Category.
+    guests.getRow(1).values = ["HouseholdRef", "FullName", "Category", "Label"];
     guests.addRows([
       ["D1", "Ambiguous Adult", "Adult"],
-      ["G1", "Typo Category", "Other"],
+      ["G1", "Legacy Child", "Child"],
       ["G2", "Named Adult", "Adult"],
+      ["G2", "Second Adult"],
     ]);
     const uploadWorkbook = async () =>
       upload(
@@ -809,7 +806,8 @@ describe("POST /api/admin/imports/guest/validate", () => {
       expect.arrayContaining([
         expect.objectContaining({
           column: "Category",
-          message: expect.stringContaining("Guests row 3"),
+          message:
+            "Guests row 3: children are not listed by name. Remove this row and enter the number in AdditionalChildren.",
         }),
         expect.objectContaining({
           column: "RSVPDeadlineWIB",
@@ -820,6 +818,12 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(errors[3].errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ column: "SessionSelection" }),
+        expect.objectContaining({
+          column: "Guests",
+          message: expect.stringContaining(
+            "Guests row 5: each invitation has one name.",
+          ),
+        }),
       ]),
     );
     expect(errors[4].errors).toEqual(
@@ -835,9 +839,9 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(orphan.statusCode).toBe(400);
     expect(orphan.json().error).toMatchObject({
       code: "IMPORT_WORKBOOK_INVALID",
-      message: expect.stringContaining("Guests row 5, HouseholdRef"),
+      message: expect.stringContaining("Guests row 6, HouseholdRef"),
     });
-    guests.getRow(5).values = [];
+    guests.getRow(6).values = [];
     guests.getCell("B2").value = { formula: "1+1", result: 2 };
     const formula = await uploadWorkbook();
     expect(formula.statusCode).toBe(400);
@@ -875,8 +879,8 @@ describe("POST /api/admin/imports/guest/validate", () => {
       ],
     ]);
     workbook.getWorksheet("Guests")!.addRows([
-      ["V01", "Adult one", "Adult"],
-      ["V02", "Adult two", "Adult"],
+      ["V01", "Adult one"],
+      ["V02", "Adult two"],
     ]);
     const response = await upload(
       app,
@@ -926,7 +930,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
       choice,
     ]);
     expect(invitations.getCell("H502").value).toBe(choice);
-    workbook.getWorksheet("Guests")!.addRow(["N01", "Named Guest", "Adult"]);
+    workbook.getWorksheet("Guests")!.addRow(["N01", "Named Guest"]);
     const preview = await upload(
       app,
       session,
@@ -966,7 +970,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
         null,
         choice,
       ]);
-    workbook.getWorksheet("Guests")!.addRow(["N01", "Named Guest", "Adult"]);
+    workbook.getWorksheet("Guests")!.addRow(["N01", "Named Guest"]);
     const file = Buffer.from(await workbook.xlsx.writeBuffer());
     const initial = await upload(app, session, file, "guests.xlsx");
     expect(initial.statusCode, initial.body).toBe(201);
@@ -1011,7 +1015,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     invitations.getCell("A2").value = "N01";
     invitations.getCell("B2").value = "Text limit check";
     const guests = workbook.getWorksheet("Guests")!;
-    guests.addRow(["N01", "x".repeat(2_001), "Adult"]);
+    guests.addRow(["N01", "x".repeat(2_001)]);
     const file = async () => Buffer.from(await workbook.xlsx.writeBuffer());
     const before = await counts();
     const oversizedCell = await upload(
@@ -1024,7 +1028,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(oversizedCell.json().error.message).toContain("Guests cell B2");
 
     for (let row = 2; row < 1_070; row++) {
-      guests.getRow(row).values = ["N01", "x".repeat(1_900), "Adult"];
+      guests.getRow(row).values = ["N01", "x".repeat(1_900)];
     }
     const oversizedText = await upload(
       app,
@@ -1110,7 +1114,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
           0,
           "",
           "",
-          JSON.stringify([{ fullName: "Named Guest", category: "ADULT" }]),
+          JSON.stringify([{ fullName: "Named Guest" }]),
           ...events,
         ]);
       }
@@ -1209,7 +1213,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
         maxAdditionalChildren: 0,
         rsvpDeadlineAt: null,
         notes: null,
-        invitees: [{ fullName: "Named Guest", category: "ADULT", label: null }],
+        invitees: [{ fullName: "Named Guest", label: null }],
       },
     };
 
@@ -1320,7 +1324,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     const before = await counts();
     const source = csv([
       "displayName,greetingName,allowPlusOne,maxAdditionalChildren,rsvpDeadlineLocal,notes,invitees,event:ceremony,event:reception,event:afterparty",
-      '"  Canonical Household  ","  Dear Guests  ",TRUE,3,2027-01-16 18:30,"private admin note","[{""fullName"":""  Adult One  "",""category"":""adult"",""label"":"" Host ""},{""fullName"":""Child One"",""category"":""CHILD"",""label"":null}]",true,FALSE,',
+      '"  Canonical Household  ","  Dear Guests  ",TRUE,3,2027-01-16 18:30,"private admin note","[{""fullName"":""  Adult One  "",""label"":"" Host ""}]",true,FALSE,',
     ]);
     const response = await upload(app, session, source);
     const after = await counts();
@@ -1335,10 +1339,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
       displayName: "Canonical Household",
       eligibleEventSlugs: ["ceremony"],
       greetingName: "Dear Guests",
-      invitees: [
-        { category: "ADULT", fullName: "Adult One", label: "Host" },
-        { category: "CHILD", fullName: "Child One", label: null },
-      ],
+      invitees: [{ fullName: "Adult One", label: "Host" }],
       maxAdditionalChildren: 3,
       messageTemplate: null,
       messageTemplateSource: null,
@@ -1370,6 +1371,29 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(
       (preview.normalizedRows as Array<{ parsed: unknown }>)[0]?.parsed,
     ).toEqual(parsed);
+  });
+
+  it("rejects a second CSV invitee and asks for one combined name", async () => {
+    const session = await createOwnerAndSession();
+    const response = await upload(
+      app,
+      session,
+      csv([
+        "displayName,greetingName,allowPlusOne,maxAdditionalChildren,rsvpDeadlineLocal,notes,invitees,event:ceremony",
+        '"Legacy Household",,false,0,,,"[{""fullName"":""Budi""},{""fullName"":""Sisca""}]",true',
+      ]),
+    );
+    expect(response.statusCode, response.body).toBe(201);
+    expect(response.json().rows[0]).toMatchObject({
+      status: "ERROR",
+      errors: [
+        expect.objectContaining({
+          code: "INVALID_INVITEE",
+          message:
+            'Exactly one invitee is required. Write a couple as one name, for example "Budi & Sisca".',
+        }),
+      ],
+    });
   });
 
   it("returns deterministic VALID, VALID_WITH_WARNINGS, and ERROR rows", async () => {
@@ -1531,12 +1555,12 @@ describe("POST /api/admin/imports/guest/validate", () => {
     ["empty invitees", '"Bad",Guests,true,0,,note,[],true', "INVALID_INVITEE"],
     [
       "extra invitee field",
-      '"Bad",Guests,true,0,,note,"[{""fullName"":""A"",""category"":""ADULT"",""id"":""x""}]",true',
+      '"Bad",Guests,true,0,,note,"[{""fullName"":""A"",""id"":""x""}]",true',
       "INVALID_INVITEE",
     ],
     [
-      "invalid category",
-      '"Bad",Guests,true,0,,note,"[{""fullName"":""A"",""category"":""COUSIN""}]",true',
+      "invitee category",
+      '"Bad",Guests,true,0,,note,"[{""fullName"":""A"",""category"":""ADULT""}]",true',
       "INVALID_INVITEE",
     ],
   ])("returns row error for %s", async (_name, dataRow, code) => {
@@ -1738,7 +1762,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(response.json()).toEqual({
       importBatch: {
         createdInvitationCount: 2,
-        createdInviteeCount: 4,
+        createdInviteeCount: 2,
         id: expect.stringMatching(
           /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
         ),
@@ -1754,7 +1778,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
       guestImportBatches: before.guestImportBatches + 1,
       invitationEvents: before.invitationEvents + 2,
       invitations: before.invitations + 2,
-      invitees: before.invitees + 4,
+      invitees: before.invitees + 2,
       rsvpAttendees: before.rsvpAttendees,
       rsvpEventSelections: before.rsvpEventSelections,
       rsvps: before.rsvps,
@@ -1898,7 +1922,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(await counts()).toMatchObject({
       guestImportBatches: before.guestImportBatches + 1,
       invitations: before.invitations + 1,
-      invitees: before.invitees + 2,
+      invitees: before.invitees + 1,
     });
   });
 
@@ -2060,7 +2084,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(await counts()).toEqual({
       ...beforeSubset,
       invitations: beforeSubset.invitations + 1,
-      invitees: beforeSubset.invitees + 2,
+      invitees: beforeSubset.invitees + 1,
       invitationEvents: beforeSubset.invitationEvents + 1,
       guestImportBatches: beforeSubset.guestImportBatches + 1,
     });
@@ -2338,7 +2362,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(after).toMatchObject({
       guestImportBatches: before.guestImportBatches + 1,
       invitations: before.invitations + 1,
-      invitees: before.invitees + 2,
+      invitees: before.invitees + 1,
     });
   });
 
@@ -2371,7 +2395,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(after).toMatchObject({
       guestImportBatches: before.guestImportBatches + 1,
       invitations: before.invitations + 1,
-      invitees: before.invitees + 2,
+      invitees: before.invitees + 1,
     });
   });
 
@@ -2451,7 +2475,7 @@ describe("POST /api/admin/imports/guest/validate", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().importBatch).toMatchObject({
       createdInvitationCount: 500,
-      createdInviteeCount: 1000,
+      createdInviteeCount: 500,
       status: "COMMITTED",
       warningCount: 0,
     });

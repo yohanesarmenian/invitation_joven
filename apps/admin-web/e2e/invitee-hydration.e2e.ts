@@ -52,7 +52,7 @@ test("invitee Edit cannot silently lose a click before detail hydration", async 
     if (!initiallyEnabled) await guests.click();
     await expect(guests).toHaveAttribute("aria-selected", "true");
     await chooseRowAction(
-      page.getByRole("row", { name: /Sample guest Dewasa Tidak ada/ }),
+      page.getByRole("row", { name: /Sample guest Tidak ada/ }),
       "Ubah",
     );
     await expect(

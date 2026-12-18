@@ -327,6 +327,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     });
     const receptionName = "Resepsi";
     const ceremonyName = "Pemberkatan";
+    const guestName = "Synthetic Named A & B";
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(fixture.owner.email);
     await page.getByLabel("Kata sandi", { exact: true }).fill(fixture.password);
@@ -462,9 +463,11 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(review).not.toContainText(unrelated.name);
 
     await captureSessionPicker(page, sessionPicker, "create", testInfo);
-    await page.locator("#invitee-0").fill("Synthetic Named A");
-    await page.getByRole("button", { name: "Tambah tamu" }).click();
-    await page.locator("#invitee-1").fill("Synthetic Named B");
+    // One name per invitation; a couple is written as one name.
+    await page.locator("#invitee-0").fill(guestName);
+    await expect(page.getByRole("button", { name: "Tambah tamu" })).toHaveCount(
+      0,
+    );
     await page.getByText("Nama di undangan dan pesan", { exact: true }).click();
     await page.getByLabel("Nama undangan", { exact: true }).fill(householdName);
     await page.getByText("Pendamping dan anak", { exact: true }).click();
@@ -543,23 +546,11 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       }),
     ).toHaveAttribute("href", ceremonyMap);
 
-    const namedA = guest.getByRole("radio", {
-      name: "Synthetic Named A",
+    const partner = guest.getByRole("checkbox", {
+      name: "Pasangan ikut hadir",
       exact: true,
     });
-    const namedB = guest.getByRole("radio", {
-      name: "Synthetic Named B",
-      exact: true,
-    });
-    // Named A and B are both adults, so the plus-one is a third person.
-    const withPlusOne = guest.getByRole("radio", {
-      name: "Saya hadir bersama satu orang lain",
-      exact: true,
-    });
-    const alone = guest.getByRole("radio", {
-      name: "Saya hadir sendiri",
-      exact: true,
-    });
+    const total = guest.getByText(/^Total hadir:/);
     const bothSessions = guest.getByRole("radio", {
       name: "Kedua sesi",
       exact: true,
@@ -568,8 +559,10 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       .getByRole("radio", { name: "Dengan senang hati hadir" })
       .check();
     await bothSessions.check();
-    await alone.check();
-    await namedB.check();
+    // The one name is never offered as a choice; the guest only sets who comes along.
+    await expect(guest.getByRole("radio", { name: guestName })).toHaveCount(0);
+    await expect(partner).not.toBeChecked();
+    await expect(total).toHaveText("Total hadir: 1 orang");
     await guest
       .getByRole("button", { name: "Kirim RSVP", exact: true })
       .click();
@@ -577,13 +570,12 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       name: "Konfirmasi RSVP Anda",
     });
     await expect(savedCard).toBeVisible();
-    await expect(
-      savedCard.getByText("Synthetic Named B", { exact: true }),
-    ).toHaveCount(0);
+    await expect(savedCard.getByText(guestName, { exact: true })).toHaveCount(
+      0,
+    );
     const first = await readRsvp();
-    const namedId = invitation.invitees.find(
-      ({ fullName }) => fullName === "Synthetic Named B",
-    )!.id;
+    expect(invitation.invitees).toHaveLength(1);
+    const namedId = invitation.invitees[0]!.id;
     expect(first).toMatchObject({
       version: 1,
       attendeeQuantityTotal: 1,
@@ -606,9 +598,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       "Ada alergi atau kebutuhan makanan khusus? (opsional)",
     );
     await edit();
-    await expect(namedA).not.toBeChecked();
-    await expect(namedB).toBeChecked();
-    await withPlusOne.check();
+    await partner.check();
+    await expect(total).toHaveText("Total hadir: 2 orang");
     await save();
     await expect(
       savedCard.getByText(ceremony.name, { exact: true }),
@@ -628,8 +619,8 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       ]),
     );
     await edit();
-    await alone.check();
-    await expect(namedB).toBeChecked();
+    await expect(partner).toBeChecked();
+    await partner.uncheck();
     await expect(bothSessions).toBeChecked();
     await save();
     await expect(
@@ -696,9 +687,9 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     await expect(
       savedCard.getByText(ceremony.name, { exact: true }),
     ).toBeVisible();
-    await expect(
-      savedCard.getByText("Synthetic Named B", { exact: true }),
-    ).toHaveCount(0);
+    await expect(savedCard.getByText(guestName, { exact: true })).toHaveCount(
+      0,
+    );
     await expect(
       guest.getByText("Catatan makanan: Synthetic no peanuts", {
         exact: true,
@@ -710,7 +701,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     ).toBeVisible();
     const reportAfter = await catering();
     expect(reportAfter.households - reportBefore.households).toBe(1);
-    expect(reportAfter.namedInvitees - reportBefore.namedInvitees).toBe(2);
+    expect(reportAfter.namedInvitees - reportBefore.namedInvitees).toBe(1);
     expect(reportAfter.events).toEqual(
       expect.arrayContaining(
         eventIds.map((id) =>
@@ -745,9 +736,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
       }),
     ).toHaveCount(0);
     await expect(
-      receptionGuest.getByRole("radio", {
-        name: /Saya hadir bersama (pasangan|satu orang lain)/,
-      }),
+      receptionGuest.getByRole("checkbox", { name: "Pasangan ikut hadir" }),
     ).toHaveCount(0);
     const receptionInvitee = await fixture.prisma.invitee.findFirstOrThrow({
       where: { invitationId: receptionOnly.id },

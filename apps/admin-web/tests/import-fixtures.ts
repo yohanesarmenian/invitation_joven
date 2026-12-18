@@ -20,10 +20,7 @@ export const preview: GuestImportValidateResponse = {
         maxAdditionalChildren: 2,
         rsvpDeadlineLocal: "2027-01-16 18:30",
         rsvpDeadlineAt: "2027-01-16T11:30:00.000Z",
-        invitees: [
-          { fullName: "Example Adult", category: "ADULT", label: "Parent" },
-          { fullName: "Example Child", category: "CHILD", label: null },
-        ],
+        invitees: [{ fullName: "Example Adult", label: "Parent" }],
         eligibleEventSlugs: ["ceremony", "reception"],
       },
     },
@@ -47,9 +44,7 @@ export const preview: GuestImportValidateResponse = {
         maxAdditionalChildren: 0,
         rsvpDeadlineLocal: null,
         rsvpDeadlineAt: null,
-        invitees: [
-          { fullName: "Example Guest", category: "ADULT", label: null },
-        ],
+        invitees: [{ fullName: "Example Guest", label: null }],
         eligibleEventSlugs: [],
       },
     },

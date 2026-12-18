@@ -45,13 +45,11 @@ Create a personal wedding invitation platform that lets invited households open 
 ### Household and invitee behavior
 
 - One Invitation equals one household or invited group.
-- An Invitation can contain multiple Invitees.
-- Known people invited in advance are Invitees.
-- Known spouse is a normal named Invitee.
-- Known child is a normal named Invitee.
+- One Invitation has exactly one named Invitee (OWNER decision 2026-12-18). A couple is written as one name, for example "Budi & Sisca"; there is never a separate name for each person.
+- Children are a count only, never named Invitees.
 - Optional unnamed adult companion is represented as `PLUS_ONE`.
 - Optional unnamed/additional children are represented as `ADDITIONAL_CHILD`.
-- `Invitation.max_additional_children` is the household's expected count of unnamed/additional children ("Jumlah anak"). It prefills the RSVP family form and is not a cap; guests may report 0 up to `max(5, stored)` (OWNER decision 2026-12-17).
+- `Invitation.max_additional_children` is the household's expected count of unnamed/additional children ("Jumlah anak"). Admin labels it "Perkiraan jumlah anak". It prefills the RSVP child count and is not a cap; guests may report 0 up to `max(5, stored)` (OWNER decision 2026-12-17).
 - Invitation status is `ACTIVE` or `ARCHIVED`.
 - Admin product behavior should archive, not normally hard-delete, invitations.
 - Archiving preserves invitees, RSVP, messages, check-in passes, check-in records, and reporting history.
@@ -147,7 +145,7 @@ MVP reporting must support:
 - RSVP pending, accepted, declined.
 - Expected attendee/headcount total from `RSVPAttendee`.
 - Expected attendees per event from `RSVPEventSelection`.
-- Adults/children where derivable from Invitee category and RSVPAttendee type.
+- Adults/children derived from RSVPAttendee type (the named guest and `PLUS_ONE` are adults; `ADDITIONAL_CHILD` quantity is children).
 - Dietary notes/requirements.
 - Checked-in households.
 - Checked-in attendee count from `CheckinRecord`.
@@ -167,7 +165,7 @@ The admin frontend must provide:
 - Invitation detail.
 - Create and edit invitation.
 - Archive invitation. Archive is terminal in Phase 8: it removes public access while preserving all admin history, and there is no unarchive action.
-- Invitee management, including hard deletion when no RSVP references the invitee.
+- Editing the invitation's one named guest (name and optional label). Names are not added or deleted separately.
 - Event eligibility configuration.
 - Expected child count ("Jumlah anak") and plus-one configuration.
 - Copy invitation URL by protected backend re-derivation.
