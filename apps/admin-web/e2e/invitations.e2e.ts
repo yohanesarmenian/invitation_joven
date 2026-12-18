@@ -1500,6 +1500,8 @@ test("list and dynamic create fit all required widths; keyboard controls work", 
         }),
       ).toBeVisible();
       if (path.endsWith("new")) {
+        // toHaveCount retries; a strict locator fails at once if two copies briefly coexist (seen in CI).
+        await expect(page.locator("#invitee-0")).toHaveCount(1);
         await expect(page.locator("#invitee-0")).toBeVisible();
       } else {
         await expect(
