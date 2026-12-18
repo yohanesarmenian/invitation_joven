@@ -79,10 +79,10 @@ it("leads with RSVP progress, then linked invitation counts, and preserves event
   );
   expect(html).toMatch(/scope="col"[^>]*>Undangan<\/th>/);
   expect(html).toMatch(
-    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>7<\/td><td[^>]*>11<\/td>/,
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>7 undangan<\/td><td[^>]*>11 orang<\/td>/,
   );
   expect(html).toMatch(
-    /scope="row"[^>]*>A reception<\/th><td[^>]*>4<\/td><td[^>]*>6<\/td>/,
+    /scope="row"[^>]*>A reception<\/th><td[^>]*>4 undangan<\/td><td[^>]*>6 orang<\/td>/,
   );
   expect(html.indexOf("Z ceremony")).toBeLessThan(html.indexOf("A reception"));
   expect(html).not.toContain("Total Opens");
@@ -164,7 +164,7 @@ it("presents one wedding without inferring readiness from attendance", () => {
     />,
   );
   expect(html).toMatch(
-    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11<\/td>/,
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11 orang<\/td>/,
   );
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
@@ -189,6 +189,13 @@ it("renders zero KPIs and an empty attendance aggregate", () => {
     />,
   );
   expect(html.match(/<dd[^>]*>0</g)).toHaveLength(4);
+  // Zero counts lead nowhere: no links, no chevrons.
+  expect(html).not.toContain('href="/invitations?status=');
+  expect(html).not.toContain("lucide-chevron-right");
+  // The empty state carries both next steps and hides the header action.
+  expect(html).toMatch(
+    /data-hide-page-actions[\s\S]*href="\/invitations\/new">Buat undangan<\/a>[\s\S]*href="\/invitations\/import">Impor undangan<\/a>/,
+  );
   expect(html).toContain("Belum ada tamu yang akan hadir");
   expect(html).not.toContain("No Events");
 });
@@ -231,6 +238,8 @@ it("renders counts as one labelled compact list and loading as skeletons", () =>
   expect(html).not.toMatch(/class="[^"]*\b(metric|panel|report-table)\b/);
   const loading = renderToStaticMarkup(<DashboardLoading />);
   expect(loading).toContain('data-slot="skeleton"');
+  // Same outline as the loaded page: two cards side by side, then the table.
+  expect(loading).toContain("lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]");
   expect(loading).toMatch(/role="status"[^>]*>[\s\S]*Memuat ringkasan…/);
 });
 it("loading communicates progress without invented counts", () => {
@@ -250,7 +259,14 @@ it.each(["unavailable", "forbidden"])(
         : "Belum dapat memuat ringkasan",
     );
     expect(html).not.toContain("Dasbor");
-    expect(html).toContain('href="/"');
+    // The dashboard is the home: access denied names who can help instead of linking back here.
+    if (kind === "forbidden") {
+      expect(html).toContain(
+        "Minta pemilik undangan memeriksa akses akun Anda.",
+      );
+      expect(html).not.toContain("href=");
+      expect(html).toContain("data-hide-page-actions");
+    } else expect(html).toContain('href="/"');
     expect(html).not.toContain("<dd>");
   },
 );
@@ -273,11 +289,15 @@ it("fills the Undangan column from the invitation overview, or a dash without it
     data: { overview: { events: [{ id: "b", eligibleHouseholds: 3 }] } },
   });
   const html = renderToStaticMarkup(await DashboardContent());
-  expect(html).toMatch(/Z ceremony<\/th><td[^>]*>3<\/td><td[^>]*>11<\/td>/);
-  expect(html).toMatch(/A reception<\/th><td[^>]*>—<\/td><td[^>]*>6<\/td>/);
+  expect(html).toMatch(
+    /Z ceremony<\/th><td[^>]*>3 undangan<\/td><td[^>]*>11 orang<\/td>/,
+  );
+  expect(html).toMatch(
+    /A reception<\/th><td[^>]*>—<\/td><td[^>]*>6 orang<\/td>/,
+  );
   invitations.mockResolvedValue({ kind: "unavailable" });
   expect(renderToStaticMarkup(await DashboardContent())).toMatch(
-    /Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11<\/td>/,
+    /Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11 orang<\/td>/,
   );
 });
 it("shell has four exact destinations, current semantics and the account menu", () => {

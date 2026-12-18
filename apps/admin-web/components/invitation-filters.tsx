@@ -258,7 +258,10 @@ export function InvitationFilters({
               </Field>
             )}
             <FieldSet className="gap-3">
-              <FieldLegend variant="label">Acara dalam undangan</FieldLegend>
+              {/* Screen readers only: a visible legend stacked on "Kriteria acara" reads as two headings. */}
+              <FieldLegend variant="label" className="sr-only">
+                Acara dalam undangan
+              </FieldLegend>
               <Field>
                 <FieldLabel htmlFor="eligibility">Kriteria acara</FieldLabel>
                 <FormSelect

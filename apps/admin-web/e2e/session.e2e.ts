@@ -453,6 +453,9 @@ test("activity on the forced password page keeps the page and finishes the chang
     .getByRole("button", { name: "Ubah kata sandi", exact: true })
     .click();
   await expect(page).toHaveURL(/\/$/);
+  // The change is confirmed once on the page it lands on.
+  await expect(page.getByText("Kata sandi diperbarui.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 
 for (const action of ["archive", "delete"] as const) {

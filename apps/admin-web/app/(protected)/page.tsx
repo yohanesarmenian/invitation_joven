@@ -30,7 +30,8 @@ export default async function DashboardPage() {
   if (!isOwner(session.auth.user.roles))
     redirect(accountHome(session.auth.user.roles));
   return (
-    <>
+    // An empty or access-denied dashboard carries its own next step, so the header action hides (one primary per screen).
+    <div className="contents has-data-hide-page-actions:[&_[data-slot=page-header-actions]]:hidden">
       <PageHeader
         title="Dashboard"
         description="Pantau undangan, RSVP, dan persiapan acara."
@@ -45,6 +46,6 @@ export default async function DashboardPage() {
       <Suspense fallback={<DashboardLoading />}>
         <DashboardContent read={read} invitations={invitations} />
       </Suspense>
-    </>
+    </div>
   );
 }

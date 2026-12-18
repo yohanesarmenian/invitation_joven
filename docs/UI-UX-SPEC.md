@@ -551,7 +551,7 @@ The session-ended state is the Phase 8B0 generic state; management screens must 
 
 ### Destructive actions
 
-**Archive confirmation.** Archive removes **public** access but preserves admin history. The confirmation must state that the public invitation stops resolving, public RSVP access stops, public guest-message submission stops, public QR/check-in access is disabled under archive doctrine, and that admin history remains available. Explicit OWNER confirmation is required. **No unarchive affordance is offered.**
+**Archive confirmation.** Archive removes **public** access but preserves admin history. The confirmation must state that the public invitation stops resolving, public RSVP access stops, public guest-message submission stops, public QR/check-in access is disabled under archive doctrine, and that admin history remains available. Explicit OWNER confirmation is required. An archived invitation offers an OWNER "Pulihkan" action (OWNER decision 2026-12-18) that restores it to active; the same public link works again because archive never rotated it.
 
 **Token regeneration confirmation.** Regeneration uses a stronger confirmation than archive. It must state that the current invitation link stops working immediately on success, that previously distributed old links will no longer work, and that the action cannot be undone. The current `publicTokenVersion` may be shown as operational metadata.
 

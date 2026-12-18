@@ -7,14 +7,8 @@ import { PageHeader } from "../../../../components/page-header";
 import { SessionUnavailable } from "../../../../components/session-unavailable";
 import { ListFooter } from "../../../../components/list-footer";
 import { ReadError } from "../../../../components/page-error";
-import { ChevronDownIcon } from "lucide-react";
+import { ActivityDetails } from "../../../../components/activity-details";
 import { Badge } from "../../../../components/ui/badge";
-import { Button } from "../../../../components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "../../../../components/ui/collapsible";
 import { InfoTip } from "../../../../components/info-tip";
 import {
   Empty,
@@ -49,6 +43,7 @@ const actionLabels: Record<Item["action"], string> = {
   INVITATION_UPDATED: "Mengubah undangan",
   INVITATION_DELETED: "Menghapus undangan",
   INVITATION_ARCHIVED: "Mengarsipkan undangan",
+  INVITATION_RESTORED: "Memulihkan undangan",
   INVITATION_LINK_ROTATED: "Mengganti tautan undangan",
   INVITATION_EVENTS_REPLACED: "Mengubah acara undangan",
   INVITEE_CREATED: "Menambah tamu",
@@ -194,14 +189,14 @@ function target(item: Item): { name: ReactNode; detail?: ReactNode } | null {
   // The API records bulk message deletes without an invitation: they can span several.
   if (item.action === "GUEST_MESSAGES_DELETED")
     return { name: <span>Ucapan tamu</span> };
+  // The suffix says why the name has no link.
   if (item.messageTemplate?.deleted)
     return {
       name: id(
         "ID template",
         item.messageTemplate.id,
-        <span>{item.messageTemplate.name}</span>,
+        <span>{item.messageTemplate.name} (dihapus)</span>,
       ),
-      detail: muted("Template sudah dihapus"),
     };
   if (item.messageTemplate)
     return {
@@ -350,7 +345,7 @@ export default async function ActivityPage({
                       <Actor item={item} />
                     </TableCell>
                     <TableCell role="cell" className="align-top">
-                      {/* Phones: action and item on one line, time and actor below, the rest behind Rincian. */}
+                      {/* Phones: action and item on one line, time and actor below, the rest in the Rincian sheet. */}
                       <span className="flex flex-wrap items-center gap-x-1.5">
                         <span className="font-medium">{actionText(item)}</span>
                         {about && (
@@ -371,35 +366,22 @@ export default async function ActivityPage({
                         </time>{" "}
                         · {item.actor.email}
                       </span>
-                      <Collapsible className="md:hidden">
-                        <CollapsibleTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="-ml-2 px-2 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-180"
-                          >
-                            Rincian
-                            <span className="sr-only">
-                              {" "}
-                              {actionText(item)}, {formatWib(item.occurredAt)}
-                            </span>
-                            <ChevronDownIcon aria-hidden="true" />
-                          </Button>
-                        </CollapsibleTrigger>
-                        {/* Mounted while closed so the row text stays searchable. */}
-                        <CollapsibleContent
-                          forceMount
-                          className="flex flex-col items-start gap-1 pb-1 data-[state=closed]:hidden"
+                      <span className="block md:hidden">
+                        <ActivityDetails
+                          action={actionText(item)}
+                          when={formatWib(item.occurredAt)}
                         >
-                          <Badge variant="outline">
-                            {roleLabels[item.actorRole]}
-                          </Badge>
+                          <Actor item={item} />
                           {item.changedFields.length > 0 &&
                             muted(changedText(item.changedFields))}
-                          {about?.detail}
-                        </CollapsibleContent>
-                      </Collapsible>
+                          {about && (
+                            <span>
+                              <span className="block">{about.name}</span>
+                              {about.detail}
+                            </span>
+                          )}
+                        </ActivityDetails>
+                      </span>
                     </TableCell>
                     <TableCell
                       role="cell"

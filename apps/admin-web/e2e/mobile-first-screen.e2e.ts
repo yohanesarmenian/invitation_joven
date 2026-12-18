@@ -42,7 +42,7 @@ for (const width of [390, 320]) {
     });
     expect((await box(totals)).y).toBeGreaterThan((await box(first)).y);
     await expect(
-      page.getByRole("heading", { name: "Semua undangan", exact: true }),
+      page.getByRole("heading", { name: "Undangan aktif", exact: true }),
     ).toBeVisible();
     // Buat undangan and the File menu share one row, primary first.
     const create = page.getByRole("link", { name: "Buat undangan" });
@@ -75,7 +75,7 @@ for (const width of [390, 320]) {
     const sample = page.getByRole("button", { name: "Unduh contoh Excel" });
     expect(await bottom(pick)).toBeLessThanOrEqual(844);
     expect(await bottom(sample)).toBeLessThanOrEqual(844);
-    await expect(pick).toHaveAttribute("data-variant", "default");
+    await expect(pick).toHaveAttribute("data-variant", "secondary");
     await expect(sample).toHaveAttribute("data-variant", "secondary");
   });
 }

@@ -7,6 +7,7 @@ import { accountHome } from "../../src/auth/navigation";
 import { accessArea } from "../../src/auth/roles";
 import Link from "next/link";
 import { Button } from "../../components/ui/button";
+import { StandalonePage } from "../../components/standalone-page";
 import { SessionGuard } from "../../components/session-guard";
 import {
   Card,
@@ -30,12 +31,12 @@ export default async function CheckinPage() {
   if (accessArea(roles) !== "none") redirect(accountHome(roles));
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted p-4">
-      {/* The same solid card shell as the password page: this is a page, not an empty state. */}
-      <Card className="flex w-full max-w-md flex-col gap-6">
+    <StandalonePage>
+      {/* The same solid card as the password page: this is a page, not an empty state. */}
+      <Card className="flex flex-col gap-6">
         <CardHeader>
           <CardTitle asChild>
-            <h1 className="text-2xl">Belum Punya Akses</h1>
+            <h1 className="text-xl">Belum Punya Akses</h1>
           </CardTitle>
           <CardDescription>
             Akun ini belum punya akses ke halaman admin. Minta akses kepada
@@ -44,13 +45,16 @@ export default async function CheckinPage() {
         </CardHeader>
         <CardContent>
           <nav className="flex min-w-0 flex-col gap-3" aria-label="Akun staf">
-            <p className="max-w-full text-sm wrap-anywhere">
-              {session.auth.user.email}
+            <p className="max-w-full text-sm text-muted-foreground wrap-anywhere">
+              Masuk sebagai{" "}
+              <span className="font-medium text-foreground">
+                {session.auth.user.email}
+              </span>
             </p>
             <div className="flex flex-wrap items-start gap-2">
               <Button asChild variant="secondary">
                 <Link href="/account/password" prefetch={false}>
-                  Ubah Kata Sandi
+                  Ubah kata sandi
                 </Link>
               </Button>
               <LogoutButton csrfToken={session.auth.csrfToken} />
@@ -59,6 +63,6 @@ export default async function CheckinPage() {
         </CardContent>
       </Card>
       <SessionGuard auth={session.auth} />
-    </main>
+    </StandalonePage>
   );
 }

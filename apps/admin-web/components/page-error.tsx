@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
+import { RetryHint } from "./retry-hint";
 
 /** The one page-level error block: what failed, one sentence, then "Coba lagi" or a way out. */
 export function PageError({
@@ -63,8 +64,27 @@ export function ReadError({
       Akun Anda tidak memiliki akses ke {subject}.
     </PageError>
   ) : (
-    <PageError title={`Belum dapat memuat ${subject}`} retry={href}>
-      Periksa koneksi Anda, lalu coba lagi.
+    <LoadError subject={subject} retry={href} />
+  );
+}
+
+/** "Belum dapat memuat {subject}." with the shared retry sentence; the connection is named only when the browser is offline. */
+export function LoadError({
+  subject,
+  retry,
+  link,
+}: {
+  subject: string;
+  retry?: string | (() => void);
+  link?: { href: string; label: string };
+}) {
+  return (
+    <PageError
+      title={`Belum dapat memuat ${subject}`}
+      retry={retry}
+      link={link}
+    >
+      <RetryHint />
     </PageError>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SAVE_AGAIN } from "../src/auth/auth-state";
 import { useDraftProtection } from "../src/auth/draft-protection";
 import { sessionEnded } from "../src/auth/session-expiry";
@@ -63,7 +63,7 @@ const conflictProblem: Record<
   },
   MESSAGE_TEMPLATE_CHANGED: {
     field: "form",
-    text: "Template ini sudah berubah. Muat versi terbaru, lalu ulangi perubahan Anda.",
+    text: "Data ini sudah berubah. Salin perubahan Anda bila perlu, lalu muat versi terbaru.",
     reload: true,
   },
   MESSAGE_TEMPLATE_ARCHIVED: {
@@ -84,7 +84,7 @@ const conflictProblem: Record<
   },
   CONFLICT: {
     field: "form",
-    text: "Template belum dapat disimpan karena datanya berubah. Muat versi terbaru.",
+    text: "Data ini sudah berubah. Salin perubahan Anda bila perlu, lalu muat versi terbaru.",
     reload: true,
   },
 };
@@ -99,6 +99,7 @@ export function MessageTemplateForm({
   initial,
   onSaved,
   onCancel,
+  onEditedChange,
 }: {
   csrfToken: string;
   /** Edit this template; omit to create. */
@@ -107,6 +108,8 @@ export function MessageTemplateForm({
   initial?: Partial<TemplateDraft>;
   onSaved: (template: MessageTemplate) => void;
   onCancel?: () => void;
+  /** Tells the page whether unsaved changes exist, e.g. to warn before archiving. */
+  onEditedChange?: (edited: boolean) => void;
 }) {
   const start = template ?? initial;
   const [base, setBase] = useState(template);
@@ -140,6 +143,18 @@ export function MessageTemplateForm({
     body !== saved.body;
   const changed = !base || edited;
   const release = useDraftProtection(edited && !discarded);
+  useEffect(() => onEditedChange?.(edited), [edited, onEditedChange]);
+
+  /** Shows the problem and moves focus to the control it names. */
+  function report(next: Problem) {
+    setProblem(next);
+    if (next.field !== "form")
+      document.getElementById(`message-template-${next.field}`)?.focus();
+  }
+  /** Editing a field clears its own error; form-level notices stay until the next save. */
+  function clear(field: Problem["field"]) {
+    if (problem?.field === field) setProblem(undefined);
+  }
 
   async function reloadLatest() {
     if (!base) return;
@@ -170,15 +185,18 @@ export function MessageTemplateForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving.current) return;
-    if (!trimmed || [...trimmed].length > MAX_MESSAGE_TEMPLATE_NAME_LENGTH)
-      return setProblem({
+    if (!trimmed) return report({ field: "name", text: "Isi nama template." });
+    if ([...trimmed].length > MAX_MESSAGE_TEMPLATE_NAME_LENGTH)
+      return report({
         field: "name",
-        text: `Isi nama template, maksimal ${MAX_MESSAGE_TEMPLATE_NAME_LENGTH} karakter.`,
+        text: `Nama template maksimal ${MAX_MESSAGE_TEMPLATE_NAME_LENGTH} karakter.`,
       });
-    if (!body.trim() || tooLong)
-      return setProblem({
+    if (!body.trim())
+      return report({ field: "body", text: "Tulis isi pesan." });
+    if (tooLong)
+      return report({
         field: "body",
-        text: `Isi pesan wajib diisi, maksimal ${MAX_MESSAGE_TEMPLATE_LENGTH.toLocaleString("id-ID")} karakter.`,
+        text: `Isi pesan maksimal ${MAX_MESSAGE_TEMPLATE_LENGTH.toLocaleString("id-ID")} karakter.`,
       });
     saving.current = true;
     setBusy(true);
@@ -203,7 +221,7 @@ export function MessageTemplateForm({
       sessionEnded();
       return;
     }
-    setProblem(
+    report(
       result.kind === "conflict"
         ? (conflictProblem[result.code] ?? conflictProblem.CONFLICT)
         : {
@@ -260,7 +278,10 @@ export function MessageTemplateForm({
             readOnly={busy}
             aria-invalid={Boolean(fieldProblem("name")) || undefined}
             aria-describedby="message-template-name-hint"
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              clear("name");
+            }}
           />
           {fieldProblem("name") ? (
             <FieldError id="message-template-name-hint">
@@ -281,7 +302,10 @@ export function MessageTemplateForm({
             disabled={busy}
             emptyLabel="Semua pihak"
             options={sideOptions}
-            onValueChange={setSide}
+            onValueChange={(value) => {
+              setSide(value);
+              clear("side");
+            }}
             aria-invalid={Boolean(fieldProblem("side")) || undefined}
             aria-describedby="message-template-side-hint"
           />
@@ -318,8 +342,11 @@ export function MessageTemplateForm({
             value={body}
             readOnly={busy}
             aria-invalid={Boolean(fieldProblem("body")) || tooLong || undefined}
-            aria-describedby="message-template-body-hint message-template-body-count"
-            onChange={(event) => setBody(event.target.value)}
+            aria-describedby={`message-template-body-hint message-template-body-count${fieldProblem("body") ? " message-template-body-error" : ""}`}
+            onChange={(event) => {
+              setBody(event.target.value);
+              clear("body");
+            }}
           />
           {/* The counter reads first, right under the textarea it counts. */}
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -336,9 +363,8 @@ export function MessageTemplateForm({
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                 [BATAS RSVP]
               </code>{" "}
-              untuk batas konfirmasi kehadiran. Semuanya terisi otomatis. Jika
-              undangan tidak punya batas RSVP, [BATAS RSVP] menjadi “
-              {NO_RSVP_DEADLINE}”.
+              untuk batas waktu RSVP. Semuanya terisi otomatis. Jika undangan
+              tidak punya batas RSVP, [BATAS RSVP] menjadi “{NO_RSVP_DEADLINE}”.
             </p>
             <p
               id="message-template-body-count"
@@ -352,14 +378,16 @@ export function MessageTemplateForm({
             </p>
           </div>
           {fieldProblem("body") && (
-            <FieldError>{fieldProblem("body")}</FieldError>
+            <FieldError id="message-template-body-error">
+              {fieldProblem("body")}
+            </FieldError>
           )}
         </Field>
         {missingLink && (
           <ActionFeedback tone="warning">
             Isi pesan belum memuat [LINK UNDANGAN]. Tamu tidak akan menerima
-            tautan undangan, jadi tidak bisa membuka undangan atau konfirmasi
-            kehadiran. Isi pesan tetap bisa disimpan.
+            tautan undangan, jadi tidak bisa membuka undangan atau menjawab
+            RSVP. Isi pesan tetap bisa disimpan.
           </ActionFeedback>
         )}
       </div>

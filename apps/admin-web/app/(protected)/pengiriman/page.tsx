@@ -71,13 +71,10 @@ export default async function DistributionPage({
       />
       {!query ? (
         <PageError
-          title="Pencarian atau filter tidak valid"
-          link={{
-            href: "/pengiriman",
-            label: "Atur ulang pencarian dan filter",
-          }}
+          title="Filter tidak dikenali"
+          link={{ href: "/pengiriman", label: "Hapus filter" }}
         >
-          Alamat ini memuat parameter yang tidak didukung.
+          Tautan halaman ini berisi filter yang tidak dikenal.
         </PageError>
       ) : (
         <OwnerContent

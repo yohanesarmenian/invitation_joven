@@ -117,11 +117,12 @@ it.each([401, 403, 500, 200])(
     expect(fetchMock).toHaveBeenCalledTimes(2);
   },
 );
-it("forbidden is authorization failure without refresh", async () => {
+it("forbidden is a sign-out failure with a way out, without refresh", async () => {
   fetchMock.mockResolvedValue(failure("FORBIDDEN", 403));
   expect(await signOut("synthetic-csrf")).toEqual({
     kind: "failure",
-    message: "Anda tidak memiliki akses untuk melakukan tindakan ini.",
+    message:
+      "Belum dapat keluar. Tutup browser ini untuk mengakhiri akses, atau coba lagi.",
   });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });

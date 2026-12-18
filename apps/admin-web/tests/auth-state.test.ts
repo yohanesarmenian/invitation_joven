@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { loginFailure, readAuth, validateLogin } from "../src/auth/auth-state";
+import {
+  loginFailure,
+  readAuth,
+  returnPath,
+  validateLogin,
+} from "../src/auth/auth-state";
 import { auth } from "./fixtures";
 describe("login validation", () => {
   it.each([14, 15, 128, 129])(
@@ -86,5 +91,28 @@ describe("safe auth shape", () => {
     { ...auth, csrfToken: null },
   ])("fails closed for malformed case %#", (value) =>
     expect(readAuth(value)).toBeNull(),
+  );
+});
+describe("return path after sign-in", () => {
+  it.each([
+    ["/reports?tab=catering", "/reports?tab=catering"],
+    ["/invitations/abc", "/invitations/abc"],
+    ["/a/../reports", "/reports"],
+  ])("keeps same-origin path %s", (value, expected) =>
+    expect(returnPath(value)).toBe(expected),
+  );
+  it.each([
+    undefined,
+    ["/reports"],
+    "",
+    "reports",
+    "https://example.com/",
+    "//example.com/",
+    "/\\example.com",
+    "/\\/example.com",
+    "/login",
+    "/login?next=/reports",
+  ])("drops unsafe or looping value %#", (value) =>
+    expect(returnPath(value)).toBeUndefined(),
   );
 });

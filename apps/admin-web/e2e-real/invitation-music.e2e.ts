@@ -32,7 +32,11 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await expect(
       page.getByRole("heading", { name: "Musik Undangan" }),
     ).toBeVisible();
+    // The track, file, volume and preview apply only while music is on.
     const play = page.getByRole("button", { name: "Putar pratinjau" });
+    await page
+      .getByRole("checkbox", { name: "Aktifkan musik undangan" })
+      .check();
     await play.click();
     await page.getByRole("button", { name: "Jeda pratinjau" }).click();
     await expect(play).toBeVisible();
@@ -60,9 +64,6 @@ test("OWNER can preview, publish and disable uploaded music without reloading th
     await volume.press("ArrowRight");
     await expect(volume).toHaveAttribute("aria-valuetext", "2%");
     const save = page.getByRole("button", { name: "Simpan pengaturan" });
-    await page
-      .getByRole("checkbox", { name: "Aktifkan musik undangan" })
-      .check();
     await save.click();
     const saved = page
       .locator("[data-sonner-toast]")

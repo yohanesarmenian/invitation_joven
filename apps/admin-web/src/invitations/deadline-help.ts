@@ -14,7 +14,8 @@ export function deadlineSummary(
   if (custom) return "Khusus undangan ini · " + formatWib(custom);
   if (general?.kind === "set") return "Batas umum · " + formatWib(general.at);
   if (general?.kind === "unset") return "Belum ada batas umum";
-  if (general?.kind === "unavailable") return "Batas umum belum bisa dimuat";
+  if (general?.kind === "unavailable")
+    return "Batas waktu umum belum dapat dimuat";
   return "Mengikuti batas umum";
 }
 
@@ -29,6 +30,6 @@ export function deadlineHelp(filled: boolean, general?: GeneralDeadline) {
   if (general?.kind === "unset")
     return "Belum ada batas umum. Isi untuk batas khusus.";
   if (general?.kind === "unavailable")
-    return "Mengikuti batas umum, tetapi tanggalnya belum bisa dimuat.";
+    return "Mengikuti batas waktu umum. Tanggalnya belum dapat dimuat.";
   return "Kosongkan untuk mengikuti batas umum.";
 }

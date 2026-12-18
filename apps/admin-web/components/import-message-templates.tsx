@@ -87,7 +87,7 @@ export function ImportDefaults({
       <FieldDescription id="import-defaults-help">
         Hanya dipakai untuk baris yang kolomnya kosong.
         {owner &&
-          " Template default hanya dipakai bila cocok dengan pihak undangan."}
+          " Template bawaan hanya dipakai bila cocok dengan pihak undangan."}
       </FieldDescription>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field>
@@ -95,7 +95,7 @@ export function ImportDefaults({
           <FormSelect
             id="import-default-side"
             value={options.defaultSide}
-            emptyLabel="Tidak ada"
+            emptyLabel="Belum ditentukan"
             options={Object.entries(sideLabels)}
             disabled={disabled}
             aria-describedby="import-defaults-help"
@@ -110,12 +110,12 @@ export function ImportDefaults({
         {owner && templates && (
           <Field>
             <FieldLabel htmlFor="import-default-template">
-              Template default
+              Template bawaan
             </FieldLabel>
             <FormSelect
               id="import-default-template"
               value={options.defaultMessageTemplateId}
-              emptyLabel={`Tidak ada (pesan umum)`}
+              emptyLabel="Pesan umum"
               options={templates
                 .filter((t) => !t.archived)
                 .map((t) => [t.id, `${t.name} · ${templateSideLabel(t.side)}`])}

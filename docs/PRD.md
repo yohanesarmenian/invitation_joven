@@ -118,6 +118,7 @@ When `Invitation.status = ARCHIVED`:
 - OWNER admin APIs may still view historical data.
 - Active dashboard metrics exclude archived invitations by default and show archived count separately.
 - Reports may include archived invitations through an explicit filter.
+- Archive is reversible (OWNER decision 2026-12-18). The OWNER can restore ("Pulihkan") an archived invitation to `ACTIVE`; the unrotated public link works again. This supersedes the "terminal" wording in the admin frontend list below.
 
 ### Guest import
 

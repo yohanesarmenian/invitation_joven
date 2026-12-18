@@ -196,7 +196,7 @@ test.describe.serial("real guest import integration", () => {
     page,
   }) => {
     await page.goto("/invitations/import");
-    await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
+    await expect(page).toHaveURL(/\/login(?:\?(?:session=ended|next=\S+))?$/);
 
     await openImport(page);
     const databasesBefore = await page.evaluate(async () =>
@@ -330,12 +330,23 @@ test.describe.serial("real guest import integration", () => {
     const afterRecovery = helper<Snapshot>("snapshot", fixture.runId);
     expect(afterRecovery.counts).toEqual(afterSuppressedCommit.counts);
     expect(afterRecovery.imports).toEqual(afterSuppressedCommit.imports);
-    await expect(
-      page.getByText(
-        (realReceipt as { importBatch?: { id?: string } }).importBatch?.id ??
-          "",
-      ),
-    ).toBeVisible();
+    // The recovered receipt shows the committed batch's counts (no batch ID on screen).
+    const batch = (
+      realReceipt as {
+        importBatch: {
+          createdInvitationCount: number;
+          createdInviteeCount: number;
+        };
+      }
+    ).importBatch;
+    const receiptValue = (term: string) =>
+      page.locator("dt", { hasText: term }).locator("+ dd");
+    await expect(receiptValue("Undangan dibuat")).toHaveText(
+      String(batch.createdInvitationCount),
+    );
+    await expect(receiptValue("Tamu ditambahkan")).toHaveText(
+      String(batch.createdInviteeCount),
+    );
 
     const csvHousehold = afterRecovery.scopedInvitations.find(
       (invitation) =>

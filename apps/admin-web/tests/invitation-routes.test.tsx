@@ -388,7 +388,7 @@ it.each<[string, string | null, GeneralDeadline | undefined, string]>([
     "an unreadable policy",
     null,
     { kind: "unavailable" },
-    "Batas umum belum bisa dimuat",
+    "Batas waktu umum belum dapat dimuat",
   ],
   ["a non-owner", null, undefined, "Mengikuti batas umum"],
 ])(
@@ -446,7 +446,7 @@ it("passes the owner's general deadline into the detail body", async () => {
       generalDeadline: Promise.resolve({ kind: "unavailable" }),
     }),
   );
-  expect(html).toContain("Batas umum belum bisa dimuat");
+  expect(html).toContain("Batas waktu umum belum dapat dimuat");
 });
 it("leads with the edit action and reserves danger styling for destructive actions", () => {
   const html = renderToStaticMarkup(
@@ -460,10 +460,8 @@ it("leads with the edit action and reserves danger styling for destructive actio
   expect(html.indexOf("Ubah undangan")).toBeLessThan(
     html.indexOf("Tamu dan acara"),
   );
-  // Archive opens a destructive confirmation, so its opener is outlined danger.
-  expect(html).toMatch(
-    /data-variant="destructive-outline"[^>]*>Arsipkan undangan/,
-  );
+  // Archive is reversible (Pulihkan), so it stays neutral; a new link breaks the old one, so it is danger.
+  expect(html).toMatch(/data-variant="secondary"[^>]*>Arsipkan undangan/);
   expect(html).toMatch(
     /data-variant="destructive-outline"[^>]*>Ganti tautan undangan/,
   );
@@ -540,7 +538,8 @@ it("renders the shadcn table, pagination and empty state", () => {
     />,
   );
   expect(empty).toMatch(/data-slot="empty"[\s\S]*Belum ada undangan/);
-  expect(empty).toContain("Buat undangan pertama atau impor dari Excel.");
+  expect(empty).toContain("Buat undangan satu per satu atau impor dari Excel.");
+  expect(empty).toContain('href="/invitations/import">Impor dari Excel</a>');
 });
 it("renders every detail section as a shadcn card titled by its original heading", () => {
   const html = renderToStaticMarkup(

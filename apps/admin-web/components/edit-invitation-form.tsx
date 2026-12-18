@@ -297,7 +297,7 @@ export function EditInvitationForm({
       >
         <CardHeader>
           <CardTitle asChild className="text-base">
-            <h2 id="edit-invitation-title">Detail undangan</h2>
+            <h2 id="edit-invitation-title">Data undangan</h2>
           </CardTitle>
         </CardHeader>
         <FieldSet disabled={pending} aria-labelledby="edit-invitation-title">

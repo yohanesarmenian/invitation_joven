@@ -83,6 +83,10 @@ function currentQuantity(rsvp: Rsvp, type: AttendeeType) {
     .reduce((total, attendee) => total + attendee.quantity, 0);
 }
 
+function currentTotal(rsvp: Rsvp) {
+  return rsvp.attendees.reduce((sum, attendee) => sum + attendee.quantity, 0);
+}
+
 function attendeeTotal(
   selectedNamedIds: string[],
   plusOneQuantity: string,
@@ -134,10 +138,7 @@ function initialEvents(
   const current = new Map(
     rsvp.eventSelections.map((selection) => [selection.event.id, selection]),
   );
-  const total = rsvp.attendees.reduce(
-    (sum, attendee) => sum + attendee.quantity,
-    0,
-  );
+  const total = currentTotal(rsvp);
   return Object.fromEntries(
     invitation.eligibility.map(({ event }) => {
       const persisted = current.get(event.id);
@@ -339,6 +340,8 @@ function OverrideEditor({
     plusOneQuantity,
     childQuantity,
   );
+  const savedCount = currentTotal(rsvp);
+  const nextCount = status === "ACCEPTED" ? attendeeCount : 0;
   const locked = reload || invitation.status !== "ACTIVE";
   const maxChildren = childLimit(invitation.maxAdditionalChildren);
 
@@ -378,6 +381,8 @@ function OverrideEditor({
       overrideReason,
     });
     setErrors(prepared.errors);
+    // Fixed fields clear the banner; only conflicts and unknown outcomes keep theirs.
+    if (prepared.body && !reload) setMessage("");
     if (!prepared.body) {
       feedback("Periksa kolom yang ditandai.");
       requestAnimationFrame(() =>
@@ -427,7 +432,7 @@ function OverrideEditor({
     }
     if (result.kind === "conflict") {
       feedback(
-        "RSVP ini telah berubah. Isian Anda masih tersedia. Muat ulang detail terbaru sebelum memutuskan untuk mengganti isian.",
+        "RSVP ini sudah berubah sejak Anda membukanya. Muat ulang detail RSVP untuk melihat versi terbaru.",
         true,
       );
       return;
@@ -459,12 +464,20 @@ function OverrideEditor({
           <div className="flex flex-col gap-4 p-4">
             <div ref={notice} tabIndex={-1}>
               {message && (
-                <ActionFeedback tone="error">{message}</ActionFeedback>
-              )}
-              {reload && (
-                <Button asChild variant="secondary">
-                  <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
-                </Button>
+                <ActionFeedback
+                  tone={reload ? "warning" : "error"}
+                  action={
+                    reload && (
+                      <Button asChild size="sm" variant="secondary">
+                        <a href={reloadDetail(rsvp.id)}>
+                          Muat ulang detail RSVP
+                        </a>
+                      </Button>
+                    )
+                  }
+                >
+                  {message}
+                </ActionFeedback>
               )}
             </div>
             <form
@@ -715,12 +728,6 @@ function OverrideEditor({
             </form>
           </div>
           <SheetFooter>
-            {/* The notice above already offers the reload once a conflict needs it. */}
-            {!reload && (
-              <Button asChild variant="secondary">
-                <a href={reloadDetail(rsvp.id)}>Muat ulang detail RSVP</a>
-              </Button>
-            )}
             <Button
               variant="secondary"
               disabled={pending}
@@ -754,7 +761,14 @@ function OverrideEditor({
             RSVP yang tersimpan akan diganti, dan nama serta alasan Anda
             dicatat. Batas jumlah tamu dan acara tetap berlaku.
           </p>
-          <p>Status saat ini: {statusLabel(rsvp.status)}.</p>
+          <p>
+            Status: {statusLabel(rsvp.status)} → {statusLabel(status)}.
+          </p>
+          {savedCount !== nextCount && (
+            <p>
+              Jumlah tamu: {savedCount} → {nextCount} orang.
+            </p>
+          )}
         </ConfirmationDialog>
       )}
     </>

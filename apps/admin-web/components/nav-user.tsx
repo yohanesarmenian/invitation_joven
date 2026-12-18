@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronsUpDown, KeyRound, LogOut } from "lucide-react";
+import { ChevronsUpDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
+import type { AccessArea } from "../src/auth/roles";
 import type { useLogout } from "./logout-button";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -21,12 +22,21 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
+const areaLabels: Record<Exclude<AccessArea, "none">, string> = {
+  owner: "Pemilik",
+  manager: "Admin undangan",
+  sender: "Pengirim undangan",
+  "manager-sender": "Admin dan pengirim undangan",
+};
+
 // The shell owns the sign-out state: the mobile sheet unmounts this footer when it closes.
 export function NavUser({
   email,
+  area,
   logout,
 }: {
   email: string;
+  area: Exclude<AccessArea, "none">;
   logout: ReturnType<typeof useLogout>;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -42,8 +52,9 @@ export function NavUser({
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
                 <Avatar className="rounded-lg">
+                  {/* Email letters are not a person's initials, so one generic icon. */}
                   <AvatarFallback aria-hidden="true" className="rounded-lg">
-                    {email.slice(0, 2).toUpperCase()}
+                    <UserRound className="size-4" />
                   </AvatarFallback>
                 </Avatar>
                 <span className="sr-only">Menu akun</span>
@@ -59,9 +70,8 @@ export function NavUser({
               align="end"
               collisionPadding={8}
             >
-              <DropdownMenuLabel className="truncate" title={email}>
-                {email}
-              </DropdownMenuLabel>
+              {/* The trigger already shows the email; the label adds the role. */}
+              <DropdownMenuLabel>{areaLabels[area]}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>

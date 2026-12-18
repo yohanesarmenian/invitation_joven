@@ -6,6 +6,21 @@ import { isAdminRole } from "./roles";
 
 export const SESSION_ENDED = "Anda perlu masuk lagi.";
 export const SESSION_ENDED_PATH = "/login?session=ended";
+/** A same-origin path to return to after sign-in, or undefined for anything else. */
+export function returnPath(value: unknown): string | undefined {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  )
+    return undefined;
+  const base = "http://admin.invalid";
+  const url = new URL(value, base);
+  if (url.origin !== base || url.pathname.startsWith("/login"))
+    return undefined;
+  return url.pathname + url.search;
+}
 export const AUTH_UNAVAILABLE = "Belum dapat memeriksa akun Anda. Coba lagi.";
 export const SESSION_EXPIRED =
   "Sesi Anda telah berakhir. Masuk kembali untuk melanjutkan pekerjaan.";
@@ -90,10 +105,15 @@ export function validateLogin(
     [...normalized].length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
   )
-    fields.email = "Masukkan alamat email yang valid, maksimal 254 karakter.";
+    fields.email = "Masukkan email dengan format nama@domain.com.";
   if (!password) fields.password = "Masukkan kata sandi Anda.";
-  else if ([...password].length < 15 || [...password].length > 128)
-    fields.password = "Gunakan 15–128 karakter, termasuk spasi.";
+  // Sign-in names the problem; the 15–128 creation rule belongs to the password form.
+  else if ([...password].length < 15)
+    fields.password =
+      "Kata sandi terlalu pendek. Periksa lagi kata sandi Anda.";
+  else if ([...password].length > 128)
+    fields.password =
+      "Kata sandi terlalu panjang. Periksa lagi kata sandi Anda.";
   return { fields, body: { email: normalized, password } };
 }
 export function loginFailure(status: number, code?: string): string {

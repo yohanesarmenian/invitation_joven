@@ -9,7 +9,7 @@ import {
 import type { GeneralDeadline } from "../src/invitations/deadline-help";
 import { InvitationReadError } from "./invitation-list";
 import { InvitationDetail } from "./invitation-detail";
-import { InvitationRowSharing } from "./invitation-row-sharing";
+import { InvitationRowMenu } from "./invitation-row-menu";
 import { PageHeader } from "./page-header";
 import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
 import { PageError } from "./page-error";
@@ -67,9 +67,9 @@ async function detailBody({
       body: (
         <PageError
           title="Undangan tidak ditemukan"
-          link={{ href: "/invitations", label: "Kembali ke undangan" }}
+          link={{ href: "/invitations", label: "Kembali ke daftar undangan" }}
         >
-          Undangan ini tidak ditemukan.
+          Undangan ini mungkin sudah dihapus atau tautannya salah.
         </PageError>
       ),
     };
@@ -93,7 +93,7 @@ async function detailBody({
         />
       ),
     };
-  const { invitation, publicInvitationOrigin } = result.data;
+  const { invitation } = result.data;
   const active = invitation.status === "ACTIVE";
   return {
     title: invitation.displayName,
@@ -105,40 +105,37 @@ async function detailBody({
         )}
       </span>
     ),
-    actions: (
-      <>
+    // OWNER: one "…" (Ubah, Arsipkan or Pulihkan, Hapus); sharing lives in the Bagikan card.
+    actions: owner ? (
+      <InvitationRowMenu
+        detail
+        invitationId={invitation.id}
+        displayName={invitation.displayName}
+        active={active}
+        owner
+        csrfToken={csrfToken}
+        emptiedHref="/invitations"
+      >
         {active && (
-          <Button variant="secondary" asChild>
-            <Link
-              href={`/invitations/${invitation.id}/edit`}
-              prefetch={false}
-              aria-label="Ubah undangan"
-            >
+          <DropdownMenuItem asChild>
+            <Link href={`/invitations/${invitation.id}/edit`} prefetch={false}>
               Ubah
             </Link>
-          </Button>
+          </DropdownMenuItem>
         )}
-        {/* Admin undangan copies the link from the Ringkasan sharing card. */}
-        {owner && (
-          <InvitationRowSharing
-            invitationId={invitation.id}
-            publicInvitationOrigin={
-              active ? (publicInvitationOrigin ?? undefined) : undefined
-            }
-            menuLabel={`Aksi untuk ${invitation.displayName}`}
-            csrfToken={csrfToken}
+      </InvitationRowMenu>
+    ) : (
+      active && (
+        <Button variant="secondary" asChild>
+          <Link
+            href={`/invitations/${invitation.id}/edit`}
+            prefetch={false}
+            aria-label="Ubah undangan"
           >
-            <DropdownMenuItem asChild>
-              <Link
-                href={`/invitations/${invitation.id}#invitation-advanced`}
-                prefetch={false}
-              >
-                Arsipkan atau hapus
-              </Link>
-            </DropdownMenuItem>
-          </InvitationRowSharing>
-        )}
-      </>
+            Ubah
+          </Link>
+        </Button>
+      )
     ),
     body: (
       <InvitationDetail

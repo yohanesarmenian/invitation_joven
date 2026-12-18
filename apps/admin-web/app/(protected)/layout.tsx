@@ -7,6 +7,7 @@ import { accountHome } from "../../src/auth/navigation";
 import { accessArea } from "../../src/auth/roles";
 import { Toaster } from "../../components/ui/sonner";
 import { SessionGuard } from "../../components/session-guard";
+import { PasswordUpdatedToast } from "../../components/password-updated-toast";
 export default async function ProtectedLayout({
   children,
 }: {
@@ -29,7 +30,9 @@ export default async function ProtectedLayout({
         {children}
         <SessionGuard auth={session.auth} />
       </AdminShell>
-      <Toaster position="top-center" richColors={false} />
+      {/* Bottom corner: never over the breadcrumb, h1 or a dialog title; one toast at a time. */}
+      <Toaster position="bottom-right" visibleToasts={1} richColors={false} />
+      <PasswordUpdatedToast />
     </>
   );
 }

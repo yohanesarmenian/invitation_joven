@@ -191,9 +191,15 @@ test("the template library creates, duplicates, archives and sets side defaults"
     page.getByText("Nama ini sudah dipakai template lain"),
   ).toBeVisible();
   await name.fill("Tetangga");
+  // A field error clears as soon as the field changes.
+  await expect(
+    page.getByText("Nama ini sudah dipakai template lain"),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Simpan template" }).click();
   await expect(
-    page.locator("[data-sonner-toast]").filter({ hasText: "Tetangga dibuat." }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Template Tetangga dibuat." }),
   ).toBeVisible();
   await expect(row("Tetangga")).toContainText("Berlaku untuk semua pihak");
 
@@ -213,6 +219,9 @@ test("the template library creates, duplicates, archives and sets side defaults"
   await row("Keluarga Pria")
     .getByRole("link", { name: "Keluarga Pria" })
     .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Keluarga Pria" }),
+  ).toBeVisible();
   await chooseOption(page, "Pihak", "Mempelai Wanita");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(page.getByText("Pihak belum dapat diganti")).toBeVisible();
@@ -267,6 +276,21 @@ test("the template library creates, duplicates, archives and sets side defaults"
       .filter({ hasText: "Teman Kantor dipulihkan." }),
   ).toBeVisible();
   await expect(row("Teman Kantor")).toHaveCount(0);
+
+  // A template that was no side default can be brought back from the archive toast.
+  await page.getByRole("link", { name: /^Aktif/ }).click();
+  await chooseRowAction(row("Teman Kantor"), "Arsipkan");
+  await page
+    .getByRole("alertdialog", { name: "Arsipkan template?" })
+    .getByRole("button", { name: "Arsipkan template" })
+    .click();
+  await expect(row("Teman Kantor")).toHaveCount(0);
+  // Older toasts stay in the DOM behind the front one.
+  await page
+    .locator('[data-sonner-toast][data-visible="true"]')
+    .getByRole("button", { name: "Urungkan" })
+    .click();
+  await expect(row("Teman Kantor")).toHaveCount(1);
 });
 
 test("a template changed elsewhere reloads before it can be saved", async ({
@@ -277,7 +301,7 @@ test("a template changed elsewhere reloads before it can be saved", async ({
   const body = page.getByLabel("Isi pesan");
   await body.fill("Halo [Nama]: [LINK UNDANGAN]");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
-  await expect(page.getByText("Template ini sudah berubah.")).toBeVisible();
+  await expect(page.getByText("Data ini sudah berubah.")).toBeVisible();
   await page.getByRole("button", { name: "Muat versi terbaru" }).click();
   await expect(body).toHaveValue(/Salam hangat, keluarga besar\.$/);
   await body.fill("Halo [Nama]: [LINK UNDANGAN]");
@@ -289,6 +313,26 @@ test("a template changed elsewhere reloads before it can be saved", async ({
   ).toBeVisible();
   await expect(page).toHaveURL(/\/settings\/message-template$/);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("an archived template opens read-only and can be restored in place", async ({
+  page,
+}) => {
+  await login(page, "msgtpl-archived-edit@example.com");
+  await page.goto(`/settings/message-template/${mockTemplateIds.old}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Kerabat Lama" }),
+  ).toBeVisible();
+  await expect(page.getByText("Diarsipkan", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Nama template")).toHaveCount(0);
+  await page.getByRole("button", { name: "Pulihkan template" }).click();
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Kerabat Lama dipulihkan." }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Nama template")).toHaveValue("Kerabat Lama");
+  await expect(page.getByRole("button", { name: "Arsipkan" })).toBeVisible();
 });
 
 test("cancelling a changed template asks first and keeps the draft unless it is discarded", async ({
@@ -812,7 +856,9 @@ async function archivedUnused(page: Page, name: string) {
   await page.getByLabel("Isi pesan").fill("Halo [Nama]: [LINK UNDANGAN]");
   await page.getByRole("button", { name: "Simpan template" }).click();
   await expect(
-    page.locator("[data-sonner-toast]").filter({ hasText: `${name} dibuat.` }),
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: `Template ${name} dibuat.` }),
   ).toBeVisible();
   await chooseRowAction(row, "Arsipkan");
   await page
@@ -834,7 +880,7 @@ for (const width of [320, 375, 1280]) {
     await page.goto("/settings/message-template");
     const rows = page.getByTestId("message-template-row");
     const row = (name: string) => rows.filter({ hasText: name });
-    const capacity = page.getByText(/dari 200 template/);
+    const capacity = page.getByText(/template \(maksimal 200,/);
     const fits = () =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     const menuItems = async (name: string) => {
@@ -884,7 +930,7 @@ for (const width of [320, 375, 1280]) {
     // Archived and unused: a muted, irreversible confirmation that frees the name and the slot.
     const gone = await archivedUnused(page, "Sementara");
     await expect(capacity).toHaveText(
-      "4 dari 200 template, termasuk yang diarsipkan",
+      "4 template (maksimal 200, termasuk yang diarsipkan)",
     );
     await chooseRowAction(gone, "Hapus permanen");
     const confirm = page.getByRole("alertdialog", {
@@ -909,7 +955,7 @@ for (const width of [320, 375, 1280]) {
     await expect(confirm).toBeHidden();
     await expect(gone).toHaveCount(0);
     await expect(capacity).toHaveText(
-      "3 dari 200 template, termasuk yang diarsipkan",
+      "3 template (maksimal 200, termasuk yang diarsipkan)",
     );
     await archivedUnused(page, "Sementara");
   });

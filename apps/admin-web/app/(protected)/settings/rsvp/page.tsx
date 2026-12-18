@@ -24,7 +24,7 @@ export default async function RsvpPolicyPage() {
     <>
       <PageHeader
         title="Aturan RSVP"
-        description="Batas waktu umum, izin ubah jawaban, dan kontak untuk semua undangan."
+        description="Batas waktu umum, izin ubah RSVP, dan kontak untuk semua undangan."
       />
       <RsvpPolicySettings
         csrfToken={session.auth.csrfToken}

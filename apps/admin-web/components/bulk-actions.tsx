@@ -21,6 +21,8 @@ import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 
 type Kind = "invitation" | "message";
+const MIXED_SELECTION =
+  "Undangan aktif dan yang diarsipkan tidak bisa dipilih bersamaan.";
 const noun = { invitation: "undangan", message: "ucapan" };
 
 const Selection = createContext<{
@@ -92,6 +94,9 @@ export function BulkActions({
   const request = useRef(false);
   const count = selected.length;
   const what = `${count} ${noun[kind]}`;
+  // A page with both kinds locks the other kind once one is picked; say why.
+  const mixed =
+    kind === "invitation" && archiveIds.length > 0 && deleteIds.length > 0;
 
   function warn(text: string, reload = true) {
     toast.warning(
@@ -215,9 +220,29 @@ export function BulkActions({
           aria-label={`Pilihan ${noun[kind]}`}
           className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-md"
         >
-          <p aria-hidden="true" className="text-sm font-medium tabular-nums">
-            {count} dipilih{archiving && !actions ? " untuk diarsipkan" : ""}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p aria-hidden="true" className="text-sm font-medium tabular-nums">
+              {count} dipilih{archiving && !actions ? " untuk diarsipkan" : ""}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                setSelected([]);
+                // The bar unmounts with its button; keep focus on the list instead of the page body.
+                document
+                  .querySelector<HTMLElement>("[data-select-all]")
+                  ?.focus({ preventScroll: true });
+              }}
+            >
+              Batalkan pilihan
+            </Button>
+            {mixed ? (
+              <p className="text-sm text-muted-foreground">{MIXED_SELECTION}</p>
+            ) : null}
+          </div>
           <div className="flex flex-wrap gap-2">
             {archiving && actions}
             {archive && (
@@ -247,17 +272,15 @@ export function BulkActions({
           describedBy="bulk-archive-description"
           heading={`Arsipkan ${what}?`}
           confirmLabel={`Arsipkan ${what}`}
-          destructive
-          mutedDestructive
           pending={pending}
           pendingLabel="Mengarsipkan…"
           onCancel={() => setConfirming(false)}
           onConfirm={() => void submit()}
         >
           <p>
-            Undangan yang diarsipkan tidak bisa diaktifkan kembali. Tamu tidak
-            akan bisa membuka undangan, menjawab RSVP, atau meninggalkan ucapan.
-            Riwayatnya tetap tersedia di Admin.
+            Tamu tidak bisa membuka undangan, menjawab RSVP, atau mengirim
+            ucapan. Riwayatnya tetap tersedia dan undangan bisa dipulihkan kapan
+            saja.
           </p>
         </ConfirmationDialog>
       )}
@@ -298,6 +321,7 @@ export function SelectAllRows() {
   return (
     <Checkbox
       formless
+      data-select-all
       aria-label={allLabel}
       title={allLabel}
       checked={all ? true : selected.length ? "indeterminate" : false}
@@ -310,12 +334,14 @@ export function SelectAllRows() {
 export function SelectRow({ id, name }: { id: string; name: string }) {
   const { eligible, selected, setSelected, disabled } = useSelection();
   const checked = selected.includes(id);
+  const locked = selected.length > 0 && !eligible.includes(id);
   return (
     <Checkbox
       formless
       aria-label={`Pilih ${name}`}
+      title={locked ? MIXED_SELECTION : undefined}
       checked={checked}
-      disabled={disabled || (selected.length > 0 && !eligible.includes(id))}
+      disabled={disabled || locked}
       onCheckedChange={() =>
         setSelected(
           checked ? selected.filter((item) => item !== id) : [...selected, id],

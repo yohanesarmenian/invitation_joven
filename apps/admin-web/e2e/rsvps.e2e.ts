@@ -48,7 +48,7 @@ test("owner can open the RSVP deadline from RSVP while reports default to cateri
   // Letting guests change answers is its own setting, apart from the deadline.
   await expect(
     page
-      .getByRole("group", { name: "Izin ubah jawaban", exact: true })
+      .getByRole("group", { name: "Izin ubah RSVP", exact: true })
       .getByRole("checkbox"),
   ).toBeVisible();
   await page.goto("/reports");
@@ -191,7 +191,7 @@ test("RSVP detail renders saved responses without legacy check-in metadata", asy
   await expect(page.getByText("Snapshot Guest", { exact: true })).toBeVisible();
   await expect(page.getByText("Snapshot Companion")).toBeVisible();
   await expect(
-    page.getByRole("rowheader", { name: "Anak tambahan", exact: true }),
+    page.getByRole("rowheader", { name: "Anak (tanpa nama)", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("row", { name: /Reception Hadir 4/ }),
@@ -300,7 +300,9 @@ test("OWNER override stale conflict preserves form values and requires reload", 
     .getByRole("alertdialog", { name: "Ubah RSVP" })
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
-  await expect(page.getByText("RSVP ini telah berubah.")).toBeVisible();
+  await expect(
+    page.getByText("RSVP ini sudah berubah sejak Anda membukanya."),
+  ).toBeVisible();
   await expect(page.getByLabel("Alasan perubahan")).toHaveValue(
     "Stale operator note",
   );
@@ -334,7 +336,9 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
   await expect(
-    page.getByText("Halaman diperbarui. Perubahan RSVP belum disimpan"),
+    page.getByText(
+      "Perubahan RSVP belum tersimpan. Tekan Periksa perubahan sekali lagi.",
+    ),
   ).toBeVisible();
   expect(csrfPuts).toHaveLength(1);
 
@@ -357,7 +361,9 @@ test("OWNER override CSRF refresh and uncertain outcomes do not replay", async (
     .getByRole("alertdialog", { name: "Ubah RSVP" })
     .getByRole("button", { name: "Ubah RSVP" })
     .click();
-  await expect(page.getByText("belum terkonfirmasi")).toBeVisible();
+  await expect(
+    page.getByText("Perubahan RSVP mungkin sudah tersimpan"),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Muat ulang detail RSVP", exact: true }),
   ).toBeVisible();

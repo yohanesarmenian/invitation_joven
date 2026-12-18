@@ -188,7 +188,7 @@ test("an assigned template renders, the greeting names the recipient, and Tunda 
   await page
     .getByRole("listitem")
     .filter({ hasText: "Budi dan Sari" })
-    .getByRole("button", { name: "Kirim sekarang" })
+    .getByRole("button", { name: "Kembalikan ke antrean" })
     .click();
   await expect(cardTitle(page)).toHaveText("Budi dan Sari");
   await page.evaluate(() => sessionStorage.clear());
@@ -205,7 +205,9 @@ test("a lost answer keeps the card and Coba lagi reuses the same attempt", async
   await page
     .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
     .click();
-  await expect(page.getByText(/^Belum pasti tersimpan\./)).toBeVisible();
+  await expect(
+    page.getByText(/^Tanda terkirim mungkin sudah tersimpan\./),
+  ).toBeVisible();
   await expect(cardTitle(page)).toHaveText("Budi dan Sari");
   await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
@@ -244,7 +246,9 @@ test("an invitation reassigned away while open is dropped with a notice", async 
     .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
     .click();
   await expect(
-    page.getByText("Undangan ini tidak lagi ditugaskan ke Anda."),
+    page.getByText(
+      "Budi dan Sari tidak lagi ditugaskan ke Anda. Lanjut ke undangan berikutnya.",
+    ),
   ).toBeVisible();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
 });
@@ -252,12 +256,9 @@ test("an invitation reassigned away while open is dropped with a notice", async 
 // A refused "opened" marker stops the handoff; the marker never records a send.
 for (const { hook, shows } of [
   { hook: "expired", shows: /Sesi Anda telah berakhir/ },
-  {
-    hook: "revoked",
-    shows: "Anda tidak memiliki akses untuk melakukan tindakan ini.",
-  },
-  { hook: "reassigned", shows: "Undangan ini tidak lagi ditugaskan ke Anda." },
-  { hook: "archived", shows: /mungkin sudah diarsipkan/ },
+  { hook: "revoked", shows: /Akses pengiriman Anda sudah dicabut pemilik/ },
+  { hook: "reassigned", shows: /Budi dan Sari tidak lagi ditugaskan ke Anda/ },
+  { hook: "archived", shows: /sudah diarsipkan pemilik/ },
 ])
   test(`a refused opened marker (${hook}) never reaches WhatsApp`, async ({
     page,
@@ -307,7 +308,9 @@ test("a number changed after the card loaded needs a second click", async ({
     .getByRole("button", { name: "Buka WhatsApp", exact: true })
     .click();
   await expect(
-    page.getByText(/Nomor atau pesan baru saja berubah/),
+    page.getByText(
+      "Nomor WhatsApp baru saja berubah: +6587654321 → +6289999999999. Periksa, lalu tekan Buka WhatsApp sekali lagi.",
+    ),
   ).toBeVisible();
   await expect(page.getByTestId("queue-phone")).toHaveText("+6289999999999");
   expect(opened).toHaveLength(0);
@@ -334,7 +337,7 @@ test("the owner sees progress, assigns a sender, and hears which rows changed", 
   ).toContainText("Tidak bisa mengirim");
   await expect(
     table.getByRole("row").filter({ hasText: "Gita Permata" }),
-  ).toContainText("Belum ditetapkan");
+  ).toContainText("Belum ada pengirim");
 
   await table.getByRole("checkbox", { name: "Pilih Gita Permata" }).check();
   await table.getByRole("checkbox", { name: "Pilih Fajar Nugroho" }).check();
@@ -412,7 +415,7 @@ test("an assignment refused because a row changed names that row", async ({
   await dialog.getByLabel(/^Saya/).check();
   await dialog.getByRole("button", { name: "Tetapkan ke 1 undangan" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
-    "Berubah sejak dimuat: Gita Permata.",
+    "Gita Permata berubah sejak daftar dimuat, jadi belum ada yang diubah.",
   );
 });
 
@@ -428,8 +431,9 @@ test("an assignee who lost the sender role is refused in place", async ({
   await dialog.getByLabel("pengirim-dua@example.com").check();
   await dialog.getByRole("button", { name: "Tetapkan ke 1 undangan" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
-    "Akun ini tidak lagi bisa menerima tugas pengiriman.",
+    "pengirim-dua@example.com tidak lagi bisa menerima tugas pengiriman.",
   );
+  await expect(dialog.getByLabel("pengirim-dua@example.com")).toBeDisabled();
 });
 
 test("Nomor WhatsApp is validated by the server and shown on the detail", async ({

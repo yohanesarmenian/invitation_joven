@@ -529,6 +529,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/invitations/{invitationId}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived admin invitation */
+        post: operations["AdminMutationController_unarchiveInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/invitations/{invitationId}/regenerate-token": {
         parameters: {
             query?: never;
@@ -1775,7 +1792,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED" | "STAFF_CREATED" | "STAFF_ROLES_CHANGED" | "STAFF_DISABLED" | "STAFF_ENABLED" | "STAFF_PASSWORD_RESET" | "OWNER_GRANTED" | "OWNER_REVOKED" | "OWNER_PASSWORD_RECOVERED" | "DISTRIBUTION_ASSIGNED" | "DISTRIBUTION_MARKED_SENT" | "DISTRIBUTION_SKIPPED" | "DISTRIBUTION_RESET";
+            action: "INVITATION_CREATED" | "INVITATION_UPDATED" | "INVITATION_DELETED" | "INVITATION_ARCHIVED" | "INVITATION_RESTORED" | "INVITATION_LINK_ROTATED" | "INVITATION_EVENTS_REPLACED" | "INVITEE_CREATED" | "INVITEE_UPDATED" | "INVITEE_DELETED" | "IMPORT_COMMITTED" | "GUEST_MESSAGES_DELETED" | "MESSAGE_TEMPLATE_CREATED" | "MESSAGE_TEMPLATE_UPDATED" | "MESSAGE_TEMPLATE_ARCHIVED" | "MESSAGE_TEMPLATE_RESTORED" | "MESSAGE_TEMPLATE_DELETED" | "STAFF_CREATED" | "STAFF_ROLES_CHANGED" | "STAFF_DISABLED" | "STAFF_ENABLED" | "STAFF_PASSWORD_RESET" | "OWNER_GRANTED" | "OWNER_REVOKED" | "OWNER_PASSWORD_RECOVERED" | "DISTRIBUTION_ASSIGNED" | "DISTRIBUTION_MARKED_SENT" | "DISTRIBUTION_SKIPPED" | "DISTRIBUTION_RESET";
             actor: components["schemas"]["AdminActivityActorDto"];
             /**
              * @description Role the actor held when the change was made; the current role is on actor.
@@ -2242,6 +2259,15 @@ export interface components {
         };
         ArchiveAdminInvitationResponseDto: {
             invitation: components["schemas"]["ArchiveAdminInvitationSummaryDto"];
+        };
+        UnarchiveAdminInvitationSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "ACTIVE";
+        };
+        UnarchiveAdminInvitationResponseDto: {
+            invitation: components["schemas"]["UnarchiveAdminInvitationSummaryDto"];
         };
         RegenerateInvitationTokenRequestDto: {
             expectedTokenVersion: number;
@@ -5686,6 +5712,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArchiveAdminInvitationResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_unarchiveInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnarchiveAdminInvitationResponseDto"];
                 };
             };
             400: {

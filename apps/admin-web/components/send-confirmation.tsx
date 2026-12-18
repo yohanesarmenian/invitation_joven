@@ -23,6 +23,7 @@ import { displayPhone } from "../src/invitations/phone";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { ActionFeedback } from "./action-feedback";
 import { doneElsewhere } from "./distribution-queue";
+import { retryHint } from "./retry-hint";
 import { DistributionStatusBadge } from "./status-badge";
 import { Button } from "./ui/button";
 import { WhatsAppFallback } from "./whatsapp-fallback";
@@ -37,7 +38,7 @@ export function phoneChanged(phone: string | null) {
 
 /** What to tell the sender when a distribution read or write is refused; null when the session guard takes over. */
 export const UNKNOWN_SAVE =
-  "Belum pasti tersimpan. Periksa koneksi lalu tekan lagi, tanda tidak akan tercatat dua kali.";
+  "Status mungkin sudah tersimpan. Tekan sekali lagi untuk memastikannya; status tidak akan tercatat dua kali.";
 
 /** Shown when a message would reach the guest without the invitation's current link. */
 export const NO_LINK =
@@ -71,8 +72,8 @@ export function sendFailure(
       return writing && result.kind === "uncertain"
         ? UNKNOWN_SAVE
         : writing
-          ? "Belum tersimpan. Periksa koneksi lalu coba lagi."
-          : "Status pengiriman belum dapat diperiksa. Periksa koneksi lalu coba lagi.";
+          ? `Belum tersimpan. ${retryHint()}`
+          : `Status pengiriman belum dapat diperiksa. ${retryHint()}`;
   }
 }
 

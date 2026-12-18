@@ -13,6 +13,7 @@ import {
   type DistributionQuery,
 } from "../src/distribution/query";
 import { BulkActions, SelectAllRows, SelectRow } from "./bulk-actions";
+import { ActionFeedback } from "./action-feedback";
 import { DistributionAssign, type SenderOption } from "./distribution-assign";
 import { ListFooter } from "./list-footer";
 import { StatCard, StatGrid } from "./stat-card";
@@ -36,6 +37,11 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
+
+const HINTS = {
+  pending: "Menunggu dibuka di WhatsApp",
+  needsCheck: "WhatsApp dibuka, hasilnya belum ditandai",
+};
 
 const percent = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 100) : 0;
@@ -66,6 +72,11 @@ export function DistributionOverview({
   const { totals } = summary;
   const href = (query: Partial<DistributionQuery>) =>
     distributionHref({ page: 1, ...query });
+  // Work held by an account that lost the sender role is never sent unless it is reassigned.
+  const stuck = summary.byAssignee.filter(
+    (row) => row.assignee && !row.assignee.eligible && row.pending > 0,
+  );
+  const stuckCount = stuck.reduce((sum, row) => sum + row.pending, 0);
   return (
     // Phones put the search and first rows on the first screen; the totals follow the list.
     <section
@@ -73,26 +84,49 @@ export function DistributionOverview({
       className="flex flex-col gap-4 max-sm:order-last"
     >
       <SentProgress sent={totals.sent} total={totals.total} />
+      {stuckCount > 0 && (
+        <ActionFeedback
+          tone="warning"
+          action={
+            stuck.length === 1 ? (
+              <Button asChild variant="secondary" size="sm">
+                <Link
+                  href={href({ assignee: stuck[0]!.assignee!.id })}
+                  prefetch={false}
+                >
+                  Tampilkan undangannya
+                </Link>
+              </Button>
+            ) : undefined
+          }
+        >
+          {stuckCount} undangan belum dikirim masih ditugaskan ke pengirim yang
+          tidak aktif. Tetapkan pengirim lain agar undangan ini tetap terkirim.
+        </ActionFeedback>
+      )}
       <StatGrid label="Status pengiriman">
         <StatCard
           label="Belum dikirim"
           value={totals.pending}
+          hint={HINTS.pending}
           href={href({ status: "PENDING" })}
         />
         <StatCard
           label="Perlu dicek"
           value={totals.needsCheck}
-          hint="WhatsApp dibuka, hasilnya belum ditandai"
+          hint={HINTS.needsCheck}
           href={href({ status: "NEEDS_CHECK" })}
         />
         <StatCard
           label="Tanpa nomor"
           value={totals.missingPhone}
+          hint="Pengirim memilih kontak sendiri"
           href={href({ phone: "missing" })}
         />
         <StatCard
           label="Belum ada pengirim"
           value={totals.unassigned}
+          hint="Pilih undangan, lalu tetapkan pengirim"
           href={href({ assignee: "UNASSIGNED" })}
         />
       </StatGrid>
@@ -115,21 +149,21 @@ export function DistributionOverview({
               <TableHead
                 scope="col"
                 role="columnheader"
-                className="w-px text-right"
+                className="w-px text-right whitespace-normal sm:whitespace-nowrap"
               >
-                Belum
+                Belum dikirim
+              </TableHead>
+              <TableHead
+                scope="col"
+                role="columnheader"
+                className="w-px text-right whitespace-normal sm:whitespace-nowrap"
+              >
+                Ditandai terkirim
               </TableHead>
               <TableHead
                 scope="col"
                 role="columnheader"
                 className="w-px text-right"
-              >
-                Terkirim
-              </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
-                className="hidden w-px text-right sm:table-cell"
               >
                 Dilewati
               </TableHead>
@@ -157,10 +191,7 @@ export function DistributionOverview({
                 <TableCell role="cell" className="text-right tabular-nums">
                   {row.sent}
                 </TableCell>
-                <TableCell
-                  role="cell"
-                  className="hidden text-right tabular-nums sm:table-cell"
-                >
+                <TableCell role="cell" className="text-right tabular-nums">
                   {row.skipped}
                 </TableCell>
               </TableRow>
@@ -176,14 +207,34 @@ export function DistributionOverview({
 export function SenderOverview({ queue }: { queue: DistributionQueue }) {
   const { pending, sent, skipped } = queue.counts;
   const needsCheck = queue.items.filter((item) => item.needsCheck).length;
+  const toQueue = "/pengiriman/antrean";
   return (
     <section aria-label="Undangan saya" className="flex flex-col gap-4">
       <SentProgress sent={sent} total={pending + sent + skipped} />
       <StatGrid label="Undangan saya">
-        <StatCard label="Belum dikirim" value={pending} />
-        <StatCard label="Perlu dicek" value={needsCheck} />
-        <StatCard label="Ditandai terkirim" value={sent} />
-        <StatCard label="Dilewati" value={skipped} />
+        <StatCard
+          label="Belum dikirim"
+          value={pending}
+          hint={HINTS.pending}
+          href={pending ? toQueue : undefined}
+        />
+        <StatCard
+          label="Perlu dicek"
+          value={needsCheck}
+          hint={HINTS.needsCheck}
+          href={needsCheck ? toQueue : undefined}
+        />
+        <StatCard
+          label="Ditandai terkirim"
+          value={sent}
+          hint="Tanda dari pengirim, bukan bukti diterima"
+        />
+        <StatCard
+          label="Dilewati"
+          value={skipped}
+          hint="Bisa dikembalikan ke antrean"
+          href={skipped ? `${toQueue}#queue-skipped` : undefined}
+        />
       </StatGrid>
       {pending === 0 && (
         <Empty className="border">
@@ -224,7 +275,7 @@ function AssigneeName({
   selfId: string;
 }) {
   if (!assignee)
-    return <span className="text-muted-foreground">Belum ditetapkan</span>;
+    return <span className="text-muted-foreground">Belum ada pengirim</span>;
   return (
     <>
       {assignee.id === selfId ? "Saya" : assignee.email}
@@ -443,7 +494,8 @@ export function DistributionTable({
                   </TableCell>
                   <TableCell
                     role="cell"
-                    className="hidden whitespace-normal wrap-anywhere xl:table-cell"
+                    className="hidden max-w-56 truncate xl:table-cell"
+                    title={item.messageTemplate?.name}
                   >
                     {item.messageTemplate?.name ?? (
                       <span className="text-muted-foreground">

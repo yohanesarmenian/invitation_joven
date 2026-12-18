@@ -58,7 +58,7 @@ test("catering freeze explains a refreshed session after CSRF rejection", async 
   ).toBeVisible();
   await page.goto("/reports");
   await page
-    .getByRole("button", { name: "Simpan jumlah tamu sebagai versi resmi" })
+    .getByRole("button", { name: "Simpan versi resmi", exact: true })
     .click();
   await expect(
     page.getByText("Halaman diperbarui. Simpan sekali lagi."),

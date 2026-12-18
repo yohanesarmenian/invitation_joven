@@ -153,7 +153,7 @@ test("import stays usable without the template list and offers template choices 
     "Template bawaan dan pilihan untuk nama template di file tersedia setelah daftar dimuat. File yang dipilih tetap ada.",
   );
   await expect(
-    page.getByRole("combobox", { name: "Template default" }),
+    page.getByRole("combobox", { name: "Template bawaan" }),
   ).toHaveCount(0);
   await chooseOption(page, "Pihak bawaan", "Mempelai Wanita");
   await page
@@ -170,7 +170,7 @@ test("import stays usable without the template list and offers template choices 
   await retry(page).click();
   await expect(unavailable(page)).toHaveCount(0);
   await expect(
-    page.getByRole("combobox", { name: "Template default" }),
+    page.getByRole("combobox", { name: "Template bawaan" }),
   ).toBeFocused();
   await expect(page.getByRole("combobox", { name: "Pihak bawaan" })).toHaveText(
     "Mempelai Wanita",

@@ -208,6 +208,38 @@ export async function archiveInvitation(
   }
 }
 
+export type RestoreInvitationResult =
+  | { kind: "restored" }
+  | { kind: "not-found" | "session-ended" | "uncertain" }
+  | { kind: "csrf"; csrfToken: string; message: string }
+  | { kind: "rejected"; message: string; reload?: boolean };
+
+/** Restores an archived invitation (OWNER only). The API is idempotent. */
+export async function restoreInvitation(
+  invitationId: string,
+  csrfToken: string,
+): Promise<RestoreInvitationResult> {
+  try {
+    const { data, error, response } = await client().POST(
+      `/api/admin/invitations/${encodeURIComponent(invitationId)}/unarchive` as "/api/admin/invitations/{invitationId}/unarchive",
+      { headers: { "X-CSRF-Token": latestCsrf(csrfToken) } },
+    );
+    if (response.status === 200)
+      return data?.invitation?.status === "ACTIVE"
+        ? { kind: "restored" }
+        : { kind: "uncertain" };
+    if (response.status === 401) return { kind: "session-ended" };
+    if (response.status === 403 && errorCode(error) === "CSRF_INVALID")
+      return csrfRecovery();
+    if (response.status === 403)
+      return { kind: "rejected", message: FORBIDDEN };
+    if (response.status === 404) return { kind: "not-found" };
+    return { kind: "uncertain" };
+  } catch {
+    return { kind: "uncertain" };
+  }
+}
+
 const rsvpDeadline = (v: unknown) =>
   v === undefined ||
   v === null ||

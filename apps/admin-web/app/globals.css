@@ -116,3 +116,11 @@
     @apply top-0;
   }
 }
+
+/* One ring per control: a focused invalid field draws a single destructive ring over its red
+   border instead of the plum ring around it. Unlayered so it beats utilities (halo shadows). */
+[aria-invalid="true"]:focus-visible:not([data-slot="input-group-control"]) {
+  outline-color: var(--destructive);
+  outline-offset: -1px;
+  box-shadow: none;
+}

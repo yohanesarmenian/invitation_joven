@@ -80,6 +80,7 @@ import {
   deadlineSummary,
   type GeneralDeadline,
 } from "../src/invitations/deadline-help";
+import { coupleName } from "../lib/wedding";
 
 const STORAGE_UNAVAILABLE =
   "Tidak dapat membuat undangan karena penyimpanan browser dimatikan. Aktifkan penyimpanan browser, lalu muat ulang halaman.";
@@ -389,7 +390,7 @@ export function CreateInvitationForm({
           prepared.errors["invitee-0"] &&
           prepared.errors.eventIds
           ? "Isi nama dan pilih acara."
-          : "Periksa data tamu yang ditandai.",
+          : "Periksa kolom yang ditandai.",
       );
       focusFirstInvalid(formRef.current);
       return;
@@ -430,7 +431,7 @@ export function CreateInvitationForm({
         guestName: prepared.body.displayName,
         csrfToken: token.current,
       });
-      feedback("Undangan berhasil dibuat.");
+      feedback("Undangan dibuat.");
       return;
     }
     busy.current = false;
@@ -951,9 +952,7 @@ export function CreateInvitationForm({
               Ringkasan
             </h2>
             <div className="rounded-md bg-primary px-4 py-5 text-center text-primary-foreground wrap-anywhere">
-              <p className="text-xs tracking-widest uppercase">
-                Jo &amp; Venta
-              </p>
+              <p className="text-xs tracking-widest uppercase">{coupleName}</p>
               <p className="mt-3 text-xs">Kepada Yth.</p>
               <p className="text-lg font-semibold">
                 {shownName || <span className="opacity-70">Nama tamu</span>}

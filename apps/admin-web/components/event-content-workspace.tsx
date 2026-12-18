@@ -24,7 +24,15 @@ import { FormSelect } from "./form-select";
 import { Textarea } from "./ui/textarea";
 import { Checkbox } from "./ui/checkbox";
 import { Card } from "./ui/card";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
+import { Badge } from "./ui/badge";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "./ui/field";
 import { FormActions } from "./ui/form-actions";
 import { PageError } from "./page-error";
 
@@ -118,8 +126,11 @@ export function EventContentWorkspace({
   const [tone, setTone] = useState<FeedbackTone>("info");
   const [preview, setPreview] = useState<"draft" | "published" | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState("");
+  const [parkingChecked, setParkingChecked] = useState(false);
   const nextActivityKey = useRef(0);
   const rundownFields = useRef<HTMLFieldSetElement>(null);
+  const previewSection = useRef<HTMLElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null),
     lock = useRef(false),
     generation = useRef(0),
@@ -128,6 +139,10 @@ export function EventContentWorkspace({
   const invalidTime = body.rundown?.items.find(
     (item) => item.timeEdit?.kind === "invalid",
   );
+  const parkingTitleError =
+    parkingChecked && body.parking && !body.parking.title.trim()
+      ? "Isi judul panduan parkir."
+      : "";
   const dirty =
     snapshot !== null &&
     (Boolean(invalidTime) ||
@@ -240,6 +255,7 @@ export function EventContentWorkspace({
       setRetryTarget("");
       setBody(empty);
       setFile(null);
+      setFileError("");
       setPreview(null);
       setConfirm(null);
       setBlocked(true);
@@ -289,6 +305,8 @@ export function EventContentWorkspace({
         setTone("info");
         setMessage("Data tersimpan telah dimuat.");
         setFile(null);
+        setFileError("");
+        setParkingChecked(false);
         if (uploadInput.current) uploadInput.current.value = "";
       } else {
         if (!snapshot) setRetryTarget(target);
@@ -325,6 +343,15 @@ export function EventContentWorkspace({
       );
       return;
     }
+    if (mode === "save" && body.parking && !body.parking.title.trim()) {
+      setTone("error");
+      setParkingChecked(true);
+      setMessage("Periksa kolom yang ditandai sebelum menyimpan.");
+      requestAnimationFrame(() =>
+        document.getElementById("parking-title")?.focus(),
+      );
+      return;
+    }
     lock.current = true;
     setRunning(mode);
     setTone("info");
@@ -358,6 +385,12 @@ export function EventContentWorkspace({
     }
     lock.current = false;
     setRunning(null);
+  }
+  function showPreview(kind: "draft" | "published") {
+    setPreview(kind);
+    requestAnimationFrame(() =>
+      previewSection.current?.scrollIntoView({ block: "start" }),
+    );
   }
   function change(next: Draft) {
     if (lock.current || blocked || stopped.current) return;
@@ -410,8 +443,22 @@ export function EventContentWorkspace({
             if (!hasDraft() && !blocked && id && id !== eventId) void load(id);
           }}
         />
+        {eventId && !disabled ? (
+          <FieldDescription>
+            {eventIsActive === false ? "Acara nonaktif. " : null}
+            <a href={eventHref("/events", eventId)}>
+              Ubah jadwal dan lokasi acara
+            </a>
+          </FieldDescription>
+        ) : null}
       </Field>
-      {(eventId || retryTarget) && !readFailed ? (
+      {/* Choosing an event already loads it; reload only appears to recover or discard. */}
+      {(eventId || retryTarget) &&
+      !readFailed &&
+      (blocked ||
+        hasDraft() ||
+        tone === "error" ||
+        eventIsActive === undefined) ? (
         <Button
           variant="secondary"
           type="button"
@@ -424,17 +471,6 @@ export function EventContentWorkspace({
         >
           Muat ulang materi
         </Button>
-      ) : null}
-      {eventId && !disabled ? (
-        <p>
-          {eventIsActive === false ? "Acara nonaktif. " : null}
-          <a
-            href={eventHref("/events", eventId)}
-            className="underline underline-offset-4"
-          >
-            Kembali ke pengaturan acara
-          </a>
-        </p>
       ) : null}
       {readFailed ? (
         <PageError
@@ -452,7 +488,13 @@ export function EventContentWorkspace({
           {message}
         </PageError>
       ) : (
-        <ActionFeedback tone={tone}>{message}</ActionFeedback>
+        <ActionFeedback
+          tone={tone}
+          // Routine progress stays a live region only; the editor itself shows the result.
+          className={tone === "info" && catalog.length ? "sr-only" : undefined}
+        >
+          {message}
+        </ActionFeedback>
       )}
       {dirty ? (
         <p>
@@ -486,7 +528,7 @@ export function EventContentWorkspace({
                 size="sm"
                 type="button"
                 disabled={disabled}
-                onClick={() => setPreview("published")}
+                onClick={() => showPreview("published")}
               >
                 Pratinjau versi terbit
               </Button>
@@ -531,7 +573,10 @@ export function EventContentWorkspace({
               </Field>
               {body.parking ? (
                 <>
-                  <Field className="max-w-160">
+                  <Field
+                    className="max-w-160"
+                    data-invalid={!!parkingTitleError || undefined}
+                  >
                     <FieldLabel htmlFor="parking-title">
                       Judul panduan parkir
                     </FieldLabel>
@@ -539,6 +584,10 @@ export function EventContentWorkspace({
                       id="parking-title"
                       value={body.parking.title}
                       maxLength={120}
+                      aria-invalid={!!parkingTitleError}
+                      aria-describedby={
+                        parkingTitleError ? "parking-title-error" : undefined
+                      }
                       onChange={(e) =>
                         change({
                           ...body,
@@ -546,6 +595,11 @@ export function EventContentWorkspace({
                         })
                       }
                     />
+                    {parkingTitleError ? (
+                      <FieldError id="parking-title-error" role={undefined}>
+                        {parkingTitleError}
+                      </FieldError>
+                    ) : null}
                   </Field>
                   <Field className="max-w-160">
                     <FieldLabel htmlFor="parking-instructions">
@@ -809,48 +863,10 @@ export function EventContentWorkspace({
               ) : null}
             </FieldSet>
           </Card>
-          {/* One primary at a time: save while there are edits, otherwise publish. */}
-          <FormActions>
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={disabled || Boolean(invalidTime)}
-              onClick={() => setPreview("draft")}
-            >
-              Pratinjau draf
-            </Button>
-            <Button
-              variant={dirty ? "secondary" : "default"}
-              type="button"
-              disabled={disabled || dirty}
-              onClick={() => setConfirm("publish")}
-            >
-              Terbitkan draf tersimpan
-            </Button>
-            <Button
-              variant={dirty ? "default" : "secondary"}
-              type="button"
-              disabled={disabled || !dirty}
-              onClick={() =>
-                void mutate(
-                  (currentContent) =>
-                    api.save(
-                      snapshot.eventId,
-                      snapshot.version,
-                      currentContent,
-                      csrf,
-                    ),
-                  "save",
-                )
-              }
-            >
-              {running === "save" ? "Menyimpan…" : "Simpan draf"}
-            </Button>
-          </FormActions>
           <Card asChild>
             <FieldSet disabled={disabled}>
               <FieldLegend className={legendClass}>File pendukung</FieldLegend>
-              <p>
+              <p id="materials-file-help">
                 Gunakan PNG, JPEG, WebP, atau PDF. Batasnya 5 MB per file dan 8
                 file per acara. Gambar akan diseragamkan. PDF diunduh terpisah.
               </p>
@@ -862,9 +878,26 @@ export function EventContentWorkspace({
                   aria-label="Pilih file"
                   accept=".png,.jpg,.jpeg,.webp,.pdf"
                   className="peer sr-only"
+                  aria-invalid={!!fileError}
+                  aria-describedby={
+                    fileError
+                      ? "materials-file-error materials-file-help"
+                      : "materials-file-help"
+                  }
                   onChange={(e) => {
-                    if (!lock.current && !blocked && !stopped.current)
-                      setFile(e.target.files?.[0] ?? null);
+                    if (lock.current || blocked || stopped.current) return;
+                    const chosen = e.target.files?.[0] ?? null;
+                    // Checked on choose so a wrong file never reaches the upload button.
+                    const error = !chosen
+                      ? ""
+                      : !/\.(png|jpe?g|webp|pdf)$/i.test(chosen.name)
+                        ? "Pilih file PNG, JPEG, WebP, atau PDF."
+                        : chosen.size > 5 * 1024 * 1024
+                          ? "Ukuran file maksimal 5 MB."
+                          : "";
+                    setFileError(error);
+                    setFile(error ? null : chosen);
+                    if (error) e.target.value = "";
                   }}
                 />
                 <Button
@@ -888,6 +921,9 @@ export function EventContentWorkspace({
                   )}
                 </p>
               </div>
+              {fileError ? (
+                <FieldError id="materials-file-error">{fileError}</FieldError>
+              ) : null}
               <Button
                 type="button"
                 variant="secondary"
@@ -895,16 +931,6 @@ export function EventContentWorkspace({
                 disabled={!file || snapshot.assets.length >= 8}
                 onClick={() => {
                   if (!file) return;
-                  if (
-                    file.size > 5 * 1024 * 1024 ||
-                    !/\.(png|jpe?g|webp|pdf)$/i.test(file.name)
-                  ) {
-                    setTone("error");
-                    setMessage(
-                      "Pilih file PNG, JPEG, WebP, atau PDF berukuran maksimal 5 MB.",
-                    );
-                    return;
-                  }
                   void mutate(
                     () =>
                       api.upload(
@@ -923,7 +949,7 @@ export function EventContentWorkspace({
                 {snapshot.assets.map((asset, index) => (
                   <li
                     key={asset.id}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                    className="flex flex-wrap items-center gap-2"
                   >
                     <a
                       className="underline underline-offset-4"
@@ -932,23 +958,35 @@ export function EventContentWorkspace({
                       rel="noopener noreferrer"
                     >
                       Buka {asset.kind === "PDF" ? "PDF" : "gambar"} {index + 1}
-                    </a>{" "}
-                    · {Math.ceil(asset.byteSize / 1024)} KB ·{" "}
-                    {asset.usedByDraft
-                      ? "Digunakan dalam draf tersimpan"
-                      : "Tidak digunakan dalam draf tersimpan"}
-                    {asset.usedByPublished
-                      ? " · Digunakan dalam versi terbit"
-                      : ""}
+                    </a>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {Math.ceil(asset.byteSize / 1024)} KB
+                    </span>
+                    {asset.usedByDraft ? (
+                      <Badge
+                        variant="secondary"
+                        title="Digunakan dalam draf tersimpan"
+                      >
+                        Draf
+                      </Badge>
+                    ) : null}
+                    {asset.usedByPublished ? (
+                      <Badge title="Digunakan dalam versi terbit">Terbit</Badge>
+                    ) : null}
+                    {/* Only unused files can be deleted, and the dialog confirms first. */}
                     <Button
-                      variant="destructive-outline"
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
+                      aria-label={`Hapus ${asset.kind === "PDF" ? "PDF" : "gambar"} ${index + 1}`}
+                      title={`Hapus ${asset.kind === "PDF" ? "PDF" : "gambar"} ${index + 1}`}
+                      className="text-muted-foreground hover:not-disabled:text-destructive"
                       disabled={
                         dirty || asset.usedByDraft || asset.usedByPublished
                       }
                       onClick={() => setConfirm({ deleteId: asset.id })}
                     >
-                      Hapus file {index + 1}
+                      <Trash2 aria-hidden="true" />
                     </Button>
                   </li>
                 ))}
@@ -957,6 +995,7 @@ export function EventContentWorkspace({
           </Card>
           {selectedPreview ? (
             <section
+              ref={previewSection}
               aria-label="Pratinjau materi"
               className="flex flex-col gap-2"
             >
@@ -986,6 +1025,45 @@ export function EventContentWorkspace({
               </div>
             </section>
           ) : null}
+          {/* Sticky so the draft actions stay reachable while editing the long form.
+              One primary at a time: save while there are edits, otherwise publish. */}
+          <FormActions className="sticky bottom-0 z-10 flex-row flex-wrap border-t bg-background py-3">
+            <Button
+              variant={dirty ? "default" : "secondary"}
+              type="button"
+              disabled={disabled || !dirty}
+              onClick={() =>
+                void mutate(
+                  (currentContent) =>
+                    api.save(
+                      snapshot.eventId,
+                      snapshot.version,
+                      currentContent,
+                      csrf,
+                    ),
+                  "save",
+                )
+              }
+            >
+              {running === "save" ? "Menyimpan…" : "Simpan draf"}
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={disabled || Boolean(invalidTime)}
+              onClick={() => showPreview("draft")}
+            >
+              Pratinjau draf
+            </Button>
+            <Button
+              variant={dirty ? "secondary" : "default"}
+              type="button"
+              disabled={disabled || dirty}
+              onClick={() => setConfirm("publish")}
+            >
+              Terbitkan draf tersimpan
+            </Button>
+          </FormActions>
         </>
       ) : null}
       {confirm && confirmText ? (

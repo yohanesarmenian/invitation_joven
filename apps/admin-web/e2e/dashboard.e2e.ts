@@ -44,8 +44,8 @@ test("real DTO fields, exact navigation and backend event order", async ({
   ]);
   await expect(page.getByRole("table").locator("tbody tr")).toHaveText([
     // Undangan (from the invitation overview), then Akan hadir.
-    "Wedding ceremony1011",
-    "Reception96",
+    "Wedding ceremony10 undangan11 orang",
+    "Reception9 undangan6 orang",
   ]);
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
@@ -104,7 +104,21 @@ test("invitation count rows link to their filtered lists with a visible focus ri
 test("zero and empty attendance remain valid data", async ({ page }) => {
   await login(page, "dashboard-empty@example.com");
   await expect(page.locator("dd")).toHaveText(["0", "0", "0", "0"]);
+  await expect(page.getByTestId("metric").getByRole("link")).toHaveCount(0);
   await expect(page.getByText("Belum ada undangan aktif")).toBeVisible();
+  // The empty state owns both next steps; the header action hides.
+  await expect(
+    page.getByRole("link", { name: "Buat undangan", exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.locator("[data-slot=empty]").getByRole("link", {
+      name: "Buat undangan",
+      exact: true,
+    }),
+  ).toHaveAttribute("href", "/invitations/new");
+  await expect(
+    page.getByRole("link", { name: "Impor undangan", exact: true }),
+  ).toHaveAttribute("href", "/invitations/import");
   await expect(page.getByText("Belum ada tamu yang akan hadir")).toBeVisible();
 });
 for (const [email, title] of [
@@ -118,13 +132,23 @@ for (const [email, title] of [
       page.getByRole("heading", { name: title!, exact: true }),
     ).toBeVisible();
     await expect(page.locator("dd")).toHaveCount(0);
-    // Access denied leads to the role's home; only temporary failures retry.
+    // Only temporary failures retry. The dashboard is the home, so access
+    // denied names who can help instead of linking back here.
     const forbidden = title === "Akses tidak tersedia";
-    await expect(
-      page.getByRole("link", {
-        name: forbidden ? "Buka halaman utama" : "Coba lagi",
-      }),
-    ).toHaveAttribute("href", "/");
+    if (forbidden) {
+      await expect(
+        page.getByText("Minta pemilik undangan memeriksa akses akun Anda."),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Buka halaman utama" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "Buat undangan", exact: true }),
+      ).toHaveCount(0);
+    } else
+      await expect(
+        page.getByRole("link", { name: "Coba lagi" }),
+      ).toHaveAttribute("href", "/");
     await expect(page.getByRole("link", { name: "Coba lagi" })).toHaveCount(
       forbidden ? 0 : 1,
     );
@@ -190,7 +214,7 @@ test("mobile navigation sheet closes when the viewport grows to desktop", async 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
-  await page.getByRole("button", { name: "Buka navigasi" }).click();
+  await page.getByRole("button", { name: "Buka/tutup menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);

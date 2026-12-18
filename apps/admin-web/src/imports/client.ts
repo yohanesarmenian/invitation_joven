@@ -142,7 +142,9 @@ export async function downloadGuestWorkbook(
     ) {
       return { kind: "workbook", blob: data };
     }
-    const failure = await rejection(response.status, error);
+    // The shared 404 copy names a message template; a missing sample file gets the retry copy below.
+    const failure =
+      response.status === 404 ? null : await rejection(response.status, error);
     if (failure) return failure;
   } catch {
     // Use the same concrete retry instruction for transport and invalid downloads.

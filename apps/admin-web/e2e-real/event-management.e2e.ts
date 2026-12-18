@@ -87,7 +87,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await page
     .getByLabel("Nama acara", { exact: true })
     .fill("Synthetic additional event");
-  await page.getByLabel("Kode acara (slug)", { exact: true }).fill(slug);
+  await page.getByLabel("Kode acara", { exact: true }).fill(slug);
   await page.getByLabel("Acara aktif", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
@@ -109,12 +109,10 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
   await headerReload(page).click();
   await listLoaded(page);
   await openEvent(page, fixture.event.name);
-  await expect(
-    page.getByLabel("Kode acara (slug)", { exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByLabel("Kode acara", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("Acara aktif", { exact: true })).toBeEnabled();
-  await setWibDateTime(page, "Mulai (WIB)", "2028-02-11T00:30");
-  await setWibDateTime(page, "Selesai (WIB)", "2028-02-11T02:30");
+  await setWibDateTime(page, "Mulai", "2028-02-11T00:30");
+  await setWibDateTime(page, "Selesai", "2028-02-11T02:30");
   await page
     .getByLabel("Nama tempat (opsional)", { exact: true })
     .fill("Synthetic updated venue");
@@ -147,7 +145,7 @@ test("OWNER creates an event and edits linked details; guest date, countdown, ca
     "11 Feb 2028, 00.30–02.30",
   );
   await openEvent(page, fixture.event.name);
-  await expectWibDateTime(page, "Mulai (WIB)", "2028-02-11T00:30");
+  await expectWibDateTime(page, "Mulai", "2028-02-11T00:30");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -418,7 +416,7 @@ test("staff cannot open the OWNER editor or record attendance; historical attend
   try {
     const owner = await context.newPage();
     await editor(owner);
-    for (const name of ["Mulai (WIB)", "Selesai (WIB)"]) {
+    for (const name of ["Mulai", "Selesai"]) {
       const field = wibDateTimeField(owner, name);
       for (const control of [field.date, field.time, field.clear])
         await expect(control).toBeDisabled();
@@ -545,7 +543,7 @@ test("event overview uses saved readiness and round-trips between exact session 
   await expect(materialPicker).toHaveText(eventOption(second.name));
   await page.reload();
   await expect(materialPicker).toHaveText(eventOption(second.name));
-  const back = page.getByRole("link", { name: "Kembali ke pengaturan acara" });
+  const back = page.getByRole("link", { name: "Ubah jadwal dan lokasi acara" });
   await page.getByLabel("Sertakan panduan parkir", { exact: true }).check();
   await expect(materialPicker).toBeDisabled();
   await back.click({ noWaitAfter: true });
@@ -592,7 +590,7 @@ test("an uncertain create stays locked and reload selects the saved slug without
   await page
     .getByLabel("Nama acara", { exact: true })
     .fill("Synthetic uncertain create");
-  await page.getByLabel("Kode acara (slug)", { exact: true }).fill(slug);
+  await page.getByLabel("Kode acara", { exact: true }).fill(slug);
   const committed = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   let writes = 0;
@@ -659,9 +657,9 @@ test("an uncertain create stays locked and reload selects the saved slug without
   await expect(page.getByLabel("Nama acara", { exact: true })).toHaveValue(
     "Synthetic uncertain create",
   );
-  await expect(
-    page.getByLabel("Kode acara (slug)", { exact: true }),
-  ).toHaveValue(slug);
+  await expect(page.getByLabel("Kode acara", { exact: true })).toHaveValue(
+    slug,
+  );
   await expect(
     page.getByText("Kode acara ini sudah digunakan.", { exact: false }),
   ).toBeVisible();
@@ -767,7 +765,7 @@ test("published materials visibility follows authoritative reload after another 
   await page.goto("/events");
   await listLoaded(page);
   await expect(eventRow(page, fixture.event.name)).toContainText(
-    /Parkir\s*· draf/,
+    /Parkir\s*· Draf/,
   );
   await openEvent(page, fixture.event.name);
   await expect(sheet(page)).toContainText(
@@ -831,12 +829,9 @@ test("published materials visibility follows authoritative reload after another 
     await expect(hidden).toBeVisible();
 
     const reads: string[] = [];
-    const documentRequests: string[] = [];
     page.on("request", (request) => {
       if (request.url().includes("/api/admin/event-content/"))
         reads.push(request.method());
-      if (request.isNavigationRequest())
-        documentRequests.push(request.method());
     });
     for (let attempt = 0; attempt < 2; attempt++) {
       const read = page.waitForResponse(
@@ -846,9 +841,11 @@ test("published materials visibility follows authoritative reload after another 
             .endsWith("/api/admin/event-content/" + fixture.event.id) &&
           response.request().method() === "GET",
       );
-      await page
-        .getByRole("button", { name: "Muat ulang materi", exact: true })
-        .click();
+      // A clean editor has no reload button; reopening the page reads again.
+      await expect(
+        page.getByRole("button", { name: "Muat ulang materi", exact: true }),
+      ).toHaveCount(0);
+      await page.reload();
       const response = await read;
       expect(response.status()).toBe(200);
       expect(await response.json()).toMatchObject({
@@ -867,7 +864,6 @@ test("published materials visibility follows authoritative reload after another 
       await expect(selected).toHaveText(fixture.event.name);
     }
     expect(reads).toEqual(["GET", "GET"]);
-    expect(documentRequests).toEqual([]);
     expect(
       await fixture.prisma.eventContent.findUniqueOrThrow({
         where: { eventId: fixture.event.id },
@@ -1008,10 +1004,11 @@ test("failed or delayed material reloads preserve selection and distinguish unve
   });
   const unauthorized = page.waitForResponse(
     (response) =>
-      response.url().endsWith("/api/admin/event-content/" + second.id) &&
+      response.url().endsWith("/api/admin/event-content/" + fixture.event.id) &&
       response.request().method() === "GET",
   );
-  await reload.click();
+  await expect(reload).toHaveCount(0);
+  await chooseOption(page, "Acara", eventOption(fixture.event.name));
   expect((await unauthorized).status()).toBe(401);
   await expect(page).toHaveURL(/\/login\?session=ended/);
   await expect(picker).toHaveCount(0);
@@ -1074,7 +1071,7 @@ test("unhydrated and delayed editors cannot submit or switch the requested event
   }
   await expect(picker).toHaveText(eventOption(fixture.event.name));
   await expect(
-    page.getByRole("link", { name: "Kembali ke pengaturan acara" }),
+    page.getByRole("link", { name: "Ubah jadwal dan lokasi acara" }),
   ).toHaveAttribute("href", `/events?eventId=${fixture.event.id}`);
 });
 

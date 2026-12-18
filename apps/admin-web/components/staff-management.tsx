@@ -11,12 +11,7 @@ import type {
 import * as api from "../src/staff/client";
 import { sessionEnded } from "../src/auth/session-expiry";
 import { FORBIDDEN } from "../src/auth/auth-state";
-import {
-  isOwner,
-  retiredRoles,
-  roleLabels,
-  type AdminRole,
-} from "../src/auth/roles";
+import { isOwner, roleLabels, type AdminRole } from "../src/auth/roles";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -48,7 +43,7 @@ import {
   SheetTitle,
 } from "./ui/sheet";
 import { PageHeader } from "./page-header";
-import { PageError } from "./page-error";
+import { LoadError } from "./page-error";
 import { ActiveBadge } from "./status-badge";
 import { ListFooter } from "./list-footer";
 import { ListToolbar } from "./list-toolbar";
@@ -184,15 +179,16 @@ function RoleBadges({ staff, self }: { staff: Staff; self: boolean }) {
         </Badge>
       ) : (
         staff.roles.map((role) => (
-          <Badge
-            key={role}
-            variant={retiredRoles.includes(role) ? "muted" : "outline"}
-          >
+          <Badge key={role} variant="outline">
             {roleLabels[role]}
           </Badge>
         ))
       )}
       {self && <Badge variant="outline">Anda</Badge>}
+      {/* Only the exception shows; most accounts have their own password. */}
+      {staff.mustChangePassword && (
+        <Badge variant="outline">Kata sandi sementara</Badge>
+      )}
     </span>
   );
 }
@@ -426,12 +422,24 @@ export function StaffManagement({
     event.preventDefault();
     if (!sheet || lock.current || uncertain) return;
     const address = email.trim().toLowerCase();
-    if (sheet.kind === "create" && !address) {
-      setEmailError("Masukkan email staf.");
-      return;
-    }
-    if (!roles.length) {
-      setRolesError("Pilih setidaknya satu peran.");
+    const badEmail =
+      sheet.kind !== "create"
+        ? ""
+        : !address
+          ? "Masukkan email staf."
+          : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
+            ? "Isi email yang valid, misalnya nama@contoh.com."
+            : "";
+    const noRoles = roles.length ? "" : "Pilih setidaknya satu peran.";
+    if (badEmail || noRoles) {
+      setEmailError(badEmail);
+      setRolesError(noRoles);
+      // The first marked control takes focus, as on the sign-in form.
+      (event.currentTarget as HTMLFormElement)
+        .querySelector<HTMLElement>(
+          badEmail ? "#staff-email" : 'button[role="checkbox"]:not(:disabled)',
+        )
+        ?.focus();
       return;
     }
     lock.current = true;
@@ -570,7 +578,28 @@ export function StaffManagement({
           </Button>
         }
       />
-      <ActionFeedback tone={tone}>{message}</ActionFeedback>
+      <ActionFeedback
+        tone={tone}
+        action={
+          uncertain && (
+            <Button
+              size="sm"
+              variant="secondary"
+              type="button"
+              onClick={() => {
+                setUncertain(false);
+                setMessage("");
+                closeAction();
+                refresh();
+              }}
+            >
+              Periksa status akun staf
+            </Button>
+          )
+        }
+      >
+        {message}
+      </ActionFeedback>
       {credential && (
         <Card
           aria-label="Akses sementara"
@@ -594,20 +623,6 @@ export function StaffManagement({
             Tutup kata sandi sementara
           </Button>
         </Card>
-      )}
-      {uncertain && (
-        <Button
-          variant="secondary"
-          className="self-start"
-          onClick={() => {
-            setUncertain(false);
-            setMessage("");
-            closeAction();
-            refresh();
-          }}
-        >
-          Periksa status akun staf
-        </Button>
       )}
       <section
         aria-labelledby="staff-list-title"
@@ -657,9 +672,7 @@ export function StaffManagement({
             <Skeleton className="h-40 w-full" />
           </LoadingState>
         ) : !data ? (
-          <PageError title="Belum dapat memuat daftar staf" retry={refresh}>
-            Periksa koneksi Anda, lalu coba lagi.
-          </PageError>
+          <LoadError subject="daftar staf" retry={refresh} />
         ) : data.items.length === 0 ? (
           <Empty className="border">
             <EmptyHeader>
@@ -709,13 +722,6 @@ export function StaffManagement({
                   <TableHead
                     scope="col"
                     role="columnheader"
-                    className="hidden w-36 md:table-cell"
-                  >
-                    Kata sandi
-                  </TableHead>
-                  <TableHead
-                    scope="col"
-                    role="columnheader"
                     className="hidden w-44 lg:table-cell"
                   >
                     <span className="inline-flex items-center gap-1">
@@ -757,6 +763,15 @@ export function StaffManagement({
                           staff={staff}
                           self={staff.id === viewer.id}
                         />
+                        {/* The sign-in column is hidden below lg; keep it as a second line. */}
+                        <span className="mt-1 block text-xs text-muted-foreground lg:hidden">
+                          Terakhir masuk:{" "}
+                          {staff.lastLoginAt ? (
+                            <DateValue value={staff.lastLoginAt} />
+                          ) : (
+                            "belum pernah"
+                          )}
+                        </span>
                         {reason && (
                           <span className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
                             <Lock
@@ -769,11 +784,6 @@ export function StaffManagement({
                       </TableHead>
                       <TableCell role="cell">
                         <ActiveBadge active={staff.status === "ACTIVE"} />
-                      </TableCell>
-                      <TableCell role="cell" className="hidden md:table-cell">
-                        {staff.mustChangePassword
-                          ? "Harus diubah"
-                          : "Sudah diatur"}
                       </TableCell>
                       <TableCell
                         role="cell"
@@ -850,16 +860,14 @@ export function StaffManagement({
                 })}
               </TableBody>
             </Table>
-            {data.page.totalPages > 1 && (
-              <ListFooter
-                label="Navigasi halaman akun"
-                noun="akun"
-                page={data.page}
-                shown={data.items.length}
-                disabled={pending}
-                onPage={(n) => turn(n - page)}
-              />
-            )}
+            <ListFooter
+              label="Navigasi halaman akun"
+              noun="akun"
+              page={data.page}
+              shown={data.items.length}
+              disabled={pending}
+              onPage={(n) => turn(n - page)}
+            />
           </>
         )}
       </section>

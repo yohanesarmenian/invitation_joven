@@ -29,6 +29,7 @@ import {
   type SubmitPublicGuestMessageRequest,
   type SubmitPublicGuestMessageResponse,
   type SubmitPublicRsvpRequest,
+  type UnarchiveAdminInvitationResponse,
   type UpdateAdminGuestMessageRequest,
   type UpdateAdminGuestMessageResponse,
   type UpdateAdminInviteeRequest,
@@ -765,5 +766,19 @@ describe("generated API client", () => {
     expect(aliasResponse.rows[0]?.parsed?.eligibleEventSlugs).toEqual([
       "ceremony",
     ]);
+  });
+
+  it("types the invitation unarchive route and response", () => {
+    const restored: UnarchiveAdminInvitationResponse = {
+      invitation: {
+        id: "11111111-1111-4111-8111-111111111111",
+        status: "ACTIVE",
+      },
+    };
+
+    expect(
+      assertApiMethod("/api/admin/invitations/{invitationId}/unarchive", "post"),
+    ).toBe("post");
+    expect(restored.invitation.status).toBe("ACTIVE");
   });
 });

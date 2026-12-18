@@ -228,7 +228,7 @@ export async function mockInvitations(
       "/api/admin/message-template/export.xlsx",
       "/api/admin/message-template/export/summary",
     ].includes(url.pathname) ||
-    /^\/api\/admin\/invitations\/[^/]+(\/(archive|public-url|regenerate-token|reminders))?$/.test(
+    /^\/api\/admin\/invitations\/[^/]+(\/(archive|unarchive|public-url|regenerate-token|reminders))?$/.test(
       url.pathname,
     ) ||
     /^\/api\/admin\/invitations\/[^/]+\/(invitees|events)$/.test(
@@ -818,6 +818,25 @@ export async function mockInvitations(
       JSON.stringify({
         invitation: { id: next.id, status: next.status, archivedAt },
       }),
+    );
+    return true;
+  }
+  if (request.method === "POST" && action === "unarchive") {
+    // Restore is OWNER-only in the API, like the reminders below.
+    if (!session.roles?.includes("OWNER")) {
+      fail(403, "FORBIDDEN");
+      return true;
+    }
+    const next: Detail = {
+      ...current,
+      status: "ACTIVE",
+      archivedAt: null,
+      updatedAt: "2026-10-01T18:00:02.000Z",
+    };
+    details.set(stateKey(session.email, current.id), next);
+    syncRow(session.email, next);
+    response.end(
+      JSON.stringify({ invitation: { id: next.id, status: next.status } }),
     );
     return true;
   }

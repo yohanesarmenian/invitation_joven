@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState, type ReactNode } from "react";
+import { toast, type ExternalToast } from "sonner";
 import { SAVE_AGAIN } from "../src/auth/auth-state";
 import { sessionEnded } from "../src/auth/session-expiry";
 import {
@@ -23,7 +23,7 @@ import type { InvitationSide } from "../src/invitations/side";
 import { ActionFeedback } from "./action-feedback";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { FormSelect } from "./form-select";
-import { homeLink, PageError } from "./page-error";
+import { homeLink, LoadError, PageError } from "./page-error";
 import { RowActions } from "./row-actions";
 import { LoadingState, TableSkeleton } from "./skeletons";
 import { StatusTabs } from "./status-tabs";
@@ -101,9 +101,12 @@ function failureText(
 export function MessageTemplateLibrary({
   csrfToken,
   initialStatus = "active",
+  saved,
 }: {
   csrfToken: string;
   initialStatus?: LibraryStatus;
+  /** The template just created or edited: briefly highlighted and scrolled into view. */
+  saved?: string;
 }) {
   const [library, setLibrary] = useState<MessageTemplateLibrary>();
   const [readFailed, setReadFailed] = useState<"unavailable" | "forbidden">();
@@ -114,6 +117,8 @@ export function MessageTemplateLibrary({
   const [deleting, setDeleting] = useState<MessageTemplate>();
   const [pending, setPending] = useState<string>();
   const [problem, setProblem] = useState<string>();
+  const [fresh, setFresh] = useState(saved);
+  const loaded = library !== undefined;
 
   function apply(read: LibraryRead) {
     if (read.kind === "session-ended") return sessionEnded();
@@ -133,10 +138,21 @@ export function MessageTemplateLibrary({
     return () => request.abort();
   }, []);
 
+  useEffect(() => {
+    if (!fresh || !loaded) return;
+    window.history.replaceState(null, "", PAGE);
+    document
+      .getElementById(`template-row-${fresh}`)
+      ?.scrollIntoView({ block: "nearest" });
+    const timer = setTimeout(() => setFresh(undefined), 2500);
+    return () => clearTimeout(timer);
+  }, [fresh, loaded]);
+
   async function run<T>(
     key: string,
     send: (token: string) => Promise<TemplateMutation<T>>,
     success: string,
+    toastOptions?: (data: T) => ExternalToast,
   ) {
     setPending(key);
     setProblem(undefined);
@@ -145,7 +161,7 @@ export function MessageTemplateLibrary({
     await reload();
     setPending(undefined);
     if (result.kind === "saved") {
-      toast.success(success);
+      toast.success(success, toastOptions?.(result.data));
       return true;
     }
     setProblem(failureText(result));
@@ -162,6 +178,14 @@ export function MessageTemplateLibrary({
           token,
         ),
       `${template.name} diarsipkan.`,
+      // Pulihkan does not bring back a cleared default, so only a plain archive offers an undo.
+      (archived) =>
+        template.isDefaultFor.length > 0
+          ? {}
+          : {
+              duration: 10_000,
+              action: { label: "Urungkan", onClick: () => restore(archived) },
+            },
     ).then(() => setArchiving(undefined));
   }
 
@@ -192,15 +216,13 @@ export function MessageTemplateLibrary({
         Hanya pemilik yang dapat mengelola template pesan.
       </PageError>
     ) : readFailed ? (
-      <PageError
-        title="Belum dapat memuat template pesan"
+      <LoadError
+        subject="template pesan"
         retry={() => {
           setReadFailed(undefined);
           void reload();
         }}
-      >
-        Periksa koneksi Anda, lalu coba lagi.
-      </PageError>
+      />
     ) : (
       <LoadingState label="Memuat template pesan…">
         <TableSkeleton rows={4} />
@@ -209,6 +231,7 @@ export function MessageTemplateLibrary({
 
   const { templates, sideDefaults } = library;
   const archived = templates.filter(({ archivedAt }) => archivedAt).length;
+  const anyActive = archived < templates.length;
   const query = search.trim().toLocaleLowerCase("id-ID");
   const inStatus = templates.filter(
     ({ archivedAt }) => Boolean(archivedAt) === (status === "archived"),
@@ -247,8 +270,8 @@ export function MessageTemplateLibrary({
             </h2>
           </CardTitle>
           <CardDescription className="tabular-nums">
-            {templates.length.toLocaleString("id-ID")} dari{" "}
-            {MAX_MESSAGE_TEMPLATES} template, termasuk yang diarsipkan
+            {templates.length.toLocaleString("id-ID")} template (maksimal{" "}
+            {MAX_MESSAGE_TEMPLATES}, termasuk yang diarsipkan)
           </CardDescription>
         </CardHeader>
         {problem && <ActionFeedback tone="warning">{problem}</ActionFeedback>}
@@ -297,7 +320,13 @@ export function MessageTemplateLibrary({
               <EmptyTitle>{emptyTitle}</EmptyTitle>
               <EmptyDescription>{emptyText}</EmptyDescription>
             </EmptyHeader>
-            {/* No second "Buat template": the page header already offers it. */}
+            {!filtered && (templates.length === 0 || status === "active") && (
+              <EmptyContent>
+                <Button asChild>
+                  <Link href={`${PAGE}/new`}>Buat template</Link>
+                </Button>
+              </EmptyContent>
+            )}
             {filtered && (
               <EmptyContent>
                 <Button
@@ -353,8 +382,11 @@ export function MessageTemplateLibrary({
               {shown.map((template) => (
                 <TableRow
                   key={template.id}
+                  id={`template-row-${template.id}`}
                   role="row"
                   data-testid="message-template-row"
+                  data-fresh={template.id === fresh || undefined}
+                  className="scroll-mt-16 transition-colors duration-700 data-fresh:bg-accent"
                 >
                   <TableHead
                     scope="row"
@@ -493,83 +525,54 @@ export function MessageTemplateLibrary({
             </h2>
           </CardTitle>
           <CardDescription>
-            Dipakai saat impor bila kolom Templat Pesan kosong, sesuai pihak
-            undangan. Tanpa template default, undangan memakai pesan umum.
-            Undangan yang sudah ada tidak berubah.
+            {anyActive
+              ? "Dipakai saat impor bila kolom Templat Pesan kosong, sesuai pihak undangan. Tanpa template default, undangan memakai pesan umum. Undangan yang sudah ada tidak berubah."
+              : "Template default bisa dipilih setelah ada template aktif."}
           </CardDescription>
         </CardHeader>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {sides.map((defaultSide) => {
-            const options = sideDefaultOptions(templates, defaultSide);
-            return (
-              <Field key={defaultSide}>
-                <FieldLabel htmlFor={`side-default-${defaultSide}`}>
-                  {templateSideLabels[defaultSide]}
-                </FieldLabel>
-                <FormSelect
-                  id={`side-default-${defaultSide}`}
-                  value={sideDefaults[defaultSide] ?? ""}
-                  disabled={pending !== undefined}
-                  emptyLabel="Tanpa template default"
-                  options={options.map(({ id, name }) => [id, name] as const)}
-                  onValueChange={(id) =>
-                    void run(
-                      `default-${defaultSide}`,
-                      (token) => setSideDefault(defaultSide, id || null, token),
-                      `Template default ${templateSideLabels[defaultSide]} disimpan.`,
-                    )
-                  }
-                />
-                {options.length === 0 && (
-                  <FieldDescription>
-                    Belum ada template aktif untuk pihak ini.
-                  </FieldDescription>
-                )}
-              </Field>
-            );
-          })}
-        </div>
+        {anyActive && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            {sides.map((defaultSide) => {
+              const options = sideDefaultOptions(templates, defaultSide);
+              return (
+                <Field key={defaultSide}>
+                  <FieldLabel htmlFor={`side-default-${defaultSide}`}>
+                    {templateSideLabels[defaultSide]}
+                  </FieldLabel>
+                  <FormSelect
+                    id={`side-default-${defaultSide}`}
+                    value={sideDefaults[defaultSide] ?? ""}
+                    disabled={pending !== undefined}
+                    emptyLabel="Tanpa template default"
+                    options={options.map(({ id, name }) => [id, name] as const)}
+                    onValueChange={(id) =>
+                      void run(
+                        `default-${defaultSide}`,
+                        (token) =>
+                          setSideDefault(defaultSide, id || null, token),
+                        `Template default ${templateSideLabels[defaultSide]} disimpan.`,
+                      )
+                    }
+                  />
+                  {options.length === 0 && (
+                    <FieldDescription>
+                      Belum ada template aktif untuk pihak ini.
+                    </FieldDescription>
+                  )}
+                </Field>
+              );
+            })}
+          </div>
+        )}
       </Card>
 
       {archiving && (
-        <ConfirmationDialog
-          id="archive-template-title"
-          describedBy="archive-template-description"
-          heading="Arsipkan template?"
-          confirmLabel="Arsipkan template"
+        <ArchiveTemplateDialog
+          template={archiving}
           pending={pending === archiving.id}
           onCancel={() => setArchiving(undefined)}
           onConfirm={() => archive(archiving)}
-        >
-          <p>
-            <strong className="wrap-anywhere">{archiving.name}</strong>
-          </p>
-          {archiving.assignedCount > 0 ? (
-            <p>
-              Dipakai {count(archiving.assignedCount)}. Undangan tersebut tetap
-              memakai template ini dan tidak dipindahkan ke template lain.{" "}
-              <Link
-                href={invitationsHref(archiving.id)}
-                prefetch={false}
-                className="font-medium text-foreground underline underline-offset-4"
-              >
-                Lihat undangan
-              </Link>
-            </p>
-          ) : (
-            <p>Belum ada undangan yang memakai template ini.</p>
-          )}
-          {archiving.isDefaultFor.length > 0 && (
-            <p>
-              Template ini tidak lagi menjadi template default pihak{" "}
-              {sideList(archiving.isDefaultFor)}.
-            </p>
-          )}
-          <p>
-            Template yang diarsipkan tidak dapat dipilih untuk undangan lain dan
-            dapat dipulihkan kapan saja.
-          </p>
-        </ConfirmationDialog>
+        />
       )}
 
       {deleting && (
@@ -581,6 +584,63 @@ export function MessageTemplateLibrary({
         />
       )}
     </div>
+  );
+}
+
+/** Shared by the list and the edit page; `children` adds page-specific notes. */
+export function ArchiveTemplateDialog({
+  template,
+  pending,
+  onCancel,
+  onConfirm,
+  children,
+}: {
+  template: MessageTemplate;
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <ConfirmationDialog
+      id="archive-template-title"
+      describedBy="archive-template-description"
+      heading="Arsipkan template?"
+      confirmLabel="Arsipkan template"
+      pending={pending}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      <p>
+        <strong className="wrap-anywhere">{template.name}</strong>
+      </p>
+      {template.assignedCount > 0 ? (
+        <p>
+          Dipakai {count(template.assignedCount)}. Undangan tersebut tetap
+          memakai template ini dan tidak dipindahkan ke template lain.{" "}
+          <Link
+            href={invitationsHref(template.id)}
+            prefetch={false}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Lihat undangan
+          </Link>
+        </p>
+      ) : (
+        <p>Belum ada undangan yang memakai template ini.</p>
+      )}
+      {template.isDefaultFor.length > 0 && (
+        <p>
+          Template ini tidak lagi menjadi template default pihak{" "}
+          {sideList(template.isDefaultFor)}.
+        </p>
+      )}
+      <p>
+        Template yang diarsipkan tidak dapat dipilih untuk undangan lain dan
+        dapat dipulihkan kapan saja.
+      </p>
+      {children}
+    </ConfirmationDialog>
   );
 }
 

@@ -734,7 +734,7 @@ When Invitation is `ARCHIVED`:
 - Archiving preserves every child and history row. It does not rotate the public credential, and it does not mutate RSVP, pass, or message history.
 - Archive is idempotent: a second archive returns the existing `archivedAt` and writes nothing.
 - Admin management **mutations** against an archived invitation are rejected with `409 CONFLICT`. Read-only historical access stays available, so an archived invitation remains fully inspectable.
-- There is no unarchive operation in Phase 8.
+- Restore (unarchive) is an OWNER operation that returns the invitation to `ACTIVE` with its unrotated credential (OWNER decision 2026-12-18).
 
 ## Admin Management Architecture
 
