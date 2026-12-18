@@ -23,7 +23,7 @@ export type ReportsInitial = {
 export async function getReportsInitial(): Promise<ReportsInitial> {
   try {
     const client = await clientForRead();
-    // Same defaults the components start with: active invitations, all events, RSVP page 1.
+    // Same defaults the components start with: active invitations, all events, RSVP Hadir page 1.
     const archived = "exclude" as const;
     const [live, snapshots, summary, list] = await Promise.all([
       read(
@@ -48,7 +48,15 @@ export async function getReportsInitial(): Promise<ReportsInitial> {
       read(
         "reportList",
         client.GET("/api/admin/reports/households", {
-          params: { query: { archived, kind: "RSVP", page: 1, pageSize: 25 } },
+          params: {
+            query: {
+              archived,
+              kind: "RSVP",
+              page: 1,
+              pageSize: 25,
+              rsvpStatus: "ACCEPTED",
+            },
+          },
         }),
         isReportList,
       ),

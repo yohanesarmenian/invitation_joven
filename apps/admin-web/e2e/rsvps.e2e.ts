@@ -201,9 +201,9 @@ test("RSVP detail renders saved responses without legacy check-in metadata", asy
   ).toBeVisible();
   await expect(page.getByText("Vegetarian")).toBeVisible();
   await expect(
-    page.getByText("owner@example.com", { exact: true }),
+    page.getByText(/^Diubah oleh owner@example\.com · /),
   ).toBeVisible();
-  await expect(page.getByText("Guest replied by phone")).toBeVisible();
+  await expect(page.getByText("Alasan: Guest replied by phone")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Check-in pass lifecycle" }),
   ).toHaveCount(0);
@@ -211,6 +211,49 @@ test("RSVP detail renders saved responses without legacy check-in metadata", asy
   await expect(page.locator("body")).not.toContainText("qrPayload");
   await expect(page.locator("body")).not.toContainText("tokenHash");
   await expect(page.locator("body")).not.toContainText("publicTokenHash");
+});
+
+test("RSVP history reads as one line per answer, then only what changed", async ({
+  page,
+}) => {
+  await login(page, "rsvp-history@example.com");
+  await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
+  const history = page.getByRole("region", { name: "Riwayat perubahan RSVP" });
+  // The current answer's author, then the reason because one was given.
+  await expect(history).toContainText(/Diubah oleh owner@example\.com · /);
+  await expect(history).toContainText("Alasan: Guest replied by phone");
+  // Newest first: the owner change, then the guest's first answer.
+  const [latest, initial] = [
+    history.getByRole("listitem").nth(0),
+    history.getByRole("listitem").nth(1),
+  ];
+  await expect(latest.getByRole("heading")).toHaveText("Diubah oleh pemilik");
+  await expect(latest).toContainText("owner@example.com");
+  await expect(latest).toContainText("Jumlah hadir3 orang → 2 orang");
+  await expect(latest).toContainText("Anak1 anak → 0 anak");
+  await expect(latest).toContainText(
+    "Alasan perubahan: Guest replied by phone",
+  );
+  await expect(initial.getByRole("heading")).toHaveText("RSVP pertama");
+  await expect(initial).toContainText("Pemegang tautan undangan");
+  await expect(initial).not.toContainText("owner@example.com");
+  await expect(initial).toContainText(
+    "Hadir · 3 orang (2 dewasa, 1 anak) · Reception 3",
+  );
+  await expect(initial).toContainText("Catatan makanan: Vegetarian");
+  await expect(initial).not.toContainText("→");
+});
+
+test("a guest's own answer names no admin and shows no empty fields", async ({
+  page,
+}) => {
+  await login(page, "rsvp-guest-history@example.com");
+  await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
+  const history = page.getByRole("region", { name: "Riwayat perubahan RSVP" });
+  await expect(history).toContainText(/Dijawab tamu lewat tautan undangan · /);
+  await expect(history).not.toContainText("@");
+  await expect(history).not.toContainText("Tidak ada");
+  await expect(history.getByRole("listitem")).toHaveCount(1);
 });
 
 test("OWNER override validates, confirms, submits once, and reloads detail", async ({

@@ -11,6 +11,8 @@ export type RsvpWorkbookRow = {
   rsvpStatus: "PENDING" | "ACCEPTED" | "DECLINED";
   invitationStatus: "ACTIVE" | "ARCHIVED";
   dietaryNotes: string | null;
+  adultCount: number;
+  childCount: number;
   sessionCounts: Record<string, number>;
 };
 
@@ -36,6 +38,8 @@ export async function buildRsvpWorkbook(
     { header: "Nama undangan", width: 32 },
     { header: "Status RSVP", width: 20 },
     { header: "Status undangan", width: 20 },
+    { header: "Dewasa", width: 12 },
+    { header: "Anak", width: 12 },
     ...sessions.map(({ name }) => ({ header: name, width: 24 })),
     { header: "Catatan makanan", width: 48 },
   ];
@@ -69,6 +73,8 @@ export async function buildRsvpWorkbook(
       row.displayName,
       statusLabels[row.rsvpStatus],
       row.invitationStatus === "ARCHIVED" ? "Arsip" : "Aktif",
+      row.adultCount,
+      row.childCount,
       ...counts,
       row.dietaryNotes,
     ]);

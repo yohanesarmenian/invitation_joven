@@ -275,38 +275,26 @@ export function RsvpDetail({
           description="Waktu dalam WIB."
           aria-label="Riwayat perubahan RSVP"
         >
-          {/* The latest state comes first; the entries below say what changed. */}
-          <div className="mb-6 border-b pb-6">
-            <DefinitionList
-              rows={[
-                {
-                  label: "Dikirim",
-                  value: (
-                    <DateValue value={rsvp.submittedAt} empty="Belum dikirim" />
-                  ),
-                },
-                {
-                  label: "Dibuat",
-                  value: <DateValue value={rsvp.createdAt} empty="" />,
-                },
-                {
-                  label: "Diperbarui",
-                  value: <DateValue value={rsvp.updatedAt} empty="" />,
-                },
-                {
-                  label: "Diubah oleh pemilik",
-                  value: rsvp.submittedByAdmin ? "Ya" : "Tidak",
-                },
-                {
-                  label: "Email pengubah",
-                  value: rsvp.adminUser?.email ?? "Tidak ada",
-                },
-                {
-                  label: "Alasan perubahan",
-                  value: rsvp.overrideReason ?? "Tidak ada",
-                },
-              ]}
-            />
+          {/* Who gave the current answer; the entries below say what changed. */}
+          <div className="mb-6 flex flex-col gap-1 border-b pb-6 text-sm">
+            <p>
+              {!rsvp.submittedAt ? (
+                "Belum dijawab"
+              ) : rsvp.submittedByAdmin ? (
+                <>
+                  Diubah oleh {rsvp.adminUser?.email ?? "pemilik"} ·{" "}
+                  <DateValue value={rsvp.updatedAt} empty="" />
+                </>
+              ) : (
+                <>
+                  Dijawab tamu lewat tautan undangan ·{" "}
+                  <DateValue value={rsvp.updatedAt} empty="" />
+                </>
+              )}
+            </p>
+            {rsvp.submittedByAdmin && rsvp.overrideReason ? (
+              <p className="wrap-anywhere">Alasan: {rsvp.overrideReason}</p>
+            ) : null}
           </div>
           {history.length ? (
             <ol className="flex flex-col">
@@ -326,23 +314,31 @@ export function RsvpDetail({
                             ? "RSVP di lokasi"
                             : "Diubah oleh tamu"}
                   </h3>
-                  <p className="text-sm text-muted-foreground">
-                    <DateValue value={entry.createdAt} empty="" /> —{" "}
-                    {entry.actorCategory === "GUEST_LINK"
-                      ? "Pemegang tautan undangan"
-                      : (roleLabels[entry.actorRole ?? ""] ??
-                        "Pemilik atau staf")}
+                  <p className="text-sm text-muted-foreground wrap-anywhere">
+                    <DateValue value={entry.createdAt} empty="" /> ·{" "}
+                    {entry.actorEmail ??
+                      (entry.actorCategory === "GUEST_LINK"
+                        ? "Pemegang tautan undangan"
+                        : (roleLabels[entry.actorRole ?? ""] ??
+                          "Pemilik atau staf"))}
                   </p>
-                  <DefinitionList
-                    rows={entry.changes.map((change) => ({
-                      label: change.label,
-                      value: (
-                        <>
-                          {change.before} → {change.after}
-                        </>
-                      ),
-                    }))}
-                  />
+                  {entry.summary.map((line) => (
+                    <p key={line} className="wrap-anywhere">
+                      {line}
+                    </p>
+                  ))}
+                  {entry.changes.length ? (
+                    <DefinitionList
+                      rows={entry.changes.map((change) => ({
+                        label: change.label,
+                        value: (
+                          <>
+                            {change.before} → {change.after}
+                          </>
+                        ),
+                      }))}
+                    />
+                  ) : null}
                   {entry.overrideReason ? (
                     <p className="text-sm">
                       Alasan perubahan: {entry.overrideReason}

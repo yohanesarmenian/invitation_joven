@@ -575,6 +575,34 @@ describe("admin RSVP HTTP integration", () => {
 
     expect(detail.statusCode).toBe(200);
     expect(detail.json()).toEqual(body);
+    expect(body.history[0]).toMatchObject({
+      actorEmail: OWNER_EMAIL,
+      changes: [],
+      summary: [
+        expect.stringMatching(/^Hadir · 1 orang \(1 dewasa\) · .+ 1$/),
+        "Catatan makanan: No seafood",
+      ],
+    });
+    // A legacy-shaped stored snapshot still renders.
+    await prisma.rsvpChangeEvent.updateMany({
+      where: { rsvpId: body.rsvp.id },
+      data: {
+        updatedValues: {
+          status: "ACCEPTED",
+          attendees: [{ type: "CHILD" }, { type: "PLUS_ONE", quantity: 2 }],
+          eventSelections: [{ name: "Resepsi", attending: true }],
+        },
+      },
+    });
+    const legacy = await app.inject({
+      headers: { cookie: session.cookie },
+      method: "GET",
+      url: `/api/admin/rsvps/${body.rsvp.id}`,
+    });
+    expect(legacy.json().history[0]).toMatchObject({
+      changes: [],
+      summary: ["Hadir · 3 orang (2 dewasa, 1 anak) · Resepsi 0"],
+    });
     await prisma.adminUser.update({
       where: { id: session.owner.id },
       data: { role: "CHECKIN_STAFF" },
@@ -739,6 +767,12 @@ describe("admin RSVP HTTP integration", () => {
       version: 2,
     });
     expect(clearedDetail.json().rsvp.adminUser).toBeUndefined();
+    const guestEntry = clearedDetail
+      .json()
+      .history.find((entry: { revision: number }) => entry.revision === 2);
+    expect(guestEntry.actorEmail).toBeNull();
+    for (const change of guestEntry.changes)
+      expect(change.before).not.toBe(change.after);
     expect(clearedDetail.json().rsvp.overrideReason).toBeUndefined();
 
     const laterOwnerOverride = await app.inject({

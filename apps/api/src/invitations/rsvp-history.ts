@@ -200,6 +200,134 @@ export function sameRsvpValues(
   );
 }
 
+type HistorySnapshot = {
+  status: "ACCEPTED" | "DECLINED" | "PENDING" | null;
+  adults: number;
+  children: number;
+  total: number;
+  events: { name: string; count: number }[];
+  dietaryNotes: string | null;
+};
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+const peopleCount = (value: unknown, fallback: number) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : fallback;
+
+// Stored snapshots predate several shapes (named attendees, party modes, "CHILD"); read them leniently.
+function parseHistorySnapshot(value: unknown): HistorySnapshot | null {
+  const values = record(value);
+  if (!values) return null;
+  const status =
+    values.status === "ACCEPTED" ||
+    values.status === "DECLINED" ||
+    values.status === "PENDING"
+      ? values.status
+      : null;
+  let adults = 0,
+    children = 0;
+  for (const item of Array.isArray(values.attendees) ? values.attendees : []) {
+    const attendee = record(item);
+    if (!attendee) continue;
+    const quantity = peopleCount(attendee.quantity, 1);
+    if (attendee.type === "ADDITIONAL_CHILD" || attendee.type === "CHILD")
+      children += quantity;
+    else adults += quantity;
+  }
+  const events = (
+    Array.isArray(values.eventSelections) ? values.eventSelections : []
+  ).flatMap((item) => {
+    const selection = record(item);
+    return selection?.attending === true && typeof selection.name === "string"
+      ? [
+          {
+            name: selection.name,
+            count: peopleCount(selection.expectedAttendeeCount, 0),
+          },
+        ]
+      : [];
+  });
+  const dietaryNotes =
+    typeof values.dietaryNotes === "string" && values.dietaryNotes.trim()
+      ? values.dietaryNotes
+      : null;
+  return {
+    status,
+    adults,
+    children,
+    total: adults + children,
+    events,
+    dietaryNotes,
+  };
+}
+
+const attendanceLabel = (status: HistorySnapshot["status"]) =>
+  status === "ACCEPTED"
+    ? "Hadir"
+    : status === "DECLINED"
+      ? "Tidak hadir"
+      : "Belum menjawab";
+const eventsLabel = (events: HistorySnapshot["events"]) =>
+  events.map((event) => `${event.name} ${event.count}`).join(" · ");
+
+function snapshotSummary(snapshot: HistorySnapshot): string[] {
+  if (snapshot.status !== "ACCEPTED") return [attendanceLabel(snapshot.status)];
+  const people = `${snapshot.total} orang (${snapshot.adults} dewasa${
+    snapshot.children ? `, ${snapshot.children} anak` : ""
+  })`;
+  return [
+    ["Hadir", people, eventsLabel(snapshot.events)].filter(Boolean).join(" · "),
+    ...(snapshot.dietaryNotes
+      ? [`Catatan makanan: ${snapshot.dietaryNotes}`]
+      : []),
+  ];
+}
+
+/** Read-side wording for one stored revision: a summary for the first answer, otherwise only what changed. */
+export function describeRsvpHistory(
+  previous: unknown,
+  updated: unknown,
+): { summary: string[]; changes: RsvpHistoryChange[] } {
+  const after = parseHistorySnapshot(updated);
+  if (!after) return { summary: [], changes: [] };
+  const before = parseHistorySnapshot(previous);
+  if (!before) return { summary: snapshotSummary(after), changes: [] };
+  const fields: [
+    keyof HistorySnapshot,
+    string,
+    (s: HistorySnapshot) => string,
+  ][] = [
+    ["status", "Kehadiran", (s) => attendanceLabel(s.status)],
+    ["total", "Jumlah hadir", (s) => `${s.total} orang`],
+    ["adults", "Dewasa", (s) => `${s.adults} dewasa`],
+    ["children", "Anak", (s) => `${s.children} anak`],
+    ["events", "Acara", (s) => eventsLabel(s.events) || "Tidak ada"],
+    ["dietaryNotes", "Catatan makanan", (s) => s.dietaryNotes ?? "Tidak ada"],
+  ];
+  const changes = fields
+    .filter(
+      ([field]) =>
+        after.status === "ACCEPTED" ||
+        field === "status" ||
+        field === "dietaryNotes",
+    )
+    .map(([field, label, show]) => ({
+      field,
+      label,
+      before: show(before),
+      after: show(after),
+    }))
+    .filter((change) => change.before !== change.after);
+  // A revision that changed only attribution or reason still shows the answer it kept.
+  return changes.length
+    ? { summary: [], changes }
+    : { summary: snapshotSummary(after), changes: [] };
+}
+
 export function rsvpHistoryDiff(
   before: RsvpHistoryValues | null,
   after: RsvpHistoryValues,

@@ -42,11 +42,23 @@ test("real DTO fields, exact navigation and backend event order", async ({
     "4 (25%)",
     "3 (19%)",
   ]);
-  await expect(page.getByRole("table").locator("tbody tr")).toHaveText([
-    // Undangan (from the invitation overview), then Akan hadir.
-    "Wedding ceremony10 undangan11 orang",
-    "Reception9 undangan6 orang",
+  const attendance = page.getByRole("table", { name: "Akan hadir per acara" });
+  await expect(attendance.getByRole("columnheader")).toHaveText([
+    "Acara",
+    "Sudah pasti hadir",
+    "Belum menjawab",
+    "Perkiraan total",
   ]);
+  await expect(attendance.locator("tbody tr")).toHaveText([
+    "Wedding ceremony11 orang · 5 undangan3 undangan · ± 7 orang± 18 orang",
+    // Every pending invitation answered: the total is exact.
+    "Reception6 orang · 4 undangan0 undangan6 orang",
+  ]);
+  await expect(
+    page.getByText(
+      "Perkiraan menganggap pasangan dan anak ikut. Angka berubah saat tamu menjawab.",
+    ),
+  ).toBeVisible();
   const nav = page.getByRole("navigation");
   for (const [label, path] of [
     ["Dashboard", "/"],
@@ -119,7 +131,7 @@ test("zero and empty attendance remain valid data", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Impor undangan", exact: true }),
   ).toHaveAttribute("href", "/invitations/import");
-  await expect(page.getByText("Belum ada tamu yang akan hadir")).toBeVisible();
+  await expect(page.getByText("Belum ada acara aktif")).toBeVisible();
 });
 for (const [email, title] of [
   ["dashboard-error@example.com", "Belum dapat memuat ringkasan"],

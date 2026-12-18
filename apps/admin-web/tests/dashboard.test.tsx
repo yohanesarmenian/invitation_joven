@@ -1,14 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
-const { dashboard, invitations, session } = vi.hoisted(() => ({
+const { dashboard, session } = vi.hoisted(() => ({
   dashboard: vi.fn(),
-  invitations: vi.fn(),
   session: vi.fn(),
-}));
-vi.mock("../src/invitations/server-invitations", async (original) => ({
-  ...(await original<object>()),
-  getInvitations: invitations,
 }));
 vi.mock("../src/dashboard/server-dashboard", () => ({
   getDashboard: dashboard,
@@ -41,17 +36,23 @@ const data: AdminDashboardResponse = {
     {
       event: { id: "b", slug: "z", name: "Z ceremony" },
       expectedAttendeeCount: 11,
+      acceptedInvitations: 5,
+      pendingInvitations: 3,
+      pendingEstimate: 7,
+      estimatedTotal: 18,
     },
     {
       event: { id: "a", slug: "a", name: "A reception" },
       expectedAttendeeCount: 6,
+      acceptedInvitations: 2,
+      pendingInvitations: 0,
+      pendingEstimate: 0,
+      estimatedTotal: 6,
     },
   ],
 };
 beforeEach(() => {
   dashboard.mockReset();
-  invitations.mockReset();
-  invitations.mockResolvedValue({ kind: "unavailable" });
   session.mockReset();
   session.mockResolvedValue({
     kind: "authenticated",
@@ -59,9 +60,7 @@ beforeEach(() => {
   });
 });
 it("leads with RSVP progress, then linked invitation counts, and preserves event order", () => {
-  const html = renderToStaticMarkup(
-    <Dashboard data={data} eligible={{ a: 4, b: 7 }} />,
-  );
+  const html = renderToStaticMarkup(<Dashboard data={data} />);
   const kpis = [
     ...html.matchAll(
       /data-testid="metric"[^>]*>[\s\S]*?<dt[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a><\/dt><dd[^>]*>([^<]*)/g,
@@ -77,12 +76,23 @@ it("leads with RSVP progress, then linked invitation counts, and preserves event
   expect(html.indexOf("Progres RSVP")).toBeLessThan(
     html.indexOf('data-testid="metric"'),
   );
-  expect(html).toMatch(/scope="col"[^>]*>Undangan<\/th>/);
+  expect(
+    [...html.matchAll(/scope="col"[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]),
+  ).toEqual([
+    "Acara",
+    "Sudah pasti hadir",
+    "Belum menjawab",
+    "Perkiraan total",
+  ]);
   expect(html).toMatch(
-    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>7 undangan<\/td><td[^>]*>11 orang<\/td>/,
+    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>11\u00a0orang · 5\u00a0undangan<\/td><td[^>]*>3\u00a0undangan · ±\u00a07\u00a0orang<\/td><td[^>]*>±\u00a018\u00a0orang<\/td>/,
   );
+  // Nothing left to estimate: the total is exact, so no ±.
   expect(html).toMatch(
-    /scope="row"[^>]*>A reception<\/th><td[^>]*>4 undangan<\/td><td[^>]*>6 orang<\/td>/,
+    /scope="row"[^>]*>A reception<\/th><td[^>]*>6\u00a0orang · 2\u00a0undangan<\/td><td[^>]*>0\u00a0undangan<\/td><td[^>]*>6\u00a0orang<\/td>/,
+  );
+  expect(html).toContain(
+    "Perkiraan menganggap pasangan dan anak ikut. Angka berubah saat tamu menjawab.",
   );
   expect(html.indexOf("Z ceremony")).toBeLessThan(html.indexOf("A reception"));
   expect(html).not.toContain("Total Opens");
@@ -163,9 +173,7 @@ it("presents one wedding without inferring readiness from attendance", () => {
       data={{ ...data, expectedByEvent: [data.expectedByEvent[0]!] }}
     />,
   );
-  expect(html).toMatch(
-    /scope="row"[^>]*>Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11 orang<\/td>/,
-  );
+  expect(html).toMatch(/scope="row"[^>]*>Z ceremony<\/th>/);
   expect(html).not.toContain("A reception");
   expect(html).not.toMatch(/ready|configured|setup complete/i);
 });
@@ -196,7 +204,7 @@ it("renders zero KPIs and an empty attendance aggregate", () => {
   expect(html).toMatch(
     /data-hide-page-actions[\s\S]*href="\/invitations\/new">Buat undangan<\/a>[\s\S]*href="\/invitations\/import">Impor undangan<\/a>/,
   );
-  expect(html).toContain("Belum ada tamu yang akan hadir");
+  expect(html).toContain("Belum ada acara aktif");
   expect(html).not.toContain("No Events");
 });
 it("escapes event text", () => {
@@ -280,24 +288,6 @@ it("renders the generated dashboard response", async () => {
   dashboard.mockResolvedValue({ kind: "ready", data });
   expect(renderToStaticMarkup(await DashboardContent())).toContain(
     "Z ceremony",
-  );
-});
-it("fills the Undangan column from the invitation overview, or a dash without it", async () => {
-  dashboard.mockResolvedValue({ kind: "ready", data });
-  invitations.mockResolvedValue({
-    kind: "ready",
-    data: { overview: { events: [{ id: "b", eligibleHouseholds: 3 }] } },
-  });
-  const html = renderToStaticMarkup(await DashboardContent());
-  expect(html).toMatch(
-    /Z ceremony<\/th><td[^>]*>3 undangan<\/td><td[^>]*>11 orang<\/td>/,
-  );
-  expect(html).toMatch(
-    /A reception<\/th><td[^>]*>—<\/td><td[^>]*>6 orang<\/td>/,
-  );
-  invitations.mockResolvedValue({ kind: "unavailable" });
-  expect(renderToStaticMarkup(await DashboardContent())).toMatch(
-    /Z ceremony<\/th><td[^>]*>—<\/td><td[^>]*>11 orang<\/td>/,
   );
 });
 it("shell has four exact destinations, current semantics and the account menu", () => {

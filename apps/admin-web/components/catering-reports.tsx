@@ -71,6 +71,14 @@ const liveColumns: Column<CateringLive["totals"]["events"][number]>[] = [
     value: (event) => event.expected,
   },
 ];
+// Digital check-in is paused, so adjustments are usually zero; then one column says it all.
+const simpleLiveColumns: typeof liveColumns = [
+  {
+    label: "Perkiraan orang",
+    tip: "Orang yang diperkirakan hadir di acara ini menurut jawaban RSVP.",
+    value: (event) => event.expected,
+  },
+];
 
 function ColumnLabel({ label, tip }: { label: string; tip?: string }) {
   if (!tip) return label;
@@ -214,7 +222,14 @@ function statusText(status: string | null) {
 }
 
 /** Answers count invitations and names count people on them; neither is a per-event headcount. */
-function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
+function HouseholdTotals({
+  data,
+  names = true,
+}: {
+  data: CateringLive["totals"];
+  /** The live view leaves out invited names; frozen versions keep them as saved. */
+  names?: boolean;
+}) {
   const answersId = useId();
   const namesId = useId();
   const answers = [
@@ -240,15 +255,17 @@ function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
           {answers.map(([label, value]) => stat(label, value))}
         </dl>
       </section>
-      <section
-        aria-labelledby={namesId}
-        className="flex flex-col gap-2 border-t pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8"
-      >
-        <h3 id={namesId} className="font-medium">
-          Tamu diundang
-        </h3>
-        <dl>{stat("Total nama di semua undangan", data.namedInvitees)}</dl>
-      </section>
+      {names && (
+        <section
+          aria-labelledby={namesId}
+          className="flex flex-col gap-2 border-t pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8"
+        >
+          <h3 id={namesId} className="font-medium">
+            Tamu diundang
+          </h3>
+          <dl>{stat("Total nama di semua undangan", data.namedInvitees)}</dl>
+        </section>
+      )}
     </div>
   );
 }
@@ -615,11 +632,17 @@ export function CateringReports({
             </FieldSet>
             {liveMatches && (
               <>
-                <HouseholdTotals data={live.totals} />
+                <HouseholdTotals data={live.totals} names={false} />
                 <EventCounts
                   caption="Jumlah tamu terkini per acara"
                   rows={live.totals.events}
-                  columns={liveColumns}
+                  columns={
+                    live.totals.events.some(
+                      (event) => event.capacityAdjustment !== 0,
+                    )
+                      ? liveColumns
+                      : simpleLiveColumns
+                  }
                 />
                 <p className="text-sm text-muted-foreground">
                   Diperbarui pada {formatWib(live.generatedAt)} ·{" "}

@@ -14,6 +14,7 @@ import {
 import { PrismaService } from "../database/prisma.service.js";
 import { CredentialService } from "../security/credential.service.js";
 import { MAX_INVITATION_SESSIONS } from "../invitations/eligibility-policy.js";
+import { describeRsvpHistory } from "../invitations/rsvp-history.js";
 import {
   adminEligibilityFilters,
   adminOpeningFilters,
@@ -48,30 +49,6 @@ import {
   mapAdminGuestMessageItem,
 } from "./admin-guest-message-item.js";
 
-function parseRsvpHistoryChanges(
-  value: Prisma.JsonValue,
-): AdminRsvpDetailResponseDto["history"][number]["changes"] {
-  if (!Array.isArray(value)) throw new Error("Invalid RSVP history.");
-  return value.map((item) => {
-    if (
-      !item ||
-      typeof item !== "object" ||
-      Array.isArray(item) ||
-      typeof item.field !== "string" ||
-      typeof item.label !== "string" ||
-      typeof item.before !== "string" ||
-      typeof item.after !== "string"
-    )
-      throw new Error("Invalid RSVP history.");
-    return {
-      field: item.field,
-      label: item.label,
-      before: item.before,
-      after: item.after,
-    };
-  });
-}
-
 type QueryBag = Record<string, unknown>;
 
 type DashboardCountsRow = {
@@ -88,6 +65,9 @@ type ExpectedByEventRow = {
   slug: string;
   name: string;
   expectedAttendeeCount: bigint | number;
+  acceptedInvitations: bigint | number;
+  pendingInvitations: bigint | number;
+  pendingEstimate: bigint | number;
 };
 
 const INVITATION_SORT_MAP = {
@@ -471,22 +451,40 @@ export class AdminReadService {
         LEFT JOIN "rsvps" "r" ON "r"."invitation_id" = "i"."id"
         WHERE NOT EXISTS (SELECT 1 FROM walkin_registrations w WHERE w.invitation_id = "i"."id")
       `;
+        // Confirmed people come from selections; the estimate covers eligible invitations still unanswered.
         const expectedRows = await tx.$queryRaw<ExpectedByEventRow[]>`
         SELECT
           "e"."id"::text AS "eventId",
           "e"."slug",
           "e"."name",
-          COALESCE(SUM("s"."expected_attendee_count"), 0)::int AS "expectedAttendeeCount"
-        FROM "rsvp_event_selections" "s"
-        INNER JOIN "rsvps" "r" ON "r"."id" = "s"."rsvp_id"
-        INNER JOIN "invitations" "i" ON "i"."id" = "r"."invitation_id"
-        INNER JOIN "events" "e" ON "e"."id" = "s"."event_id"
-        WHERE "i"."status" = 'ACTIVE'
-          AND "r"."status" = 'ACCEPTED'
-          AND "s"."attending" = true
-          AND "e"."is_active" = true
-          AND NOT EXISTS (SELECT 1 FROM walkin_registrations w WHERE w.invitation_id = "i"."id")
-        GROUP BY "e"."id", "e"."slug", "e"."name", "e"."display_order"
+          COALESCE("x"."people", 0)::int AS "expectedAttendeeCount",
+          COALESCE("x"."households", 0)::int AS "acceptedInvitations",
+          COALESCE("p"."households", 0)::int AS "pendingInvitations",
+          COALESCE("p"."people", 0)::int AS "pendingEstimate"
+        FROM "events" "e"
+        LEFT JOIN (
+          SELECT "s"."event_id", SUM("s"."expected_attendee_count") AS "people", COUNT(*) AS "households"
+          FROM "rsvp_event_selections" "s"
+          INNER JOIN "rsvps" "r" ON "r"."id" = "s"."rsvp_id"
+          INNER JOIN "invitations" "i" ON "i"."id" = "r"."invitation_id"
+          WHERE "i"."status" = 'ACTIVE'
+            AND "r"."status" = 'ACCEPTED'
+            AND "s"."attending" = true
+            AND NOT EXISTS (SELECT 1 FROM walkin_registrations w WHERE w.invitation_id = "i"."id")
+          GROUP BY "s"."event_id"
+        ) "x" ON "x"."event_id" = "e"."id"
+        LEFT JOIN (
+          SELECT "ie"."event_id", COUNT(*) AS "households",
+            SUM(1 + CASE WHEN "i"."allow_plus_one" THEN 1 ELSE 0 END + "i"."max_additional_children") AS "people"
+          FROM "invitation_events" "ie"
+          INNER JOIN "invitations" "i" ON "i"."id" = "ie"."invitation_id"
+          LEFT JOIN "rsvps" "r" ON "r"."invitation_id" = "i"."id"
+          WHERE "i"."status" = 'ACTIVE'
+            AND ("r"."id" IS NULL OR "r"."status" = 'PENDING')
+            AND NOT EXISTS (SELECT 1 FROM walkin_registrations w WHERE w.invitation_id = "i"."id")
+          GROUP BY "ie"."event_id"
+        ) "p" ON "p"."event_id" = "e"."id"
+        WHERE "e"."is_active" = true
         ORDER BY "e"."display_order" ASC, "e"."id" ASC
       `;
 
@@ -510,6 +508,11 @@ export class AdminReadService {
           slug: row.slug,
         },
         expectedAttendeeCount: toNumber(row.expectedAttendeeCount),
+        acceptedInvitations: toNumber(row.acceptedInvitations),
+        pendingInvitations: toNumber(row.pendingInvitations),
+        pendingEstimate: toNumber(row.pendingEstimate),
+        estimatedTotal:
+          toNumber(row.expectedAttendeeCount) + toNumber(row.pendingEstimate),
       })),
       invitations: {
         active: toNumber(counts.active),
@@ -715,7 +718,9 @@ export class AdminReadService {
                 actorAdminUserId: true,
                 revision: true,
                 overrideReason: true,
-                changes: true,
+                previousValues: true,
+                updatedValues: true,
+                actorAdminUser: { select: { email: true } },
               },
             },
             attendees: {
@@ -789,11 +794,17 @@ export class AdminReadService {
     }
 
     return {
-      history: rsvp.changes.map((entry) => ({
-        ...entry,
-        createdAt: entry.createdAt.toISOString(),
-        changes: parseRsvpHistoryChanges(entry.changes),
-      })),
+      history: rsvp.changes.map(
+        ({ actorAdminUser, previousValues, updatedValues, ...entry }) => ({
+          ...entry,
+          createdAt: entry.createdAt.toISOString(),
+          actorEmail:
+            entry.actorCategory === "GUEST_LINK"
+              ? null
+              : (actorAdminUser?.email ?? null),
+          ...describeRsvpHistory(previousValues, updatedValues),
+        }),
+      ),
       rsvp: {
         adminUser: rsvp.submittedByAdminUser ?? undefined,
         attendees: rsvp.attendees.map((attendee) => ({

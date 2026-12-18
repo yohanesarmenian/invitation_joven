@@ -10,6 +10,10 @@ const data = {
     {
       event: { id: "b", slug: "z", name: "Ceremony" },
       expectedAttendeeCount: 11,
+      acceptedInvitations: 5,
+      pendingInvitations: 3,
+      pendingEstimate: 7,
+      estimatedTotal: 18,
     },
   ],
 };
@@ -67,6 +71,13 @@ it.each([
   { ...data, rsvp: { ...data.rsvp, pending: 1.5 } },
   { ...data, expectedByEvent: [{ event: {}, expectedAttendeeCount: 1 }] },
   { ...data, rsvp: { ...data.rsvp, accepted: "9" } },
+  // An older API without the estimate must not render blank columns.
+  {
+    ...data,
+    expectedByEvent: [
+      { event: data.expectedByEvent[0]!.event, expectedAttendeeCount: 11 },
+    ],
+  },
 ])("rejects malformed success %#", async (value) => {
   expect(isDashboard(value)).toBe(false);
   fetchMock.mockResolvedValue(json(value));

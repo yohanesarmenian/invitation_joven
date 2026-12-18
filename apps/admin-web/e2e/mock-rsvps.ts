@@ -10,6 +10,46 @@ const csrfRejected = new Set<string>();
 const overrideCounts = new Map<string, number>();
 const lastDetailId = new Map<string, string>();
 const invitationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+// "rsvp-history" sessions read one owner change, then the guest's first answer (newest first, like the API).
+const history: AdminRsvpDetailResponse["history"] = [
+  {
+    id: "dddddddd-dddd-4ddd-8ddd-000000000002",
+    createdAt: "2026-10-01T10:30:00.000Z",
+    action: "OWNER_OVERRIDE",
+    actorCategory: "ADMIN",
+    actorRole: "OWNER",
+    actorAdminUserId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    actorEmail: "owner@example.com",
+    revision: 2,
+    overrideReason: "Guest replied by phone",
+    summary: [],
+    changes: [
+      {
+        field: "total",
+        label: "Jumlah hadir",
+        before: "3 orang",
+        after: "2 orang",
+      },
+      { field: "children", label: "Anak", before: "1 anak", after: "0 anak" },
+    ],
+  },
+  {
+    id: "dddddddd-dddd-4ddd-8ddd-000000000001",
+    createdAt: "2026-10-01T03:00:00.000Z",
+    action: "INITIAL_SUBMISSION",
+    actorCategory: "GUEST_LINK",
+    actorRole: null,
+    actorAdminUserId: null,
+    actorEmail: null,
+    revision: 1,
+    overrideReason: null,
+    summary: [
+      "Hadir · 3 orang (2 dewasa, 1 anak) · Reception 3",
+      "Catatan makanan: Vegetarian",
+    ],
+    changes: [],
+  },
+];
 
 function stateKey(email: string, id: string) {
   return `${email}:${id}`;
@@ -181,8 +221,21 @@ export async function mockRsvps(
     }
     response.end(
       JSON.stringify({
-        history: [],
-        rsvp: detailFor(session.email, id ?? rsvpDetail.rsvp.id),
+        ...(session.email.startsWith("rsvp-guest-history")
+          ? {
+              // The guest answered last: no admin attribution to show.
+              history: history.slice(-1),
+              rsvp: {
+                ...detailFor(session.email, id ?? rsvpDetail.rsvp.id),
+                submittedByAdmin: false,
+                adminUser: undefined,
+                overrideReason: undefined,
+              },
+            }
+          : {
+              history: session.email.startsWith("rsvp-history") ? history : [],
+              rsvp: detailFor(session.email, id ?? rsvpDetail.rsvp.id),
+            }),
       }),
     );
     return true;

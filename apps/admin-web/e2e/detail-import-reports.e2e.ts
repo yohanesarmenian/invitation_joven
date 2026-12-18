@@ -163,3 +163,94 @@ test("Laporan paints from server data in two tabs", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   expect(reads).toEqual([]);
 });
+
+test("Rincian per undangan filters by answer and shows people per event", async ({
+  page,
+}) => {
+  await login(page, "reports-server-rincian@example.com");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/reports?tab=rsvp");
+  const tabs = page.getByRole("navigation", {
+    name: "Saring rincian menurut jawaban RSVP",
+  });
+  // Counts sum the per-side summary; Hadir is the default.
+  await expect(tabs.getByRole("link")).toHaveText([
+    "Hadir2",
+    "Belum menjawab2",
+    "Tidak hadir1",
+    "Semua5",
+  ]);
+  await expect(tabs.getByRole("link", { name: /^Hadir/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const table = page.getByRole("table", { name: "Satu baris per undangan" });
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Undangan",
+    "RSVP",
+    "Sakramen Pernikahan",
+    "Resepsi Pernikahan",
+    "Catatan makanan",
+  ]);
+  const hendra = table
+    .getByRole("row")
+    .filter({ hasText: "Keluarga Bapak Hendra Wijaya" });
+  await expect(hendra.getByRole("cell")).toHaveText([
+    "Hadir",
+    "4",
+    "3",
+    /^Vegetarian/,
+  ]);
+  await expect(hendra.getByRole("rowheader")).toContainText(
+    "2 dewasa · 2 anak",
+  );
+  await expect(
+    hendra.getByRole("link", { name: "Keluarga Bapak Hendra Wijaya" }),
+  ).toHaveAttribute("href", "/rsvps/cccccccc-cccc-4ccc-8ccc-000000000001");
+  // Not invited to, or not attending, the first event: a dash, not a zero.
+  const sari = table.getByRole("row").filter({ hasText: "Ibu Sari Lestari" });
+  await expect(sari.getByRole("cell").nth(1)).toHaveText("—");
+  await expect(sari.getByRole("rowheader")).toContainText("1 dewasa");
+  await expect(sari.getByRole("rowheader")).not.toContainText("anak");
+  // Only a note the clamp cuts off gets the toggle.
+  await expect(sari.getByRole("button", { name: "Selengkapnya" })).toHaveCount(
+    0,
+  );
+  const more = hendra.getByRole("button", { name: "Selengkapnya" });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(more).toHaveText("Selengkapnya ▾");
+  await more.click();
+  const less = hendra.getByRole("button", { name: "Tutup" });
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  await expect(less).toHaveText("Tutup ▴");
+  await expect(hendra).toContainText("membawa kereta bayi.");
+  await less.click();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+
+  await tabs.getByRole("link", { name: /^Semua/ }).click();
+  await expect(table.getByRole("row")).toHaveCount(6);
+  // No RSVP row yet: the name opens the invitation instead.
+  await expect(
+    table.getByRole("link", { name: "Keluarga Tono" }),
+  ).toHaveAttribute(
+    "href",
+    "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000004",
+  );
+  const pending = table.getByRole("row").filter({ hasText: "Bapak Yusuf" });
+  await expect(pending.getByRole("rowheader")).not.toContainText("dewasa");
+  await expect(pending.getByRole("cell").nth(1)).toHaveText("—");
+  await tabs.getByRole("link", { name: /^Tidak hadir/ }).click();
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table).toContainText("Keluarga Rudi");
+
+  // One event chosen: one people column.
+  await tabs.getByRole("link", { name: /^Hadir/ }).click();
+  await page.getByRole("combobox", { name: "Acara", exact: true }).click();
+  await page.getByRole("option", { name: "Resepsi Pernikahan" }).click();
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Undangan",
+    "RSVP",
+    "Resepsi Pernikahan",
+    "Catatan makanan",
+  ]);
+});

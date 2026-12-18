@@ -5706,6 +5706,15 @@
               "maximum": 100,
               "type": "number"
             }
+          },
+          {
+            "description": "Only rows with this RSVP status (no RSVP counts as PENDING). Meant for kind=RSVP. Export is never status-filtered.",
+            "required": false,
+            "name": "rsvpStatus",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10313,11 +10322,24 @@
             "type": "string",
             "nullable": true
           },
+          "summary": {
+            "description": "Indonesian summary of the saved answer. Filled when the entry has no earlier answer to compare, or nothing visible changed; empty otherwise.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "changes": {
+            "description": "Indonesian before/after of the answer fields that changed (Kehadiran, Jumlah hadir, Dewasa, Anak, Acara, Catatan makanan), derived at read time from the stored snapshots.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminRsvpHistoryChangeDto"
             }
+          },
+          "actorEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Email of the admin who made the change; null for guest-link changes or a removed admin."
           }
         },
         "required": [
@@ -10329,7 +10351,9 @@
           "actorAdminUserId",
           "revision",
           "overrideReason",
-          "changes"
+          "summary",
+          "changes",
+          "actorEmail"
         ]
       },
       "AdminRsvpInvitationSummaryDto": {
@@ -10603,12 +10627,37 @@
           },
           "expectedAttendeeCount": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Confirmed people: accepted RSVPs attending this event."
+          },
+          "acceptedInvitations": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Eligible invitations that answered Hadir for this event."
+          },
+          "pendingInvitations": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Eligible invitations without an answer (no RSVP or PENDING)."
+          },
+          "pendingEstimate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Maximum people from pending invitations: 1, plus 1 when a partner is allowed, plus the expected children."
+          },
+          "estimatedTotal": {
+            "type": "number",
+            "minimum": 0,
+            "description": "expectedAttendeeCount + pendingEstimate."
           }
         },
         "required": [
           "event",
-          "expectedAttendeeCount"
+          "expectedAttendeeCount",
+          "acceptedInvitations",
+          "pendingInvitations",
+          "pendingEstimate",
+          "estimatedTotal"
         ]
       },
       "AdminDashboardResponseDto": {
@@ -10621,6 +10670,7 @@
             "$ref": "#/components/schemas/AdminDashboardRsvpMetricsDto"
           },
           "expectedByEvent": {
+            "description": "One row per active event in display order, zeros included. Active, non-walk-in invitations only.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminDashboardExpectedByEventDto"
@@ -13188,6 +13238,23 @@
           "sides"
         ]
       },
+      "ReportRowEventCountDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedAttendeeCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "eventId",
+          "expectedAttendeeCount"
+        ]
+      },
       "ReportRowDto": {
         "type": "object",
         "properties": {
@@ -13212,6 +13279,29 @@
               "ACCEPTED",
               "DECLINED"
             ]
+          },
+          "rsvpId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The invitation's RSVP, for the RSVP detail link; null before any answer."
+          },
+          "adultCount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Adults in the RSVP (every attendee that is not a child)."
+          },
+          "childCount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Children in the RSVP: ADDITIONAL_CHILD plus named invitees in the CHILD category."
+          },
+          "eventCounts": {
+            "description": "kind=RSVP: people per attending event of an accepted RSVP, in event display order and the same event scope as eventId. Empty for other kinds.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRowEventCountDto"
+            }
           },
           "dietaryNotes": {
             "type": "string",
@@ -13263,6 +13353,10 @@
           "displayName",
           "invitationStatus",
           "rsvpStatus",
+          "rsvpId",
+          "adultCount",
+          "childCount",
+          "eventCounts",
           "dietaryNotes",
           "rsvpHouseholdSize",
           "eventId",

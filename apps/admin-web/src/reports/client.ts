@@ -23,6 +23,7 @@ import {
   type Filters,
   type ReportKind,
   type RsvpPolicyUpdate,
+  type RsvpStatusFilter,
 } from "./contract";
 // Named re-exports: Next rejects `export *` in a client boundary.
 export { isSummary } from "./contract";
@@ -35,6 +36,7 @@ export type {
   ReportKind,
   ReportList,
   RsvpPolicy,
+  RsvpStatusFilter,
   RsvpPolicyUpdate,
   Summary,
 } from "./contract";
@@ -82,11 +84,24 @@ export const summary = (f: Filters) =>
       }),
     isSummary,
   );
-export const list = (f: Filters, kind: ReportKind, page: number) =>
+export const list = (
+  f: Filters,
+  kind: ReportKind,
+  page: number,
+  rsvpStatus?: RsvpStatusFilter,
+) =>
   run(
     () =>
       client().GET("/api/admin/reports/households", {
-        params: { query: { ...f, kind, page, pageSize: 25 } },
+        params: {
+          query: {
+            ...f,
+            kind,
+            page,
+            pageSize: 25,
+            ...(rsvpStatus && { rsvpStatus }),
+          },
+        },
         signal: AbortSignal.timeout(20_000),
       }),
     isReportList,

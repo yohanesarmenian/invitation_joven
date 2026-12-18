@@ -844,6 +844,254 @@ describe("OWNER reporting with PostgreSQL", () => {
     ])
       expect(list.body.includes(key)).toBe(false);
   });
+  it("filters Rincian rows by RSVP status and counts adults, children and people per event", async () => {
+    const list = async (query: string) => {
+      const response = await get(`/api/admin/reports/households?${query}`);
+      expect(response.statusCode, query).toBe(200);
+      return response.json();
+    };
+    const accepted = await list(`rsvpStatus=ACCEPTED&eventId=${eventId}`);
+    expect(accepted.page.totalItems).toBe(2);
+    expect(accepted.items).toEqual([
+      expect.objectContaining({
+        displayName: "Accepted A",
+        rsvpId: expect.any(String),
+        adultCount: 1,
+        childCount: 2,
+        eventCounts: [{ eventId, expectedAttendeeCount: 3 }],
+      }),
+      expect.objectContaining({
+        displayName: "Accepted B",
+        eventCounts: [{ eventId, expectedAttendeeCount: 4 }],
+      }),
+    ]);
+    const pending = await list(`rsvpStatus=PENDING&eventId=${eventId}`);
+    expect(pending.items).toEqual([
+      expect.objectContaining({
+        displayName: "No response",
+        rsvpId: null,
+        adultCount: 0,
+        childCount: 0,
+        eventCounts: [],
+      }),
+    ]);
+    expect(
+      (await list(`rsvpStatus=DECLINED&eventId=${eventId}`)).items.map(
+        (row: { displayName: string }) => row.displayName,
+      ),
+    ).toEqual(["Declined"]);
+    // Without an event filter every in-scope event is listed, in display order.
+    const historical = await list(
+      "rsvpStatus=ACCEPTED&archived=include&pageSize=100",
+    );
+    expect(
+      historical.items.find(
+        (row: { displayName: string }) => row.displayName === "Accepted A",
+      ).eventCounts,
+    ).toEqual([
+      { eventId, expectedAttendeeCount: 3 },
+      { eventId: otherEventId, expectedAttendeeCount: 1 },
+    ]);
+    for (const status of ["accepted", "MAYBE", ""])
+      expect(
+        (await get(`/api/admin/reports/households?rsvpStatus=${status}`))
+          .statusCode,
+        status,
+      ).toBe(400);
+
+    // A named invitee in the CHILD category counts as a child.
+    const id = randomUUID();
+    await prisma.invitation.create({
+      data: {
+        id,
+        displayName: "Named child household",
+        publicTokenHash: createHash("sha256").update(id).digest("hex"),
+        invitationEvents: { create: { eventId } },
+      },
+    });
+    try {
+      const [adult, child] = await Promise.all(
+        (["ADULT", "CHILD"] as const).map((category, displayOrder) =>
+          prisma.invitee.create({
+            data: {
+              invitationId: id,
+              fullName: category,
+              category,
+              displayOrder,
+            },
+          }),
+        ),
+      );
+      await prisma.rSVP.create({
+        data: {
+          invitationId: id,
+          status: "ACCEPTED",
+          eventSelections: {
+            create: { eventId, attending: true, expectedAttendeeCount: 3 },
+          },
+          attendees: {
+            create: [
+              {
+                attendeeType: "NAMED_INVITEE",
+                inviteeId: adult!.id,
+                quantity: 1,
+              },
+              {
+                attendeeType: "NAMED_INVITEE",
+                inviteeId: child!.id,
+                quantity: 1,
+              },
+              { attendeeType: "ADDITIONAL_CHILD", quantity: 1 },
+            ],
+          },
+        },
+      });
+      expect(
+        (await list(`rsvpStatus=ACCEPTED&eventId=${eventId}`)).items,
+      ).toContainEqual(
+        expect.objectContaining({
+          displayName: "Named child household",
+          adultCount: 1,
+          childCount: 2,
+        }),
+      );
+    } finally {
+      await prisma.rSVP.deleteMany({ where: { invitationId: id } });
+      await prisma.invitee.deleteMany({ where: { invitationId: id } });
+      await prisma.invitationEvent.deleteMany({ where: { invitationId: id } });
+      await prisma.invitation.delete({ where: { id } });
+    }
+
+    const exported = await get(
+      `/api/admin/reports/export?kind=RSVP&eventId=${eventId}`,
+    );
+    const lines = exported.body.split("\r\n");
+    expect(lines[0]).toMatch(/"adultCount","childCount","Report Event"$/);
+    expect(lines.find((line) => line.includes("Accepted A"))).toMatch(
+      /"1","2","3"$/,
+    );
+  });
+  it("keeps Rincian, Katering and dashboard per-event totals equal", async () => {
+    let rincian = 0;
+    for (let page = 1, pages = 1; page <= pages; page++) {
+      const body = (
+        await get(
+          `/api/admin/reports/households?rsvpStatus=ACCEPTED&pageSize=100&page=${page}`,
+        )
+      ).json();
+      pages = body.page.totalPages;
+      for (const row of body.items as {
+        eventCounts: { eventId: string; expectedAttendeeCount: number }[];
+      }[])
+        rincian +=
+          row.eventCounts.find((count) => count.eventId === eventId)
+            ?.expectedAttendeeCount ?? 0;
+    }
+    const catering = (
+      await get(`/api/admin/reports/catering/live?eventId=${eventId}`)
+    ).json();
+    const dashboard = (await get("/api/admin/dashboard")).json();
+    expect(rincian).toBe(7);
+    expect(catering.totals.events[0].rsvpExpected).toBe(rincian);
+    expect(
+      dashboard.expectedByEvent.find(
+        (row: { event: { id: string } }) => row.event.id === eventId,
+      ).expectedAttendeeCount,
+    ).toBe(rincian);
+  });
+  it("estimates pending invitations per active event on the dashboard", async () => {
+    const base = randomInt(1, 900_000_000);
+    const [estimate, empty] = await Promise.all(
+      ["Estimate", "Empty"].map((name, offset) =>
+        prisma.event.create({
+          data: {
+            slug: `reports-${randomUUID()}`,
+            name,
+            displayOrder: base + offset,
+          },
+        }),
+      ),
+    );
+    const created: string[] = [];
+    const invite = async (
+      data: {
+        status?: "ACTIVE" | "ARCHIVED";
+        allowPlusOne?: boolean;
+        maxAdditionalChildren?: number;
+      },
+      rsvp?: "ACCEPTED" | "DECLINED",
+    ) => {
+      const id = randomUUID();
+      created.push(id);
+      await prisma.invitation.create({
+        data: {
+          id,
+          ...data,
+          displayName: `Estimate ${created.length}`,
+          publicTokenHash: createHash("sha256").update(id).digest("hex"),
+          invitationEvents: { create: { eventId: estimate!.id } },
+        },
+      });
+      if (rsvp)
+        await prisma.rSVP.create({
+          data: {
+            invitationId: id,
+            status: rsvp,
+            ...(rsvp === "ACCEPTED"
+              ? {
+                  eventSelections: {
+                    create: {
+                      eventId: estimate!.id,
+                      attending: true,
+                      expectedAttendeeCount: 5,
+                    },
+                  },
+                }
+              : {}),
+          },
+        });
+    };
+    try {
+      await invite({ allowPlusOne: true }); // partner: 2
+      await invite({ maxAdditionalChildren: 3 }); // children: 4
+      await invite({}); // neither: 1
+      await invite(
+        { allowPlusOne: true, maxAdditionalChildren: 2 },
+        "DECLINED",
+      );
+      await invite({ status: "ARCHIVED", allowPlusOne: true });
+      await invite({ maxAdditionalChildren: 4 }, "ACCEPTED");
+      const rows = (await get("/api/admin/dashboard")).json().expectedByEvent;
+      const row = (id: string) =>
+        rows.find((r: { event: { id: string } }) => r.event.id === id);
+      expect(row(estimate!.id)).toMatchObject({
+        expectedAttendeeCount: 5,
+        acceptedInvitations: 1,
+        pendingInvitations: 3,
+        pendingEstimate: 7,
+        estimatedTotal: 12,
+      });
+      expect(row(empty!.id)).toMatchObject({
+        expectedAttendeeCount: 0,
+        acceptedInvitations: 0,
+        pendingInvitations: 0,
+        pendingEstimate: 0,
+        estimatedTotal: 0,
+      });
+      expect(row(otherEventId)).toBeUndefined();
+    } finally {
+      await prisma.rSVP.deleteMany({
+        where: { invitationId: { in: created } },
+      });
+      await prisma.invitationEvent.deleteMany({
+        where: { invitationId: { in: created } },
+      });
+      await prisma.invitation.deleteMany({ where: { id: { in: created } } });
+      await prisma.event.deleteMany({
+        where: { id: { in: [estimate!.id, empty!.id] } },
+      });
+    }
+  });
   it("exports the same filtered rows with formula safety and blocks staff/anonymous/invalid queries", async () => {
     const result = await get(
       `/api/admin/reports/export?kind=CHECKIN&eventId=${eventId}`,
@@ -913,6 +1161,8 @@ describe("OWNER reporting with PostgreSQL", () => {
       "Nama undangan",
       "Status RSVP",
       "Status undangan",
+      "Dewasa",
+      "Anak",
       "Report Event",
       "Catatan makanan",
     ]);
@@ -929,9 +1179,11 @@ describe("OWNER reporting with PostgreSQL", () => {
       "Tidak Hadir",
       "Belum Menjawab",
     ]);
-    expect(active.getColumn(4).values.slice(2)).toEqual([3, 4, 0, 0]);
-    expect(active.getCell("E2").value).toBe('  =HYPERLINK("synthetic")');
-    expect(active.getCell("E2").type).toBe(ExcelJS.ValueType.String);
+    expect(active.getColumn(4).values.slice(2)).toEqual([1, 1, 0, 0]);
+    expect(active.getColumn(5).values.slice(2)).toEqual([2, 2, 0, 0]);
+    expect(active.getColumn(6).values.slice(2)).toEqual([3, 4, 0, 0]);
+    expect(active.getCell("G2").value).toBe('  =HYPERLINK("synthetic")');
+    expect(active.getCell("G2").type).toBe(ExcelJS.ValueType.String);
     expect(activeSummary.getRow(2).values).toEqual([
       undefined,
       "Report Event",
@@ -948,6 +1200,8 @@ describe("OWNER reporting with PostgreSQL", () => {
       "Archived A",
       "Hadir",
       "Arsip",
+      1,
+      2,
       5,
       '  =HYPERLINK("synthetic")',
     ]);
@@ -960,8 +1214,8 @@ describe("OWNER reporting with PostgreSQL", () => {
 
     const [other, otherSummary] = await download(`eventId=${otherEventId}`);
     expect(other.rowCount).toBe(2);
-    expect(other.getCell("D1").value).toBe("Other report event");
-    expect(other.getCell("D2").value).toBe(1);
+    expect(other.getCell("F1").value).toBe("Other report event");
+    expect(other.getCell("F2").value).toBe(1);
     expect(otherSummary.getRow(2).values).toEqual([
       undefined,
       "Other report event",

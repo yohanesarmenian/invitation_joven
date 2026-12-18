@@ -10,6 +10,7 @@ import { PageError, ReadError } from "./page-error";
 import { InfoTip } from "./info-tip";
 import { MessageStatusBadge } from "./status-badge";
 import { MessageModerationActions } from "./message-moderation-actions";
+import { ClampedText } from "./clamped-text";
 import { Button } from "./ui/button";
 import {
   Table,
@@ -252,13 +253,12 @@ export function MessageList({
                     role="cell"
                     className="py-2 align-top whitespace-normal"
                   >
-                    <p
-                      data-testid="guest-message-text"
-                      className="line-clamp-3 max-w-md whitespace-pre-wrap wrap-anywhere md:line-clamp-2"
-                      title={item.message}
-                    >
-                      {item.message}
-                    </p>
+                    <ClampedText
+                      text={item.message}
+                      testId="guest-message-text"
+                      clamp="line-clamp-3 md:line-clamp-2"
+                      className="max-w-md"
+                    />
                     <p className="mt-1 text-xs text-muted-foreground">
                       {signature(item)}
                     </p>
@@ -295,6 +295,8 @@ export function MessageList({
                       messageId={item.id}
                       refreshHref={refreshHref}
                       name={deleteName(item)}
+                      sender={`${signature(item)} · ${item.invitation.displayName}`}
+                      message={item.message}
                       menuLabel={`Aksi untuk ucapan dari ${item.invitation.displayName}`}
                       deletedHref={`${messageListHref(
                         query,

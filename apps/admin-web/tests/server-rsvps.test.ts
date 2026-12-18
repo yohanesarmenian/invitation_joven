@@ -2,7 +2,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const { getCookie } = vi.hoisted(() => ({ getCookie: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: getCookie }) }));
 
-import { getRsvpDetail, getRsvpEvents, getRsvps } from "../src/rsvps/server-rsvps";
+import {
+  getRsvpDetail,
+  getRsvpEvents,
+  getRsvps,
+} from "../src/rsvps/server-rsvps";
 import { parseRsvpQuery } from "../src/rsvps/query";
 import { failure, json } from "./fixtures";
 import { rsvpDetail, rsvpEvents, rsvpList } from "./rsvp-fixtures";
@@ -57,21 +61,22 @@ it("forwards only normalized supported RSVP queries", async () => {
   expect([...fetchMock.mock.calls[0]![0].headers.keys()]).toEqual([]);
 });
 
-it.each([getRsvpEvents, () => getRsvps(query), () => getRsvpDetail(rsvpDetail.rsvp.id)])(
-  "contains read failures %#",
-  async (read) => {
-    for (const [status, kind] of [
-      [401, "unauthenticated"],
-      [403, "forbidden"],
-      [500, "unavailable"],
-    ] as const) {
-      fetchMock.mockResolvedValue(failure("private", status));
-      expect(await read()).toEqual({ kind });
-    }
-    fetchMock.mockRejectedValue(new Error("private"));
-    expect(await read()).toEqual({ kind: "unavailable" });
-  },
-);
+it.each([
+  getRsvpEvents,
+  () => getRsvps(query),
+  () => getRsvpDetail(rsvpDetail.rsvp.id),
+])("contains read failures %#", async (read) => {
+  for (const [status, kind] of [
+    [401, "unauthenticated"],
+    [403, "forbidden"],
+    [500, "unavailable"],
+  ] as const) {
+    fetchMock.mockResolvedValue(failure("private", status));
+    expect(await read()).toEqual({ kind });
+  }
+  fetchMock.mockRejectedValue(new Error("private"));
+  expect(await read()).toEqual({ kind: "unavailable" });
+});
 
 it.each([
   {},
@@ -98,6 +103,32 @@ it("accepts detail safe metadata and rejects sensitive leakage", async () => {
   expect(await getRsvpDetail(rsvpDetail.rsvp.id)).toEqual({
     kind: "unavailable",
   });
+});
+
+it("requires the history summary and actor email the detail page renders", async () => {
+  const entry = {
+    id: "11111111-1111-4111-8111-111111111111",
+    createdAt: "2026-11-11T03:15:00Z",
+    action: "INITIAL_SUBMISSION",
+    actorCategory: "GUEST_LINK",
+    actorRole: null,
+    actorAdminUserId: null,
+    actorEmail: null,
+    revision: 1,
+    overrideReason: null,
+    summary: ["Hadir · 1 orang (1 dewasa)"],
+    changes: [],
+  };
+  fetchMock.mockResolvedValue(json({ ...rsvpDetail, history: [entry] }));
+  expect((await getRsvpDetail(rsvpDetail.rsvp.id)).kind).toBe("ready");
+  for (const key of ["summary", "actorEmail"]) {
+    const malformed: Record<string, unknown> = { ...entry };
+    delete malformed[key];
+    fetchMock.mockResolvedValue(json({ ...rsvpDetail, history: [malformed] }));
+    expect(await getRsvpDetail(rsvpDetail.rsvp.id)).toEqual({
+      kind: "unavailable",
+    });
+  }
 });
 
 it("rejects invalid RSVP detail ids before calling the backend", async () => {

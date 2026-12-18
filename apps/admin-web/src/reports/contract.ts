@@ -14,6 +14,11 @@ export type ReportKind = NonNullable<
     ApiPaths["/api/admin/reports/households"]["get"]["parameters"]["query"]
   >["kind"]
 >;
+export type RsvpStatusFilter = NonNullable<
+  NonNullable<
+    ApiPaths["/api/admin/reports/households"]["get"]["parameters"]["query"]
+  >["rsvpStatus"]
+>;
 export const obj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 export const count = (v: unknown) =>
@@ -69,6 +74,16 @@ export const isReportList = (v: unknown): v is ReportList =>
       (r.invitationStatus === "ACTIVE" || r.invitationStatus === "ARCHIVED") &&
       ["PENDING", "ACCEPTED", "DECLINED"].includes(String(r.rsvpStatus)) &&
       count(r.rsvpHouseholdSize) &&
+      nullableText(r.rsvpId) &&
+      count(r.adultCount) &&
+      count(r.childCount) &&
+      Array.isArray(r.eventCounts) &&
+      r.eventCounts.every(
+        (c) =>
+          obj(c) &&
+          typeof c.eventId === "string" &&
+          count(c.expectedAttendeeCount),
+      ) &&
       nullableText(r.dietaryNotes) &&
       nullableText(r.eventId) &&
       nullableText(r.eventName) &&

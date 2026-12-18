@@ -166,7 +166,10 @@ function isHistoryEntry(entry: unknown) {
     typeof entry.actorCategory === "string" &&
     (entry.actorRole === null || typeof entry.actorRole === "string") &&
     (entry.actorAdminUserId === null || isUuid(entry.actorAdminUserId)) &&
+    (entry.actorEmail === null || typeof entry.actorEmail === "string") &&
     positiveCount(entry.revision) &&
+    Array.isArray(entry.summary) &&
+    entry.summary.every((line) => typeof line === "string") &&
     (entry.overrideReason === null ||
       typeof entry.overrideReason === "string") &&
     Array.isArray(entry.changes) &&

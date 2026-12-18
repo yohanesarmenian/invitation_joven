@@ -40,7 +40,13 @@ export function isDashboard(value: unknown): value is AdminDashboardResponse {
         typeof row.event.id === "string" &&
         typeof row.event.slug === "string" &&
         typeof row.event.name === "string" &&
-        count(row.expectedAttendeeCount),
+        [
+          row.expectedAttendeeCount,
+          row.acceptedInvitations,
+          row.pendingInvitations,
+          row.pendingEstimate,
+          row.estimatedTotal,
+        ].every(count),
     )
   );
 }
