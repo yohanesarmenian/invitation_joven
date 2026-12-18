@@ -156,7 +156,7 @@ test("detail: the owner's prompt survives a refresh and a double confirm records
   await page.goto(`/invitations/${ID(1)}`);
   await expect(page.getByTestId("send-status")).toContainText("Belum dikirim");
   await expect(prompt(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   const url = await handOff(page, opened, () =>
     page.getByRole("button", { name: "Buka WhatsApp", exact: true }).click(),
   );
@@ -190,13 +190,65 @@ test("detail: the owner's prompt survives a refresh and a double confirm records
   await expect(prompt(page)).toHaveCount(0);
 });
 
+test("detail: a message sent through any channel is marked once after Salin Pesan", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: "http://localhost:3001",
+  });
+  const opened = await interceptWhatsApp(page);
+  const writes = statusWrites(page);
+  await login(page, "owner-copy-send@example.com");
+  await page.goto(`/invitations/${ID(1)}`);
+  await expect(prompt(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
+  // Ready to mark as soon as the message is prepared, without opening WhatsApp.
+  await expect(prompt(page)).toContainText("Sudah mengirim pesan ini?");
+  await expect(
+    prompt(page).getByRole("button", { name: "Belum terkirim" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Salin Pesan", exact: true }).click();
+  await expect(prompt(page)).toContainText("Pesan disalin. Sudah dikirim?");
+  expect(writes).toEqual([]);
+
+  await prompt(page)
+    .getByRole("button", { name: "Tandai terkirim" })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(page.getByTestId("send-status")).toContainText(
+    "Ditandai terkirim",
+  );
+  await expect(prompt(page)).toHaveCount(0);
+  expect(writes).toHaveLength(1);
+  expect(opened).toHaveLength(0);
+
+  await page.goto("/invitations");
+  const sent = row(page, "Household 01");
+  await expect(
+    sent.getByTestId("invitation-sent").filter({ visible: true }),
+  ).toHaveText("Terkirim");
+  // At 1280 the mark sits beside the status badge, inside the row and width budgets.
+  expect((await sent.boundingBox())!.height).toBeLessThanOrEqual(56);
+  const table = page.getByRole("region", { name: "Tabel undangan" });
+  expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await expect(
+    row(page, "Household 02").getByTestId("invitation-sent"),
+  ).toHaveCount(0);
+});
+
 test("detail: a confirmation from a stale tab shows who recorded it first", async ({
   page,
 }) => {
   const opened = await interceptWhatsApp(page);
   await login(page, "owner-queue-duplicate-wa@example.com");
   await page.goto(`/invitations/${ID(1)}`);
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   await handOff(page, opened, () =>
     page.getByRole("button", { name: "Buka WhatsApp", exact: true }).click(),
   );
@@ -217,7 +269,7 @@ test("detail: a lost answer is retried with the same operation id", async ({
   const writes = statusWrites(page);
   await login(page, "owner-queue-savefail-wa@example.com");
   await page.goto(`/invitations/${ID(1)}`);
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   await handOff(page, opened, () =>
     page.getByRole("button", { name: "Buka WhatsApp", exact: true }).click(),
   );
@@ -346,14 +398,15 @@ test("detail: after a failed first read the owner never opens a number Ringkasan
   await setPhone(other, 1, "0812-3456-7890");
   await other.close();
 
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   const press = () =>
     page.getByRole("button", { name: "Buka WhatsApp", exact: true }).click();
   await press();
   await expect(changedTo(page)).toBeVisible();
   expect(opened).toHaveLength(0);
   expect(marks).toHaveLength(0);
-  await expect(prompt(page)).toHaveCount(0);
+  // The prepared message may be marked sent, but nothing was handed to WhatsApp.
+  await expect(prompt(page)).toContainText("Sudah mengirim pesan ini?");
 
   const url = await handOff(page, opened, press);
   expect(url.searchParams.get("phone")).toBe("6281234567890");
@@ -427,7 +480,7 @@ test("detail: opening WhatsApp for a skipped invitation keeps it Dilewati", asyn
   await page.goto(`/invitations/${ID(1)}`);
   const status = page.getByTestId("send-status");
   await expect(status).toContainText("Dilewati");
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   await handOff(page, opened, () =>
     page.getByRole("button", { name: "Buka WhatsApp", exact: true }).click(),
   );
@@ -587,7 +640,7 @@ test("detail: a message without the invitation link never opens WhatsApp or reco
   // "nolink": the general template has no [LINK UNDANGAN].
   await login(page, "owner-wa-nolink@example.com");
   await page.goto(`/invitations/${ID(1)}`);
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   await expect(page.getByLabel("Pratinjau pesan")).toHaveValue(
     "Halo Greeting 1, sampai jumpa di hari bahagia kami.",
   );
@@ -600,7 +653,7 @@ test("detail: a message without the invitation link never opens WhatsApp or reco
       { exact: false },
     ),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Salin pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Salin Pesan" }).click();
   await expect(
     page.getByText(
       "Pesan belum memuat tautan undangan ini, jadi tidak disalin.",

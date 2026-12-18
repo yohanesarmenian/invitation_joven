@@ -905,6 +905,7 @@ export class AdminReadService {
               archivedAt: true,
               createdAt: true,
               displayName: true,
+              distribution: { select: { sentAt: true } },
               greetingName: true,
               id: true,
               invitationEvents: {
@@ -949,6 +950,7 @@ export class AdminReadService {
         openCount: invitation.openCount,
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
         rsvpStatus: invitation.rsvp?.status ?? RSVPStatus.PENDING,
+        sentAt: toIsoDate(invitation.distribution?.sentAt ?? null),
         side: invitation.side,
         status: invitation.status,
         updatedAt: toIsoDateRequired(invitation.updatedAt),

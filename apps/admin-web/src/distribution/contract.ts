@@ -23,7 +23,7 @@ export const statusLabels: Record<DistributionStatus | "NEEDS_CHECK", string> =
 export const GENERAL_TEMPLATE = "Pesan umum";
 /** Said wherever a send is recorded: the dashboard only knows what the sender confirmed. */
 export const MANUAL_CONFIRMATION =
-  "Sistem tidak tahu apakah pesan benar-benar terkirim atau dibaca. Tandai terkirim setelah Anda menekan Kirim di WhatsApp.";
+  "Sistem tidak tahu apakah pesan benar-benar terkirim atau dibaca. Tandai terkirim setelah Anda benar-benar mengirimnya.";
 
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

@@ -375,6 +375,15 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     await prisma.guestMessage.create({
       data: { invitationId: invitation.id, message: "SECRET-WISH-TEXT" },
     });
+    await prisma.invitationDistribution.create({
+      data: {
+        invitationId: invitation.id,
+        sentAt: new Date("2026-12-03T00:00:00.000Z"),
+        sentByAdminUserId: owner.user.id,
+        sentLinkVersion: 1,
+        status: "SENT",
+      },
+    });
 
     const list = await send(manager, "GET", "/api/admin/invitations");
     expect(list.statusCode).toBe(200);
@@ -426,7 +435,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
     ]);
     for (const body of [list.body, detail.body]) {
       expect(body).not.toMatch(
-        /ACCEPTED|SECRET-WISH-TEXT|openCount|lastOpenedAt|checkin|rsvp"|messages/i,
+        /ACCEPTED|SECRET-WISH-TEXT|openCount|lastOpenedAt|sentAt|checkin|rsvp"|messages/i,
       );
     }
     // The OWNER still gets the full detail.

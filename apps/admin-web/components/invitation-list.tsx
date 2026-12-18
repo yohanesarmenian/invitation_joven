@@ -2,6 +2,7 @@ import { inviterLabel } from "../src/invitations/inviter";
 import { ListFooter } from "./list-footer";
 import { ReadError } from "./page-error";
 import Link from "next/link";
+import { cn } from "../lib/utils";
 import { redirect } from "next/navigation";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
 import { SESSION_ENDED_PATH } from "../src/auth/auth-state";
@@ -338,6 +339,13 @@ export function InvitationList({
                   item.eligibleEvents.length - MAX_ELIGIBLE_SESSIONS;
                 const needsEvents =
                   !item.eligibleEvents.length || extraEvents > 0;
+                const details = [
+                  sideLabel(item.side),
+                  item.inviter && inviterLabel(item.inviter),
+                  item.greetingName,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
                 // OWNER follow-up: only active invitations still waiting for an answer; the API checks the deadline.
                 const remindable =
                   owner &&
@@ -397,17 +405,27 @@ export function InvitationList({
                         {item.status === "ARCHIVED" && (
                           <span className="xl:hidden">Diarsipkan · </span>
                         )}
-                        {[
-                          sideLabel(item.side),
-                          item.inviter && inviterLabel(item.inviter),
-                          item.greetingName,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {/* From xl the Status cell shows it instead, so the row stays one sub-line tall. */}
+                        {item.sentAt && (
+                          <span className="xl:hidden">
+                            <SentMark sentAt={item.sentAt} />
+                            {details && " · "}
+                          </span>
+                        )}
+                        {details}
                       </span>
                     </TableHead>
-                    <TableCell role="cell" className="hidden xl:table-cell">
+                    <TableCell
+                      role="cell"
+                      className="hidden whitespace-nowrap xl:table-cell"
+                    >
                       <InvitationStatusBadge status={item.status} />
+                      {item.sentAt && (
+                        <SentMark
+                          sentAt={item.sentAt}
+                          className="ml-2 text-xs"
+                        />
+                      )}
                     </TableCell>
                     <TableCell
                       role="cell"
@@ -634,5 +652,27 @@ export async function InvitationResults({
         </p>
       )}
     </div>
+  );
+}
+
+/** Marked sent through any channel; the dot is a pseudo-element to spare the list's DOM budget. */
+function SentMark({
+  sentAt,
+  className,
+}: {
+  sentAt: string;
+  className?: string;
+}) {
+  return (
+    <span
+      title={`Ditandai terkirim ${formatWib(sentAt)}`}
+      data-testid="invitation-sent"
+      className={cn(
+        "font-medium text-success-foreground before:mr-1 before:inline-block before:size-1.5 before:rounded-full before:bg-success-foreground before:align-middle before:content-['']",
+        className,
+      )}
+    >
+      Terkirim
+    </span>
   );
 }

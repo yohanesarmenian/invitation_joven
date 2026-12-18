@@ -66,11 +66,11 @@ test("personal message reads the current link without recording an open and dete
   await page.getByRole("button", { name: "Simpan pesan umum" }).click();
   await expect(page.getByText("Pesan umum disimpan.")).toBeVisible();
   await page.goto(`/invitations/${household.id}`);
-  await page.getByRole("button", { name: "Siapkan pesan WhatsApp" }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
   const preview = page.getByLabel("Pratinjau pesan");
   await expect(preview).toContainText(`Halo ${household.name},`);
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   await expect
     .poll(() =>
@@ -139,7 +139,7 @@ test("personal message reads the current link without recording an open and dete
   );
   expect(rotation.status()).toBe(200);
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   await expect(page.getByText(/Tautan undangan berubah/)).toBeVisible();
   await expect(preview).toHaveValue(/^Halo /);
@@ -147,7 +147,7 @@ test("personal message reads the current link without recording an open and dete
     await page.evaluate(() => Reflect.get(window, "copiedMessages").length),
   ).toBe(1);
   await page
-    .getByRole("button", { name: "Salin pesan WhatsApp", exact: true })
+    .getByRole("button", { name: "Salin Pesan", exact: true })
     .click();
   await expect
     .poll(() =>

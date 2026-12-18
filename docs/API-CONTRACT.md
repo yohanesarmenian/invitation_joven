@@ -919,6 +919,7 @@ Response:
       ],
       "openCount": 4,
       "lastOpenedAt": "2026-09-29T10:15:00.000Z",
+      "sentAt": "2026-12-18T09:30:00.000Z",
       "rsvpDeadlineAt": "2026-12-25T16:59:59.000Z",
       "createdAt": "2026-09-17T00:00:00.000Z",
       "updatedAt": "2026-09-29T10:15:00.000Z",
@@ -947,7 +948,7 @@ Response:
 }
 ```
 
-`rsvpStatus` is the persisted RSVP status, or `PENDING` when no RSVP row exists. `eligibleEvents` includes every saved relation ordered by Event display order then UUID, including inactive sessions, legacy sets, or an empty array.
+`rsvpStatus` is the persisted RSVP status, or `PENDING` when no RSVP row exists. `sentAt` is when a sender marked the message sent (`invitation_distributions.status = SENT`), whatever channel they used, and `null` otherwise. It is the sender's own mark, not proof of delivery. `eligibleEvents` includes every saved relation ordered by Event display order then UUID, including inactive sessions, legacy sets, or an empty array.
 
 `overview` is the unfiltered **active invitation** scope from the same repeatable-read snapshot as the list and page count. `namedGuests` counts stored named invitees for active households independently from RSVP and allowances. Opening and RSVP totals count households. Each catalog Event includes the count of active households eligible for that Event, including retained inactive links and legacy eligibility. A household can contribute to several event counts, and events without eligibility have zero. Eligibility counts measure invitations, while the saved RSVP summarizes attendance separately.
 

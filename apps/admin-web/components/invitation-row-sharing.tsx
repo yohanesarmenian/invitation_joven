@@ -324,7 +324,7 @@ export function InvitationRowSharing({
         if (!controller.signal.aborted)
           if (action === "copy") toast.success("Tautan undangan disalin.");
           else
-            toast.success("Pesan WhatsApp disalin.", {
+            toast.success("Pesan disalin.", {
               description: `Template: ${assigned?.label}. ${NOT_PROOF_OF_DELIVERY}`,
             });
       } catch {
@@ -485,6 +485,11 @@ export function InvitationRowSharing({
             {prepared?.action === "whatsapp" && (
               <SendConfirmation
                 phone
+                ready={
+                  hasInvitationLink(messageText, prepared.link)
+                    ? "prepared"
+                    : undefined
+                }
                 prepared={prepared.send}
                 csrfToken={csrfToken ?? ""}
                 onChange={(send) => setPrepared({ ...prepared, send })}
