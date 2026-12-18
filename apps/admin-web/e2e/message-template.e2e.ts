@@ -1011,3 +1011,52 @@ test("on a phone the short editor keeps the example message before Simpan", asyn
   await hide.click();
   await expect(preview).toBeHidden();
 });
+
+test("both previews fill [BATAS RSVP] from the general deadline in Aturan RSVP", async ({
+  page,
+}) => {
+  let initialDeadlineAt: string | null = "2027-01-01T16:59:00.000Z";
+  await page.route("**/api/admin/rsvp-policy", (route) =>
+    route.fulfill({
+      json: {
+        version: 1,
+        allowLateEdits: false,
+        initialDeadlineAt,
+        finalEditDeadlineAt: null,
+        rsvpContactPhone: null,
+        activeExceptionCount: 0,
+        activeExceptions: [],
+      },
+    }),
+  );
+  await login(page, "msgtpl-deadline@example.com");
+  const link = "https://undangan.contoh/i/budi-sari";
+  const named = async (deadline: string) => {
+    await page.goto("/settings/message-template/new");
+    await page
+      .getByLabel("Isi pesan")
+      .fill("Jawab sebelum [BATAS RSVP]. [LINK UNDANGAN]");
+    await expect(page.getByTestId("message-template-preview")).toHaveText(
+      `Jawab sebelum ${deadline}. ${link}`,
+    );
+  };
+  const general = async (deadline: string) => {
+    await page.goto("/settings/message-template");
+    const template = page.getByRole("textbox", { name: "Pesan umum" });
+    await expect(template).toBeEditable();
+    await template.fill("Sebelum [batas rsvp]: [LINK UNDANGAN]");
+    await expect(page.getByText(`Sebelum ${deadline}: ${link}`)).toBeVisible();
+  };
+
+  await named("1 Januari 2027 pukul 23.59 WIB");
+  await general("1 Januari 2027 pukul 23.59 WIB");
+
+  initialDeadlineAt = null;
+  await named("tanpa batas waktu");
+  await general("tanpa batas waktu");
+
+  // The mock refuses this account's policy read: say where the date comes from, never invent one.
+  await page.unroute("**/api/admin/rsvp-policy");
+  await named("(batas RSVP umum dari Aturan RSVP)");
+  await general("(batas RSVP umum dari Aturan RSVP)");
+});

@@ -16,12 +16,16 @@ import {
 import { toast } from "sonner";
 import { ActionFeedback } from "./action-feedback";
 import {
-  fillMessageTemplate,
   hasInvitationLink,
   isMessageTemplate,
   MAX_MESSAGE_TEMPLATE_LENGTH,
   NO_RSVP_DEADLINE,
 } from "../src/invitations/message-template";
+import {
+  fillTemplateSample,
+  templateSample,
+  useGeneralRsvpDeadline,
+} from "../src/invitations/template-sample";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { FormActions } from "./ui/form-actions";
@@ -32,11 +36,6 @@ import { cn } from "cn";
 import { Textarea } from "./ui/textarea";
 
 const endpoint = "/api/admin/message-template";
-const sample = {
-  name: "Bapak Budi & Ibu Sari",
-  link: "https://undangan.contoh/i/budi-sari",
-  deadlineAt: "2027-01-09T07:00:00.000Z",
-};
 
 async function fetchTemplate(signal?: AbortSignal) {
   const response = await fetch(endpoint, {
@@ -131,8 +130,9 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
   }
 
   const tooLong = draft.length > MAX_MESSAGE_TEMPLATE_LENGTH;
-  const preview = fillMessageTemplate(draft, sample);
-  const missingLink = !hasInvitationLink(preview, sample.link);
+  const deadlineAt = useGeneralRsvpDeadline();
+  const preview = fillTemplateSample(draft, deadlineAt);
+  const missingLink = !hasInvitationLink(preview, templateSample.link);
   const changed = stored !== null && draft !== stored;
 
   return (
@@ -200,9 +200,10 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   [BATAS RSVP]
                 </code>{" "}
-                untuk batas waktu RSVP. Semuanya terisi otomatis. Jika undangan
-                tidak punya batas RSVP, [BATAS RSVP] menjadi “{NO_RSVP_DEADLINE}
-                ”.
+                untuk batas waktu RSVP. Semuanya terisi otomatis. [BATAS RSVP]
+                memakai batas RSVP umum dari Aturan RSVP, kecuali undangan punya
+                batas sendiri. Tanpa batas, [BATAS RSVP] menjadi “
+                {NO_RSVP_DEADLINE}”.
               </p>
               <p
                 id="message-template-count"
@@ -234,7 +235,9 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                   Pratinjau
                 </h2>
               </CardTitle>
-              <CardDescription>Contoh untuk {sample.name}.</CardDescription>
+              <CardDescription>
+                Contoh untuk {templateSample.name}.
+              </CardDescription>
             </CardHeader>
             <div className="min-h-40 rounded-lg border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap">
               {preview}
