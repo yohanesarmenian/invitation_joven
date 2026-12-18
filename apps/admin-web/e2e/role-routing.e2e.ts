@@ -117,7 +117,7 @@ async function expectCheckinHoldingRoute(
   const account = page.getByRole("navigation", { name: "Akun staf" });
   await expect(account.getByRole("link")).toHaveCount(1);
   await expect(
-    account.getByRole("link", { name: "Ubah Kata Sandi", exact: true }),
+    account.getByRole("link", { name: "Ubah kata sandi", exact: true }),
   ).toHaveAttribute("href", "/account/password");
   await expect(
     account.getByRole("button", { name: "Keluar", exact: true }),
@@ -245,8 +245,14 @@ test("forced password-change sessions cannot bypass the password route", async (
   ).toBeVisible();
 
   await expect(
-    page.getByRole("link", { name: "Kembali ke ruang kerja" }),
+    page.getByRole("link", { name: "Batal", exact: true }),
   ).toHaveCount(0);
+  // A forced change says why the user is here.
+  await expect(
+    page.getByText("Buat kata sandi baru sebelum melanjutkan.", {
+      exact: false,
+    }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Keluar" })).toBeVisible();
   for (const path of ["/", "/checkin", "/invitations"]) {
     await page.goto(path);
@@ -286,19 +292,33 @@ test("password change catches a reused or mistyped new password before sending",
     exact: true,
   });
 
+  // Each error sits under its field, marks it invalid and takes focus.
+  await submit.click();
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAttribute("aria-invalid", "true");
+  await expect(current).toHaveAccessibleDescription(
+    "Masukkan kata sandi saat ini.",
+  );
+  await expect(next).toHaveAccessibleDescription(
+    "Gunakan 15–128 karakter, termasuk spasi. Gunakan 15–128 karakter.",
+  );
   await current.fill(password);
   await next.fill(password);
   await confirm.fill(password);
   await submit.click();
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute("aria-invalid", "true");
   await expect(
-    page.getByRole("alert").filter({ hasText: "harus berbeda" }),
-  ).toHaveText("Kata sandi baru harus berbeda dari kata sandi saat ini.");
+    page.getByRole("alert").filter({ hasText: "berbeda" }),
+  ).toHaveText("Pilih kata sandi yang berbeda dari kata sandi saat ini.");
+  await expect(current).toHaveAttribute("aria-invalid", "false");
   await next.fill(replacementPassword);
   await confirm.fill(replacementPassword + "x");
   await submit.click();
+  await expect(confirm).toBeFocused();
   await expect(
-    page.getByRole("alert").filter({ hasText: "belum sama" }),
-  ).toHaveText("Kata sandi baru dan konfirmasinya belum sama.");
+    page.getByRole("alert").filter({ hasText: "tidak sama" }),
+  ).toHaveText("Kata sandi tidak sama dengan kata sandi baru.");
   expect(posts).toBe(0);
 
   await expect(next).toHaveAttribute("type", "password");
@@ -360,7 +380,7 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await signOutFromMenu(page);
   await expect(page).toHaveURL("http://localhost:3001/login");
   await expect(
-    page.getByRole("heading", { name: "Akun Staf", exact: true }),
+    page.getByRole("heading", { name: "Masuk", exact: true }),
   ).toBeVisible();
   await signIn(page, "staff@example.com");
   navigations = 0;
@@ -371,7 +391,7 @@ test("role redirects settle without loops for OWNER, staff, and forced-change se
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3001/login");
   await expect(
-    page.getByRole("heading", { name: "Akun Staf", exact: true }),
+    page.getByRole("heading", { name: "Masuk", exact: true }),
   ).toBeVisible();
   await signIn(page, "owner-change@example.com");
   navigations = 0;
@@ -395,7 +415,12 @@ test("voluntary password changes retain a route back and private page titles fol
     await expect(
       page.getByLabel("Kata sandi baru", { exact: true }),
     ).toHaveAccessibleDescription("Gunakan 15–128 karakter, termasuk spasi.");
-    const back = page.getByRole("link", { name: "Kembali ke ruang kerja" });
+    await expect(
+      page.getByText("Buat kata sandi baru sebelum melanjutkan.", {
+        exact: false,
+      }),
+    ).toHaveCount(0);
+    const back = page.getByRole("link", { name: "Batal", exact: true });
     await back.focus();
     await back.press("Enter");
     await expect(page).toHaveTitle("Dashboard · HeyJo");

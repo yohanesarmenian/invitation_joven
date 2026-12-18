@@ -1,30 +1,45 @@
 "use client";
 import { ActionFeedback } from "./action-feedback";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SESSION_ENDED, validateLogin } from "../src/auth/auth-state";
 import { signIn } from "../src/auth/browser-client";
 import { accountHome } from "../src/auth/navigation";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
+import { Checkbox } from "./ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "./ui/field";
 import { Alert } from "./ui/alert";
 export function LoginForm({
   sessionEnded = false,
   initialNotice,
+  next,
 }: {
   sessionEnded?: boolean;
   initialNotice?: string;
+  /** A validated same-origin path the visitor asked for before signing in. */
+  next?: string;
 }) {
   const [fields, setFields] = useState<
     Partial<Record<"email" | "password", string>>
   >({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const hydrated = useHydrated();
   const locked = useRef(false);
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
+  // The inputs stay disabled until hydration, so autoFocus alone would land on nothing.
+  useEffect(() => {
+    if (hydrated) emailInput.current?.focus();
+  }, [hydrated]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked.current) return;
@@ -47,7 +62,7 @@ export function LoginForm({
       window.location.replace(
         result.auth.user.mustChangePassword
           ? "/account/password"
-          : accountHome(result.auth.user.roles),
+          : (next ?? accountHome(result.auth.user.roles)),
       );
       return;
     }
@@ -89,7 +104,7 @@ export function LoginForm({
             ref={passwordInput}
             id="password"
             name="password"
-            type="password"
+            type={revealed ? "text" : "password"}
             autoComplete="current-password"
             required
             disabled={pending || !hydrated}
@@ -100,13 +115,31 @@ export function LoginForm({
             <FieldError id="password-error">{fields.password}</FieldError>
           )}
         </Field>
+        <Field orientation="horizontal">
+          <Checkbox
+            id="show-password"
+            checked={revealed}
+            onCheckedChange={(checked) => setRevealed(checked === true)}
+            disabled={pending || !hydrated}
+          />
+          <FieldLabel htmlFor="show-password">Tampilkan kata sandi</FieldLabel>
+        </Field>
         <div aria-live="polite" aria-atomic="true">
           {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
-          {pending && <p role="status">Sedang masuk…</p>}
+          {/* The button already shows this; the status is for screen readers only. */}
+          {pending && (
+            <p role="status" className="sr-only">
+              Sedang masuk…
+            </p>
+          )}
         </div>
         <Button type="submit" disabled={pending || !hydrated}>
           {pending ? "Sedang masuk…" : "Masuk"}
         </Button>
+        {/* No email reset exists: the owner sets a temporary password in Staf. */}
+        <FieldDescription className="text-center">
+          Lupa kata sandi? Minta pemilik undangan mengatur ulang akun Anda.
+        </FieldDescription>
       </FieldGroup>
     </form>
   );

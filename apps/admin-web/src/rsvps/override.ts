@@ -10,7 +10,7 @@ import { errorCode, FORBIDDEN } from "../auth/auth-state";
 import { isRsvpDetail } from "./contract";
 
 export const UNCERTAIN_RSVP_OVERRIDE =
-  "Perubahan RSVP belum terkonfirmasi. Muat ulang detail RSVP sebelum memutuskan untuk mengubahnya lagi.";
+  "Perubahan RSVP mungkin sudah tersimpan. Muat ulang detail RSVP untuk memeriksanya.";
 
 export type OverrideRsvpResult =
   | { kind: "overridden"; data: AdminRsvpDetailResponse }
@@ -44,7 +44,7 @@ async function csrfRecovery(): Promise<RetrySession> {
       kind: "csrf",
       csrfToken: session.auth.csrfToken,
       message:
-        "Halaman diperbarui. Perubahan RSVP belum disimpan; periksa formulir, lalu kirim sekali lagi.",
+        "Perubahan RSVP belum tersimpan. Tekan Periksa perubahan sekali lagi.",
     };
   return {
     kind: "rejected",

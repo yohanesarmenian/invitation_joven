@@ -248,7 +248,10 @@ export function RsvpDetail({
                       scope="row"
                       className="whitespace-normal wrap-anywhere"
                     >
-                      {attendee.displayName ?? attendeeLabel(attendee.type)}
+                      {attendee.displayName ??
+                        (attendee.type === "ADDITIONAL_CHILD"
+                          ? "Anak (tanpa nama)"
+                          : attendeeLabel(attendee.type))}
                     </TableHead>
                     {/* Only the name may break anywhere; the type label stays whole. */}
                     <TableCell className="wrap-normal">
@@ -358,8 +361,10 @@ export function RsvpDetail({
             </ol>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Belum ada perubahan tercatat. Riwayat hanya mencakup perubahan
-              sejak fitur ini tersedia.
+              {/* The summary above may already show an older owner change. */}
+              {rsvp.submittedByAdmin
+                ? "Riwayat hanya mencakup perubahan sejak fitur ini tersedia."
+                : "Belum ada perubahan tercatat."}
             </p>
           )}
         </DetailCard>

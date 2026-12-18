@@ -80,9 +80,12 @@ function InvitationOverview({
     <div className="mb-6 max-sm:order-last">
       {/* Titled so the totals never read as counts of the filtered list below. */}
       <h2 className="mb-3 text-sm font-medium text-muted-foreground">
-        Semua undangan
+        Undangan aktif
       </h2>
-      <StatGrid label="Ringkasan undangan aktif">
+      <StatGrid
+        label="Ringkasan undangan aktif"
+        columns={overview.opened === undefined && !rsvp ? 2 : 4}
+      >
         <StatCard
           label="Undangan"
           value={overview.households}
@@ -97,15 +100,23 @@ function InvitationOverview({
             hint={`${overview.unopened} belum dibuka`}
           />
         )}
-        {rsvp && (
-          <StatCard
-            label="Belum menjawab"
-            value={rsvp.pending}
-            hint={`${rsvp.accepted} hadir · ${rsvp.declined} tidak hadir`}
-          />
-        )}
+        {/* No hadir/tidak hadir subline: the RSVP tabs below already carry those counts. */}
+        {rsvp && <StatCard label="Belum menjawab" value={rsvp.pending} />}
       </StatGrid>
     </div>
+  );
+}
+
+function isFiltered(query: InvitationQuery) {
+  return Boolean(
+    query.search ||
+    query.status ||
+    query.rsvpStatus ||
+    query.eligibility ||
+    query.side ||
+    query.inviter ||
+    query.messageTemplate ||
+    query.opening,
   );
 }
 
@@ -132,16 +143,7 @@ export function InvitationList({
     ? items.filter((item) => item.status === "ARCHIVED").map((item) => item.id)
     : [];
   const selectable = activeIds.length + archivedIds.length > 0;
-  const filtered = Boolean(
-    query.search ||
-    query.status ||
-    query.rsvpStatus ||
-    query.eligibility ||
-    query.side ||
-    query.inviter ||
-    query.messageTemplate ||
-    query.opening,
-  );
+  const filtered = isFiltered(query);
   return (
     <section
       aria-label="Hasil pencarian undangan"
@@ -164,11 +166,16 @@ export function InvitationList({
                 ? `Hasil pencarian hanya berisi ${page.totalItems} undangan. Kembali ke halaman pertama untuk melihatnya.`
                 : filtered
                   ? "Coba pencarian lain atau hapus filter."
-                  : "Buat undangan pertama atau impor dari Excel."}
+                  : "Buat undangan satu per satu atau impor dari Excel."}
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <Button asChild variant="secondary">
+          <EmptyContent className="flex-row flex-wrap justify-center">
+            <Button
+              asChild
+              variant={
+                page.totalItems > 0 || filtered ? "secondary" : "default"
+              }
+            >
               <Link
                 href={
                   page.totalItems > 0
@@ -186,6 +193,13 @@ export function InvitationList({
                     : "Buat undangan"}
               </Link>
             </Button>
+            {page.totalItems === 0 && !filtered && (
+              <Button asChild variant="secondary">
+                <Link href="/invitations/import" prefetch={false}>
+                  Impor dari Excel
+                </Link>
+              </Button>
+            )}
           </EmptyContent>
         </Empty>
       ) : (
@@ -575,6 +589,16 @@ export async function InvitationResults({
   // A failed read hides the template filter and bulk assignment rather than offering an empty list.
   const templates =
     templateRead?.kind === "loaded" ? templateRead.templates : undefined;
+  // No invitations at all: zero totals and filters have nothing to say, so only the empty card shows.
+  if (result.data.page.totalItems === 0 && !isFiltered(query))
+    return (
+      <InvitationList
+        data={result.data}
+        query={query}
+        owner={owner}
+        csrfToken={csrfToken}
+      />
+    );
   return (
     <div className="flex flex-col">
       <InvitationOverview overview={result.data.overview} />
@@ -603,6 +627,12 @@ export async function InvitationResults({
         csrfToken={csrfToken}
         templates={templates}
       />
+      {/* Managers see archived rows but cannot act on them. */}
+      {!owner && (
+        <p className="-mt-3 mb-6 text-sm text-muted-foreground">
+          Arsip dan hapus dilakukan oleh pemilik.
+        </p>
+      )}
     </div>
   );
 }

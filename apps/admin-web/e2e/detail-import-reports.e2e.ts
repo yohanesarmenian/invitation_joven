@@ -37,7 +37,8 @@ test("detail header carries the name, the actions and tabs", async ({
     "Household 01",
   );
   const header = page.locator("main header").first();
-  await expect(header.getByRole("link", { name: "Ubah" })).toBeVisible();
+  // One "…" holds Ubah, Arsipkan and Hapus; sharing stays in the Bagikan card.
+  await expect(header.getByRole("link", { name: "Ubah" })).toHaveCount(0);
   await expect(
     header.getByRole("button", { name: "Aksi untuk Household 01" }),
   ).toBeVisible();
@@ -64,7 +65,7 @@ test("detail header carries the name, the actions and tabs", async ({
   await expect(page.locator("#eligible-events-title")).toBeFocused();
 });
 
-test("Impor has exactly one primary button and a dropzone", async ({
+test("Impor has one primary step once a file is chosen, and a dropzone", async ({
   page,
 }) => {
   await login(page, "import-owner@example.com");
@@ -72,7 +73,8 @@ test("Impor has exactly one primary button and a dropzone", async ({
   await expect(
     page.getByRole("button", { name: "Periksa file" }),
   ).toBeVisible();
-  await expect(primaries(page)).toHaveCount(1);
+  // Before a file is chosen nothing is primary; "Pilih file" is outline.
+  await expect(primaries(page)).toHaveCount(0);
   const dropzone = page.locator("[data-dropzone]");
   const input = dropzone.locator("input[type=file]");
   await expect(input).toHaveCount(1);

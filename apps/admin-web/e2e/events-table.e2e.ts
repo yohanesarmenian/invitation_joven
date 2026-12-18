@@ -48,7 +48,7 @@ test("Acara renders three events compactly with no client fetch", async ({
   await expect(row(page, "Makan malam keluarga")).toContainText("Nonaktif");
   // The count is RSVP answers in people, not attendance on the day.
   await expect(
-    page.getByRole("columnheader", { name: /^RSVP hadir/ }),
+    page.getByRole("columnheader", { name: /^Akan hadir/ }),
   ).toBeVisible();
   expect(await pageHeight(page)).toBeLessThan(800);
   await page.setViewportSize({ width: 375, height: 600 });
@@ -67,7 +67,7 @@ test("Ubah opens the editor sheet; a dirty close asks first", async ({
   await chooseRowAction(row(page, "Resepsi"), "Ubah");
   await expect(sheet.getByLabel("Nama acara")).toHaveValue("Resepsi");
   // Digital check-in is retired; its wording is gone from the editor.
-  await expect(sheet).toContainText("digunakan pada undangan atau RSVP.");
+  await expect(sheet).toContainText("dipakai pada undangan atau RSVP.");
   await expect(sheet.getByText(/check-in/i)).toHaveCount(0);
   await sheet.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(sheet).toHaveCount(0);
@@ -100,8 +100,8 @@ test("Kosongkan waktu is an icon button on the same row as its date and time", a
   await chooseRowAction(row(page, "Resepsi"), "Ubah");
   const sheet = page.getByRole("dialog", { name: "Ubah acara" });
   for (const [name, clearName] of [
-    ["Mulai (WIB)", "Kosongkan waktu mulai"],
-    ["Selesai (WIB)", "Kosongkan waktu selesai"],
+    ["Mulai", "Kosongkan waktu mulai"],
+    ["Selesai", "Kosongkan waktu selesai"],
   ] as const) {
     const field = wibDateTimeField(sheet, name);
     await expect(field.clear).toHaveAccessibleName(clearName);
@@ -136,7 +136,7 @@ test("event end time: any minute from the lists, and a fixed time drops its erro
       json: { error: { code: "CONFLICT", message: "Synthetic conflict" } },
     });
   });
-  const end = wibDateTimeField(sheet, "Selesai (WIB)");
+  const end = wibDateTimeField(sheet, "Selesai");
   const error = sheet.locator("#managed-endsAt-error");
   const save = sheet.getByRole("button", {
     name: "Simpan perubahan",
@@ -153,7 +153,7 @@ test("event end time: any minute from the lists, and a fixed time drops its erro
   await expect(end.time).toBeFocused();
   expect(bodies).toHaveLength(0);
 
-  await pickWibTime(sheet, "Selesai (WIB)", "13:47");
+  await pickWibTime(sheet, "Selesai", "13:47");
   await expect(end.time).toHaveValue("13.47");
   await expect(error).toHaveCount(0);
   await expect(end.time).toHaveAttribute("aria-invalid", "false");

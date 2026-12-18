@@ -176,8 +176,9 @@ test("complete workflow, actual download and multipart wire request, exact selec
     includeRowNumbers: [2, 5],
     acknowledgedWarningRowNumbers: [5],
   });
-  await expect(page.getByText(receipt.importBatch.id)).toBeVisible();
-  await expect(page.getByText("COMMITTED", { exact: true })).toBeVisible();
+  // The receipt shows counts only; batch ids and status codes are internals.
+  await expect(page.getByText(receipt.importBatch.id)).toHaveCount(0);
+  await expect(page.getByText("COMMITTED", { exact: true })).toHaveCount(0);
   expect(
     await page.evaluate(() => ({
       local: localStorage.length,
@@ -414,12 +415,12 @@ for (const operation of ["validate", "commit"] as const)
   });
 test("protected route, logout and protected revisit", async ({ page }) => {
   await page.goto("/invitations/import");
-  await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
+  await expect(page).toHaveURL(/\/login(?:\?(?:session=ended|next=\S+))?$/);
   await open(page);
   await signOutFromMenu(page);
-  await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
+  await expect(page).toHaveURL(/\/login(?:\?(?:session=ended|next=\S+))?$/);
   await page.goto("/invitations/import");
-  await expect(page).toHaveURL(/\/login(?:\?session=ended)?$/);
+  await expect(page).toHaveURL(/\/login(?:\?(?:session=ended|next=\S+))?$/);
   await expect(
     page.getByRole("heading", { name: "Pratinjau undangan" }),
   ).toHaveCount(0);
@@ -632,7 +633,7 @@ test("owner import defaults, unresolved template mapping and a new template re-c
   });
   await open(page, "msgtpl-import@example.com");
   await chooseOption(page, "Pihak bawaan", "Mempelai Wanita");
-  await chooseOption(page, "Template default", "Teman Kantor · Semua pihak");
+  await chooseOption(page, "Template bawaan", "Teman Kantor · Semua pihak");
   await expect(
     page.getByText("Hanya dipakai untuk baris yang kolomnya kosong."),
   ).toBeVisible();
@@ -791,7 +792,7 @@ test("a manager's import never sends template choices and sees ignored template 
     page.getByRole("combobox", { name: "Pihak bawaan" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("combobox", { name: "Template default" }),
+    page.getByRole("combobox", { name: "Template bawaan" }),
   ).toHaveCount(0);
   await chooseOption(page, "Pihak bawaan", "Bersama");
   await page.locator('input[type="file"]').setInputFiles(fixture);

@@ -174,9 +174,7 @@ test("separates invitation origin, signature and moderation from publication", a
   await expect(
     legacy.getByRole("link", { name: "Sample household" }),
   ).toHaveCount(1);
-  await expect(
-    legacy.getByText("Nama tidak diisi", { exact: true }),
-  ).toBeVisible();
+  await expect(legacy.getByText("Tanpa nama", { exact: true })).toBeVisible();
   await expect(rowFor("Message body 3")).toContainText("Message Guest 3");
   await expect(rowFor("Message body 5")).toContainText("Message Guest 5");
   await expect(rowFor("Message body 7")).toContainText("Tanpa nama");
@@ -187,7 +185,7 @@ test("separates invitation origin, signature and moderation from publication", a
   ).toBeVisible();
   await expect(archived).toContainText("Message Guest 4");
   for (const [row, explanation] of [
-    [legacy, "Ucapan lama ini tetap privat"],
+    [legacy, "Ucapan lama ini tidak masuk galeri"],
     [archived, "jika undangan asalnya aktif"],
   ] as const) {
     await chooseRowAction(row, "Tampilkan");
@@ -205,10 +203,10 @@ test("separates invitation origin, signature and moderation from publication", a
     // Moderation state only: the row never claims the message is published.
     await expect(row).not.toContainText("Ditampilkan");
   }
-  await expect(legacy).toContainText("Ucapan lama · privat");
+  await expect(legacy).toContainText("Ucapan lama, tidak masuk galeri");
   // Phones hide the Moderasi column; every row still states its moderation.
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const text of ["Tampil", "Ucapan lama · privat"])
+  for (const text of ["Tampil", "Ucapan lama, tidak masuk galeri"])
     await expect(
       legacy.getByText(text, { exact: true }).filter({ visible: true }),
     ).toHaveCount(1);

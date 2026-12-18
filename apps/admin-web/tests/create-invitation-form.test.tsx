@@ -105,7 +105,7 @@ it("names the deadline an invitation follows, telling unset from unavailable", (
     "Belum ada batas umum",
   );
   expect(deadlineSummary(null, false, { kind: "unavailable" })).toBe(
-    "Batas umum belum bisa dimuat",
+    "Batas waktu umum belum dapat dimuat",
   );
   expect(deadlineSummary(null, false)).toBe("Mengikuti batas umum");
   const custom = "2026-12-20T05:00:00.000Z";
@@ -123,7 +123,7 @@ it("names the deadline an invitation follows, telling unset from unavailable", (
     "Belum ada batas umum",
   );
   expect(deadlineHelp(false, { kind: "unavailable" })).toContain(
-    "belum bisa dimuat",
+    "belum dapat dimuat",
   );
   expect(deadlineHelp(false)).toBe("Kosongkan untuk mengikuti batas umum.");
 });

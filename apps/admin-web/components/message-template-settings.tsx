@@ -26,7 +26,7 @@ import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { FormActions } from "./ui/form-actions";
 import { Label } from "./ui/label";
-import { PageError } from "./page-error";
+import { LoadError } from "./page-error";
 import { CardsSkeleton } from "./skeletons";
 import { cn } from "cn";
 import { Textarea } from "./ui/textarea";
@@ -142,21 +142,19 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
         busy ? (
           <CardsSkeleton label="Memuat template pesan…" cards={[100]} />
         ) : (
-          <PageError
-            title="Belum dapat memuat template pesan"
+          <LoadError
+            subject="template pesan"
             retry={() => {
               setBusy(true);
               read();
             }}
-          >
-            Periksa koneksi Anda, lalu coba lagi.
-          </PageError>
+          />
         )
       ) : (
         <form
           onSubmit={save}
           aria-busy={busy}
-          className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start"
+          className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start"
         >
           <Card
             aria-labelledby="message-template-heading"
@@ -178,8 +176,9 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             </Label>
             <Textarea
               id="message-template"
-              rows={10}
-              className="md:min-h-100"
+              rows={6}
+              // Grows with the text where field-sizing is supported; elsewhere 6 rows that scroll.
+              className="min-h-36 field-sizing-content"
               value={draft}
               readOnly={busy}
               aria-invalid={tooLong || undefined}
@@ -201,9 +200,9 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   [BATAS RSVP]
                 </code>{" "}
-                untuk batas konfirmasi kehadiran. Semuanya terisi otomatis. Jika
-                undangan tidak punya batas RSVP, [BATAS RSVP] menjadi “
-                {NO_RSVP_DEADLINE}”.
+                untuk batas waktu RSVP. Semuanya terisi otomatis. Jika undangan
+                tidak punya batas RSVP, [BATAS RSVP] menjadi “{NO_RSVP_DEADLINE}
+                ”.
               </p>
               <p
                 id="message-template-count"
@@ -219,32 +218,15 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
             {missingLink && draft.trim() !== "" && (
               <ActionFeedback tone="warning">
                 Template belum memuat [LINK UNDANGAN]. Tamu tidak akan menerima
-                tautan undangan, jadi tidak bisa membuka undangan atau
-                konfirmasi kehadiran. Template tetap bisa disimpan.
+                tautan undangan, jadi tidak bisa membuka undangan atau menjawab
+                RSVP. Template tetap bisa disimpan.
               </ActionFeedback>
             )}
-            <FormActions>
-              {changed && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => setDraft(stored)}
-                >
-                  Batal
-                </Button>
-              )}
-              <Button
-                type="submit"
-                disabled={busy || !changed || tooLong || !draft.trim()}
-              >
-                {busy ? "Menyimpan…" : "Simpan pesan umum"}
-              </Button>
-            </FormActions>
           </Card>
+          {/* Phones read the example before Simpan; from lg it stays in view beside a long message. */}
           <Card
             aria-labelledby="message-preview-heading"
-            className="flex min-w-0 flex-col gap-3"
+            className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-16 lg:col-start-2 lg:row-span-2 lg:row-start-1"
           >
             <CardHeader>
               <CardTitle asChild>
@@ -258,6 +240,24 @@ export function MessageTemplateSettings({ csrfToken }: { csrfToken: string }) {
               {preview}
             </div>
           </Card>
+          <FormActions className="lg:col-start-1">
+            {changed && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setDraft(stored)}
+              >
+                Batal
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={busy || !changed || tooLong || !draft.trim()}
+            >
+              {busy ? "Menyimpan…" : "Simpan pesan umum"}
+            </Button>
+          </FormActions>
         </form>
       )}
     </div>

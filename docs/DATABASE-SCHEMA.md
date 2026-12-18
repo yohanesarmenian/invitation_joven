@@ -16,6 +16,10 @@ Local completion additions (15 October 2026) require no migration: reporting rea
 
 Migration `20261219090000_invitation_music_10mb` widens the `invitation_music_upload` check from 5 MiB to 10 MiB (`octet_length("uploaded_bytes") BETWEEN 1 AND 10485760`). It only replaces a CHECK constraint: no data is rewritten, and existing rows already satisfy the wider bound. The API (`MAX_MUSIC_BYTES`) and the admin form use the same 10 MiB limit. Rollback: restore the 5 MiB check only after confirming no stored MP3 exceeds 5242880 bytes.
 
+## Invitation restore activity
+
+Migration `20261220090000_invitation_restore` adds `INVITATION_RESTORED` to `admin_activity_action` (OWNER decision 2026-12-18: archive is reversible). It is additive only. The `admin_activity_events_target` CHECK already accepts it as an invitation-scoped action, and restore itself only writes the existing `status`, `archived_at`, and `updated_at` columns. Rollback: PostgreSQL cannot drop an enum value, so roll back by removing the endpoint first, then delete `INVITATION_RESTORED` activity rows and recreate the enum without it.
+
 This document describes the conceptual PostgreSQL schema. Do not create a Prisma schema in Phase 0 documentation.
 
 ## Modeling Decisions
@@ -737,7 +741,7 @@ Archive persistence rules:
 - Archive sets `status = ARCHIVED` and `archived_at` in one transaction and preserves every child and history row. Existing FKs from `Invitee`, `RSVP`, `InvitationEvent`, `CheckinPass`, and `GuestMessage` are `Restrict`, so nothing cascades.
 - The public credential is not rotated on archive. The row simply stops resolving, because public lookup requires `ACTIVE`.
 - Admin mutations against an archived invitation are rejected with `409 CONFLICT`. Read-only historical access remains available.
-- There is no unarchive operation. Nothing in the schema prevents one; the contract simply does not define one.
+- Restore (unarchive) sets `status = ACTIVE` and clears `archivedAt` under the row lock and records `INVITATION_RESTORED` (OWNER decision 2026-12-18).
 
 ## Query Patterns
 

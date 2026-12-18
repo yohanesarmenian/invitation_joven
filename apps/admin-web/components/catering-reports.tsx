@@ -26,10 +26,10 @@ import { currentSession } from "../src/auth/browser-client";
 import { ActionFeedback } from "./action-feedback";
 import { cn } from "../lib/utils";
 import { InfoTip } from "./info-tip";
-import { PageError } from "./page-error";
+import { LoadError } from "./page-error";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
-import { Card, CardTitle } from "./ui/card";
+import { Card } from "./ui/card";
 import { Checkbox } from "./ui/checkbox";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "./ui/field";
 import {
@@ -167,8 +167,8 @@ function EventCounts<Row extends EventRow>({
 }
 
 const viewLabels = {
-  LIVE: "Data terkini",
-  FROZEN: "Versi tersimpan",
+  LIVE: "Terkini",
+  FROZEN: "Versi resmi",
   CHANGES: "Perubahan",
 };
 
@@ -191,9 +191,9 @@ const reportLabels: Record<string, string> = {
   CAPACITY_ADJUSTMENT_CHANGED: "Penyesuaian kapasitas berubah",
   RECEPTION_CAPACITY_LEDGER: "Catatan penyesuaian kapasitas di lokasi",
   CHANGE_CAUSE_NOT_VERIFIABLE: "Penyebab perubahan belum dapat dipastikan",
-  INITIAL_SUBMISSION: "Jawaban pertama",
-  GUEST_UPDATE: "Perubahan oleh tamu",
-  OWNER_OVERRIDE: "Perubahan oleh pemilik",
+  INITIAL_SUBMISSION: "RSVP pertama",
+  GUEST_UPDATE: "Diubah oleh tamu",
+  OWNER_OVERRIDE: "Diubah oleh pemilik",
   EVENT_REMOVED: "Acara dihapus oleh pemilik",
   ON_SITE_RSVP: "RSVP di lokasi",
 };
@@ -219,7 +219,7 @@ function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
   const namesId = useId();
   const answers = [
     ["Undangan", data.households],
-    ["Menyatakan hadir", data.accepted],
+    ["Hadir", data.accepted],
     ["Tidak hadir", data.declined],
     ["Belum menjawab", data.pending],
   ] as const;
@@ -234,7 +234,7 @@ function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
     <div className="flex flex-col gap-4 sm:flex-row sm:gap-8">
       <section aria-labelledby={answersId} className="flex flex-col gap-2">
         <h3 id={answersId} className="font-medium">
-          Jawaban per undangan
+          RSVP per undangan
         </h3>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-8">
           {answers.map(([label, value]) => stat(label, value))}
@@ -245,9 +245,9 @@ function HouseholdTotals({ data }: { data: CateringLive["totals"] }) {
         className="flex flex-col gap-2 border-t pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8"
       >
         <h3 id={namesId} className="font-medium">
-          Tamu terdaftar
+          Tamu diundang
         </h3>
-        <dl>{stat("Nama di semua undangan", data.namedInvitees)}</dl>
+        <dl>{stat("Total nama di semua undangan", data.namedInvitees)}</dl>
       </section>
     </div>
   );
@@ -493,7 +493,7 @@ export function CateringReports({
       setFeedback(
         result.kind === "rejected"
           ? "Belum dapat memeriksa hasil penyimpanan. Muat ulang halaman, lalu periksa lagi."
-          : "Versi ini mungkin sudah tersimpan. Cek daftar versi sebelum menyimpan lagi.",
+          : "Versi ini mungkin sudah tersimpan. Periksa hasil penyimpanan sebelum menyimpan lagi.",
       );
     } else {
       setFeedback(saveFailed);
@@ -509,17 +509,10 @@ export function CateringReports({
   return (
     <>
       <Card className="flex flex-col gap-4" aria-labelledby="catering-reports">
-        <div className="flex items-center gap-1">
-          <CardTitle asChild>
-            <h2 id="catering-reports" className="text-base">
-              Laporan katering
-            </h2>
-          </CardTitle>
-          <InfoTip
-            label="Tentang laporan katering"
-            text="Jumlah tamu dihitung per acara, jadi satu orang bisa terhitung di beberapa acara. Filter di sini terpisah dari laporan RSVP dan juga menentukan cakupan versi resmi berikutnya."
-          />
-        </div>
+        {/* The Katering tab already names this card; the heading stays for screen readers. */}
+        <h2 id="catering-reports" className="sr-only">
+          Laporan katering
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           {/* Segmented control: the pressed view is raised, not a second primary button.
               Phones get three equal columns; long labels wrap inside their segment. */}
@@ -541,56 +534,59 @@ export function CateringReports({
               </Button>
             ))}
           </div>
-          {!error && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => setRefresh((value) => value + 1)}
-            >
-              Muat ulang laporan katering
-            </Button>
-          )}
+          <InfoTip
+            label="Tentang laporan katering"
+            text="Jumlah tamu dihitung per acara, jadi satu orang bisa terhitung di beberapa acara. Filter di sini terpisah dari laporan RSVP dan juga menentukan cakupan versi resmi berikutnya."
+          />
         </div>
         {error && (
-          <PageError
-            title="Belum dapat memuat laporan katering"
+          <LoadError
+            subject="laporan katering"
             retry={() => setRefresh((value) => value + 1)}
-          >
-            Periksa koneksi Anda, lalu coba lagi.
-          </PageError>
+          />
         )}
-        <ActionFeedback tone={feedback === saveFailed ? "error" : "warning"}>
+        <ActionFeedback
+          tone={feedback === saveFailed ? "error" : "warning"}
+          action={
+            conflictVersion !== undefined ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                type="button"
+                disabled={
+                  !snapshots?.[0] || snapshots[0].version < conflictVersion
+                }
+                onClick={() => {
+                  if (!snapshots?.[0] || snapshots[0].version < conflictVersion)
+                    return;
+                  setVersion(snapshots[0].version);
+                  setView("FROZEN");
+                  setConflictVersion(undefined);
+                }}
+              >
+                Tinjau versi terbaru
+              </Button>
+            ) : (
+              uncertain && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void freeze()}
+                >
+                  Periksa hasil penyimpanan
+                </Button>
+              )
+            )
+          }
+        >
           {feedback}
         </ActionFeedback>
-        {conflictVersion !== undefined && (
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={!snapshots?.[0] || snapshots[0].version < conflictVersion}
-            onClick={() => {
-              if (!snapshots?.[0] || snapshots[0].version < conflictVersion)
-                return;
-              setVersion(snapshots[0].version);
-              setView("FROZEN");
-              setConflictVersion(undefined);
-            }}
-          >
-            Tinjau versi terbaru
-          </Button>
-        )}
-        {uncertain && (
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={busy}
-            onClick={() => void freeze()}
-          >
-            Periksa hasil penyimpanan
-          </Button>
-        )}
         {view === "LIVE" ? (
           <>
-            <FieldSet disabled={busy || !!uncertain}>
+            {/* Filters wait for a working read; the retry above comes first. */}
+            <FieldSet disabled={busy || !!uncertain || error}>
               <FieldLegend className="sr-only">
                 Filter laporan katering
               </FieldLegend>
@@ -651,9 +647,7 @@ export function CateringReports({
                   }
                   onClick={() => void freeze()}
                 >
-                  {busy
-                    ? "Menyimpan…"
-                    : "Simpan jumlah tamu sebagai versi resmi"}
+                  {busy ? "Menyimpan…" : "Simpan versi resmi"}
                 </Button>
               </>
             )}
@@ -674,12 +668,10 @@ export function CateringReports({
               />
             </Field>
             {compareError && (
-              <PageError
-                title="Belum dapat memuat perbandingan"
+              <LoadError
+                subject="perbandingan"
                 retry={() => setRefresh((value) => value + 1)}
-              >
-                Periksa koneksi Anda, lalu coba lagi.
-              </PageError>
+              />
             )}
             {selected && (
               <>

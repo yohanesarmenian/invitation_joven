@@ -223,7 +223,9 @@ test("detail: a lost answer is retried with the same operation id", async ({
   );
   const confirm = prompt(page).getByRole("button", { name: "Tandai terkirim" });
   await confirm.click();
-  await expect(page.getByText(/^Belum pasti tersimpan\./)).toBeVisible();
+  await expect(
+    page.getByText(/^Status mungkin sudah tersimpan\./),
+  ).toBeVisible();
   await confirm.click();
   await expect(page.getByTestId("send-status")).toContainText(
     "Ditandai terkirim",
@@ -473,7 +475,7 @@ test("list: the owner sends an RSVP reminder, marks it once, and the send status
   await login(page, "owner-reminder@example.com");
   await setPhone(page, 1, "0812-3456-7890");
   await page.goto("/invitations");
-  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat…");
+  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat RSVP…");
   const dialog = page.getByRole("dialog", { name: "Kirim pengingat RSVP" });
   const message = dialog.getByLabel("Pesan pengingat");
   // Fixed wording: greeting, the invitation's own deadline in WIB, and its current link.
@@ -518,7 +520,7 @@ test("list: the owner sends an RSVP reminder, marks it once, and the send status
     { id: ID(1), operationId: marks[0]!.operationId },
   );
   await page.reload();
-  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat…");
+  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat RSVP…");
   await expect(
     dialog.getByTestId("reminder-history").locator("time"),
   ).toHaveCount(1);
@@ -555,13 +557,13 @@ test("list: a reminder is offered only while waiting for an answer, and a refusa
     menu.getByRole("menuitem", { name: "Kirim WhatsApp" }),
   ).toBeVisible();
   await expect(
-    menu.getByRole("menuitem", { name: "Kirim pengingat…" }),
+    menu.getByRole("menuitem", { name: "Kirim pengingat RSVP…" }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   // The server says no (answered elsewhere or past the deadline): no message, no WhatsApp.
-  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat…");
+  await chooseRowAction(row(page, "Household 01"), "Kirim pengingat RSVP…");
   const dialog = page.getByRole("dialog", { name: "Kirim pengingat RSVP" });
   await expect(dialog).toContainText(
     "Undangan ini tidak bisa diberi pengingat lagi.",

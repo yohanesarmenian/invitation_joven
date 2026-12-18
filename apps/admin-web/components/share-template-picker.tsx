@@ -45,9 +45,6 @@ export function ShareTemplatePicker({
               · hanya untuk pesan ini
             </span>
           )}
-          {choice === AS_ASSIGNED && !context.assigned && (
-            <span className="text-muted-foreground"> · belum ada template</span>
-          )}
         </dd>
       </dl>
       <Field>

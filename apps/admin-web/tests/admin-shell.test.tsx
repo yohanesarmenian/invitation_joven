@@ -108,19 +108,27 @@ it("shows admin undangan only the invitation workspace", () => {
     expect(links).not.toContain(href);
 });
 
-it("NavUser shows initials, the email and a menu with the password link and sign-out", () => {
+it("NavUser shows a generic avatar, the email once and a menu labelled with the role", () => {
   function Probe() {
     return (
       <SidebarProvider>
-        <NavUser email="owner@example.test" logout={useLogout("test-csrf")} />
+        <NavUser
+          email="owner@example.test"
+          area="owner"
+          logout={useLogout("test-csrf")}
+        />
       </SidebarProvider>
     );
   }
   const user = renderToStaticMarkup(<Probe />);
   expect(user).toContain(">Menu akun<");
   expect(user).toContain('data-slot="avatar"');
-  expect(user).toMatch(/data-slot="avatar-fallback"[^>]*>OW</);
+  expect(user).toMatch(
+    /data-slot="avatar-fallback"[^>]*><svg[^>]*lucide-user-round/,
+  );
   expect(user).toMatch(/title="owner@example\.test"[^>]*>owner@example\.test</);
+  expect(user.match(/owner@example\.test</g)).toHaveLength(1);
+  expect(user).toContain(">Pemilik<");
   expect(user).toMatch(
     /href="\/account\/password"[^>]*>[\s\S]*Ubah Kata Sandi/,
   );

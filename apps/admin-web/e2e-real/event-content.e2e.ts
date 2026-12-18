@@ -321,7 +321,7 @@ test("failed sign-out preserves material drafts and selected files until the ses
   });
   for (const message of [
     /Keluar belum dapat dipastikan/,
-    /Anda tidak memiliki akses untuk melakukan tindakan ini/,
+    /Belum dapat keluar/,
     /Pilih Keluar sekali lagi untuk keluar/,
   ]) {
     await signOutFromMenu(page);
@@ -433,21 +433,20 @@ test("event material feedback stays informational while pending and reports reje
     page.locator("[data-sonner-toast]").filter({ hasText: "Draf disimpan." }),
   ).toBeVisible();
   await page.unroute(path);
-  await page.getByLabel("Pilih file", { exact: true }).setInputFiles({
+  const picker = page.getByLabel("Pilih file", { exact: true });
+  await picker.setInputFiles({
     name: "invalid.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Synthetic invalid file"),
   });
-  await page
-    .getByRole("button", { name: "Unggah file pendukung", exact: true })
-    .click();
-  await expect(workspace.getByRole("alert")).toHaveAttribute(
-    "data-variant",
-    "error",
+  // A wrong file is refused on choose, inline, and never enables the upload.
+  await expect(workspace.getByRole("alert")).toHaveText(
+    "Pilih file PNG, JPEG, WebP, atau PDF.",
   );
-  await expect(workspace.getByRole("alert")).toContainText(
-    "Pilih file PNG, JPEG, WebP, atau PDF",
-  );
+  await expect(picker).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    page.getByRole("button", { name: "Unggah file pendukung", exact: true }),
+  ).toBeDisabled();
   await page.route(path, async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
     await route.fulfill({
@@ -461,13 +460,22 @@ test("event material feedback stays informational while pending and reports reje
     .getByLabel("Judul panduan parkir", { exact: true })
     .fill("Preserve rejected material draft");
   await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
-  await expect(workspace.getByRole("alert")).toHaveAttribute(
-    "data-variant",
-    "error",
-  );
+  await expect(
+    workspace.getByRole("alert").filter({ hasText: "Materi belum dapat" }),
+  ).toHaveAttribute("data-variant", "error");
   await expect(
     page.getByLabel("Judul panduan parkir", { exact: true }),
   ).toHaveValue("Preserve rejected material draft");
+  // An empty parking title is caught before any request is sent.
+  await page.getByLabel("Judul panduan parkir", { exact: true }).fill(" ");
+  await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
+  await expect(
+    page.getByLabel("Judul panduan parkir", { exact: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByLabel("Judul panduan parkir", { exact: true }),
+  ).toHaveAttribute("aria-invalid", "true");
+  await expect(workspace).toContainText("Isi judul panduan parkir.");
 });
 
 test("Rundown date edits keep invalid input separate from empty draft times", async ({

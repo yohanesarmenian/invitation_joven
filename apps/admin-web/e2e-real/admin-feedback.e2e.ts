@@ -46,8 +46,8 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
     await openEvent(page, fixture.event.name);
-    const end = wibDateTimeField(page, "Selesai (WIB)");
-    await expectWibDateTime(page, "Mulai (WIB)", "2027-01-02T17:00");
+    const end = wibDateTimeField(page, "Selesai");
+    await expectWibDateTime(page, "Mulai", "2027-01-02T17:00");
     await page
       .getByLabel("Nama tempat (opsional)", { exact: true })
       .fill(`Local minute review ${width}`);
@@ -81,8 +81,8 @@ for (const width of [320, 375, 412, 768, 1280, 1440])
     expect(row.endsAt?.toISOString()).toBe("2027-01-02T12:00:19.123Z");
     await page.reload();
     await openEvent(page, fixture.event.name);
-    await expectWibDateTime(page, "Mulai (WIB)", "2027-01-02T17:00");
-    await setWibDateTime(page, "Selesai (WIB)", "2027-01-02T16:00");
+    await expectWibDateTime(page, "Mulai", "2027-01-02T17:00");
+    await setWibDateTime(page, "Selesai", "2027-01-02T16:00");
     await page
       .getByRole("button", { name: "Simpan perubahan", exact: true })
       .click();
@@ -118,7 +118,7 @@ test("changed event time saves the selected minute and a rejected server write p
   await expect(page).toHaveURL(new URL("/", origins.admin).href);
   await page.goto("/events");
   await openEvent(page, fixture.event.name);
-  await setWibDateTime(page, "Selesai (WIB)", "2027-01-02T20:15");
+  await setWibDateTime(page, "Selesai", "2027-01-02T20:15");
   await page
     .getByRole("button", { name: "Simpan perubahan", exact: true })
     .click();
@@ -141,9 +141,7 @@ test("changed event time saves the selected minute and a rejected server write p
   await page
     .getByLabel("Nama acara", { exact: true })
     .fill("Conflicting review event");
-  await page
-    .getByLabel("Kode acara (slug)", { exact: true })
-    .fill(fixture.event.slug);
+  await page.getByLabel("Kode acara", { exact: true }).fill(fixture.event.slug);
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Buat acara" }).getByRole("alert"),
@@ -263,8 +261,8 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await expect(page).toHaveURL(new URL("/", origins.admin).href);
     await page.goto("/events");
     await openEvent(page, event.name);
-    const start = wibDateTimeField(page, "Mulai (WIB)");
-    const end = wibDateTimeField(page, "Selesai (WIB)");
+    const start = wibDateTimeField(page, "Mulai");
+    const end = wibDateTimeField(page, "Selesai");
     const save = page.getByRole("button", {
       name: "Simpan perubahan",
       exact: true,
@@ -291,7 +289,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     await expect(start.date).toHaveAttribute("aria-invalid", "false");
     await save.click();
     expect(writes).toBe(0);
-    await setWibDateTime(page, "Mulai (WIB)", "2027-01-02T17:15");
+    await setWibDateTime(page, "Mulai", "2027-01-02T17:15");
     await end.time.fill("19.00.45");
     await end.time.blur();
     await expect(end.time).toHaveAttribute("aria-invalid", "true");
@@ -313,7 +311,7 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       endsAt: new Date(endTime),
     });
 
-    await setWibDateTime(page, "Selesai (WIB)", "2027-01-02T20:15");
+    await setWibDateTime(page, "Selesai", "2027-01-02T20:15");
     await save.click();
     await expect(success).toBeVisible();
     await expect.poll(persisted).toMatchObject({
@@ -323,8 +321,8 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
     });
     // Saving closes the sheet.
     await openEvent(page, event.name);
-    await setWibDateTime(page, "Mulai (WIB)", "2027-01-02T18:30");
-    await clearWibDateTime(page, "Selesai (WIB)");
+    await setWibDateTime(page, "Mulai", "2027-01-02T18:30");
+    await clearWibDateTime(page, "Selesai");
     // The modal sheet hides the header reload; discarding and reopening shows the saved values.
     await page.getByRole("button", { name: "Batal", exact: true }).click();
     await page
@@ -334,25 +332,25 @@ test("Event edits distinguish invalid native dates from deliberate clears", asyn
       .getByRole("button", { name: "Buang" })
       .click();
     await openEvent(page, event.name);
-    await expectWibDateTime(page, "Mulai (WIB)", "2027-01-02T17:15");
-    await expectWibDateTime(page, "Selesai (WIB)", "2027-01-02T20:15");
+    await expectWibDateTime(page, "Mulai", "2027-01-02T17:15");
+    await expectWibDateTime(page, "Selesai", "2027-01-02T20:15");
     await expect(save).toBeDisabled();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Buat acara", exact: true }).click();
-    await expectWibDateTime(page, "Mulai (WIB)", "");
-    await expectWibDateTime(page, "Selesai (WIB)", "");
+    await expectWibDateTime(page, "Mulai", "");
+    await expectWibDateTime(page, "Selesai", "");
     await page.keyboard.press("Escape");
     await openEvent(page, event.name);
-    await expectWibDateTime(page, "Mulai (WIB)", "2027-01-02T17:15");
-    await expectWibDateTime(page, "Selesai (WIB)", "2027-01-02T20:15");
+    await expectWibDateTime(page, "Mulai", "2027-01-02T17:15");
+    await expectWibDateTime(page, "Selesai", "2027-01-02T20:15");
     expect(writes).toBe(1);
-    await clearWibDateTime(page, "Mulai (WIB)");
+    await clearWibDateTime(page, "Mulai");
     await save.click();
     await expect(
       page.getByText("Isi waktu mulai atau kosongkan waktu selesai."),
     ).toBeVisible();
     expect(writes).toBe(1);
-    await clearWibDateTime(page, "Selesai (WIB)");
+    await clearWibDateTime(page, "Selesai");
     await expect(start.date).toHaveAttribute("aria-invalid", "false");
     await expect(
       page.getByText("Isi waktu mulai atau kosongkan waktu selesai."),
@@ -381,9 +379,9 @@ test("Event creation shows confirmed success and a pending save stays disabled u
     .getByLabel("Nama acara", { exact: true })
     .fill("Local feedback creation");
   await page
-    .getByLabel("Kode acara (slug)", { exact: true })
+    .getByLabel("Kode acara", { exact: true })
     .fill(`local-feedback-${fixture.event.id}`);
-  await setWibDateTime(page, "Mulai (WIB)", "2027-06-14T16:52");
+  await setWibDateTime(page, "Mulai", "2027-06-14T16:52");
   await page.getByRole("button", { name: "Simpan acara", exact: true }).click();
   await expect(
     page
@@ -398,7 +396,7 @@ test("Event creation shows confirmed success and a pending save stays disabled u
     expect(created.startsAt?.toISOString()).toBe("2027-06-14T09:52:00.000Z");
     await page.reload();
     await openEvent(page, created.name);
-    await expectWibDateTime(page, "Mulai (WIB)", "2027-06-14T16:52");
+    await expectWibDateTime(page, "Mulai", "2027-06-14T16:52");
     await page
       .getByLabel("Nama tempat (opsional)", { exact: true })
       .fill("Confirmed after database commit");

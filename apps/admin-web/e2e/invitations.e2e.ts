@@ -650,7 +650,7 @@ test("create deadline: a picked date waits for a dial-picked time, saves that WI
   await page
     .getByRole("link", { name: "New sample household", exact: true })
     .click();
-  await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
+  await chooseRowAction(page.locator("main header").first(), "Ubah");
   await page
     .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
     .click();
@@ -1184,7 +1184,7 @@ test("edit sends expectedUpdatedAt, preserves conflict values, and refreshes aft
   await login(page);
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("link", { name: "Ubah undangan" }).click();
+  await chooseRowAction(page.locator("main header").first(), "Ubah");
   await expect(
     page.getByRole("heading", { name: "Ubah Undangan", exact: true }),
   ).toBeVisible();
@@ -1269,7 +1269,7 @@ test("archive confirmation and regeneration lost-response recovery stay explicit
     page
       .getByRole("alertdialog", { name: "Arsipkan undangan" })
       .getByRole("button", { name: "Arsipkan undangan" }),
-  ).toHaveAttribute("data-variant", "destructive");
+  ).toHaveAttribute("data-variant", "default");
   await page
     .getByRole("button", { name: "Arsipkan undangan", exact: true })
     .last()
@@ -1303,7 +1303,7 @@ test("row menu archives an active invitation after the same confirmation", async
   await chooseRowAction(row("Household 03"), "Arsipkan");
   const dialog = page.getByRole("alertdialog", { name: "Arsipkan undangan" });
   await expect(dialog).toContainText(
-    "Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan ucapan.",
+    "Tamu tidak bisa membuka undangan, menjawab RSVP, atau mengirim ucapan. Riwayatnya tetap tersedia dan undangan bisa dipulihkan kapan saja.",
   );
   await dialog.getByRole("button", { name: "Batal" }).click();
   await expect(dialog).toHaveCount(0);
@@ -1319,6 +1319,45 @@ test("row menu archives an active invitation after the same confirmation", async
   const menu = await openRowMenu(row("Household 03"));
   await expect(
     menu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toHaveCount(0);
+});
+test("Pulihkan restores an archived invitation from the row menu and the detail page", async ({
+  page,
+}) => {
+  await login(page, "row-restore-owner@example.com");
+  await page.goto("/invitations");
+  const row = (name: string) =>
+    page.getByRole("row").filter({
+      has: page.getByRole("link", { name, exact: true }),
+    });
+  const toast = page.locator("[data-sonner-toast]");
+  await expect(row("Household 02")).toContainText("Diarsipkan");
+  await chooseRowAction(row("Household 02"), "Pulihkan");
+  await expect(toast).toContainText("Undangan dipulihkan.");
+  await expect(row("Household 02")).not.toContainText("Diarsipkan");
+  const menu = await openRowMenu(row("Household 02"));
+  await expect(
+    menu.getByRole("menuitem", { name: "Pulihkan", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    menu.getByRole("menuitem", { name: "Arsipkan", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("link", { name: "Household 04", exact: true }).click();
+  await expect(page.locator("#sharing")).toContainText(
+    "Undangan ini diarsipkan, jadi tamu tidak bisa membukanya. Pulihkan untuk membagikannya lagi.",
+  );
+  const header = page.locator("main header").first();
+  await chooseRowAction(header, "Pulihkan");
+  await expect(page.locator("#sharing")).not.toContainText("diarsipkan");
+  const detailMenu = await openRowMenu(header);
+  for (const item of ["Ubah", "Arsipkan", "Hapus…"])
+    await expect(
+      detailMenu.getByRole("menuitem", { name: item, exact: true }),
+    ).toBeVisible();
+  await expect(
+    detailMenu.getByRole("menuitem", { name: "Salin tautan" }),
   ).toHaveCount(0);
 });
 test("cancelling a row archive mid-fade keeps the invitation and returns to its menu", async ({

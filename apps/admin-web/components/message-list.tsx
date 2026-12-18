@@ -52,10 +52,25 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{formatWib(value)}</time>;
 }
 
-function signature(item: AdminGuestMessageListResponse["items"][number]) {
-  if (item.nameMode === "ANONYMOUS") return "Tanpa nama";
-  return item.authorName ?? "Nama tidak diisi";
+type Item = AdminGuestMessageListResponse["items"][number];
+
+function signature(item: Item) {
+  return item.nameMode === "ANONYMOUS"
+    ? "Tanpa nama"
+    : (item.authorName ?? "Tanpa nama");
 }
+
+// Names the message itself: one household can leave several.
+function deleteName(item: Item) {
+  const chars = Array.from(item.message.trim().replace(/\s+/g, " "));
+  const excerpt =
+    chars.length > 60
+      ? `${chars.slice(0, 60).join("").trimEnd()}…`
+      : chars.join("");
+  return `“${excerpt}” dari ${item.invitation.displayName}`;
+}
+
+const LEGACY = "Ucapan lama, tidak masuk galeri";
 
 export function MessageList({
   csrfToken,
@@ -181,7 +196,7 @@ export function MessageList({
                     Moderasi
                     <InfoTip
                       label="Tentang kolom Moderasi"
-                      text="Tampil hanya berarti tidak disembunyikan. Galeri memuat ucapan dari undangan aktif dengan pilihan nama. Ucapan tersembunyi dan ucapan lama yang privat tetap di luar galeri."
+                      text="Tampil hanya berarti tidak disembunyikan. Galeri memuat ucapan dari undangan aktif, kecuali ucapan lama yang tamunya belum memilih cara menampilkan nama."
                     />
                   </span>
                 </TableHead>
@@ -228,20 +243,9 @@ export function MessageList({
                       {item.invitation.displayName}
                     </Link>
                     {/* Below md the Moderasi column is hidden: every row states its moderation here. */}
-                    <span className="mt-1 flex flex-wrap gap-x-1 text-xs text-muted-foreground md:hidden">
-                      {item.isHidden ? (
-                        <span className="font-medium text-foreground">
-                          Tersembunyi
-                        </span>
-                      ) : (
-                        <span>Tampil</span>
-                      )}
-                      {item.nameMode === null && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>Ucapan lama · privat</span>
-                        </>
-                      )}
+                    <span className="mt-1 flex flex-col items-start gap-1 text-xs text-muted-foreground md:hidden">
+                      <MessageStatusBadge hidden={item.isHidden} />
+                      {item.nameMode === null && <span>{LEGACY}</span>}
                     </span>
                   </TableHead>
                   <TableCell
@@ -250,13 +254,17 @@ export function MessageList({
                   >
                     <p
                       data-testid="guest-message-text"
-                      className="line-clamp-2 max-w-md whitespace-pre-wrap wrap-anywhere"
+                      className="line-clamp-3 max-w-md whitespace-pre-wrap wrap-anywhere md:line-clamp-2"
                       title={item.message}
                     >
                       {item.message}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {signature(item)}
+                    </p>
+                    {/* The Dibuat column starts at lg. */}
+                    <p className="text-xs text-muted-foreground tabular-nums lg:hidden">
+                      <DateValue value={item.createdAt} />
                     </p>
                   </TableCell>
                   <TableCell
@@ -266,7 +274,7 @@ export function MessageList({
                     <MessageStatusBadge hidden={item.isHidden} />
                     {item.nameMode === null && (
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        Ucapan lama · privat
+                        {LEGACY}
                       </span>
                     )}
                   </TableCell>
@@ -286,7 +294,7 @@ export function MessageList({
                       legacy={item.nameMode === null}
                       messageId={item.id}
                       refreshHref={refreshHref}
-                      name={`Ucapan dari ${item.invitation.displayName}`}
+                      name={deleteName(item)}
                       menuLabel={`Aksi untuk ucapan dari ${item.invitation.displayName}`}
                       deletedHref={`${messageListHref(
                         query,

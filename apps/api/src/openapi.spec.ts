@@ -348,6 +348,15 @@ describe("OpenAPI contract", () => {
     for (const status of ["200", "400", "401", "403", "404", "409"]) {
       expect(bulkArchivePath?.post?.responses).toHaveProperty(status);
     }
+    const unarchivePath =
+      document.paths["/api/admin/invitations/{invitationId}/unarchive"];
+    for (const status of ["200", "400", "401", "403", "404", "409"]) {
+      expect(unarchivePath?.post?.responses).toHaveProperty(status);
+    }
+    expect(unarchivePath?.post?.responses["200"]).toHaveProperty(
+      "content.application/json.schema.$ref",
+      "#/components/schemas/UnarchiveAdminInvitationResponseDto",
+    );
     expect(adminLogoutPath?.post).toBeDefined();
     expect(adminLogoutPath?.post?.responses).toHaveProperty("204");
     expect(adminLogoutPath?.post?.responses).toHaveProperty("401");

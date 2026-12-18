@@ -71,7 +71,12 @@ export default async function RsvpsPage({
         }
         actions={
           <>
-            <Button asChild variant="secondary" className={compactAction}>
+            {/* gap-1: the flex gap before " RSVP" reads as one space, not two. */}
+            <Button
+              asChild
+              variant="secondary"
+              className={`gap-1 ${compactAction}`}
+            >
               <Link href="/settings/rsvp" prefetch={false}>
                 Atur batas<span className="max-sm:sr-only"> RSVP</span>
               </Link>

@@ -7,6 +7,7 @@ import { PasswordChangeForm } from "../../../components/password-change-form";
 import { SessionUnavailable } from "../../../components/session-unavailable";
 import { SESSION_ENDED_PATH } from "../../../src/auth/auth-state";
 import { getServerSession } from "../../../src/auth/server-session";
+import { StandalonePage } from "../../../components/standalone-page";
 import { Button } from "../../../components/ui/button";
 import {
   Card,
@@ -26,17 +27,11 @@ export default async function PasswordPage() {
     return <SessionUnavailable forbidden={session.kind === "forbidden"} />;
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted p-4">
-      <Card
-        aria-labelledby="password-title"
-        className="flex w-full max-w-sm flex-col gap-6"
-      >
+    <StandalonePage>
+      <Card aria-labelledby="password-title" className="flex flex-col gap-6">
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">
-            Keamanan akun
-          </p>
           <CardTitle asChild>
-            <h1 id="password-title" className="text-2xl">
+            <h1 id="password-title" className="text-xl">
               Ubah Kata Sandi
             </h1>
           </CardTitle>
@@ -49,14 +44,12 @@ export default async function PasswordPage() {
             <LogoutButton csrfToken={session.auth.csrfToken} />
           ) : (
             <Button asChild variant="ghost">
-              <Link href={accountHome(session.auth.user.roles)}>
-                Kembali ke ruang kerja
-              </Link>
+              <Link href={accountHome(session.auth.user.roles)}>Batal</Link>
             </Button>
           )}
         </CardFooter>
       </Card>
       <SessionGuard auth={session.auth} />
-    </main>
+    </StandalonePage>
   );
 }

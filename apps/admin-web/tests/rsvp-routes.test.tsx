@@ -87,6 +87,21 @@ it("maps RSVP list fields and excludes pending invitation synthesis", () => {
   expect(html).not.toContain("qrPayload");
 });
 
+it("shows no headcount for an RSVP nobody answered yet", () => {
+  const html = renderToStaticMarkup(
+    <RsvpList
+      query={query}
+      data={{
+        ...rsvpList,
+        items: [{ ...rsvpList.items[0]!, status: "PENDING", attendeeCount: 7 }],
+      }}
+    />,
+  );
+  expect(html).not.toContain(">7<");
+  expect(html).not.toContain("7 orang");
+  expect(html).toContain("Belum menjawab");
+});
+
 it("renders the RSVP list on the shadcn table and pagination", () => {
   const html = renderToStaticMarkup(
     <RsvpList

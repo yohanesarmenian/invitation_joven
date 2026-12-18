@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { PageHeader } from "../../../../../components/page-header";
 import { getServerSession } from "../../../../../src/auth/server-session";
 import { isOwner } from "../../../../../src/auth/roles";
 import { accountHome } from "../../../../../src/auth/navigation";
@@ -22,13 +21,6 @@ export default async function EditMessageTemplatePage({
   if (!isOwner(session.auth.user.roles))
     redirect(accountHome(session.auth.user.roles));
   const { id } = await params;
-  return (
-    <>
-      <PageHeader
-        title="Ubah Template Pesan"
-        description="Perubahan berlaku untuk semua undangan yang memakai template ini."
-      />
-      <MessageTemplateEditor csrfToken={session.auth.csrfToken} id={id} />
-    </>
-  );
+  // The editor renders the header: its h1 is the template name, known only after the read.
+  return <MessageTemplateEditor csrfToken={session.auth.csrfToken} id={id} />;
 }

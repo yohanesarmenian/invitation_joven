@@ -34,6 +34,19 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{formatWib(value)}</time>;
 }
 
+// An unanswered RSVP carries planned counts, not a reply; showing them would read as confirmed headcount.
+const answered = (item: AdminRsvpListResponse["items"][number]) =>
+  item.status !== "PENDING";
+
+function NoAnswer() {
+  return (
+    <span className="text-muted-foreground">
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">Belum menjawab</span>
+    </span>
+  );
+}
+
 export function RsvpList({
   data,
   query,
@@ -73,7 +86,7 @@ export function RsvpList({
                     ? rsvpListHref(query, 1)
                     : filtered
                       ? "/rsvps"
-                      : "/"
+                      : "/invitations"
                 }
                 prefetch={false}
               >
@@ -81,7 +94,7 @@ export function RsvpList({
                   ? "Halaman pertama"
                   : filtered
                     ? "Hapus filter"
-                    : "Kembali ke Dashboard"}
+                    : "Buka Undangan"}
               </Link>
             </Button>
           </EmptyContent>
@@ -140,13 +153,6 @@ export function RsvpList({
               <TableHead
                 scope="col"
                 role="columnheader"
-                className="hidden w-44 xl:table-cell"
-              >
-                Dibuat
-              </TableHead>
-              <TableHead
-                scope="col"
-                role="columnheader"
                 className="hidden w-44 lg:table-cell"
               >
                 <span className="inline-flex items-center gap-1">
@@ -179,27 +185,27 @@ export function RsvpList({
                 </TableHead>
                 <TableCell role="cell">
                   <RsvpStatusBadge status={item.status} />
+                  {/* Phones: the headcount the hidden column would show. */}
+                  {answered(item) && (
+                    <span className="mt-1 block text-xs text-muted-foreground tabular-nums md:hidden">
+                      {item.attendeeCount} orang
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell
                   role="cell"
                   className="hidden text-right tabular-nums md:table-cell"
                 >
-                  {item.attendeeCount}
+                  {answered(item) ? item.attendeeCount : <NoAnswer />}
                 </TableCell>
                 <TableCell
                   role="cell"
                   className="hidden text-right tabular-nums md:table-cell"
                 >
-                  {item.attendingEventCount}
+                  {answered(item) ? item.attendingEventCount : <NoAnswer />}
                 </TableCell>
                 <TableCell role="cell" className="hidden lg:table-cell">
                   {item.submittedByAdmin ? "Pemilik" : "Tamu"}
-                </TableCell>
-                <TableCell
-                  role="cell"
-                  className="hidden whitespace-nowrap tabular-nums xl:table-cell"
-                >
-                  <DateValue value={item.createdAt} />
                 </TableCell>
                 <TableCell
                   role="cell"

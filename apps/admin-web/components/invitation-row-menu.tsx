@@ -8,11 +8,16 @@ import { isSignoutPending, useSignoutPending } from "../src/auth/signout-state";
 import { archiveInvitation } from "../src/invitations/lifecycle";
 import { useHydrated } from "../src/invitations/use-hydrated";
 import { DeleteAdminRecord } from "./delete-admin-record";
-import { ArchiveInvitationDialog, archiveFailure } from "./invitation-actions";
+import {
+  ArchiveInvitationDialog,
+  archiveFailure,
+  useRestoreInvitation,
+} from "./invitation-actions";
 import { InvitationRowSharing } from "./invitation-row-sharing";
+import { RowActions } from "./row-actions";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 
-/** A list row's menu: its links, Arsipkan for active rows, sharing, then Hapus for the owner. */
+/** A list row's menu: its links, Arsipkan or Pulihkan, sharing, then Hapus for the owner. */
 export function InvitationRowMenu({
   invitationId,
   displayName,
@@ -21,6 +26,7 @@ export function InvitationRowMenu({
   csrfToken,
   publicInvitationOrigin,
   emptiedHref,
+  detail = false,
   children,
 }: {
   invitationId: string;
@@ -32,6 +38,8 @@ export function InvitationRowMenu({
   publicInvitationOrigin?: string;
   /** Set when deleting this row empties the page: the previous page with the same filters. */
   emptiedHref?: string;
+  /** The detail header: no sharing items (the Bagikan card has them), and a restore clears the URL flags. */
+  detail?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -42,6 +50,13 @@ export function InvitationRowMenu({
   const [deleting, setDeleting] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
+  const [restore, restoring] = useRestoreInvitation(
+    invitationId,
+    csrf,
+    setCsrf,
+    detail ? `/invitations/${invitationId}` : undefined,
+  );
+  const busy = !hydrated || pending || restoring || signingOut;
 
   async function confirm() {
     if (pendingRef.current || isSignoutPending()) return;
@@ -61,40 +76,54 @@ export function InvitationRowMenu({
     } else toast.warning(archiveFailure(result));
   }
 
+  const remove = owner && (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        variant="destructive"
+        disabled={busy}
+        onSelect={() => setDeleting(true)}
+      >
+        Hapus…
+      </DropdownMenuItem>
+    </>
+  );
+  const items = (
+    <>
+      {children}
+      {owner && active && (
+        <DropdownMenuItem disabled={busy} onSelect={() => setOpen(true)}>
+          Arsipkan
+        </DropdownMenuItem>
+      )}
+      {owner && !active && (
+        <DropdownMenuItem disabled={busy} onSelect={() => void restore()}>
+          Pulihkan
+        </DropdownMenuItem>
+      )}
+    </>
+  );
+
   return (
     <>
-      <InvitationRowSharing
-        invitationId={invitationId}
-        publicInvitationOrigin={publicInvitationOrigin}
-        menuLabel={`Aksi untuk ${displayName}`}
-        messages={owner}
-        csrfToken={csrf}
-        resume={owner}
-        after={
-          owner && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={!hydrated || pending || signingOut}
-                onSelect={() => setDeleting(true)}
-              >
-                Hapus…
-              </DropdownMenuItem>
-            </>
-          )
-        }
-      >
-        {children}
-        {owner && active && (
-          <DropdownMenuItem
-            disabled={!hydrated || pending || signingOut}
-            onSelect={() => setOpen(true)}
-          >
-            Arsipkan
-          </DropdownMenuItem>
-        )}
-      </InvitationRowSharing>
+      {detail ? (
+        <RowActions label={`Aksi untuk ${displayName}`}>
+          {items}
+          {remove}
+        </RowActions>
+      ) : (
+        <InvitationRowSharing
+          invitationId={invitationId}
+          publicInvitationOrigin={publicInvitationOrigin}
+          menuLabel={`Aksi untuk ${displayName}`}
+          messages={owner}
+          csrfToken={csrf}
+          resume={owner}
+          after={remove}
+        >
+          {items}
+        </InvitationRowSharing>
+      )}
       {open && (
         <ArchiveInvitationDialog
           fade

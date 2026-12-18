@@ -393,6 +393,19 @@ export function EventManagement({
     const startEdit = scheduleLocked ? undefined : schedule.startsAt;
     const endEdit = scheduleLocked ? undefined : schedule.endsAt;
     const errors: Record<string, string> = {};
+    if (!draft.name.trim()) errors.name = "Isi nama acara.";
+    if (!used) {
+      if (!draft.slug) errors.slug = "Isi kode acara.";
+      else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.slug))
+        errors.slug =
+          "Gunakan huruf kecil, angka, dan tanda hubung, misalnya resepsi-malam.";
+    }
+    if (
+      !Number.isInteger(draft.displayOrder) ||
+      draft.displayOrder < 0 ||
+      draft.displayOrder > 2147483647
+    )
+      errors.displayOrder = "Isi bilangan bulat mulai dari 0.";
     const startsAt = wibMinuteTimestamp(draft.startsAt, startEdit, null);
     const endsAt = wibMinuteTimestamp(draft.endsAt, endEdit, null);
     if (startEdit?.kind === "invalid") errors.startsAt = wibMinuteError;
@@ -617,9 +630,9 @@ export function EventManagement({
               </TableHead>
               <TableHead scope="col" role="columnheader" className="text-right">
                 <span className="inline-flex items-center gap-1">
-                  RSVP hadir
+                  Akan hadir
                   <InfoTip
-                    label="Tentang jumlah RSVP hadir"
+                    label="Tentang jumlah akan hadir"
                     text="Jumlah orang yang menjawab hadir lewat RSVP, bukan kehadiran di hari acara."
                   />
                 </span>
@@ -770,6 +783,7 @@ export function EventManagement({
           <form
             ref={form}
             className="flex flex-1 flex-col"
+            noValidate
             aria-busy={busy}
             onSubmit={(e) => void submit(e)}
           >
@@ -793,36 +807,50 @@ export function EventManagement({
               >
                 <FieldSet>
                   <FieldLegend>Identitas acara</FieldLegend>
-                  <Field>
+                  <Field data-invalid={!!fieldErrors.name || undefined}>
                     <FieldLabel htmlFor="managed-name">Nama acara</FieldLabel>
                     <Input
                       id="managed-name"
                       required
                       maxLength={200}
                       value={draft.name}
+                      aria-invalid={!!fieldErrors.name}
+                      aria-describedby={
+                        fieldErrors.name ? "event-name-error" : undefined
+                      }
                       onChange={(e) => change("name", e.target.value)}
                     />
+                    {fieldErrors.name ? (
+                      <FieldError id="event-name-error" role={undefined}>
+                        {fieldErrors.name}
+                      </FieldError>
+                    ) : null}
                   </Field>
-                  <Field>
-                    <FieldLabel htmlFor="managed-slug">
-                      Kode acara (slug)
-                    </FieldLabel>
+                  <Field data-invalid={!!fieldErrors.slug || undefined}>
+                    <FieldLabel htmlFor="managed-slug">Kode acara</FieldLabel>
                     <Input
                       id="managed-slug"
                       required
                       maxLength={80}
-                      pattern="[a-z0-9]+(-[a-z0-9]+)*"
                       disabled={used}
-                      aria-describedby={used ? "event-slug-help" : undefined}
+                      aria-invalid={!!fieldErrors.slug}
+                      aria-describedby={
+                        fieldErrors.slug
+                          ? "event-slug-error event-slug-help"
+                          : "event-slug-help"
+                      }
                       value={draft.slug}
                       onChange={(e) => change("slug", e.target.value)}
                     />
-                    {used ? (
-                      <FieldDescription id="event-slug-help">
-                        Kode acara tidak dapat diubah karena sudah digunakan
-                        pada undangan atau RSVP.
-                      </FieldDescription>
+                    {fieldErrors.slug ? (
+                      <FieldError id="event-slug-error" role={undefined}>
+                        {fieldErrors.slug}
+                      </FieldError>
                     ) : null}
+                    <FieldDescription id="event-slug-help">
+                      Dipakai sebagai kolom acara di file impor Excel. Tidak
+                      bisa diubah setelah dipakai pada undangan atau RSVP.
+                    </FieldDescription>
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="managed-description">
@@ -839,7 +867,7 @@ export function EventManagement({
                   </Field>
                 </FieldSet>
                 <FieldSet>
-                  <FieldLegend>Jadwal · WIB</FieldLegend>
+                  <FieldLegend>Jadwal (WIB)</FieldLegend>
                   {scheduleLocked ? (
                     <FieldDescription>
                       Waktu mulai dan selesai tidak dapat diubah karena
@@ -849,7 +877,7 @@ export function EventManagement({
                   <WibDateTimeField
                     id="managed-startsAt"
                     key={`start-${scheduleRevision}`}
-                    label="Mulai (WIB)"
+                    label="Mulai"
                     clearLabel="Kosongkan waktu mulai"
                     disabled={scheduleLocked}
                     original={draft.startsAt}
@@ -860,7 +888,7 @@ export function EventManagement({
                   <WibDateTimeField
                     id="managed-endsAt"
                     key={`end-${scheduleRevision}`}
-                    label="Selesai (WIB)"
+                    label="Selesai"
                     clearLabel="Kosongkan waktu selesai"
                     disabled={scheduleLocked}
                     original={draft.endsAt}
@@ -927,7 +955,7 @@ export function EventManagement({
                 </FieldSet>
                 <FieldSet>
                   <FieldLegend>Tampilan dan status</FieldLegend>
-                  <Field>
+                  <Field data-invalid={!!fieldErrors.displayOrder || undefined}>
                     <FieldLabel htmlFor="managed-displayOrder">
                       Urutan tampilan
                     </FieldLabel>
@@ -938,12 +966,22 @@ export function EventManagement({
                       min={0}
                       max={2147483647}
                       step={1}
-                      aria-describedby="event-order-help"
+                      aria-invalid={!!fieldErrors.displayOrder}
+                      aria-describedby={
+                        fieldErrors.displayOrder
+                          ? "event-order-error event-order-help"
+                          : "event-order-help"
+                      }
                       value={draft.displayOrder}
                       onChange={(e) =>
                         change("displayOrder", Number(e.target.value))
                       }
                     />
+                    {fieldErrors.displayOrder ? (
+                      <FieldError id="event-order-error" role={undefined}>
+                        {fieldErrors.displayOrder}
+                      </FieldError>
+                    ) : null}
                     <FieldDescription id="event-order-help">
                       Gunakan nomor urut yang belum dipakai. Tamu akan melihat
                       perubahan saat membuka kembali undangan.

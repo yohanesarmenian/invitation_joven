@@ -167,6 +167,19 @@ export class ArchiveAdminInvitationResponseDto {
   invitation: ArchiveAdminInvitationSummaryDto;
 }
 
+export class UnarchiveAdminInvitationSummaryDto {
+  @ApiProperty({ format: "uuid", type: String })
+  id: string;
+
+  @ApiProperty({ enum: ["ACTIVE"], type: String })
+  status: "ACTIVE";
+}
+
+export class UnarchiveAdminInvitationResponseDto {
+  @ApiProperty({ type: () => UnarchiveAdminInvitationSummaryDto })
+  invitation: UnarchiveAdminInvitationSummaryDto;
+}
+
 class InvitationAssignmentDto {
   @ApiProperty({
     minItems: 1,

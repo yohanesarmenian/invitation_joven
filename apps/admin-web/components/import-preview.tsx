@@ -406,6 +406,11 @@ export function ImportPreview({
                     : `Pilih baris ${row.rowNumber}`}
                 </FieldLabel>
               </Field>
+              {row.status === "ERROR" && (
+                <p className="text-sm text-muted-foreground">
+                  Perbaiki baris ini di file, lalu periksa ulang.
+                </p>
+              )}
             </li>
           </Card>
         ))}

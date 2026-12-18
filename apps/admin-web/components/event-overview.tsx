@@ -8,35 +8,31 @@ export function publishedMaterialVisibility(isActive: boolean) {
 }
 
 type MaterialState = EventOverview["parking"];
-// Shape differs per state (filled, ring, dashed) so the dot never relies on colour alone.
+// The state word carries the meaning; the variant only reinforces it.
 const states: Record<
   MaterialState,
-  { short: string; long: string; dot: string }
+  { short: string; long: string; variant: "default" | "secondary" | "outline" }
 > = {
-  published: {
-    short: "terbit",
-    long: "Sudah diterbitkan",
-    dot: "bg-success-foreground",
-  },
+  published: { short: "Terbit", long: "Sudah diterbitkan", variant: "default" },
   changed: {
-    short: "draf",
+    short: "Draf",
     long: "Sudah diterbitkan · draf telah berubah",
-    dot: "border-[1.5px] border-warning-foreground",
+    variant: "secondary",
   },
   draft: {
-    short: "draf",
+    short: "Draf",
     long: "Draf tersimpan · belum diterbitkan",
-    dot: "border-[1.5px] border-warning-foreground",
+    variant: "secondary",
   },
   missing: {
-    short: "belum",
+    short: "Belum diisi",
     long: "Belum diatur · opsional",
-    dot: "border border-dashed border-muted-foreground",
+    variant: "outline",
   },
   unavailable: {
-    short: "tidak tersedia",
+    short: "Tidak tersedia",
     long: "Tidak tersedia",
-    dot: "border border-dashed border-muted-foreground",
+    variant: "outline",
   },
 };
 
@@ -47,17 +43,15 @@ export function MaterialBadge({
   label: string;
   state: MaterialState;
 }) {
-  const { short, long, dot } = states[state];
+  const { short, long, variant } = states[state];
   return (
     <Badge
-      variant="outline"
+      variant={variant}
       title={`${label}: ${long}`}
       className="font-normal"
     >
-      <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
-      {label}
       {/* The state word stays visible: touch users never see the title. */}
-      <span className="text-muted-foreground">· {short}</span>
+      {label} · {short}
     </Badge>
   );
 }

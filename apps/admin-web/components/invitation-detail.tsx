@@ -7,7 +7,11 @@ import type {
   AdminInvitationDetailResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { InviteeEventManagement } from "./invitee-event-management";
-import { InvitationActions } from "./invitation-actions";
+import {
+  InvitationActions,
+  RestoreInvitationButton,
+} from "./invitation-actions";
+import { sideLabel } from "../src/invitations/side";
 import { displayPhone } from "../src/invitations/phone";
 import { PersonalInviteMessage } from "./personal-invite-message";
 import { InvitationRowSharing } from "./invitation-row-sharing";
@@ -20,13 +24,7 @@ import {
   type GeneralDeadline,
 } from "../src/invitations/deadline-help";
 import { TabsContent } from "./ui/tabs";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type EventOption = AdminEventsResponse["events"][number];
@@ -101,17 +99,13 @@ export function InvitationDetail({
                 Ringkasan
               </h2>
             </CardTitle>
-            {invitation.greetingName &&
-              invitation.greetingName !== invitation.displayName && (
-                <CardHeader>
-                  <CardDescription>
-                    Sapaan untuk tamu: {invitation.greetingName}
-                  </CardDescription>
-                </CardHeader>
-              )}
             <CardContent>
               <DefinitionList
                 rows={[
+                  ...(invitation.greetingName &&
+                  invitation.greetingName !== invitation.displayName
+                    ? [{ label: "Sapaan", value: invitation.greetingName }]
+                    : []),
                   {
                     label: "Acara dalam undangan ini",
                     value: (
@@ -123,6 +117,7 @@ export function InvitationDetail({
                       />
                     ),
                   },
+                  { label: "Pihak", value: sideLabel(invitation.side) },
                   {
                     label: "Pengundang",
                     value: inviterLabel(invitation.inviter),
@@ -156,7 +151,20 @@ export function InvitationDetail({
             </CardHeader>
             <CardContent>
               {invitation.status === "ARCHIVED" ? (
-                <p>Undangan yang diarsipkan tidak dapat dibagikan.</p>
+                <div className="grid justify-items-start gap-3">
+                  <p>
+                    Undangan ini diarsipkan, jadi tamu tidak bisa membukanya.{" "}
+                    {owner
+                      ? "Pulihkan untuk membagikannya lagi."
+                      : "Arsip dan pemulihan dilakukan oleh pemilik."}
+                  </p>
+                  {owner && (
+                    <RestoreInvitationButton
+                      invitationId={invitation.id}
+                      csrfToken={csrfToken}
+                    />
+                  )}
+                </div>
               ) : publicInvitationOrigin && !owner && sender ? (
                 <AssignedSend
                   invitationId={invitation.id}
@@ -172,6 +180,7 @@ export function InvitationDetail({
                 />
               ) : publicInvitationOrigin && !owner ? (
                 <div className="grid justify-items-start gap-3">
+                  <p>Salin tautan lalu kirim ke tamu.</p>
                   <InvitationRowSharing
                     invitationId={invitation.id}
                     publicInvitationOrigin={publicInvitationOrigin}
@@ -204,7 +213,8 @@ export function InvitationDetail({
             className="grid min-w-0 gap-3"
             aria-labelledby="guest-management"
           >
-            <CardTitle asChild className="text-base">
+            {/* The Tamu tab and the card titles name this panel; the heading stays for #guest-management. */}
+            <CardTitle asChild className="sr-only">
               <h2 id="guest-management" tabIndex={-1}>
                 Tamu dan acara
               </h2>
@@ -370,19 +380,16 @@ export function InvitationDetail({
                     label: "Diperbarui",
                     value: <DateValue value={invitation.updatedAt} empty="" />,
                   },
-                  {
-                    label: "Diarsipkan",
-                    value: (
-                      <DateValue
-                        value={invitation.archivedAt}
-                        empty="Belum diarsipkan"
-                      />
-                    ),
-                  },
-                  {
-                    label: "Catatan internal",
-                    value: invitation.notes ?? "Tidak ada",
-                  },
+                  ...(invitation.archivedAt
+                    ? [
+                        {
+                          label: "Diarsipkan",
+                          value: (
+                            <DateValue value={invitation.archivedAt} empty="" />
+                          ),
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </CardContent>
@@ -412,6 +419,10 @@ export function InvitationDetail({
                       false,
                       generalDeadline,
                     ),
+                  },
+                  {
+                    label: "Catatan internal",
+                    value: invitation.notes ?? "—",
                   },
                 ]}
               />

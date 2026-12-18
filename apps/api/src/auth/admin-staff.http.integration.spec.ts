@@ -706,6 +706,7 @@ describe("admin staff HTTP integration", () => {
       ["POST", `/api/admin/staff/${id}/reset-password`],
       ["PUT", `/api/admin/staff/${id}/roles`],
       ["GET", "/api/admin/activity"],
+      ["POST", `/api/admin/invitations/${id}/unarchive`],
     ] as const;
     const before = {
       adminUsers: await prisma.adminUser.count(),

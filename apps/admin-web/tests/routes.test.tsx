@@ -65,7 +65,9 @@ it("renders semantic login controls and accessible session notice", () => {
 it("keeps login controls disabled until hydration attaches the JSON submit handler", () => {
   // A pre-hydration native POST would reach the JSON-only API and show a raw error page.
   const html = renderToStaticMarkup(<LoginForm />);
-  expect(html.match(/<input[^>]*disabled=""/g)).toHaveLength(2);
+  expect(html).toMatch(/<input[^>]*id="email"[^>]*disabled=""/);
+  expect(html).toMatch(/<input[^>]*id="password"[^>]*disabled=""/);
+  expect(html).toMatch(/<button [^>]*role="checkbox"[^>]*disabled=""/);
   expect(html).toMatch(/<button [^>]*type="submit" disabled=""/);
 });
 it("server renders OWNER shell and content", async () => {
@@ -125,12 +127,14 @@ it("public login renders without a session", async () => {
     ),
   ).toContain("Anda perlu masuk lagi.");
 });
-it("login page follows login-03: the logo sits above one centered card", async () => {
+it("login page follows login-03: the logo sits above one card, centred across and anchored from the top", async () => {
   session.mockResolvedValue({ kind: "unauthenticated" });
   const html = renderToStaticMarkup(
     await LoginPage({ searchParams: Promise.resolve({}) }),
   );
-  expect(html).toMatch(/^<main[^>]*items-center[^>]*justify-center/);
+  // A top anchor keeps the card still when an error line appears (UX audit A1-09).
+  expect(html).toMatch(/^<main[^>]*items-center[^>]*pt-\[15vh\]/);
+  expect(html).not.toMatch(/^<main[^>]*justify-center/);
   expect(html.match(/data-slot="card"/g)).toHaveLength(1);
   const logo = html.indexOf("heyjo.");
   expect(logo).toBeGreaterThan(-1);

@@ -3,12 +3,15 @@ import { DeleteAdminRecord } from "./delete-admin-record";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { sessionEnded } from "../src/auth/session-expiry";
+import { isSignoutPending } from "../src/auth/signout-state";
 import {
   archiveInvitation,
   loadPublicUrl,
   regenerateInvitationToken,
+  restoreInvitation,
   UNCERTAIN_REGENERATION,
   type ArchiveInvitationResult,
 } from "../src/invitations/lifecycle";
@@ -41,6 +44,71 @@ export function archiveFailure(
         : "Undangan mungkin sudah diarsipkan. Muat ulang halaman untuk memeriksanya sebelum mencoba lagi.";
 }
 
+/** Pulihkan for the row menu, the detail menu and the archived detail cards. OWNER only, like the API. */
+export function useRestoreInvitation(
+  invitationId: string,
+  csrf: string,
+  setCsrf: (csrfToken: string) => void,
+  /** Set on the detail page: replaces the URL so a stale `archived=1` toast flag goes away. */
+  restoredHref?: string,
+) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  async function restore() {
+    if (pendingRef.current || isSignoutPending()) return;
+    pendingRef.current = true;
+    setPending(true);
+    const result = await restoreInvitation(invitationId, csrf);
+    pendingRef.current = false;
+    setPending(false);
+    if (result.kind === "restored") {
+      toast.success("Undangan dipulihkan.");
+      if (restoredHref) router.replace(restoredHref);
+      else router.refresh();
+    } else if (result.kind === "session-ended") sessionEnded();
+    else if (result.kind === "csrf") {
+      setCsrf(result.csrfToken);
+      toast.warning(result.message);
+    } else
+      toast.warning(
+        result.kind === "not-found"
+          ? "Undangan tidak ditemukan."
+          : result.kind === "rejected"
+            ? result.message
+            : "Undangan mungkin sudah dipulihkan. Muat ulang halaman untuk memeriksanya sebelum mencoba lagi.",
+      );
+  }
+  return [restore, pending] as const;
+}
+
+/** The archived Bagikan card's way back. */
+export function RestoreInvitationButton({
+  invitationId,
+  csrfToken,
+}: {
+  invitationId: string;
+  csrfToken: string;
+}) {
+  const [csrf, setCsrf] = useState(csrfToken);
+  const [restore, pending] = useRestoreInvitation(
+    invitationId,
+    csrf,
+    setCsrf,
+    `/invitations/${invitationId}`,
+  );
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      aria-disabled={pending || undefined}
+      onClick={() => void restore()}
+    >
+      {pending ? "Memulihkan…" : "Pulihkan"}
+    </Button>
+  );
+}
+
 export function ArchiveInvitationDialog({
   fade,
   onCancel,
@@ -55,7 +123,6 @@ export function ArchiveInvitationDialog({
   return (
     <ConfirmationDialog
       confirmLabel="Arsipkan undangan"
-      destructive
       describedBy="archive-desc"
       fade={fade}
       heading="Arsipkan undangan?"
@@ -66,8 +133,8 @@ export function ArchiveInvitationDialog({
       pendingLabel="Mengarsipkan…"
     >
       <p>
-        Tamu tidak akan bisa membuka undangan, menjawab RSVP, atau meninggalkan
-        ucapan. Riwayatnya tetap tersedia di Admin.
+        Tamu tidak bisa membuka undangan, menjawab RSVP, atau mengirim ucapan.
+        Riwayatnya tetap tersedia dan undangan bisa dipulihkan kapan saja.
       </p>
     </ConfirmationDialog>
   );
@@ -98,6 +165,12 @@ export function InvitationActions({
   const [dialog, setDialog] = useState<"archive" | "regenerate" | null>(null);
   const notice = useRef<HTMLDivElement>(null);
   const active = status === "ACTIVE";
+  const [restore, restoring] = useRestoreInvitation(
+    invitationId,
+    csrf,
+    setCsrf,
+    `/invitations/${invitationId}?tab=pengaturan`,
+  );
   function notify(message: string) {
     setMessage(message);
     requestAnimationFrame(() => notice.current?.focus());
@@ -225,6 +298,7 @@ export function InvitationActions({
           {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
         </div>
         <FormActions>
+          {/* Destructive: the old link stops working for every guest who has it. */}
           <Button
             variant="destructive-outline"
             disabled={!active || pending !== null}
@@ -282,14 +356,26 @@ export function InvitationActions({
         )}
         {/* Archive and delete sit apart from the link actions. */}
         <div className="flex flex-wrap items-start gap-2 border-t pt-4 max-sm:flex-col max-sm:items-stretch">
-          <Button
-            variant="destructive-outline"
-            disabled={!active || pending !== null}
-            onClick={() => setDialog("archive")}
-            type="button"
-          >
-            Arsipkan undangan
-          </Button>
+          {active ? (
+            <Button
+              variant="secondary"
+              disabled={pending !== null}
+              onClick={() => setDialog("archive")}
+              type="button"
+            >
+              Arsipkan undangan
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              disabled={pending !== null}
+              aria-disabled={restoring || undefined}
+              onClick={() => void restore()}
+              type="button"
+            >
+              {restoring ? "Memulihkan…" : "Pulihkan undangan"}
+            </Button>
+          )}
           <DeleteAdminRecord
             kind="invitation"
             id={invitationId}

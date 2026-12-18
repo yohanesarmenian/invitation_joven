@@ -33,6 +33,7 @@ import { NOT_PROOF_OF_DELIVERY } from "./share-template-picker";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "./ui/dialog";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { retryHint } from "./retry-hint";
 import { Field, FieldLabel } from "./ui/field";
 import { Textarea } from "./ui/textarea";
 import { WhatsAppFallback } from "./whatsapp-fallback";
@@ -82,7 +83,7 @@ export function ReminderMenuItem() {
   if (!open) return null;
   return (
     <DropdownMenuItem disabled={!hydrated || signingOut} onSelect={open}>
-      Kirim pengingat…
+      Kirim pengingat RSVP…
     </DropdownMenuItem>
   );
 }
@@ -110,6 +111,8 @@ function ReminderDialog({
     message: string;
   }>();
   const [ineligible, setIneligible] = useState(false);
+  // Marked sent in this dialog: closing becomes the main action, not a second send.
+  const [sent, setSent] = useState(false);
   // Set once WhatsApp was opened and until the owner confirms or says not yet; survives a reload.
   const [attempt, setAttempt] = useState(() => reminderAttempt(invitationId));
   // State lags a same-tick double press; the ref does not.
@@ -144,9 +147,9 @@ function ReminderDialog({
       default:
         return warn(
           !writing
-            ? "Pengingat belum dapat dimuat. Periksa koneksi lalu coba lagi."
+            ? `Pengingat belum dapat dimuat. ${retryHint()}`
             : result.kind === "uncertain"
-              ? "Belum pasti tersimpan. Periksa koneksi lalu tekan lagi, pengingat tidak akan tercatat dua kali."
+              ? "Pengingat mungkin sudah tersimpan. Tekan sekali lagi untuk memastikannya; pengingat tidak akan tercatat dua kali."
               : "Belum tersimpan. Muat ulang halaman lalu coba lagi.",
         );
     }
@@ -230,6 +233,7 @@ function ReminderDialog({
       const operationId = attempt ?? crypto.randomUUID();
       rememberAttempt(invitationId, operationId);
       setAttempt(operationId);
+      setSent(false);
       launchWhatsApp(
         "reminder:" + invitationId,
         fresh.recipientPhone,
@@ -248,6 +252,7 @@ function ReminderDialog({
         });
         if (!live.current) return;
         setAttempt(null);
+        setSent(true);
         setDraft(
           (current) =>
             current && {
@@ -310,22 +315,24 @@ function ReminderDialog({
           )}
           {draft && (
             <>
-              <p className="text-sm">
-                <span className="text-muted-foreground">Nomor WhatsApp</span>{" "}
-                <span
-                  className="font-medium tabular-nums"
-                  data-testid="reminder-phone"
-                >
-                  {draft.recipientPhone
-                    ? displayPhone(draft.recipientPhone)
-                    : "Tanpa nomor"}
-                </span>
-                {!draft.recipientPhone && (
-                  <span className="block text-muted-foreground">
-                    WhatsApp akan meminta Anda memilih kontak.
+              <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                <dt className="text-muted-foreground">Nomor WhatsApp</dt>
+                <dd>
+                  <span
+                    className="font-medium tabular-nums"
+                    data-testid="reminder-phone"
+                  >
+                    {draft.recipientPhone
+                      ? displayPhone(draft.recipientPhone)
+                      : "Tanpa nomor"}
                   </span>
-                )}
-              </p>
+                  {!draft.recipientPhone && (
+                    <span className="block text-muted-foreground">
+                      WhatsApp akan meminta Anda memilih kontak.
+                    </span>
+                  )}
+                </dd>
+              </dl>
               <Field className="min-w-0">
                 <FieldLabel htmlFor={`${id}-message`}>
                   Pesan pengingat
@@ -412,7 +419,11 @@ function ReminderDialog({
           )}
         </div>
         <DialogFooter>
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button
+            type="button"
+            variant={sent ? "default" : "secondary"}
+            onClick={onClose}
+          >
             Tutup
           </Button>
           {!draft && busy === null && !ineligible && (
@@ -423,6 +434,7 @@ function ReminderDialog({
           {draft && !ineligible && (
             <Button
               type="button"
+              variant={sent ? "secondary" : "default"}
               disabled={signingOut}
               aria-disabled={busy !== null}
               onClick={() => void launch()}

@@ -160,6 +160,10 @@ export type CommitGuestImportRequest =
   paths["/api/admin/imports/guest/commit"]["post"]["requestBody"]["content"]["application/json"];
 export type CommitGuestImportResponse =
   paths["/api/admin/imports/guest/commit"]["post"]["responses"]["200"]["content"]["application/json"];
+export type UnarchiveAdminInvitationResponse =
+  components["schemas"]["UnarchiveAdminInvitationResponseDto"];
+export type UnarchiveAdminInvitationOperationResponse =
+  paths["/api/admin/invitations/{invitationId}/unarchive"]["post"]["responses"]["200"]["content"]["application/json"];
 
 export function createInvitationApiClient(
   options?: Parameters<typeof createClient<paths>>[0],

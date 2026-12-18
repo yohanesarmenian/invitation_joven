@@ -100,7 +100,7 @@ export function InvitationListSkeleton({ header }: { header?: ReactNode }) {
       {header}
       {/* Phones show the totals below the list, so the table keeps its place. */}
       <div className="mb-6 max-sm:hidden">
-        {/* The "Semua undangan" title above the totals. */}
+        {/* The "Undangan aktif" title above the totals. */}
         <Skeleton className="mb-3 h-5 w-32" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           {tiles(4, "h-[110px] lg:h-[114px] rounded-lg")}

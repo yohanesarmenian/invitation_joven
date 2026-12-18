@@ -27,7 +27,7 @@ export async function RsvpDetailContent({
             title="RSVP tidak ditemukan"
             link={{ href: "/rsvps", label: "Kembali ke RSVP" }}
           >
-            RSVP ini tidak ditemukan.
+            RSVP ini mungkin sudah dihapus, atau tautannya salah.
           </PageError>
         ) : (
           <RsvpReadError

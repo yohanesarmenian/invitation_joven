@@ -4,7 +4,6 @@ import { ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FORBIDDEN } from "../src/auth/auth-state";
 import { recoverCsrf, sessionEnded } from "../src/auth/session-expiry";
 import {
   loadPrepared,
@@ -38,21 +37,31 @@ import {
 } from "./ui/dropdown-menu";
 import { Progress } from "./ui/progress";
 import { Skeleton } from "./ui/skeleton";
+import { retryHint } from "./retry-hint";
 import { WhatsAppFallback } from "./whatsapp-fallback";
 
 const NOT_ASSIGNED = "Undangan ini tidak lagi ditugaskan ke Anda.";
-const NOT_SAVED = "Belum tersimpan. Periksa koneksi lalu tekan Coba lagi.";
-const UNKNOWN_SAVE =
-  "Belum pasti tersimpan. Periksa koneksi lalu tekan Coba lagi, status tidak akan tercatat dua kali.";
+const REVOKED =
+  "Akses pengiriman Anda sudah dicabut pemilik. Hubungi pemilik bila ini keliru.";
+/** An uncertain mark may already have landed; the retry reuses its operation id, so it cannot count twice. */
+const UNKNOWN_SAVE = {
+  SENT: "Tanda terkirim mungkin sudah tersimpan. Tekan Coba lagi untuk memastikannya; status tidak akan tercatat dua kali.",
+  SKIPPED:
+    "Tanda dilewati mungkin sudah tersimpan. Tekan Coba lagi untuk memastikannya; status tidak akan tercatat dua kali.",
+};
 
 type Busy = "open" | "SENT" | "SKIPPED" | null;
-/** A message about one card; `next` offers "Lanjut" (the card is done elsewhere), `retry` repeats the same attempt. */
+/**
+ * A message about one card; `next` offers "Lanjut" (the card is done elsewhere), `retry` repeats the same attempt,
+ * `revoked` leads out of the queue (the sender role is gone).
+ */
 type Notice = {
   id: string;
   tone: FeedbackTone;
   text: string;
   next?: boolean;
   retry?: "SENT" | "SKIPPED";
+  revoked?: boolean;
 };
 
 export function doneElsewhere(details: ChangedDetails) {
@@ -126,7 +135,13 @@ export function DistributionQueue({
     failed?: boolean;
   } | null>(null);
   const [opened, setOpened] = useState<string[]>([]);
-  const [changed, setChanged] = useState<string | null>(null);
+  // `phone` holds the number before and after a re-read; absent when only the message changed.
+  const [changed, setChanged] = useState<{
+    id: string;
+    phone?: { from: string | null; to: string | null };
+  } | null>(null);
+  // Reassigned away: dropped at once, even if the refreshed queue is slow to agree.
+  const [gone, setGone] = useState<string[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
@@ -135,7 +150,11 @@ export function DistributionQueue({
   const attempt = useRef<{ key: string; operationId: string } | null>(null);
 
   const active = deferred
-    ? queue.items.filter((item) => !deferred.includes(item.invitationId))
+    ? queue.items.filter(
+        (item) =>
+          !deferred.includes(item.invitationId) &&
+          !gone.includes(item.invitationId),
+      )
     : [];
   const current = active[0];
   const currentId = current?.invitationId;
@@ -144,6 +163,10 @@ export function DistributionQueue({
   const missingLink =
     !!prepared && !hasInvitationLink(prepared.message, prepared.publicUrl);
   const shownNotice = notice?.id === currentId ? notice : null;
+  // A card done elsewhere, or a revoked role, leaves nothing to act on.
+  const settled = !!shownNotice?.next || !!shownNotice?.revoked;
+  // While a save is unconfirmed, "Coba lagi" is the only way forward.
+  const retrying = !!shownNotice?.retry;
   const confirming =
     !!prepared &&
     (prepared.needsCheck || opened.includes(prepared.invitationId));
@@ -205,20 +228,34 @@ export function DistributionQueue({
       });
   }
 
+  /** Counts only: the card keeps its notice until the sender presses Lanjut. */
+  async function refreshCounts() {
+    const result = await loadQueue();
+    if (result.kind === "ok")
+      setQueue((q) => ({ ...q, counts: result.data.counts }));
+  }
+
   /** The failures every request shares. */
   function handle(id: string, result: DistributionFailure, retry?: Busy) {
     switch (result.kind) {
       case "session-ended":
         sessionEnded();
         return;
-      case "not-found":
-        toast.warning(NOT_ASSIGNED);
+      case "not-found": {
+        const name = queue.items.find((item) => item.invitationId === id)?.name;
+        toast.warning(
+          name
+            ? `${name} tidak lagi ditugaskan ke Anda. Lanjut ke undangan berikutnya.`
+            : NOT_ASSIGNED,
+        );
+        setGone((ids) => [...ids, id]);
         void refreshQueue();
         return;
+      }
       case "forbidden":
         // The session guard rechecks the account; a lost role leaves this area.
         recoverCsrf();
-        setNotice({ id, tone: "error", text: FORBIDDEN });
+        setNotice({ id, tone: "error", text: REVOKED, revoked: true });
         return;
       case "csrf":
         recoverCsrf();
@@ -236,27 +273,34 @@ export function DistributionQueue({
           text: doneElsewhere(result.details),
           next: true,
         });
+        void refreshCounts();
         return;
       case "conflict":
+        // Per-card writes answer 409 CONFLICT only for an archived invitation.
         setNotice({
           id,
           tone: "warning",
-          text: "Undangan ini tidak bisa diubah sekarang, mungkin sudah diarsipkan.",
+          text: "Undangan ini sudah diarsipkan pemilik, jadi tidak perlu dikirim.",
           next: true,
         });
         return;
       default:
-        setNotice({
-          id,
-          tone: "error",
-          text:
-            retry === "SENT" || retry === "SKIPPED"
-              ? result.kind === "uncertain"
-                ? UNKNOWN_SAVE
-                : NOT_SAVED
-              : "Belum dapat memuat pesan. Periksa koneksi lalu coba lagi.",
-          retry: retry === "SENT" || retry === "SKIPPED" ? retry : undefined,
-        });
+        setNotice(
+          retry === "SENT" || retry === "SKIPPED"
+            ? result.kind === "uncertain"
+              ? { id, tone: "warning", text: UNKNOWN_SAVE[retry], retry }
+              : {
+                  id,
+                  tone: "error",
+                  text: `Belum dapat menyimpan status. ${retryHint()}`,
+                  retry,
+                }
+            : {
+                id,
+                tone: "error",
+                text: `Belum dapat memuat pesan. ${retryHint()}`,
+              },
+        );
     }
   }
 
@@ -291,12 +335,18 @@ export function DistributionQueue({
         setChanged(null);
         return;
       }
+      if (fresh.recipientPhone !== prepared.recipientPhone) {
+        setChanged({
+          id,
+          phone: { from: prepared.recipientPhone, to: fresh.recipientPhone },
+        });
+        return;
+      }
       if (
-        fresh.recipientPhone !== prepared.recipientPhone ||
         fresh.message !== prepared.message ||
         fresh.publicUrl !== prepared.publicUrl
       ) {
-        setChanged(id);
+        setChanged({ id });
         return;
       }
       setChanged(null);
@@ -351,6 +401,14 @@ export function DistributionQueue({
     else
       toast(`${invitationName} ditandai dilewati.`, {
         description: "Bisa dikembalikan ke antrean dari daftar Dilewati.",
+        duration: 10_000,
+        action: {
+          label: "Urungkan",
+          onClick: () =>
+            void backToQueue(result.data).then(
+              (ok) => ok && toast(`${invitationName} dikembalikan ke antrean.`),
+            ),
+        },
       });
     await refreshQueue();
   }
@@ -439,7 +497,9 @@ export function DistributionQueue({
                   {current.name}
                 </h2>
               </CardTitle>
-              {confirming && <DistributionStatusBadge status="NEEDS_CHECK" />}
+              {confirming && !settled && (
+                <DistributionStatusBadge status="NEEDS_CHECK" />
+              )}
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -453,7 +513,7 @@ export function DistributionQueue({
               )
             ) : (
               <>
-                {/* Who and where first, then the message itself; the details that rarely matter follow it. */}
+                {/* Who and where first, then the message itself. The personal link is already inside the message. */}
                 <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                   {prepared.recipientName !== current.name && (
                     <>
@@ -480,9 +540,33 @@ export function DistributionQueue({
                       </span>
                     )}
                   </dd>
+                  <dt className="text-muted-foreground">Template</dt>
+                  <dd className="wrap-anywhere">
+                    {prepared.messageTemplate?.name ?? GENERAL_TEMPLATE}
+                  </dd>
                 </dl>
                 <div>
-                  <h3 className="mb-1 text-sm text-muted-foreground">Pesan</h3>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <h3 className="text-sm text-muted-foreground">Pesan</h3>
+                    {/* Copying stays available after opening: it is the fallback when no app takes the hand-off. */}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!!busy || missingLink || settled}
+                      onClick={() =>
+                        navigator.clipboard.writeText(prepared.message).then(
+                          () => toast.success("Pesan disalin."),
+                          () =>
+                            toast.warning(
+                              "Papan klip tidak tersedia. Pilih dan salin pesan secara manual.",
+                            ),
+                        )
+                      }
+                    >
+                      Salin pesan
+                    </Button>
+                  </div>
                   <p
                     data-testid="queue-message"
                     className="rounded-lg border bg-muted/40 p-3 text-sm whitespace-pre-wrap wrap-anywhere"
@@ -490,20 +574,11 @@ export function DistributionQueue({
                     {prepared.message}
                   </p>
                 </div>
-                <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                  <dt className="text-muted-foreground">Template</dt>
-                  <dd className="wrap-anywhere">
-                    {prepared.messageTemplate?.name ?? GENERAL_TEMPLATE}
-                  </dd>
-                  <dt className="text-muted-foreground">Tautan pribadi</dt>
-                  <dd className="wrap-anywhere">{prepared.publicUrl}</dd>
-                </dl>
-                {missingLink && !shownNotice?.next && (
+                {missingLink && !settled && (
                   <ActionFeedback tone="error">
                     <p>
                       Pesan belum memuat tautan undangan ini. Minta pemilik
-                      menambahkan [LINK UNDANGAN] ke template, lalu muat ulang
-                      pesan.
+                      memperbaiki template, lalu lewati dulu.
                     </p>
                     <Button
                       type="button"
@@ -519,10 +594,11 @@ export function DistributionQueue({
                     </Button>
                   </ActionFeedback>
                 )}
-                {!missingLink && changed === prepared.invitationId && (
+                {!missingLink && changed?.id === prepared.invitationId && (
                   <ActionFeedback tone="warning">
-                    Nomor atau pesan baru saja berubah. Periksa yang tampil di
-                    atas, lalu tekan Buka WhatsApp sekali lagi.
+                    {changed.phone
+                      ? `Nomor WhatsApp baru saja berubah: ${displayPhone(changed.phone.from) || "tanpa nomor"} → ${displayPhone(changed.phone.to) || "tanpa nomor"}. Periksa, lalu tekan Buka WhatsApp sekali lagi.`
+                      : "Pesan baru saja berubah. Periksa pesan di atas, lalu tekan Buka WhatsApp sekali lagi."}
                   </ActionFeedback>
                 )}
               </>
@@ -532,46 +608,52 @@ export function DistributionQueue({
               {shownNotice && (
                 <ActionFeedback
                   tone={shownNotice.tone}
-                  className="flex flex-col items-start gap-2"
+                  action={
+                    shownNotice.next ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-11"
+                        onClick={() => void refreshQueue()}
+                      >
+                        Lanjut
+                      </Button>
+                    ) : shownNotice.revoked ? (
+                      <Button asChild className="min-h-11">
+                        <Link href="/pengiriman" prefetch={false}>
+                          Kembali ke Pengiriman
+                        </Link>
+                      </Button>
+                    ) : shownNotice.retry ? (
+                      <Button
+                        type="button"
+                        className="min-h-11"
+                        disabled={!!busy}
+                        onClick={() => void record(shownNotice.retry!)}
+                      >
+                        Coba lagi
+                      </Button>
+                    ) : !prepared ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-11"
+                        onClick={() => {
+                          setNotice(null);
+                          setReloads((n) => n + 1);
+                        }}
+                      >
+                        Coba lagi
+                      </Button>
+                    ) : null
+                  }
                 >
-                  <p>{shownNotice.text}</p>
-                  {shownNotice.next ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="min-h-11"
-                      onClick={() => void refreshQueue()}
-                    >
-                      Lanjut
-                    </Button>
-                  ) : shownNotice.retry ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="min-h-11"
-                      disabled={!!busy}
-                      onClick={() => void record(shownNotice.retry!)}
-                    >
-                      Coba lagi
-                    </Button>
-                  ) : !prepared ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="min-h-11"
-                      onClick={() => {
-                        setNotice(null);
-                        setReloads((n) => n + 1);
-                      }}
-                    >
-                      Coba lagi
-                    </Button>
-                  ) : null}
+                  {shownNotice.text}
                 </ActionFeedback>
               )}
             </div>
 
-            {prepared && !shownNotice?.next && (
+            {prepared && !settled && (
               <>
                 {confirming && (
                   <div className="flex flex-col gap-1">
@@ -582,18 +664,22 @@ export function DistributionQueue({
                       {MANUAL_CONFIRMATION}
                     </p>
                     {!missingLink && (
-                      <WhatsAppFallback invitationId={prepared.invitationId} />
+                      // "Buka WhatsApp lagi" below already re-opens the app; only the web route is extra.
+                      <WhatsAppFallback
+                        invitationId={prepared.invitationId}
+                        webOnly
+                      />
                     )}
                   </div>
                 )}
-                {/* Phones: the two main actions stay in reach at the bottom of the screen; defer and skip wait in a menu. */}
+                {/* Phones: the main actions stay in reach at the bottom of the screen; defer and skip wait in a menu. */}
                 <div className="grid grid-cols-2 gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-3.5 max-sm:border-t max-sm:bg-card max-sm:px-3.5 max-sm:py-3 sm:flex sm:flex-wrap">
                   {confirming ? (
                     <>
                       <Button
                         type="button"
                         className="col-span-2 min-h-12 sm:min-h-11"
-                        disabled={!!busy}
+                        disabled={!!busy || retrying}
                         onClick={() => void record("SENT")}
                       >
                         {busy === "SENT"
@@ -603,49 +689,30 @@ export function DistributionQueue({
                       <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-12 sm:min-h-11"
-                        disabled={!!busy || missingLink}
+                        className="min-h-12 max-sm:px-2 sm:min-h-11"
+                        disabled={!!busy || missingLink || retrying}
                         onClick={() => void openWhatsApp()}
                       >
                         {busy === "open" ? "Memeriksa…" : "Buka WhatsApp lagi"}
                       </Button>
                     </>
                   ) : (
-                    <>
-                      <Button
-                        type="button"
-                        className="col-span-2 min-h-12 sm:min-h-11"
-                        disabled={!!busy || missingLink}
-                        onClick={() => void openWhatsApp()}
-                      >
-                        {busy === "open" ? "Memeriksa…" : "Buka WhatsApp"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="min-h-12 sm:min-h-11"
-                        disabled={!!busy || missingLink}
-                        onClick={() =>
-                          navigator.clipboard.writeText(prepared.message).then(
-                            () => toast.success("Pesan disalin."),
-                            () =>
-                              toast.warning(
-                                "Papan klip tidak tersedia. Pilih dan salin pesan secara manual.",
-                              ),
-                          )
-                        }
-                      >
-                        Salin pesan
-                      </Button>
-                    </>
+                    <Button
+                      type="button"
+                      className="col-span-2 min-h-12 sm:min-h-11"
+                      disabled={!!busy || missingLink || retrying}
+                      onClick={() => void openWhatsApp()}
+                    >
+                      {busy === "open" ? "Memeriksa…" : "Buka WhatsApp"}
+                    </Button>
                   )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
                         variant="ghost"
-                        className="min-h-12 sm:ml-auto sm:min-h-11"
-                        disabled={!!busy}
+                        className={`min-h-12 max-sm:px-2 sm:ml-auto sm:min-h-11 ${confirming ? "" : "col-span-2"}`}
+                        disabled={!!busy || retrying}
                       >
                         {busy === "SKIPPED"
                           ? "Menyimpan…"
@@ -688,10 +755,6 @@ export function DistributionQueue({
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-sm">
-              {sent} ditandai terkirim · {skipped} dilewati
-              {later.length ? ` · ${later.length} ditunda untuk nanti` : ""}.
-            </p>
             {later.length > 0 && (
               <ul className="flex flex-col divide-y rounded-lg border">
                 {later.map((item) => (
@@ -710,7 +773,7 @@ export function DistributionQueue({
                         )
                       }
                     >
-                      Kirim sekarang
+                      Kembalikan ke antrean
                     </Button>
                   </li>
                 ))}

@@ -98,7 +98,7 @@ Admin management rules (locked in Phase 8 Slice 8D0):
 - Admin resource lookups return `404 NOT_FOUND`. Do not reuse the public `404 INVITATION_NOT_AVAILABLE`, which exists to keep public credential resolution indistinguishable.
 - Invitation update concurrency uses `expectedUpdatedAt`. There is no `Invitation.version` column and none is added. Invitee update uses the same mechanism.
 - Do not silently use last-writer-wins for admin mutations that can conflict.
-- Invitation archive is idempotent, carries no `reason` payload, and has no unarchive counterpart. Do not accept data that no column can persist.
+- Invitation archive is idempotent, carries no `reason` payload, and is reversible through the OWNER restore endpoint (OWNER decision 2026-12-18). Do not accept data that no column can persist.
 - Every mutation on an `ARCHIVED` invitation is rejected with `409 CONFLICT`, except explicitly read-only historical access.
 - Token regeneration requires `expectedTokenVersion` and rotates exactly once per displayed state. Never auto-retry it, and never add an idempotency key or idempotency table. Recovery is a re-read of `GET /api/admin/invitations/{id}/public-url`, because derivation is deterministic.
 - The admin public-url path must not touch `openCount`, `firstOpenedAt`, or `lastOpenedAt`. Only a valid public guest retrieval records an open.

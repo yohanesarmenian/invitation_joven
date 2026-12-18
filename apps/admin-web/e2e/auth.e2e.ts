@@ -148,10 +148,12 @@ test("same-origin login, HttpOnly session, refresh, login redirect, logout and d
     (await context.cookies()).some((item) => item.name === "admin_session"),
   ).toBe(false);
   await page.goto("/");
+  // Signed out on purpose: no cookie, so no "session ended" notice.
+  await expect(page).toHaveURL("http://localhost:3001/login");
   await expect(
-    page.getByRole("heading", { name: "Akun Staf", exact: true }),
+    page.getByRole("heading", { name: "Masuk", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText(ended)).toBeVisible();
+  await expect(page.getByText(ended)).toHaveCount(0);
   expect(requests.length).toBeGreaterThanOrEqual(2);
   expect(
     requests.every((url) =>
@@ -182,11 +184,40 @@ test("direct unauthenticated response contains no protected shell or content", a
   expect(html.includes("<h1>Dashboard</h1>")).toBe(false);
   expect(html.includes("Keluar")).toBe(false);
   await page.goto("/");
-  await expect(page.getByText(ended)).toBeVisible();
+  // Nobody signed in yet, so the page greets them instead of saying they must sign in again.
+  await expect(page).toHaveURL("http://localhost:3001/login");
+  await expect(page.getByText(ended)).toHaveCount(0);
+  await expect(page.getByLabel("Email", { exact: true })).toBeFocused();
   await expect(
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toHaveCount(0);
 });
+
+test("a signed-out deep link returns to the asked page after sign-in", async ({
+  page,
+}) => {
+  await page.goto("/reports?tab=catering");
+  await expect(page).toHaveURL(
+    "http://localhost:3001/login?next=%2Freports%3Ftab%3Dcatering",
+  );
+  await expect(page.getByText(ended)).toHaveCount(0);
+  await fill(page);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL("http://localhost:3001/reports?tab=catering");
+  await expect(
+    page.getByRole("heading", { name: "Laporan", exact: true }),
+  ).toBeVisible();
+});
+
+for (const next of ["https://example.com/", "//example.com/", "/\\example.com"])
+  test(`sign-in ignores an off-site return address ${next}`, async ({
+    page,
+  }) => {
+    await page.goto(`/login?next=${encodeURIComponent(next)}`);
+    await fill(page);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await expect(page).toHaveURL("http://localhost:3001/");
+  });
 
 test("local validation makes no API request, focuses errors, handles code points and spaces", async ({
   page,
@@ -203,24 +234,23 @@ test("local validation makes no API request, focuses errors, handles code points
     await fill(page, email);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(
-      page.getByText(
-        "Masukkan alamat email yang valid, maksimal 254 karakter.",
-      ),
+      page.getByText("Masukkan email dengan format nama@domain.com."),
     ).toBeVisible();
   }
-  for (const value of [
-    "x".repeat(14),
-    "x".repeat(129),
-    "💐".repeat(14),
-    "💐".repeat(129),
-  ]) {
+  for (const [value, problem] of [
+    ["x".repeat(14), "pendek"],
+    ["x".repeat(129), "panjang"],
+    ["💐".repeat(14), "pendek"],
+    ["💐".repeat(129), "panjang"],
+  ] as const) {
     await fill(page, "owner@example.com", value);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(page.getByLabel("Kata sandi", { exact: true })).toBeFocused();
+    // Sign-in checks a password that exists; the creation rule belongs to /account/password.
     await expect(
-      page
-        .getByRole("alert")
-        .filter({ hasText: "Gunakan 15–128 karakter, termasuk spasi." }),
+      page.getByRole("alert").filter({
+        hasText: `Kata sandi terlalu ${problem}. Periksa lagi kata sandi Anda.`,
+      }),
     ).toBeVisible();
   }
   expect(count).toBe(0);
@@ -383,7 +413,9 @@ test("forbidden logout stays in shell with authorization error", async ({
     page
       .getByRole("complementary", { name: "Ruang kerja admin" })
       .getByRole("status"),
-  ).toHaveText("Anda tidak memiliki akses untuk melakukan tindakan ini.");
+  ).toHaveText(
+    "Belum dapat keluar. Tutup browser ini untuk mengakhiri akses, atau coba lagi.",
+  );
   await expect(
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
@@ -410,7 +442,11 @@ test("lost cookie on protected refresh ends session", async ({
   await login(page);
   await context.clearCookies();
   await page.reload();
-  await expect(page.getByText(ended)).toBeVisible();
+  // Without a cookie the app cannot tell a lost session from a first visit; the page is kept.
+  await expect(page).toHaveURL("http://localhost:3001/login");
+  await expect(
+    page.getByRole("heading", { name: "Masuk", exact: true }),
+  ).toBeVisible();
 });
 
 test("network login failure is safe and never retries automatically", async ({
@@ -493,15 +529,15 @@ test("mobile logout failure stays visible after the menu closes", async ({
       .filter({ hasText: "Keluar belum dapat dipastikan" }),
   ).toBeVisible();
   // The menu is a modal sheet: close it from inside, then the header keeps the failure.
-  await menu.getByRole("button", { name: "Tutup navigasi" }).click();
+  await menu.getByRole("button", { name: "Tutup menu" }).click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
-  await expect(
-    page
-      .getByRole("banner")
-      .getByRole("status")
-      .filter({ hasText: "Keluar belum dapat dipastikan" }),
-  ).toBeVisible();
+  // The failure sits under the header row, never squeezed beside the breadcrumb.
+  const failure = page
+    .getByRole("status")
+    .filter({ hasText: "Keluar belum dapat dipastikan" });
+  await expect(failure).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("status")).toHaveCount(0);
 });
 
 for (const width of [320, 375, 412, 768, 1280]) {
@@ -536,7 +572,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       ).toBeHidden();
     await signOutFromMenu(page);
     await expect(
-      page.getByRole("heading", { name: "Akun Staf", exact: true }),
+      page.getByRole("heading", { name: "Masuk", exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`login-${width}.png`),

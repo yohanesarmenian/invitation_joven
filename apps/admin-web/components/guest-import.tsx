@@ -296,7 +296,7 @@ export function GuestImport({
             />
             <Button
               type="button"
-              variant={state.file ? "secondary" : "default"}
+              variant="secondary"
               aria-hidden="true"
               tabIndex={-1}
               disabled={locked || confirming}
@@ -435,10 +435,9 @@ export function GuestImport({
               impor lain.
             </ActionFeedback>
             <p>
-              Pemeriksaan mengirim ulang permintaan yang sama. Jika sudah
-              selesai, server akan mengembalikan bukti impor. Jika belum,
-              tindakan ini dapat menjalankan impor pertama. Permintaan tersimpan
-              hilang jika Anda meninggalkan atau memuat ulang halaman.
+              Kami belum tahu apakah impor selesai. Periksa hasilnya sebelum
+              mengimpor lagi agar tidak ada undangan ganda. Jangan tinggalkan
+              atau muat ulang halaman ini sebelum memeriksa.
             </p>
             <Button
               type="button"
@@ -455,17 +454,9 @@ export function GuestImport({
               <h2 id="success-title">Impor selesai</h2>
             </CardTitle>
             <ActionFeedback tone="success">
-              Undangan berhasil diimpor dan sudah dikonfirmasi oleh server.
+              Undangan sudah tersimpan.
             </ActionFeedback>
             <dl className={settingsGrid}>
-              <div>
-                <dt>ID kelompok impor</dt>
-                <dd>{state.receipt.importBatch.id}</dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>{state.receipt.importBatch.status}</dd>
-              </div>
               <div>
                 <dt>Undangan dibuat</dt>
                 <dd>{state.receipt.importBatch.createdInvitationCount}</dd>
@@ -479,7 +470,7 @@ export function GuestImport({
                 <dd>{state.receipt.importBatch.warningCount}</dd>
               </div>
             </dl>
-            <Button asChild variant="secondary" className="w-fit">
+            <Button asChild className="w-fit">
               <Link href="/invitations" prefetch={false}>
                 Lihat undangan
               </Link>

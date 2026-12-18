@@ -1,14 +1,16 @@
 "use client";
 
-import { Loader2, type LucideIcon } from "lucide-react";
+import { Loader2, X, type LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { isCurrentSection, navigationFor } from "../lib/navigation";
+import { coupleName } from "../lib/wedding";
 import type { AccessArea } from "../src/auth/roles";
 import { AppHeader } from "./app-header";
 import { useLogout } from "./logout-button";
 import { NavUser } from "./nav-user";
+import { Alert } from "./ui/alert";
 import { useUnsavedChanges } from "./unsaved-changes";
 import { Button } from "./ui/button";
 import {
@@ -83,7 +85,7 @@ export function AdminNavigation({
             <div className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
               <p className="truncate font-semibold">heyjo.</p>
               <p className="truncate text-xs text-muted-foreground">
-                Jo &amp; Venta
+                {coupleName}
               </p>
             </div>
           </div>
@@ -129,6 +131,7 @@ export function AdminNavigation({
           {/* Sign-out sits inside the menu on mobile so a header mis-tap cannot end the session. */}
           <NavUser
             email={email}
+            area={area}
             logout={{
               ...logout,
               logout: async () => guard(() => void logout.logout()),
@@ -139,21 +142,22 @@ export function AdminNavigation({
           // Last in tab order, shown first: the first Tab after opening reaches Dashboard.
           <Button
             variant="ghost"
+            size="icon-sm"
             type="button"
             className="order-first m-2 self-end"
             onClick={() => setOpenMobile(false)}
           >
-            Tutup navigasi
+            <X aria-hidden="true" />
+            <span className="sr-only">Tutup menu</span>
           </Button>
         )}
       </Sidebar>
       <SidebarInset>
-        <AppHeader>
-          {/* Keeps a mobile sign-out failure visible after the menu sheet closes. */}
-          <div role="status" aria-live="polite" className="text-sm md:hidden">
-            {logout.message}
-          </div>
-        </AppHeader>
+        <AppHeader />
+        {/* Keeps a mobile sign-out failure visible after the menu sheet closes, below the header row. */}
+        <Alert role="status" aria-live="polite" className="mx-4 mb-0 md:hidden">
+          {logout.message}
+        </Alert>
         <main
           id="main-content"
           tabIndex={-1}

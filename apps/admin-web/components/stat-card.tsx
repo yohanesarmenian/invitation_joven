@@ -62,16 +62,22 @@ export function StatCard({
 export function StatGrid({
   label,
   children,
+  columns = 4,
 }: {
   label: string;
   children: ReactNode;
+  /** Desktop columns: 2 when only two tiles render, so they fill the row. */
+  columns?: 2 | 4;
 }) {
   return (
     // A dl may not carry a name, and a role on it orphans dt/dd (axe dlitem): name a wrapper.
     <div role="group" aria-label={label}>
       <dl
         data-testid="stat-grid"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+        className={cn(
+          "grid grid-cols-2 gap-3 lg:gap-4",
+          columns === 4 && "lg:grid-cols-4",
+        )}
       >
         {children}
       </dl>

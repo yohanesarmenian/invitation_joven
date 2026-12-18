@@ -3120,6 +3120,78 @@
         ]
       }
     },
+    "/api/admin/invitations/{invitationId}/unarchive": {
+      "post": {
+        "operationId": "AdminMutationController_unarchiveInvitation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnarchiveAdminInvitationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restore an archived admin invitation",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/invitations/{invitationId}/regenerate-token": {
       "post": {
         "operationId": "AdminMutationController_regenerateInvitationToken",
@@ -8319,6 +8391,7 @@
               "INVITATION_UPDATED",
               "INVITATION_DELETED",
               "INVITATION_ARCHIVED",
+              "INVITATION_RESTORED",
               "INVITATION_LINK_ROTATED",
               "INVITATION_EVENTS_REPLACED",
               "INVITEE_CREATED",
@@ -10132,6 +10205,36 @@
         "properties": {
           "invitation": {
             "$ref": "#/components/schemas/ArchiveAdminInvitationSummaryDto"
+          }
+        },
+        "required": [
+          "invitation"
+        ]
+      },
+      "UnarchiveAdminInvitationSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "UnarchiveAdminInvitationResponseDto": {
+        "type": "object",
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/UnarchiveAdminInvitationSummaryDto"
           }
         },
         "required": [

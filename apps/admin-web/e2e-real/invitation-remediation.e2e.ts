@@ -351,9 +351,7 @@ test("OWNER assigns wedding sessions and RSVP preserves named guests, counts and
     ).toBeVisible();
     await page.getByRole("button", { name: "Buat acara", exact: true }).click();
     await page.getByLabel("Nama acara").fill(ceremonyName);
-    await page
-      .getByLabel("Kode acara (slug)", { exact: true })
-      .fill(ceremonySlug);
+    await page.getByLabel("Kode acara", { exact: true }).fill(ceremonySlug);
     await page.getByLabel("Nama tempat").fill("Synthetic ceremony venue");
     await page
       .getByLabel("Alamat (opsional)", { exact: true })

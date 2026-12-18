@@ -31,7 +31,7 @@ function messageForResult(result: ModerateMessageResult) {
       return result.data.isHidden
         ? "Ucapan disembunyikan."
         : result.data.nameMode === null
-          ? "Ucapan tidak lagi disembunyikan. Ucapan lama ini tetap privat."
+          ? "Ucapan tidak lagi disembunyikan. Ucapan lama ini tetap tidak masuk galeri."
           : "Ucapan tidak lagi disembunyikan.";
   }
 }
@@ -79,9 +79,18 @@ export function MessageModerationActions({
     pendingRef.current = false;
     setPending(false);
     setOpen(false);
+    report(result);
+  }
+
+  function report(result: ModerateMessageResult) {
     const text = messageForResult(result);
     if (result.kind === "updated") {
-      toast.success(text);
+      toast.success(
+        text,
+        result.data.isHidden
+          ? { action: { label: "Urungkan", onClick: () => void undoHide() } }
+          : undefined,
+      );
       router.refresh();
     } else if (result.kind === "uncertain") {
       // Never replay: the change may have committed, so only a reload re-enables the item.
@@ -99,6 +108,18 @@ export function MessageModerationActions({
       if (result.kind === "csrf") setToken(result.csrfToken);
       toast.warning(text);
     }
+  }
+
+  async function undoHide() {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    const result = await moderateGuestMessage(
+      messageId,
+      { isHidden: false },
+      token,
+    );
+    pendingRef.current = false;
+    report(result);
   }
 
   return (
@@ -132,7 +153,7 @@ export function MessageModerationActions({
         >
           <p>
             {legacy
-              ? "Ucapan lama ini tetap privat, apa pun status moderasinya."
+              ? "Ucapan lama ini tidak masuk galeri sampai tamunya memilih cara menampilkan nama."
               : targetHidden
                 ? "Ucapan akan disembunyikan dari galeri dan tetap tersembunyi meski tamu mengeditnya."
                 : "Ucapan dapat muncul lagi di galeri jika undangan asalnya aktif."}

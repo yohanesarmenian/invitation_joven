@@ -24,7 +24,7 @@ import { sideLabel } from "../src/invitations/side";
 import { RsvpStatusBadge } from "./status-badge";
 import { ListFooter } from "./list-footer";
 import { ActionFeedback } from "./action-feedback";
-import { homeLink, PageError } from "./page-error";
+import { homeLink, LoadError, PageError } from "./page-error";
 
 // Column headers stay on one line; row headers (names) may wrap.
 function ReportTable({
@@ -271,9 +271,7 @@ export function ReportsWorkspace({
             Akun Anda tidak memiliki akses ke laporan.
           </PageError>
         ) : readError === "failed" ? (
-          <PageError title="Belum dapat memuat laporan" retry={refresh}>
-            Periksa koneksi Anda, lalu coba lagi.
-          </PageError>
+          <LoadError subject="laporan" retry={refresh} />
         ) : null)}
       <ActionFeedback tone="error">{message}</ActionFeedback>
       {!loading && summary && rows && (

@@ -45,6 +45,7 @@ import type {
   ArchiveAdminInvitationResponseDto,
   CreateAdminInvitationResponseDto,
   ReplaceAdminInvitationEventsResponseDto,
+  UnarchiveAdminInvitationResponseDto,
 } from "./dto/admin-mutation.dto.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
 import { type AdminActor, recordAdminActivity } from "./admin-activity.js";
@@ -1342,6 +1343,37 @@ export class AdminMutationService {
       archivedAt: updated.archivedAt,
       id: updated.id,
     };
+  }
+
+  /** Archive never rotated the credential, so the previous public link works again. */
+  async unarchiveInvitation(
+    invitationId: string,
+    body: unknown,
+    actor: AdminActor,
+  ): Promise<UnarchiveAdminInvitationResponseDto> {
+    assertUuid(invitationId);
+    normalizeArchiveInput(body);
+
+    const id = await this.prisma.$transaction(async (tx) => {
+      const invitation = await this.lockInvitation(tx, invitationId);
+      if (invitation.status === InvitationStatus.ACTIVE) return invitation.id;
+
+      await tx.invitation.update({
+        data: {
+          archivedAt: null,
+          status: InvitationStatus.ACTIVE,
+          updatedAt: nextMonotonicTimestamp(invitation.updatedAt),
+        },
+        where: { id: invitation.id },
+      });
+      await recordAdminActivity(tx, actor, {
+        action: "INVITATION_RESTORED",
+        invitationId: invitation.id,
+      });
+      return invitation.id;
+    });
+
+    return { invitation: { id, status: InvitationStatus.ACTIVE } };
   }
 
   async regenerateInvitationToken(

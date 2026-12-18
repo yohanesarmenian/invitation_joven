@@ -39,6 +39,8 @@ export function DistributionAssign({
   const [chosen, setChosen] = useState("");
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
+  // Accounts the server refused as senders since the dialog opened.
+  const [refused, setRefused] = useState<string[]>([]);
 
   const assignee = chosen === CLEAR ? null : chosen || undefined;
   const moved = rows.filter(
@@ -85,20 +87,29 @@ export function DistributionAssign({
           recoverCsrf();
           setProblem(FORBIDDEN);
           return;
-        case "invalid":
+        case "invalid": {
+          const lost =
+            result.field === "assigneeAdminUserId"
+              ? senders.find((sender) => sender.id === assignee)
+              : undefined;
+          if (lost) {
+            setRefused((ids) => [...ids, lost.id]);
+            setChosen("");
+          }
           setProblem(
             result.field === "assigneeAdminUserId"
-              ? "Akun ini tidak lagi bisa menerima tugas pengiriman. Pilih pengirim lain."
+              ? `${lost?.email ?? "Akun ini"} tidak lagi bisa menerima tugas pengiriman. Pilih pengirim lain.`
               : "Pilihan ini ditolak. Pilih paling banyak 100 undangan lalu coba lagi.",
           );
           router.refresh();
           return;
+        }
         case "changed": {
           const changed = rows
             .filter((row) => result.details.invitationIds?.includes(row.id))
             .map((row) => row.name);
           setProblem(
-            `${changed.length ? `Berubah sejak dimuat: ${changed.join(", ")}.` : "Sebagian undangan berubah sejak dimuat."} Belum ada yang diubah. Daftar sudah dimuat ulang; periksa pilihan lalu coba lagi.`,
+            `${changed.length ? changed.join(", ") : "Sebagian undangan"} berubah sejak daftar dimuat, jadi belum ada yang diubah. Periksa pilihan lalu coba lagi.`,
           );
           router.refresh();
           return;
@@ -123,11 +134,11 @@ export function DistributionAssign({
     <>
       <Button
         type="button"
-        variant="secondary"
         disabled={disabled}
         onClick={() => {
           setChosen("");
           setProblem("");
+          setRefused([]);
           setOpen(true);
         }}
       >
@@ -144,7 +155,8 @@ export function DistributionAssign({
             className="mb-4 text-sm text-muted-foreground"
           >
             Untuk {rows.length} undangan terpilih. Pengirim membuka pesan di
-            WhatsApp miliknya sendiri lalu menandai hasilnya di dasbor.
+            WhatsApp miliknya sendiri, lalu menandai hasilnya di halaman
+            Pengiriman.
           </p>
           <div className="flex flex-col gap-4">
             {senders.length === 0 && (
@@ -172,7 +184,11 @@ export function DistributionAssign({
                   orientation="horizontal"
                   className="min-h-11 items-center"
                 >
-                  <RadioGroupItem id={`assign-${value}`} value={value} />
+                  <RadioGroupItem
+                    id={`assign-${value}`}
+                    value={value}
+                    disabled={refused.includes(value)}
+                  />
                   <FieldLabel
                     htmlFor={`assign-${value}`}
                     className="min-h-11 flex-1 items-center wrap-anywhere"

@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { sans } from "./fonts";
 import { PointerFocus } from "../components/pointer-focus";
+import { coupleName } from "../lib/wedding";
 
 export const metadata: Metadata = {
   title: { default: "HeyJo — Admin Pernikahan", template: "%s · HeyJo" },
-  description: "Pengelolaan undangan pernikahan Jo dan Venta.",
+  description: `Pengelolaan undangan pernikahan ${coupleName}.`,
 };
 
 export default function RootLayout({

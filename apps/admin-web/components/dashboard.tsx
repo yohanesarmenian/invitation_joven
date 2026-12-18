@@ -1,7 +1,7 @@
 import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/index";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { ReadError } from "./page-error";
+import { PageError, ReadError } from "./page-error";
 import { rsvp } from "./status-badge";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
@@ -12,6 +12,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "./ui/empty";
+import { LoadingState } from "./skeletons";
 import { Skeleton } from "./ui/skeleton";
 import {
   Table,
@@ -163,14 +164,19 @@ export function Dashboard({
             description="Dihitung per undangan aktif."
           />
           {total === 0 ? (
-            <Empty className="border">
+            <Empty className="border" data-hide-page-actions>
               <EmptyHeader>
                 <EmptyTitle>Belum ada undangan aktif</EmptyTitle>
                 <EmptyDescription>
                   Buat undangan pertama atau impor dari Excel.
                 </EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
+              <EmptyContent className="flex-row flex-wrap justify-center">
+                <Button asChild>
+                  <Link href="/invitations/new" prefetch={false}>
+                    Buat undangan
+                  </Link>
+                </Button>
                 <Button asChild variant="secondary">
                   <Link href="/invitations/import" prefetch={false}>
                     Impor undangan
@@ -195,21 +201,28 @@ export function Dashboard({
                 data-testid="metric"
                 className="relative flex items-center justify-between gap-4 rounded-md px-2 py-2 transition-colors has-[a:hover]:bg-muted/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring"
               >
+                {/* A zero count would only open an empty list, so it stays plain text. */}
                 <dt className="text-sm text-muted-foreground">
-                  <Link
-                    href={href}
-                    prefetch={false}
-                    className="outline-none after:absolute after:inset-0 after:rounded-md"
-                  >
-                    {label}
-                  </Link>
+                  {value ? (
+                    <Link
+                      href={href}
+                      prefetch={false}
+                      className="outline-none after:absolute after:inset-0 after:rounded-md"
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    label
+                  )}
                 </dt>
                 <dd className="flex items-center gap-1 font-semibold tabular-nums">
                   {count(value)}
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 text-muted-foreground"
-                  />
+                  {value > 0 && (
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground"
+                    />
+                  )}
                 </dd>
               </div>
             ))}
@@ -247,10 +260,11 @@ export function Dashboard({
                   <TableCell className="text-right tabular-nums">
                     {eligible?.[row.event.id] === undefined
                       ? "—"
-                      : count(eligible[row.event.id]!)}
+                      : `${count(eligible[row.event.id]!)} undangan`}
                   </TableCell>
+                  {/* Units, because households beside people read as a mismatch. */}
                   <TableCell className="text-right tabular-nums">
-                    {count(row.expectedAttendeeCount)}
+                    {`${count(row.expectedAttendeeCount)} orang`}
                   </TableCell>
                 </TableRow>
               ))}
@@ -271,19 +285,30 @@ export function Dashboard({
   );
 }
 
+/** The loaded layout's outline: RSVP and count cards side by side, the attendance table below. */
 export function DashboardLoading() {
   return (
-    <div className="flex flex-col gap-4" role="status">
-      <p className="text-muted-foreground">Memuat ringkasan…</p>
-      <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
-        {[0, 1, 2].map((index) => (
-          <Skeleton key={index} className="h-24 rounded-xl" />
-        ))}
+    <LoadingState label="Memuat ringkasan…">
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Skeleton className="h-64 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl" />
+        </div>
+        <Skeleton className="h-56 rounded-xl" />
       </div>
-    </div>
+    </LoadingState>
   );
 }
 
 export function DashboardError({ forbidden = false }: { forbidden?: boolean }) {
-  return <ReadError subject="ringkasan" href="/" forbidden={forbidden} />;
+  // This page is the account's home, so a home link would loop back here.
+  return forbidden ? (
+    <div data-hide-page-actions>
+      <PageError title="Akses tidak tersedia">
+        Minta pemilik undangan memeriksa akses akun Anda.
+      </PageError>
+    </div>
+  ) : (
+    <ReadError subject="ringkasan" href="/" />
+  );
 }

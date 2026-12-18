@@ -15,7 +15,10 @@ export const metadata = { title: "Template Pesan" };
 export default async function MessageTemplatePage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    saved?: string | string[];
+  }>;
 }) {
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -24,7 +27,7 @@ export default async function MessageTemplatePage({
   if (session.auth.user.mustChangePassword) redirect("/account/password");
   if (!isOwner(session.auth.user.roles))
     redirect(accountHome(session.auth.user.roles));
-  const { status } = await searchParams;
+  const { status, saved } = await searchParams;
   return (
     <>
       <PageHeader
@@ -48,6 +51,7 @@ export default async function MessageTemplatePage({
       <MessageTemplateLibrary
         csrfToken={session.auth.csrfToken}
         initialStatus={status === "archived" ? "archived" : "active"}
+        saved={typeof saved === "string" ? saved : undefined}
       />
       <section id="templat-umum" className="mt-6 scroll-mt-20">
         <MessageTemplateSettings csrfToken={session.auth.csrfToken} />

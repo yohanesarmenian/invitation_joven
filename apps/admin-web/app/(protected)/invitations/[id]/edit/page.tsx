@@ -36,9 +36,9 @@ async function EditContent({
     return (
       <PageError
         title="Undangan tidak ditemukan"
-        link={{ href: "/invitations", label: "Kembali ke undangan" }}
+        link={{ href: "/invitations", label: "Kembali ke daftar undangan" }}
       >
-        Undangan ini tidak ditemukan.
+        Undangan ini mungkin sudah dihapus atau tautannya salah.
       </PageError>
     );
   if (result.kind !== "ready")

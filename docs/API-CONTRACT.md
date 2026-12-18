@@ -1060,7 +1060,7 @@ Response: `200` with `{ "invitation": { "id": "...", "status": "ARCHIVED", "arch
 
 Archive is **idempotent**. If the invitation is already `ARCHIVED`: return `200`, return the existing `archivedAt` unchanged, and perform no new domain writes.
 
-**No unarchive operation exists in Phase 8.**
+Archive is reversible through the restore endpoint below (OWNER decision 2026-12-18). This supersedes the Phase 8 rule that no unarchive operation exists.
 
 Archiving continues to disable the existing public flows exactly as the public-domain doctrine already requires.
 
@@ -1071,6 +1071,22 @@ Archiving continues to disable the existing public flows exactly as the public-d
 Send `{ "ids": ["<uuid>", "<uuid>"] }` with 1–100 distinct invitation IDs. The admin table limits selection to one page. The server locks the requested rows in ID order and requires every invitation to be active. It applies the same changes as a single archive and records one `INVITATION_ARCHIVED` activity per invitation in the same transaction. A successful batch returns `200` with `{ "archivedCount": 2 }` for two invitations.
 
 Invalid input returns `400`, a missing invitation returns `404`, and an already archived or locked invitation returns `409`. Any failure rolls back the entire batch. Refresh the list after an uncertain response before confirming again.
+
+### Restore (unarchive) invitation
+
+`POST /api/admin/invitations/{invitationId}/unarchive`
+
+Authentication: OWNER plus CSRF plus exact origin. Added by OWNER decision 2026-12-18 ("Pulihkan").
+
+Request body: empty. Any property returns `400`.
+
+Restore locks the Invitation row, sets `status = ACTIVE`, clears `archivedAt`, bumps `updatedAt`, and records one `INVITATION_RESTORED` admin activity event in the same transaction. Every child and history row was preserved by archive and stays unchanged. The public credential is **not** rotated, so the link distributed before archive works again for public invitation, RSVP, guest message, and pass access.
+
+Response: `200` with `{ "invitation": { "id": "...", "status": "ACTIVE" } }`.
+
+Restore is **idempotent**. If the invitation is already `ACTIVE`, the endpoint returns the same `200` body and performs no writes and no activity event.
+
+Errors: an invalid ID or non-empty body returns `400`, a missing session `401`, a non-OWNER role or failed CSRF/origin check `403`, and a missing invitation `404`. There is no bulk restore endpoint.
 
 ### Copy invitation URL
 

@@ -13,6 +13,7 @@ type PageSizeProps =
  * The one list pager: "a–b dari N {noun}", optional page size and secondary prev/next
  * ("Sebelumnya" / "Berikutnya" from sm; chevrons only on phones).
  * Server lists pass `href` (links); client lists pass `onPage` (buttons).
+ * Prev/next hide when everything fits on one page; the count stays.
  * Render only when the page has rows.
  */
 export function ListFooter({
@@ -42,6 +43,8 @@ export function ListFooter({
   const first = (page.number - 1) * page.pageSize + 1;
   const target = (n: number) =>
     disabled || n < 1 || n > page.totalPages ? null : n;
+  // Past the last page (rows removed meanwhile) still needs the way back.
+  const paged = page.totalPages > 1 || page.number > 1;
   return (
     <Pagination
       aria-label={label}
@@ -52,30 +55,32 @@ export function ListFooter({
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {pageSize.action && <ListPageSize {...pageSize} />}
-        <PaginationContent className="gap-2">
-          <PaginationItem>
-            <PageLink
-              label="Halaman sebelumnya"
-              page={target(page.number - 1)}
-              href={href}
-              onPage={onPage}
-              text="sm:after:content-['Sebelumnya']"
-            >
-              <ChevronLeftIcon aria-hidden="true" />
-            </PageLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PageLink
-              label="Halaman berikutnya"
-              page={target(page.number + 1)}
-              href={href}
-              onPage={onPage}
-              text="sm:before:content-['Berikutnya']"
-            >
-              <ChevronRightIcon aria-hidden="true" />
-            </PageLink>
-          </PaginationItem>
-        </PaginationContent>
+        {paged && (
+          <PaginationContent className="gap-2">
+            <PaginationItem>
+              <PageLink
+                label="Halaman sebelumnya"
+                page={target(page.number - 1)}
+                href={href}
+                onPage={onPage}
+                text="sm:after:content-['Sebelumnya']"
+              >
+                <ChevronLeftIcon aria-hidden="true" />
+              </PageLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PageLink
+                label="Halaman berikutnya"
+                page={target(page.number + 1)}
+                href={href}
+                onPage={onPage}
+                text="sm:before:content-['Berikutnya']"
+              >
+                <ChevronRightIcon aria-hidden="true" />
+              </PageLink>
+            </PaginationItem>
+          </PaginationContent>
+        )}
       </div>
     </Pagination>
   );

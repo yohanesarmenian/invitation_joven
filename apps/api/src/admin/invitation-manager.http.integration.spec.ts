@@ -329,6 +329,7 @@ describe("INVITATION_MANAGER role and OWNER activity history", () => {
       ["POST", "/api/admin/staff", { email: "x@example.com" }],
       ["PATCH", `/api/admin/staff/${owner.user.id}`, { status: "DISABLED" }],
       ["POST", `/api/admin/staff/${owner.user.id}/reset-password`, {}],
+      ["POST", `/api/admin/invitations/${id}/unarchive`, {}],
     ];
     for (const [method, url, payload] of ownerOnlyWrites) {
       for (const session of [manager, checkin, guest]) {

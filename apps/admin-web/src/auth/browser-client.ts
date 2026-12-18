@@ -144,8 +144,9 @@ export async function signOut(csrfToken: string): Promise<LogoutResult> {
     return {
       kind: "failure",
       message:
+        // Someone who only wants to leave needs a way out, not an access rule.
         response.status === 403
-          ? FORBIDDEN
+          ? "Belum dapat keluar. Tutup browser ini untuk mengakhiri akses, atau coba lagi."
           : "Keluar belum dapat dipastikan. Pilih Keluar sekali lagi.",
     };
   } catch {

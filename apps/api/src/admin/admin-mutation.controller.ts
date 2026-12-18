@@ -62,6 +62,7 @@ import {
   RegenerateInvitationTokenRequestDto,
   ReplaceAdminInvitationEventsRequestDto,
   ReplaceAdminInvitationEventsResponseDto,
+  UnarchiveAdminInvitationResponseDto,
   UpdateAdminGuestMessageRequestDto,
   UpdateAdminInviteeRequestDto,
   UpdateAdminInvitationRequestDto,
@@ -295,6 +296,27 @@ export class AdminMutationController {
     @Req() request: RequestWithAdminContext,
   ): Promise<ArchiveAdminInvitationResponseDto> {
     return this.adminMutationService.archiveInvitation(
+      invitationId,
+      body,
+      adminActor(request),
+    );
+  }
+
+  @Post(":invitationId/unarchive")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Restore an archived admin invitation" })
+  @ApiOkResponse({ type: UnarchiveAdminInvitationResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ApiErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ApiErrorEnvelopeDto })
+  async unarchiveInvitation(
+    @Param("invitationId") invitationId: string,
+    @Body() body: Record<string, never>,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<UnarchiveAdminInvitationResponseDto> {
+    return this.adminMutationService.unarchiveInvitation(
       invitationId,
       body,
       adminActor(request),

@@ -89,21 +89,32 @@ test("RSVP contact phone needs consent, shows a refused number, and clears to nu
   await expect(phone).toHaveValue("+6281234567890");
   await expect(consent).toHaveCount(0);
 
+  // A mistyped number is flagged on the field before anything is sent.
   await phone.fill("12345");
+  await save.click();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await expect(phone).toBeFocused();
+  await expect(card).toContainText(
+    "Isi nomor WhatsApp yang valid, misalnya 0812 3456 7890.",
+  );
+  expect(bodies).toEqual([]);
+
+  await phone.fill("081299990000");
   await save.click();
   await expect(consent).toHaveAttribute("aria-invalid", "true");
   expect(bodies).toEqual([]);
 
+  // The API still decides: its refusal marks the same field.
   await consent.check();
   await save.click();
   await expect(phone).toHaveAttribute("aria-invalid", "true");
   await expect(card).toContainText(
-    "Nomor WhatsApp tidak valid. Gunakan format 08… atau +kode negara.",
+    "Isi nomor WhatsApp yang valid, misalnya 0812 3456 7890.",
   );
   expect(bodies).toHaveLength(1);
   expect(bodies[0]).toMatchObject({
     expectedVersion: 3,
-    rsvpContactPhone: "12345",
+    rsvpContactPhone: "081299990000",
   });
 
   await phone.fill("");

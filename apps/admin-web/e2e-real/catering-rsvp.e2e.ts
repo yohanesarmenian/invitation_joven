@@ -17,7 +17,7 @@ test.afterEach(async () => {
 const freezePath = "/api/admin/reports/catering/snapshots";
 const freezeButton = (page: Page) =>
   page.getByRole("button", {
-    name: "Simpan jumlah tamu sebagai versi resmi",
+    name: "Simpan versi resmi",
     exact: true,
   });
 const checkFreeze = (page: Page) =>
@@ -240,7 +240,7 @@ test("freeze recovery resolves a verified conflict and waits for deliberate new 
   );
   expect(attempts).toHaveLength(2);
   expect(await fixture.prisma.cateringSnapshot.count()).toBe(1);
-  await page.getByRole("button", { name: "Data terkini", exact: true }).click();
+  await page.getByRole("button", { name: "Terkini", exact: true }).click();
   await freezeButton(page).click();
   await expect(
     page.getByText(/Laporan katering V2 disimpan pada/),
@@ -408,7 +408,7 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
         .getByRole("row", { name: new RegExp(fixture.event.name) }),
     ).toContainText("1");
     await page
-      .getByRole("button", { name: "Simpan jumlah tamu sebagai versi resmi" })
+      .getByRole("button", { name: "Simpan versi resmi", exact: true })
       .click();
     await expect(
       page.getByRole("table", { name: "Jumlah tamu pada versi resmi" }),
@@ -482,9 +482,8 @@ test("OWNER freezes catering counts and the mobile guest revises RSVP after the 
     ).toBe(0);
 
     await page.setViewportSize({ width: 412, height: 844 });
-    await page
-      .getByRole("button", { name: "Muat ulang laporan katering", exact: true })
-      .click();
+    // The report has no reload button; a page reload reads the guest's change.
+    await page.reload();
     await page.getByRole("button", { name: "Perubahan", exact: true }).click();
     // Phones get one card per change instead of the table.
     const changes = page.getByRole("list", {

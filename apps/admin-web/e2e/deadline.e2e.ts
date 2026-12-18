@@ -9,6 +9,7 @@ import {
   wibDateTimeField,
   wibDialPoint,
 } from "./helpers/wib-date-time";
+import { chooseRowAction } from "./helpers/row-menu";
 
 const DEADLINE = "Batas waktu RSVP";
 
@@ -24,7 +25,8 @@ async function edit(page: Page, email = "list-owner@example.com") {
   ).toBeVisible();
   await page.goto("/invitations");
   await page.getByRole("link", { name: "Household 01", exact: true }).click();
-  await page.getByRole("link", { name: "Ubah undangan", exact: true }).click();
+  // The owner's Ubah sits in the detail header's "…" menu.
+  await chooseRowAction(page.locator("main header").first(), "Ubah");
   await page
     .getByRole("button", { name: "Batas RSVP dan catatan", exact: true })
     .click();

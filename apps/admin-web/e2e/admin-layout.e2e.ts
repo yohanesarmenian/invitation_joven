@@ -1,5 +1,5 @@
 import { openDetailTab } from "./helpers/detail-tab";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { rowMenuTrigger } from "./helpers/row-menu";
 
 async function signIn(page: Page, email: string) {
@@ -84,7 +84,7 @@ for (const width of [320, 375, 412, 768, 1280]) {
       await expect(
         page.getByRole("complementary", { name: "Ruang kerja admin" }),
       ).toHaveCount(0);
-      const toggle = page.getByRole("button", { name: "Buka navigasi" });
+      const toggle = page.getByRole("button", { name: "Buka/tutup menu" });
       await toggle.click();
       for (const label of [
         "Dashboard",
@@ -587,7 +587,8 @@ for (const width of [320, 1280]) {
         const breadcrumb = page.getByRole("navigation", {
           name: "Lokasi halaman",
         });
-        if (shellless.includes(route))
+        // Dashboard's lone crumb would only repeat its h1.
+        if (shellless.includes(route) || route === "/")
           await expect(breadcrumb, at).toHaveCount(0);
         else await expect(breadcrumb, at).toBeVisible();
         await expect(
@@ -617,6 +618,12 @@ for (const width of [375, 1280]) {
       .getByRole("region", { name: "Tabel aktivitas" })
       .locator("tbody tr");
     const row = (action: string) => rows.filter({ hasText: action });
+    // Phones keep rows one height and open the rest in a sheet.
+    const details = async (target: Locator) => {
+      if (width >= 768) return target;
+      await target.getByRole("button", { name: /^Rincian/ }).click();
+      return page.getByRole("dialog", { name: "Rincian aktivitas" });
+    };
     await expect(
       row("Menghapus 3 ucapan")
         .getByText("Ucapan tamu", { exact: true })
@@ -643,11 +650,12 @@ for (const width of [375, 1280]) {
       "href",
       "/invitations/aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
     );
-    if (width < 768)
-      await archived.getByRole("button", { name: /^Rincian/ }).click();
     await expect(
-      archived.getByText("Admin undangan").filter({ visible: true }),
+      (await details(archived))
+        .getByText("Admin undangan")
+        .filter({ visible: true }),
     ).toBeVisible();
+    if (width < 768) await page.keyboard.press("Escape");
     await expect(archived.getByRole("time")).toHaveText(
       "9 Des 2026, 15.45 WIB",
     );
@@ -674,27 +682,24 @@ for (const width of [375, 1280]) {
     await expect(row("Mengubah undangan")).toContainText(
       "Nama undangan, batas waktu RSVP",
     );
-    // A permanently deleted template keeps its final name, without a dead link.
+    // A permanently deleted template keeps its final name, marked, without a dead link.
     for (const action of [
       "Menghapus template pesan",
       "Mengarsipkan template",
     ]) {
       const gone = row(action);
-      await expect(gone).toContainText("Kerabat Lama");
-      await expect(gone).toContainText("Template sudah dihapus");
+      await expect(gone).toContainText("Kerabat Lama (dihapus)");
       await expect(gone.getByRole("link")).toHaveCount(0);
     }
     // Staff access changes name the account and the role sets, never enum names.
     const granted = row("Menjadikan pemilik");
-    if (width < 768)
-      await granted.getByRole("button", { name: /^Rincian/ }).click();
     await expect(
       granted
         .getByText("promoted-manager@example.com")
         .filter({ visible: true }),
     ).toBeVisible();
     await expect(
-      granted
+      (await details(granted))
         .getByText("Admin undangan, Pengirim undangan → Pemilik")
         .filter({ visible: true }),
     ).toBeVisible();
