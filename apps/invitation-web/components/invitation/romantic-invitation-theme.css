@@ -800,6 +800,11 @@
   font: var(--type-title);
 }
 
+.rsvp-section-copy .rsvp-welcome {
+  font: var(--type-title);
+  text-wrap: balance;
+}
+
 .rsvp-section-copy p {
   margin: 0;
 }

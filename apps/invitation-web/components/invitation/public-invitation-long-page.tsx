@@ -27,6 +27,7 @@ export type PublicInvitationLongPageModel = {
   events: DisplayInvitationEvent[];
   greetingName: PublicInvitation["greetingName"];
   rsvpDeadlineAt: PublicInvitation["rsvpDeadlineAt"];
+  rsvpRequired: PublicInvitation["rsvpRequired"];
   /** Server view of the guest RSVP; the form keeps it current after saves. */
   awaitingRsvp: boolean;
 };
@@ -145,6 +146,7 @@ export function PublicInvitationLongPage({
         <RsvpInformationSection
           deadline={invitation.rsvpDeadlineAt}
           awaitingRsvp={invitation.awaitingRsvp}
+          rsvpRequired={invitation.rsvpRequired}
         >
           {rsvpForm}
         </RsvpInformationSection>
@@ -500,10 +502,12 @@ function DressCodeSection() {
 function RsvpInformationSection({
   deadline,
   awaitingRsvp,
+  rsvpRequired,
   children,
 }: {
   deadline: string | null;
   awaitingRsvp: boolean;
+  rsvpRequired: boolean;
   children: ReactNode;
 }) {
   const deadlineLabel = formatDeadlineLabel(deadline);
@@ -511,36 +515,43 @@ function RsvpInformationSection({
   return (
     <section
       className="invitation-section rsvp-information-section"
-      aria-labelledby="rsvp-title"
+      aria-labelledby={rsvpRequired ? "rsvp-title" : undefined}
     >
       <Decoration
         asset="cluster"
         className="decoration-rsvp-left"
         sizes="(min-width: 412px) 126px, 31vw"
       />
-      <RsvpRequestScope
-        initiallyOpen={awaitingRsvp}
-        heading={
-          <h2 id="rsvp-title" tabIndex={-1}>
-            Konfirmasi Kehadiran &amp; Informasi Makanan
-          </h2>
-        }
-        request={
-          <>
-            <p className="figma-rsvp-intro">
-              Mohon konfirmasi kehadiran Anda agar kami dapat mengatur persiapan
-              tempat dan hidangan dengan baik.
-            </p>
-            {deadlineLabel ? (
-              <p className="rsvp-reply-date">
-                Paling lambat <time dateTime={deadline!}>{deadlineLabel}</time>.
+      {rsvpRequired ? (
+        <RsvpRequestScope
+          initiallyOpen={awaitingRsvp}
+          heading={
+            <h2 id="rsvp-title" tabIndex={-1}>
+              Konfirmasi Kehadiran &amp; Informasi Makanan
+            </h2>
+          }
+          request={
+            <>
+              <p className="figma-rsvp-intro">
+                Mohon konfirmasi kehadiran Anda agar kami dapat mengatur
+                persiapan tempat dan hidangan dengan baik.
               </p>
-            ) : null}
-          </>
-        }
-      >
-        {children}
-      </RsvpRequestScope>
+              {deadlineLabel ? (
+                <p className="rsvp-reply-date">
+                  Paling lambat{" "}
+                  <time dateTime={deadline!}>{deadlineLabel}</time>.
+                </p>
+              ) : null}
+            </>
+          }
+        >
+          {children}
+        </RsvpRequestScope>
+      ) : (
+        <div className="rsvp-section-copy">
+          <p className="rsvp-welcome">Kami menantikan kehadiran Anda.</p>
+        </div>
+      )}
       <div className="rsvp-decoration-band" aria-hidden="true">
         <span className="rsvp-bouquet">
           <Decoration
@@ -733,7 +744,19 @@ function eventSchedule({
   };
 }
 
-export function attendanceSchedule(
+/** The RSVP form offers only events that ask for a reply; event details still list every event. */
+export function rsvpFormEvents(events: PublicInvitationEvent[]) {
+  return events
+    .filter((event) => event.rsvpRequired)
+    .map((event) => ({
+      id: event.id,
+      name: event.name,
+      slug: event.slug,
+      schedule: attendanceSchedule(event),
+    }));
+}
+
+function attendanceSchedule(
   event: Pick<DisplayInvitationEvent, "startsAt" | "endsAt">,
 ) {
   const { timeLabel, endLabel, endDate } = eventSchedule(event);

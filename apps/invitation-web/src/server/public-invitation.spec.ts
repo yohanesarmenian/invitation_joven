@@ -27,6 +27,7 @@ const publicInvitationResponse = {
     invitees: [],
     rsvp: null,
     rsvpDeadlineAt: null,
+    rsvpRequired: true,
     rsvpContactPhone: null,
     rules: {
       allowPlusOne: false,
@@ -40,6 +41,7 @@ const fullInvitationResponse = {
     displayName: "Example Household",
     greetingName: "Example",
     rsvpDeadlineAt: "2026-10-01T00:00:00.000Z",
+    rsvpRequired: true,
     rsvpContactPhone: null,
     events: [
       {
@@ -51,6 +53,7 @@ const fullInvitationResponse = {
         venueName: "Example Venue",
         address: "Example Address",
         googleMapsUrl: "https://maps.example.test/?q=example",
+        rsvpRequired: true,
       },
       {
         id: "event-2",
@@ -61,6 +64,7 @@ const fullInvitationResponse = {
         venueName: null,
         address: null,
         googleMapsUrl: null,
+        rsvpRequired: true,
       },
     ],
     invitees: [
@@ -112,7 +116,20 @@ const malformedPayloads: Array<[string, unknown]> = [
     "wrong rsvpDeadlineAt type",
     { invitation: { ...fullInvitation, rsvpDeadlineAt: 1 } },
   ],
+  [
+    "missing rsvpRequired",
+    { invitation: { ...fullInvitation, rsvpRequired: undefined } },
+  ],
   ["events not an array", { invitation: { ...fullInvitation, events: {} } }],
+  [
+    "wrong event rsvpRequired type",
+    {
+      invitation: {
+        ...fullInvitation,
+        events: [{ ...fullEvent, rsvpRequired: "yes" }],
+      },
+    },
+  ],
   [
     "missing event name",
     {
