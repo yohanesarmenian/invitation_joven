@@ -80,6 +80,10 @@ export function RsvpFilters({
           ["PENDING", "Belum menjawab", counts.PENDING],
           ["ACCEPTED", "Hadir", counts.ACCEPTED],
           ["DECLINED", "Tidak hadir", counts.DECLINED],
+          // Only when an event skips RSVP, so most weddings keep the 2 × 2 phone grid.
+          ...(counts.NOT_REQUIRED || shown.status === "NOT_REQUIRED"
+            ? ([["NOT_REQUIRED", "Tanpa RSVP", counts.NOT_REQUIRED]] as const)
+            : []),
         ]}
         href={(status) => rsvpListHref({ ...query, status }, 1)}
         onChange={(status) => apply({ status: status ?? "" })}

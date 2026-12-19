@@ -78,6 +78,17 @@ function phoneRejected(response: ServerResponse) {
   );
   return true;
 }
+/**
+ * no-rsvp-*: the Ceremony asks for no RSVP. Like the API, an invitation needs one when any of its
+ * events does, or when it has no events at all.
+ */
+function needsRsvp(email: string, eligible: readonly { id: string }[]) {
+  return (
+    !email.startsWith("no-rsvp") ||
+    !eligible.length ||
+    eligible.some(({ id }) => id !== events[1]!.id)
+  );
+}
 function cloneDetail(row: Detail): Detail {
   return JSON.parse(JSON.stringify(row)) as Detail;
 }
@@ -134,12 +145,14 @@ function rowsFor(email: string) {
   }
   return rows.map((row) => {
     const current = details.get(stateKey(email, row.id))!;
+    const eligibleEvents = current.eligibility.map(({ event }) => event);
     return {
       ...row,
       side: current.side,
       status: current.status,
       updatedAt: current.updatedAt,
-      eligibleEvents: current.eligibility.map(({ event }) => event),
+      eligibleEvents,
+      rsvpRequired: needsRsvp(email, eligibleEvents),
       messageTemplate: assignedTemplate(email, row.id),
       sentAt: sentAtFor(email, row.id),
     };
@@ -257,6 +270,10 @@ export async function mockInvitations(
     !email.includes("reminder-closed") &&
     rowsFor(email).find((row) => row.id === current.id)?.rsvpStatus ===
       "PENDING" &&
+    needsRsvp(
+      email,
+      current.eligibility.map(({ event }) => event),
+    ) &&
     Date.parse(effectiveDeadline(current)) >= MOCK_NOW;
   const reminderLog = (id: string) => {
     const key = stateKey(email, id);
@@ -360,6 +377,10 @@ export async function mockInvitations(
             invitation: {
               ...current,
               messageTemplate: assignedTemplate(session.email, current.id),
+              rsvpRequired: needsRsvp(
+                session.email,
+                current.eligibility.map(({ event }) => event),
+              ),
             },
             publicInvitationOrigin: "http://localhost:3000",
           }),
@@ -402,6 +423,11 @@ export async function mockInvitations(
         return true;
       }
     }
+    // Unanswered invitations that need no RSVP leave PENDING for NOT_REQUIRED, like the API.
+    const rsvpFilter = (row: Row) =>
+      row.rsvpStatus === "PENDING" && row.rsvpRequired === false
+        ? "NOT_REQUIRED"
+        : row.rsvpStatus;
     let rows: Row[] = session.email.startsWith("list-empty")
       ? []
       : rowsFor(session.email);
@@ -412,9 +438,11 @@ export async function mockInvitations(
       opened: active.filter((row) => (row.openCount ?? 0) > 0).length,
       unopened: active.filter((row) => row.openCount === 0).length,
       rsvp: {
-        pending: active.filter((row) => row.rsvpStatus === "PENDING").length,
+        pending: active.filter((row) => rsvpFilter(row) === "PENDING").length,
         accepted: active.filter((row) => row.rsvpStatus === "ACCEPTED").length,
         declined: active.filter((row) => row.rsvpStatus === "DECLINED").length,
+        notRequired: active.filter((row) => rsvpFilter(row) === "NOT_REQUIRED")
+          .length,
       },
       events: session.email.startsWith("list-empty")
         ? []
@@ -452,10 +480,10 @@ export async function mockInvitations(
           ? row.messageTemplate === null
           : row.messageTemplate?.id === messageTemplate,
       );
-    for (const field of ["status", "rsvpStatus"] as const) {
-      const value = url.searchParams.get(field);
-      if (value) rows = rows.filter((row) => row[field] === value);
-    }
+    const status = url.searchParams.get("status");
+    if (status) rows = rows.filter((row) => row.status === status);
+    const rsvpStatus = url.searchParams.get("rsvpStatus");
+    if (rsvpStatus) rows = rows.filter((row) => rsvpFilter(row) === rsvpStatus);
     const search = url.searchParams.get("search")?.toLowerCase();
     if (search)
       rows = rows.filter(

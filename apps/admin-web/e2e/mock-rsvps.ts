@@ -86,6 +86,8 @@ function rowsFor(email: string): AdminRsvpListResponse["items"] {
     attendeeCount: index % 3 === 2 ? 0 : index + 1,
     attendingEventCount: index % 3 === 1 ? 2 : index % 3 === 2 ? 0 : 1,
     submittedByAdmin: index % 4 === 0,
+    // no-rsvp-*: the first unanswered household is invited only to an event that asks for no RSVP.
+    rsvpRequired: !(email.startsWith("no-rsvp") && index === 3),
   }));
 }
 
@@ -243,7 +245,13 @@ export async function mockRsvps(
 
   let rows = rowsFor(session.email);
   const status = url.searchParams.get("status");
-  if (status) rows = rows.filter((row) => row.status === status);
+  if (status)
+    rows = rows.filter(
+      (row) =>
+        (row.status === "PENDING" && !row.rsvpRequired
+          ? "NOT_REQUIRED"
+          : row.status) === status,
+    );
   const eventId = url.searchParams.get("eventId");
   if (eventId === rsvpEvents[1]!.id)
     rows = rows.filter((row) => row.attendingEventCount > 1);

@@ -143,6 +143,7 @@ export function isRsvpList(value: unknown): value is AdminRsvpListResponse {
           "createdAt",
           "updatedAt",
           "submittedByAdmin",
+          "rsvpRequired",
         ]) &&
         isUuid(item.id) &&
         isInvitationSummary(item.invitation) &&
@@ -152,7 +153,8 @@ export function isRsvpList(value: unknown): value is AdminRsvpListResponse {
         count(item.attendingEventCount) &&
         date(item.createdAt) &&
         date(item.updatedAt) &&
-        typeof item.submittedByAdmin === "boolean",
+        typeof item.submittedByAdmin === "boolean" &&
+        typeof item.rsvpRequired === "boolean",
     )
   );
 }

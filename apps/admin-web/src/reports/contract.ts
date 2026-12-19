@@ -55,6 +55,7 @@ export const isSummary = (v: unknown): v is Summary =>
         s.pending,
         s.accepted,
         s.declined,
+        s.notRequired,
         s.attendingHeadcount,
       ].every(count),
   );

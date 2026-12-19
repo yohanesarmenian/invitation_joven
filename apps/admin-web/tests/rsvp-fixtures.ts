@@ -29,6 +29,7 @@ export const rsvpItem: AdminRsvpListResponse["items"][number] = {
     status: "ACTIVE",
   },
   status: "ACCEPTED",
+  rsvpRequired: true,
   version: 3,
   attendeeCount: 4,
   attendingEventCount: 1,

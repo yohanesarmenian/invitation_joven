@@ -101,7 +101,10 @@ async function detailBody({
       <span className="flex flex-wrap items-center gap-2">
         <InvitationStatusBadge status={invitation.status} />
         {owner && (
-          <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+          <RsvpStatusBadge
+            status={invitation.rsvp?.status ?? "PENDING"}
+            rsvpRequired={invitation.rsvpRequired}
+          />
         )}
       </span>
     ),

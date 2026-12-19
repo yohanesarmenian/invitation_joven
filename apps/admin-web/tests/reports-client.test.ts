@@ -80,6 +80,7 @@ it("accepts per-side totals, including unassigned, and rejects unknown sides", (
     pending: 1,
     accepted: 1,
     declined: 0,
+    notRequired: 0,
     attendingHeadcount: 3,
   });
   const summary = {
