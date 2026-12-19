@@ -3,6 +3,7 @@
     "e2e/auth.e2e.ts",
     "e2e/checkin.e2e.ts",
     "e2e/deadline.e2e.ts",
+    "e2e/event-rsvp-optional.e2e.ts",
     "e2e/events-table.e2e.ts",
     "e2e/import.e2e.ts",
     "e2e/invitations.e2e.ts",
