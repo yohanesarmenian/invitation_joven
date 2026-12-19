@@ -8,7 +8,7 @@ import {
 } from "../common/admin-query.js";
 import {
   reportKinds,
-  rsvpStatuses,
+  rsvpStatusFilters,
   type ReportKind,
   type ReportRowDto,
   type ReportSummaryDto,
@@ -17,6 +17,10 @@ import {
 import { adminInvitationSides } from "../admin/dto/admin-read.dto.js";
 import { csv } from "./csv.js";
 import { buildRsvpWorkbook, type RsvpWorkbookRow } from "./rsvp-workbook.js";
+import {
+  eventNeedsRsvpSql,
+  needsRsvpSql,
+} from "../invitations/rsvp-required.js";
 type Filter = { archived: "exclude" | "include"; eventId: string | null };
 type DatabaseRow = Omit<ReportRowDto, "checkedInAt"> & {
   checkedInAt: Date | null;
@@ -103,7 +107,8 @@ export class ReportsService {
     `);
     const sideRows = await tx.$queryRaw<ReportSummaryDto["sides"]>(Prisma.sql`
       SELECT i.side::text AS side,COUNT(*)::int AS invitations,
-        COUNT(*) FILTER (WHERE rr."rsvpStatus"='PENDING')::int AS pending,
+        COUNT(*) FILTER (WHERE rr."rsvpStatus"='PENDING' AND rr."rsvpRequired")::int AS pending,
+        COUNT(*) FILTER (WHERE rr."rsvpStatus"='PENDING' AND NOT rr."rsvpRequired")::int AS "notRequired",
         COUNT(*) FILTER (WHERE rr."rsvpStatus"='ACCEPTED')::int AS accepted,
         COUNT(*) FILTER (WHERE rr."rsvpStatus"='DECLINED')::int AS declined,
         COALESCE(SUM(rr."rsvpHouseholdSize") FILTER (WHERE rr."rsvpStatus"='ACCEPTED'),0)::int AS "attendingHeadcount"
@@ -116,6 +121,7 @@ export class ReportsService {
           side,
           invitations: 0,
           pending: 0,
+          notRequired: 0,
           accepted: 0,
           declined: 0,
           attendingHeadcount: 0,
@@ -129,13 +135,13 @@ export class ReportsService {
     };
   }
   private rowsSql(f: Filter, selected: ReportKind): Prisma.Sql {
-    const shared = Prisma.sql`i.id AS "invitationId",i.display_name AS "displayName",i.status::text AS "invitationStatus",COALESCE(r.status::text,'PENDING') AS "rsvpStatus",r.dietary_notes AS "dietaryNotes",COALESCE((SELECT SUM(a.quantity)::int FROM rsvp_attendees a WHERE a.rsvp_id=r.id),0)::int AS "rsvpHouseholdSize",r.id AS "rsvpId",
+    const shared = Prisma.sql`i.id AS "invitationId",i.display_name AS "displayName",i.status::text AS "invitationStatus",COALESCE(r.status::text,'PENDING') AS "rsvpStatus",${needsRsvpSql("i")} AS "rsvpRequired",r.dietary_notes AS "dietaryNotes",COALESCE((SELECT SUM(a.quantity)::int FROM rsvp_attendees a WHERE a.rsvp_id=r.id),0)::int AS "rsvpHouseholdSize",r.id AS "rsvpId",
       COALESCE((SELECT SUM(a.quantity) FROM rsvp_attendees a LEFT JOIN invitees v ON v.id=a.invitee_id WHERE a.rsvp_id=r.id AND a.attendee_type<>'ADDITIONAL_CHILD' AND v.category IS DISTINCT FROM 'CHILD'),0)::int AS "adultCount",
       COALESCE((SELECT SUM(a.quantity) FROM rsvp_attendees a LEFT JOIN invitees v ON v.id=a.invitee_id WHERE a.rsvp_id=r.id AND (a.attendee_type='ADDITIONAL_CHILD' OR v.category='CHILD')),0)::int AS "childCount"`;
     if (selected === "RSVP")
       return Prisma.sql`
       SELECT ${shared},NULL::uuid AS "eventId",NULL::text AS "eventName",NULL::int AS "expectedAttendeeCount",NULL::int AS "actualAttendeeCount",NULL::timestamptz AS "checkedInAt",NULL::text AS method,NULL::text AS "operatorEmail",
-        COALESCE((SELECT jsonb_agg(jsonb_build_object('eventId',e.id,'expectedAttendeeCount',s.expected_attendee_count) ORDER BY e.display_order,e.id)
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('eventId',e.id,'rsvpRequired',${eventNeedsRsvpSql("e")},'expectedAttendeeCount',s.expected_attendee_count) ORDER BY e.display_order,e.id)
           FROM rsvp_event_selections s JOIN events e ON e.id=s.event_id WHERE s.rsvp_id=r.id AND r.status='ACCEPTED' AND s.attending AND ${eventFilter(f)}),'[]'::jsonb) AS "eventCounts"
       FROM invitations i LEFT JOIN rsvps r ON r.invitation_id=i.id WHERE ${active(f)}
       AND NOT EXISTS (SELECT 1 FROM walkin_registrations w WHERE w.invitation_id=i.id)
@@ -184,12 +190,18 @@ export class ReportsService {
       status = query.rsvpStatus;
     if (
       status !== undefined &&
-      !(rsvpStatuses as readonly unknown[]).includes(status)
+      !(rsvpStatusFilters as readonly unknown[]).includes(status)
     )
       validationError();
     const rows = this.rowsSql(f, selected),
+      statusWhere =
+        status === "NOT_REQUIRED"
+          ? Prisma.sql`q."rsvpStatus"='PENDING' AND NOT q."rsvpRequired"`
+          : status === "PENDING"
+            ? Prisma.sql`q."rsvpStatus"='PENDING' AND q."rsvpRequired"`
+            : Prisma.sql`q."rsvpStatus"=${status}`,
       sql = status
-        ? Prisma.sql`SELECT * FROM (${rows}) q WHERE q."rsvpStatus"=${status}`
+        ? Prisma.sql`SELECT * FROM (${rows}) q WHERE ${statusWhere}`
         : rows;
     return this.prisma.$transaction(
       async (tx) => {
@@ -308,12 +320,12 @@ export class ReportsService {
       async (tx) => {
         const rows = await tx.$queryRaw<RsvpWorkbookRow[]>(Prisma.sql`
           WITH detail AS (
-            SELECT "invitationId", "displayName", "invitationStatus", "rsvpStatus", "dietaryNotes", "adultCount", "childCount"
+            SELECT "invitationId", "displayName", "invitationStatus", "rsvpStatus", "rsvpRequired", "dietaryNotes", "adultCount", "childCount"
             FROM (${this.rowsSql(f, "RSVP")}) AS report_rows
             ORDER BY "displayName" ASC, "invitationId" ASC
             LIMIT ${EXPORT_LIMIT + 1}
           )
-          SELECT detail."displayName", detail."invitationStatus", detail."rsvpStatus", detail."dietaryNotes", detail."adultCount", detail."childCount",
+          SELECT detail."displayName", detail."invitationStatus", detail."rsvpStatus", detail."rsvpRequired", detail."dietaryNotes", detail."adultCount", detail."childCount",
             COALESCE((
               SELECT jsonb_object_agg(s.event_id, s.expected_attendee_count)
               FROM rsvps r

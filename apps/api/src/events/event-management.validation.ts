@@ -13,6 +13,7 @@ const fields = [
   "googleMapsUrl",
   "displayOrder",
   "isActive",
+  "rsvpRequired",
 ];
 function text(v: unknown, max: number, nullable = false): v is string | null {
   return (
@@ -53,7 +54,8 @@ export function parseEvent(
     !Number.isInteger(b.displayOrder) ||
     Number(b.displayOrder) < 0 ||
     Number(b.displayOrder) > 2147483647 ||
-    typeof b.isActive !== "boolean"
+    typeof b.isActive !== "boolean" ||
+    typeof b.rsvpRequired !== "boolean"
   )
     validationError();
   if (

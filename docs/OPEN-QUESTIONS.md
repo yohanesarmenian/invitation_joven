@@ -144,6 +144,18 @@ QR scanner and venue check-in contract decisions. These are now authoritative fo
 - **No legacy named children** - Decision: production has no named-child data, so legacy support is removed rather than kept. The admin Dewasa/Anak column, the "edit keeps CHILD" path and the guest named-child RSVP branch are deleted. The guest RSVP has one flow: "Pasangan ikut hadir" checkbox, "Anak yang ikut" stepper and total. Date: 2026-12-18.
 - **API enforces it** - Decision: create, invitee edit and both imports accept exactly one invitee with `fullName` and optional `label`; `category` is no longer an input and the server stores `ADULT`. The create-invitee and delete-invitee endpoints are removed. Date: 2026-12-18. Consequence: no DB migration; the `category` column and enum stay, and response DTOs still report `category` (always `ADULT`). This supersedes the earlier multi-invitee and `CHILD` input acceptance.
 
+## Resolved by default 2026-12-19 (per-event "Perlu RSVP")
+
+OWNER decision 2026-12-19: each event has a "Perlu RSVP" flag, default on. A mixed invitation's RSVP covers only the events that need one, existing answers are never deleted or rewritten, and `[BATAS RSVP]` is unchanged. The coordinator filled the details below by default; the OWNER can still change any of them.
+
+- **Invitation with no linked events** - Default: still counts as needing an RSVP, as before. Reason: the change only moves invitations the OWNER switched off; zero-event invitations keep showing as pending.
+- **Inactive events** - Default: an inactive event never needs an RSVP. Consequence: an archived invitation linked only to inactive events counts as `notRequired` in reports that include archived rows.
+- **On-site (reception) RSVP** - Default: shares the public write, so an invitation that needs no RSVP gets `RSVP_NOT_REQUIRED` and a non-RSVP event gets `EVENT_NOT_ALLOWED`. Digital check-in is paused, so no flow is affected today.
+- **Guest RSVP read** - Default: `GET .../rsvp` keeps its `canEdit` meaning; the invitation's `rsvpRequired` tells the guest page whether to show the RSVP at all.
+- **Catering snapshots** - Default: a snapshot records each session's flag at capture time; snapshots made before the change read as "needs RSVP".
+- **Excel export** - Default: an unanswered row that needs no RSVP shows "Tanpa RSVP" in the status column.
+- **Reminders** - Default: an invitation that needs no RSVP cannot get a reminder (409, same shape as the other reasons).
+
 ## Phase-Blocking Questions
 
 ### Post-check-in RSVP mutation policy

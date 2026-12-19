@@ -836,6 +836,7 @@ describe("admin read HTTP integration", () => {
             name: "Ceremony",
             slug: "ceremony",
           },
+          rsvpRequired: true,
           expectedAttendeeCount: 2,
           acceptedInvitations: 1,
           pendingInvitations: 0,
@@ -851,6 +852,7 @@ describe("admin read HTTP integration", () => {
       rsvp: {
         accepted: 2,
         declined: 1,
+        notRequired: 0,
         pending: 3,
       },
     });
@@ -1175,7 +1177,7 @@ describe("admin read HTTP integration", () => {
       namedGuests: 12,
       opened: 4,
       unopened: 4,
-      rsvp: { accepted: 2, pending: 4, declined: 2 },
+      rsvp: { accepted: 2, pending: 4, notRequired: 0, declined: 2 },
       events: [a, b, c, d, unused].map((event, index) => ({
         id: event.id,
         slug: event.slug,
@@ -1322,6 +1324,97 @@ describe("admin read HTTP integration", () => {
     }
   });
 
+  it("counts and filters invitations whose events ask for no RSVP apart from pending", async () => {
+    const session = await createOwnerAndSession();
+    const pemberkatan = await createEvent({ displayOrder: 1, name: "Pemberkatan" });
+    const resepsi = await createEvent({ displayOrder: 2, name: "Resepsi" });
+    await prisma.event.update({
+      where: { id: pemberkatan.id },
+      data: { rsvpRequired: false },
+    });
+    const blessingOnly = await createInvitation(credentialService, {
+      displayName: "Blessing only",
+      eventIds: [pemberkatan.id],
+      rsvp: RSVPStatus.PENDING,
+    });
+    const mixed = await createInvitation(credentialService, {
+      displayName: "Mixed",
+      eventIds: [pemberkatan.id, resepsi.id],
+    });
+    await createInvitation(credentialService, {
+      displayName: "Blessing accepted",
+      eventIds: [pemberkatan.id],
+      rsvp: RSVPStatus.ACCEPTED,
+    });
+    const get = (url: string) =>
+      app.inject({ headers: { cookie: session.cookie }, method: "GET", url });
+    const names = (body: { items: Array<{ displayName: string }> }) =>
+      body.items.map(({ displayName }) => displayName);
+
+    const dashboard = (await get("/api/admin/dashboard")).json();
+    expect(dashboard.rsvp).toEqual({
+      accepted: 1,
+      declined: 0,
+      notRequired: 1,
+      pending: 1,
+    });
+    expect(dashboard.expectedByEvent).toEqual([
+      expect.objectContaining({
+        event: expect.objectContaining({ id: pemberkatan.id }),
+        rsvpRequired: false,
+        pendingInvitations: 0,
+        pendingEstimate: 0,
+      }),
+      expect.objectContaining({
+        event: expect.objectContaining({ id: resepsi.id }),
+        rsvpRequired: true,
+        pendingInvitations: 1,
+      }),
+    ]);
+
+    const list = (await get("/api/admin/invitations")).json();
+    expect(list.overview.rsvp).toEqual({
+      accepted: 1,
+      declined: 0,
+      notRequired: 1,
+      pending: 1,
+    });
+    expect(
+      Object.fromEntries(
+        list.items.map((item: { displayName: string; rsvpRequired: boolean }) => [
+          item.displayName,
+          item.rsvpRequired,
+        ]),
+      ),
+    ).toEqual({ "Blessing accepted": false, "Blessing only": false, Mixed: true });
+    expect(
+      names((await get("/api/admin/invitations?rsvpStatus=PENDING")).json()),
+    ).toEqual(["Mixed"]);
+    expect(
+      names((await get("/api/admin/invitations?rsvpStatus=NOT_REQUIRED")).json()),
+    ).toEqual(["Blessing only"]);
+
+    const detail = (
+      await get(`/api/admin/invitations/${blessingOnly.invitation.id}`)
+    ).json();
+    expect(detail.invitation).toMatchObject({
+      rsvpRequired: false,
+      rsvp: expect.objectContaining({ status: RSVPStatus.PENDING }),
+    });
+    expect(
+      (await get(`/api/admin/invitations/${mixed.invitation.id}`)).json()
+        .invitation.rsvpRequired,
+    ).toBe(true);
+
+    const rsvps = (await get("/api/admin/rsvps?status=NOT_REQUIRED")).json();
+    expect(rsvps.items).toEqual([
+      expect.objectContaining({ rsvpRequired: false, status: "PENDING" }),
+    ]);
+    expect(
+      (await get("/api/admin/rsvps?status=PENDING")).json().items,
+    ).toEqual([]);
+  });
+
   it("returns a zero overview and an empty page for an empty wedding", async () => {
     const session = await createOwnerAndSession();
     const response = await app.inject({
@@ -1339,7 +1432,7 @@ describe("admin read HTTP integration", () => {
         opened: 0,
         unopened: 0,
         events: [],
-        rsvp: { accepted: 0, declined: 0, pending: 0 },
+        rsvp: { accepted: 0, declined: 0, notRequired: 0, pending: 0 },
       },
     });
   });

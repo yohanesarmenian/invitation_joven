@@ -23,6 +23,7 @@ export class EventFieldsDto {
   @ApiProperty({ type: "integer", minimum: 0, maximum: 2147483647 })
   displayOrder!: number;
   @ApiProperty({ type: Boolean }) isActive!: boolean;
+  @ApiProperty({ type: Boolean }) rsvpRequired!: boolean;
 }
 export class SaveEventDto extends EventFieldsDto {
   @ApiProperty({ type: "integer", minimum: 1 }) expectedVersion!: number;

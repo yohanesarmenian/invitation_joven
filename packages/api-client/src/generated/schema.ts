@@ -1826,6 +1826,7 @@ export interface components {
             googleMapsUrl: string | null;
             displayOrder: number;
             isActive: boolean;
+            rsvpRequired: boolean;
             /** Format: uuid */
             id: string;
             version: number;
@@ -1848,6 +1849,7 @@ export interface components {
             googleMapsUrl: string | null;
             displayOrder: number;
             isActive: boolean;
+            rsvpRequired: boolean;
         };
         ManagedEventDto: {
             slug: string;
@@ -1862,6 +1864,7 @@ export interface components {
             googleMapsUrl: string | null;
             displayOrder: number;
             isActive: boolean;
+            rsvpRequired: boolean;
             /** Format: uuid */
             id: string;
             version: number;
@@ -1880,6 +1883,7 @@ export interface components {
             googleMapsUrl: string | null;
             displayOrder: number;
             isActive: boolean;
+            rsvpRequired: boolean;
             expectedVersion: number;
         };
         UpdateAdminInviteeRequestDto: {
@@ -2109,6 +2113,8 @@ export interface components {
         AdminInvitationDetailDto: {
             /** @description Owner only. Manual RSVP reminder confirmations, newest first. */
             reminderSentAt?: string[];
+            /** @description False when none of the invitation's events asks for an RSVP. Omitted for INVITATION_MANAGER. */
+            rsvpRequired?: boolean;
             /** Format: uuid */
             id: string;
             displayName: string;
@@ -2373,7 +2379,10 @@ export interface components {
             openedActive: number;
         };
         AdminDashboardRsvpMetricsDto: {
+            /** @description Unanswered invitations that need an RSVP. */
             pending: number;
+            /** @description Unanswered invitations none of whose events asks for an RSVP. pending + notRequired + accepted + declined is the total. */
+            notRequired: number;
             accepted: number;
             declined: number;
         };
@@ -2385,6 +2394,8 @@ export interface components {
         };
         AdminDashboardExpectedByEventDto: {
             event: components["schemas"]["AdminDashboardEventDto"];
+            /** @description False when the event does not ask for an RSVP; its pending counts are then 0. */
+            rsvpRequired: boolean;
             /** @description Confirmed people: accepted RSVPs attending this event. */
             expectedAttendeeCount: number;
             /** @description Eligible invitations that answered Hadir for this event. */
@@ -2429,6 +2440,8 @@ export interface components {
             invitation: components["schemas"]["AdminRsvpInvitationSummaryDto"];
             /** @enum {string} */
             status: "PENDING" | "ACCEPTED" | "DECLINED";
+            /** @description False when none of the invitation's events asks for an RSVP. */
+            rsvpRequired: boolean;
             version: number;
             attendeeCount: number;
             attendingEventCount: number;
@@ -2483,6 +2496,8 @@ export interface components {
              * @enum {string}
              */
             rsvpStatus?: "PENDING" | "ACCEPTED" | "DECLINED";
+            /** @description False when none of the invitation's events asks for an RSVP. Omitted for INVITATION_MANAGER. */
+            rsvpRequired?: boolean;
             inviteeCount: number;
             /** @description Omitted for INVITATION_MANAGER. */
             openCount?: number;
@@ -2722,6 +2737,8 @@ export interface components {
             venueName: string | null;
             address: string | null;
             googleMapsUrl: string | null;
+            /** @description False when the guest is not asked to RSVP for this event. */
+            rsvpRequired: boolean;
         };
         PublicInvitationInviteeDto: {
             /** Format: uuid */
@@ -2742,7 +2759,12 @@ export interface components {
         PublicInvitationDto: {
             displayName: string;
             greetingName: string | null;
-            /** Format: date-time */
+            /** @description True when at least one listed event asks for an RSVP. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED. */
+            rsvpRequired: boolean;
+            /**
+             * Format: date-time
+             * @description Null when no deadline applies, including when rsvpRequired is false.
+             */
             rsvpDeadlineAt: string | null;
             /** @description Contact the couple chose to show when RSVP is closed. WhatsApp digits in E.164 without +. */
             rsvpContactPhone: string | null;
@@ -3061,7 +3083,10 @@ export interface components {
             /** @enum {string|null} */
             side: "GROOM" | "BRIDE" | "SHARED" | null;
             invitations: number;
+            /** @description Unanswered invitations that need an RSVP. */
             pending: number;
+            /** @description Unanswered invitations whose events ask for no RSVP. */
+            notRequired: number;
             accepted: number;
             declined: number;
             attendingHeadcount: number;
@@ -3078,6 +3103,7 @@ export interface components {
         ReportRowEventCountDto: {
             /** Format: uuid */
             eventId: string;
+            rsvpRequired: boolean;
             expectedAttendeeCount: number;
         };
         ReportRowDto: {
@@ -3088,6 +3114,8 @@ export interface components {
             invitationStatus: "ACTIVE" | "ARCHIVED";
             /** @enum {string} */
             rsvpStatus: "PENDING" | "ACCEPTED" | "DECLINED";
+            /** @description False when none of the invitation's events asks for an RSVP. */
+            rsvpRequired: boolean;
             /**
              * Format: uuid
              * @description The invitation's RSVP, for the RSVP detail link; null before any answer.
@@ -3150,6 +3178,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Whether the session asks for an RSVP, as recorded when the totals were captured. */
+            rsvpRequired: boolean;
             expected: number;
             rsvpExpected: number;
             capacityAdjustment: number;
@@ -3162,7 +3192,10 @@ export interface components {
             namedInvitees: number;
             accepted: number;
             declined: number;
+            /** @description Unanswered households that need an RSVP. */
             pending: number;
+            /** @description Unanswered households whose sessions ask for no RSVP. */
+            notRequired: number;
             events: components["schemas"]["CateringEventTotalsDto"][];
         };
         CateringLiveDto: {
@@ -7664,7 +7697,7 @@ export interface operations {
                 kind?: string;
                 page?: number;
                 pageSize?: number;
-                /** @description Only rows with this RSVP status (no RSVP counts as PENDING). Meant for kind=RSVP. Export is never status-filtered. */
+                /** @description Only rows with this RSVP status (no RSVP counts as PENDING). PENDING keeps unanswered rows that need an RSVP; NOT_REQUIRED keeps unanswered rows that need none. Meant for kind=RSVP. Export is never status-filtered. */
                 rsvpStatus?: string;
             };
             header?: never;

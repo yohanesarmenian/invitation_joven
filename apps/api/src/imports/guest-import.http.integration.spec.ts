@@ -383,6 +383,7 @@ function manageEvent(
       address: null,
       googleMapsUrl: null,
       isActive: true,
+      rsvpRequired: true,
       ...(existing && { expectedVersion: existing.version }),
     },
   });

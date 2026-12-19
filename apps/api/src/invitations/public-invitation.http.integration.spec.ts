@@ -1250,4 +1250,131 @@ describe("GET /api/public/invitations/:publicCredential", () => {
     });
     expect(response.body).not.toContain("bad");
   });
+
+  describe("events that ask for no RSVP", () => {
+    const putRsvp = (
+      fixture: PublicInvitationHttpFixture,
+      eventIds: string[],
+      expectedVersion: number | null = null,
+      dietaryNotes: string | null = null,
+    ) =>
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: "PUT",
+          payload: {
+            attendees: [
+              {
+                inviteeId: fixture.adultInviteeId,
+                quantity: 1,
+                type: "NAMED_INVITEE",
+              },
+            ],
+            dietaryNotes,
+            eventSelections: eventIds.map((eventId) => ({
+              attending: true,
+              eventId,
+              expectedAttendeeCount: 1,
+            })),
+            expectedVersion,
+            status: RSVPStatus.ACCEPTED,
+          },
+          url: `/api/public/invitations/${fixture.credential}/rsvp`,
+        });
+    const turnOff = (eventIds: string[]) =>
+      prisma.event.updateMany({
+        data: { rsvpRequired: false },
+        where: { id: { in: eventIds } },
+      });
+
+    it("flags each event and the invitation, and hides the deadline when none asks", async () => {
+      const fixture = await createFixture();
+      const [ceremonyId, receptionId] = fixture.linkedEventIdsByDisplayOrder;
+      const read = async () =>
+        (
+          await app
+            .getHttpAdapter()
+            .getInstance()
+            .inject({
+              method: "GET",
+              url: `/api/public/invitations/${fixture.credential}`,
+            })
+        ).json().invitation;
+
+      await turnOff([ceremonyId!]);
+      const mixed = await read();
+      expect(mixed).toMatchObject({
+        rsvpRequired: true,
+        rsvpDeadlineAt: FIXTURE_DEADLINE.toISOString(),
+      });
+      expect(mixed.events).toEqual([
+        expect.objectContaining({ id: ceremonyId, rsvpRequired: false }),
+        expect.objectContaining({ id: receptionId, rsvpRequired: true }),
+      ]);
+
+      await turnOff([receptionId!]);
+      const none = await read();
+      expect(none).toMatchObject({ rsvpRequired: false, rsvpDeadlineAt: null });
+      expect(none.events).toHaveLength(2);
+    });
+
+    it("refuses an RSVP for an invitation whose events ask for none", async () => {
+      const fixture = await createFixture();
+      await turnOff(fixture.linkedEventIdsByDisplayOrder);
+
+      const response = await putRsvp(fixture, []);
+
+      expect(response.statusCode).toBe(422);
+      expect(response.json().error).toMatchObject({
+        code: "RSVP_NOT_REQUIRED",
+      });
+      expect(
+        await prisma.rSVP.count({
+          where: { invitationId: fixture.invitationId },
+        }),
+      ).toBe(0);
+    });
+
+    it("refuses a selection for an event that asks for no RSVP", async () => {
+      const fixture = await createFixture();
+      const [ceremonyId, receptionId] = fixture.linkedEventIdsByDisplayOrder;
+      await turnOff([ceremonyId!]);
+
+      const response = await putRsvp(fixture, [ceremonyId!, receptionId!]);
+
+      expect(response.statusCode).toBe(422);
+      expect(response.json().error).toMatchObject({
+        code: "EVENT_NOT_ALLOWED",
+      });
+    });
+
+    it("keeps an earlier answer for an event that no longer asks for an RSVP", async () => {
+      const fixture = await createFixture();
+      const [ceremonyId, receptionId] = fixture.linkedEventIdsByDisplayOrder;
+      expect((await putRsvp(fixture, [ceremonyId!, receptionId!])).statusCode).toBe(200);
+      await turnOff([ceremonyId!]);
+
+      const updated = await putRsvp(fixture, [receptionId!], 1, "Vegetarian");
+
+      expect(updated.statusCode).toBe(200);
+      expect(updated.json().rsvp).toMatchObject({ version: 2 });
+      expect(
+        updated.json().rsvp.eventSelections.map(
+          ({ eventId }: { eventId: string }) => eventId,
+        ),
+      ).toEqual([receptionId]);
+      const stored = await prisma.rSVPEventSelection.findMany({
+        where: { rsvp: { invitationId: fixture.invitationId } },
+        select: { eventId: true, attending: true },
+      });
+      expect(stored).toEqual(
+        expect.arrayContaining([
+          { eventId: ceremonyId, attending: true },
+          { eventId: receptionId, attending: true },
+        ]),
+      );
+      expect(stored).toHaveLength(2);
+    });
+  });
 });

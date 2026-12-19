@@ -1,5 +1,19 @@
 # API Contract
 
+## Event RSVP requirement (19 December 2026)
+
+OWNER decision 2026-12-19: each event carries `rsvpRequired` (default `true`, column `events.rsvp_required`). An event needs an RSVP when it is active and `rsvpRequired`. An invitation needs an RSVP when at least one of its linked events does; an invitation with no linked events still counts as needing one. The rule lives in `apps/api/src/invitations/rsvp-required.ts`. `[BATAS RSVP]` message rendering is unchanged. Existing RSVP answers are never deleted or rewritten when the flag changes.
+
+- Event management: `rsvpRequired: boolean` is required in `POST /api/admin/event-management` and `PUT /api/admin/event-management/{eventId}`, and returned on every managed event. A missing or non-boolean value is `400 VALIDATION_ERROR`.
+- `GET /api/public/invitations/{publicCredential}`: each `events[]` item has `rsvpRequired`; the invitation has a derived `rsvpRequired`. When it is `false`, `rsvpDeadlineAt` is `null`.
+- `PUT /api/public/invitations/{publicCredential}/rsvp` (the OWNER override and on-site paths share the same write): `422 RSVP_NOT_REQUIRED` when the invitation needs no RSVP, checked before the deadline. A selection for an event that does not ask for an RSVP is `422 EVENT_NOT_ALLOWED`. The one-session and every-event checks count only RSVP events. Saved selections for non-RSVP events are kept on accept and decline. `GET .../rsvp` and the PUT response list only RSVP-event selections.
+- Admin dashboard and invitation list overview: `rsvp` gains `notRequired`. `pending` counts only unanswered invitations that need an RSVP; `pending + notRequired + accepted + declined` is the total. `expectedByEvent[]` gains `rsvpRequired`; when it is `false`, `pendingInvitations` and `pendingEstimate` are `0`.
+- `rsvpStatus` on `GET /api/admin/invitations` and `status` on `GET /api/admin/rsvps` accept `NOT_REQUIRED` (unanswered and needs no RSVP). `PENDING` now means unanswered and needs an RSVP. `NOT_REQUIRED` is a filter value only; stored and returned RSVP statuses are unchanged.
+- `rsvpRequired` is on invitation list items and invitation detail (omitted for INVITATION_MANAGER) and on RSVP list items.
+- Reports: `rsvpStatus` accepts `NOT_REQUIRED`. Summary sides gain `notRequired`, and `pending` excludes invitations that need no RSVP. Rows and their `eventCounts[]` carry `rsvpRequired`. The Excel status column shows `Tanpa RSVP` for an unanswered row that needs no RSVP.
+- Catering: totals gain `notRequired`; each event total carries `rsvpRequired`. Snapshots record the flag at capture time; older snapshots without it read as `true`.
+- `POST /api/admin/invitations/{invitationId}/reminders`: an invitation that needs no RSVP is ineligible with `409 CONFLICT` "The invitation does not ask for an RSVP.", the same shape as the other ineligibility reasons.
+
 ## Manual WhatsApp distribution (17 December 2026)
 
 Owners assign invitations to sender accounts. A sender opens the prepared message in their own WhatsApp (Click to Chat), sends it by hand, and records the result. The dashboard never sends and cannot know delivery.
@@ -134,6 +148,7 @@ Required error codes:
 | `RSVP_VERSION_CONFLICT`           |        409 | Submitted `expectedVersion` does not match current persisted RSVP state: a non-null integer differs from the reloaded `RSVP.version`, or `expectedVersion: null` is sent when an RSVP row already exists. |
 | `RSVP_DEADLINE_PASSED`            |        422 | Public RSVP create or update was submitted after the invitation RSVP cutoff instant.                                                                                                                      |
 | `EVENT_NOT_ALLOWED`               |        422 | Invitation is not eligible for the selected event.                                                                                                                                                        |
+| `RSVP_NOT_REQUIRED`               |        422 | None of the invitation's events asks for an RSVP; RSVP create or update is refused.                                                                                                                       |
 | `EVENT_NOT_SELECTED`              |        422 | RSVP does not select attendance for the event; also covers an `ACCEPTED` RSVP that selects zero attending events.                                                                                         |
 | `PLUS_ONE_NOT_ALLOWED`            |        422 | RSVP included plus-one without permission.                                                                                                                                                                |
 | `ADDITIONAL_CHILD_LIMIT_EXCEEDED` |        422 | Additional child quantity exceeds the child limit `max(5, maxAdditionalChildren)`.                                                                                                                        |
@@ -859,7 +874,7 @@ Definitions:
 - `invitations.archived`: `Invitation.status = ARCHIVED`.
 - `invitations.openedActive`: `ACTIVE` invitation with `openCount > 0`.
 - `rsvp.accepted` / `rsvp.declined`: `RSVP.status` counts belonging to `ACTIVE` invitations.
-- `rsvp.pending`: `ACTIVE` invitations with **no RSVP row** or with an RSVP row whose status is `PENDING`. RSVP rows are created lazily, so an absent row is the normal pending state.
+- `rsvp.pending`: `ACTIVE` invitations with **no RSVP row** or with an RSVP row whose status is `PENDING`. RSVP rows are created lazily, so an absent row is the normal pending state. Invitations none of whose events asks for an RSVP are counted in `rsvp.notRequired` instead.
 - `expectedByEvent[].expectedAttendeeCount`: for `ACTIVE` invitations with an `ACCEPTED` RSVP, the sum of `RSVPEventSelection.expectedAttendeeCount` over attending selections, grouped by `Event`, excluding walk-in invitations (equals the Katering live `rsvpExpected`).
 - `expectedByEvent` has one row per active event in display order, zeros included.
 - `expectedByEvent[].acceptedInvitations`: households counted in `expectedAttendeeCount`.

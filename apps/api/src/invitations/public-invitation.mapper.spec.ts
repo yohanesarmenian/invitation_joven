@@ -5,6 +5,7 @@ const richProjection = {
   id: "invitation-private-id",
   displayName: "The Santoso Family",
   greetingName: "Joven and Family",
+  rsvpRequired: true,
   rsvpDeadlineAt: new Date("2026-11-01T12:00:00.000Z"),
   rsvpContactPhone: "6281234567890",
   publicTokenHash: "private-lookup-hash",
@@ -25,6 +26,7 @@ const richProjection = {
       endsAt: new Date("2026-12-12T15:00:00.000Z"),
       displayOrder: 20,
       isActive: true,
+      rsvpRequired: true,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
     },
     {
@@ -39,6 +41,7 @@ const richProjection = {
       endsAt: null,
       displayOrder: 10,
       isActive: true,
+      rsvpRequired: false,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
     },
   ],
@@ -78,6 +81,7 @@ function mapSingleEvent(googleMapsUrl: string | null) {
   const response = mapPublicInvitationResponse({
     displayName: "Guest",
     greetingName: null,
+    rsvpRequired: true,
     rsvpDeadlineAt: null,
     rsvpContactPhone: null,
     events: [
@@ -90,6 +94,7 @@ function mapSingleEvent(googleMapsUrl: string | null) {
         venueName: null,
         address: null,
         googleMapsUrl,
+        rsvpRequired: true,
       },
     ],
     invitees: [],
@@ -115,6 +120,7 @@ describe("mapPublicInvitationResponse", () => {
       invitation: {
         displayName: "The Santoso Family",
         greetingName: "Joven and Family",
+        rsvpRequired: true,
         rsvpDeadlineAt: "2026-11-01T12:00:00.000Z",
         rsvpContactPhone: "6281234567890",
         events: [
@@ -127,6 +133,7 @@ describe("mapPublicInvitationResponse", () => {
             venueName: "Grand Ballroom",
             address: "123 Celebration Avenue",
             googleMapsUrl: "https://maps.example/reception",
+            rsvpRequired: true,
           },
           {
             id: "event-ceremony",
@@ -137,6 +144,7 @@ describe("mapPublicInvitationResponse", () => {
             venueName: null,
             address: null,
             googleMapsUrl: null,
+            rsvpRequired: false,
           },
         ],
         invitees: [
@@ -168,6 +176,7 @@ describe("mapPublicInvitationResponse", () => {
     const response = mapPublicInvitationResponse({
       displayName: "Guest",
       greetingName: null,
+      rsvpRequired: true,
       rsvpDeadlineAt: null,
       rsvpContactPhone: null,
       events: [
@@ -180,6 +189,7 @@ describe("mapPublicInvitationResponse", () => {
           venueName: null,
           address: null,
           googleMapsUrl: null,
+          rsvpRequired: true,
         },
       ],
       invitees: [],
@@ -203,7 +213,19 @@ describe("mapPublicInvitationResponse", () => {
       venueName: null,
       address: null,
       googleMapsUrl: null,
+      rsvpRequired: true,
     });
+  });
+
+  it("hides the RSVP deadline when the invitation asks for no RSVP", () => {
+    const response = mapPublicInvitationResponse({
+      ...richProjection,
+      rsvpRequired: false,
+    });
+
+    expect(response.invitation.rsvpRequired).toBe(false);
+    expect(response.invitation.rsvpDeadlineAt).toBeNull();
+    expect(response.invitation.events).toHaveLength(2);
   });
 
   it("preserves retrieval order for events and invitees", () => {
@@ -225,6 +247,7 @@ describe("mapPublicInvitationResponse", () => {
     expect(Object.keys(response.invitation)).toEqual([
       "displayName",
       "greetingName",
+      "rsvpRequired",
       "rsvpDeadlineAt",
       "rsvpContactPhone",
       "events",
@@ -241,6 +264,7 @@ describe("mapPublicInvitationResponse", () => {
       "venueName",
       "address",
       "googleMapsUrl",
+      "rsvpRequired",
     ]);
     expect(Object.keys(response.invitation.invitees[0] ?? {})).toEqual([
       "id",
@@ -312,6 +336,7 @@ describe("mapPublicInvitationResponse googleMapsUrl safety", () => {
       venueName: null,
       address: null,
       googleMapsUrl: null,
+      rsvpRequired: true,
     });
   });
 
@@ -327,6 +352,7 @@ describe("mapPublicInvitationResponse googleMapsUrl safety", () => {
       venueName: null,
       address: null,
       googleMapsUrl: "https://maps.example.test/foo",
+      rsvpRequired: true,
     });
   });
 });
