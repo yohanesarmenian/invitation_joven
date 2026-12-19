@@ -198,6 +198,7 @@ function isPublicInvitationResponse(
     typeof invitation.displayName === "string" &&
     isNullableString(invitation.greetingName) &&
     isNullableString(invitation.rsvpDeadlineAt) &&
+    typeof invitation.rsvpRequired === "boolean" &&
     Array.isArray(invitation.events) &&
     invitation.events.every(isPublicInvitationEvent) &&
     Array.isArray(invitation.invitees) &&
@@ -220,7 +221,8 @@ function isPublicInvitationEvent(value: unknown): boolean {
     isNullableString(value.endsAt) &&
     isNullableString(value.venueName) &&
     isNullableString(value.address) &&
-    isNullableString(value.googleMapsUrl)
+    isNullableString(value.googleMapsUrl) &&
+    typeof value.rsvpRequired === "boolean"
   );
 }
 

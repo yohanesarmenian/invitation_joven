@@ -38,6 +38,7 @@ async function stubEventEditors(page: Pick<BrowserContext, "route">) {
                 displayOrder: 0,
                 version: 1,
                 isActive: true,
+                rsvpRequired: true,
                 usage: { invitations: 0, rsvps: 0, checkins: 0 },
                 overview: {
                   activeEligibleHouseholds: 0,

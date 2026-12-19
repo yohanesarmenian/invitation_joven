@@ -351,7 +351,8 @@ export function InvitationList({
                   owner &&
                   !!data.publicInvitationOrigin &&
                   item.status === "ACTIVE" &&
-                  item.rsvpStatus === "PENDING";
+                  item.rsvpStatus === "PENDING" &&
+                  item.rsvpRequired !== false;
                 const menu = (
                   <InvitationRowMenu
                     invitationId={item.id}
@@ -484,6 +485,7 @@ export function InvitationList({
                       >
                         <RsvpStatusBadge
                           status={item.rsvpStatus ?? "PENDING"}
+                          rsvpRequired={item.rsvpRequired}
                         />
                       </TableCell>
                     )}

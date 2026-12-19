@@ -57,6 +57,7 @@ describe("generated API client", () => {
     const response: components["schemas"]["PublicInvitationResponseDto"] = {
       invitation: {
         displayName: "Example Household",
+        rsvpRequired: true,
         events: [],
         greetingName: null,
         invitees: [],
@@ -321,6 +322,7 @@ describe("generated API client", () => {
         accepted: 0,
         declined: 0,
         pending: 1,
+        notRequired: 0,
       },
     };
     const list: AdminInvitationListResponse = {
@@ -331,7 +333,7 @@ describe("generated API client", () => {
         opened: 0,
         unopened: 1,
         events: [],
-        rsvp: { pending: 1, accepted: 0, declined: 0 },
+        rsvp: { pending: 1, notRequired: 0, accepted: 0, declined: 0 },
       },
       items: [
         {
@@ -499,6 +501,7 @@ describe("generated API client", () => {
         {
           attendeeCount: 1,
           attendingEventCount: 1,
+          rsvpRequired: true,
           createdAt: "2026-09-30T00:00:00.000Z",
           id: "44444444-4444-4444-8444-444444444444",
           invitation: {

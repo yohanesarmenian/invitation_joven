@@ -27,6 +27,9 @@ export const TEST_MALFORMED_CREDENTIAL = "C".repeat(43);
 // Music is off unless the credential asks for it, as when an admin disables it.
 export const TEST_MUSIC_CREDENTIAL = "M".repeat(43);
 export const TEST_SILENT_MUSIC_CREDENTIAL = "S".repeat(43);
+// Pemberkatan-only guests need no RSVP (N); mixed guests answer for the reception only (X).
+export const TEST_NO_RSVP_CREDENTIAL = "N".repeat(43);
+export const TEST_MIXED_RSVP_CREDENTIAL = "X".repeat(43);
 
 const publicInvitationFixture: PublicInvitationResponse = {
   invitation: {
@@ -34,6 +37,7 @@ const publicInvitationFixture: PublicInvitationResponse = {
     greetingName: "Test Guest",
     // 4B2-A development baseline: the owner-approved temporary deadline.
     rsvpDeadlineAt: "2026-12-25T00:00:00.000Z",
+    rsvpRequired: true,
     rsvpContactPhone: null,
     events: [
       {
@@ -45,6 +49,7 @@ const publicInvitationFixture: PublicInvitationResponse = {
         venueName: "Test Church",
         address: "1 Test Street",
         googleMapsUrl: "https://maps.example.test/church",
+        rsvpRequired: true,
       },
       {
         id: "event-test-2",
@@ -55,6 +60,7 @@ const publicInvitationFixture: PublicInvitationResponse = {
         venueName: "Test Ballroom",
         address: "2 Test Avenue",
         googleMapsUrl: "https://maps.example.test/reception",
+        rsvpRequired: true,
       },
     ],
     invitees: [
@@ -181,6 +187,18 @@ let dropRsvpResponse = false;
 let rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
 let rsvpContactPhone: string | null = null;
 let wishes = createWishesFixture();
+
+function pemberkatanInvitation(withReception: boolean) {
+  const [blessing, reception] = publicInvitationFixture.invitation.events;
+  const pemberkatan = {
+    ...blessing!,
+    name: "Pemberkatan",
+    rsvpRequired: false,
+  };
+  return withReception
+    ? { events: [pemberkatan, reception!] }
+    : { rsvpRequired: false, rsvpDeadlineAt: null, events: [pemberkatan] };
+}
 
 function sendJson(
   response: ServerResponse,
@@ -583,6 +601,12 @@ const server = createServer(async (request, response) => {
         rules: rsvpRules,
         rsvpDeadlineAt,
         rsvpContactPhone,
+        ...(publicCredential === TEST_NO_RSVP_CREDENTIAL ||
+        publicCredential === TEST_MIXED_RSVP_CREDENTIAL
+          ? pemberkatanInvitation(
+              publicCredential === TEST_MIXED_RSVP_CREDENTIAL,
+            )
+          : {}),
       },
     });
     return;

@@ -10,6 +10,7 @@ export const publicRsvpErrorCodes = [
   "RSVP_PARTY_INVALID",
   "RSVP_SESSION_COUNTS_MISMATCH",
   "RSVP_SESSION_CONFIGURATION_UNSUPPORTED",
+  "RSVP_NOT_REQUIRED",
 ] as const;
 
 export type PublicRsvpErrorCode = (typeof publicRsvpErrorCodes)[number];
@@ -27,6 +28,7 @@ export const publicRsvpErrorHttpStatus: Record<PublicRsvpErrorCode, 409 | 422> =
     RSVP_PARTY_INVALID: 422,
     RSVP_SESSION_COUNTS_MISMATCH: 422,
     RSVP_SESSION_CONFIGURATION_UNSUPPORTED: 422,
+    RSVP_NOT_REQUIRED: 422,
   };
 
 const PUBLIC_RSVP_ERROR_MESSAGES: Record<PublicRsvpErrorCode, string> = {
@@ -43,6 +45,7 @@ const PUBLIC_RSVP_ERROR_MESSAGES: Record<PublicRsvpErrorCode, string> = {
     "Each selected session must have the same RSVP party",
   RSVP_SESSION_CONFIGURATION_UNSUPPORTED:
     "This invitation must have one or two eligible sessions to accept an RSVP. Contact the couple for help.",
+  RSVP_NOT_REQUIRED: "This invitation does not ask for an RSVP",
 };
 
 export class PublicRsvpDomainError extends Error {

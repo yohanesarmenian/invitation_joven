@@ -82,7 +82,10 @@ export function InvitationDetail({
   generalDeadline?: GeneralDeadline;
 }) {
   const rsvpStatus = (
-    <RsvpStatusBadge status={invitation.rsvp?.status ?? "PENDING"} />
+    <RsvpStatusBadge
+      status={invitation.rsvp?.status ?? "PENDING"}
+      rsvpRequired={invitation.rsvpRequired}
+    />
   );
   return (
     <div data-invitation-detail className="[&_[tabindex='-1']]:scroll-mt-22">
@@ -262,7 +265,10 @@ export function InvitationDetail({
                   rows={[
                     {
                       label: "RSVP",
-                      value: invitation.rsvp ? rsvpStatus : "Belum ada RSVP",
+                      value:
+                        invitation.rsvp || invitation.rsvpRequired === false
+                          ? rsvpStatus
+                          : "Belum ada RSVP",
                     },
                     ...(owner && invitation.reminderSentAt?.length
                       ? [

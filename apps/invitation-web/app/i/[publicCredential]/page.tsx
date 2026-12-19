@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { InvitationOpeningFlow } from "@/components/invitation/invitation-opening-flow";
 import {
-  attendanceSchedule,
   PublicInvitationLongPage,
+  rsvpFormEvents,
   type PublicInvitationLongPageModel,
 } from "@/components/invitation/public-invitation-long-page";
 import { INVITATION_OPEN_HEADER } from "@/src/server/guest-view";
@@ -96,13 +96,17 @@ export default async function PublicInvitationPage({
     })),
     greetingName: result.data.invitation.greetingName,
     rsvpDeadlineAt: result.data.invitation.rsvpDeadlineAt,
+    rsvpRequired: result.data.invitation.rsvpRequired,
     awaitingRsvp: awaitsRsvp(
       initialRsvp.status === "success" ? initialRsvp.data : null,
     ),
   };
 
   return (
-    <InvitationOpeningFlow soundtrack={soundtrack}>
+    <InvitationOpeningFlow
+      soundtrack={soundtrack}
+      rsvpRequired={invitation.rsvpRequired}
+    >
       <PublicInvitationLongPage
         initialNow={result.receivedAt}
         invitation={invitation}
@@ -121,12 +125,7 @@ export default async function PublicInvitationPage({
             invitation={{
               invitees: result.data.invitation.invitees,
               rules: result.data.invitation.rules,
-              events: result.data.invitation.events.map((event) => ({
-                id: event.id,
-                name: event.name,
-                slug: event.slug,
-                schedule: attendanceSchedule(event),
-              })),
+              events: rsvpFormEvents(result.data.invitation.events),
             }}
             initialResult={initialRsvp}
             contactPhone={result.data.invitation.rsvpContactPhone}

@@ -5,10 +5,11 @@ import { getDashboard, isDashboard } from "../src/dashboard/server-dashboard";
 import { json, failure } from "./fixtures";
 const data = {
   invitations: { active: 7, archived: 2, openedActive: 5 },
-  rsvp: { pending: 3, accepted: 9, declined: 4 },
+  rsvp: { pending: 3, accepted: 9, declined: 4, notRequired: 0 },
   expectedByEvent: [
     {
       event: { id: "b", slug: "z", name: "Ceremony" },
+      rsvpRequired: true,
       expectedAttendeeCount: 11,
       acceptedInvitations: 5,
       pendingInvitations: 3,
@@ -71,6 +72,7 @@ it.each([
   { ...data, rsvp: { ...data.rsvp, pending: 1.5 } },
   { ...data, expectedByEvent: [{ event: {}, expectedAttendeeCount: 1 }] },
   { ...data, rsvp: { ...data.rsvp, accepted: "9" } },
+  { ...data, rsvp: { pending: 3, accepted: 9, declined: 4 } },
   // An older API without the estimate must not render blank columns.
   {
     ...data,

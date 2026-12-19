@@ -34,6 +34,7 @@ const statusOptions = [
   ["ACCEPTED", "Hadir", "accepted"],
   ["PENDING", "Belum menjawab", "pending"],
   ["DECLINED", "Tidak hadir", "declined"],
+  ["NOT_REQUIRED", "Tanpa RSVP", "notRequired"],
   ["", "Semua", "invitations"],
 ] as const;
 
@@ -227,6 +228,8 @@ export function ReportsWorkspace({
   );
   const sideTotal = (key: (typeof statusOptions)[number][2]) =>
     (summary?.sides ?? []).reduce((sum, side) => sum + side[key], 0);
+  // "Tanpa RSVP" shows only once an event skips RSVP, so most weddings keep today's layout.
+  const notRequired = sideTotal("notRequired") > 0;
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-4" aria-label="Filter laporan RSVP">
@@ -352,6 +355,7 @@ export function ReportsWorkspace({
                     "Hadir",
                     "Tidak hadir",
                     "Belum menjawab",
+                    ...(notRequired ? ["Tanpa RSVP"] : []),
                     "Jumlah tamu hadir",
                   ].map((label) => (
                     <TableHead key={label} scope="col">
@@ -368,6 +372,7 @@ export function ReportsWorkspace({
                     <TableCell>{s.accepted}</TableCell>
                     <TableCell>{s.declined}</TableCell>
                     <TableCell>{s.pending}</TableCell>
+                    {notRequired && <TableCell>{s.notRequired}</TableCell>}
                     <TableCell>{s.attendingHeadcount}</TableCell>
                   </TableRow>
                 ))}
@@ -381,10 +386,17 @@ export function ReportsWorkspace({
             <StatusTabs
               label="Saring rincian menurut jawaban RSVP"
               value={rsvpStatus}
-              options={statusOptions.map(
-                ([status, text, key]) =>
-                  [status, text, sideTotal(key)] as const,
-              )}
+              options={statusOptions
+                .filter(
+                  ([status]) =>
+                    status !== "NOT_REQUIRED" ||
+                    notRequired ||
+                    rsvpStatus === status,
+                )
+                .map(
+                  ([status, text, key]) =>
+                    [status, text, sideTotal(key)] as const,
+                )}
               href={() => "/reports?tab=rsvp"}
               onChange={(status) => {
                 changed();
@@ -435,7 +447,10 @@ export function ReportsWorkspace({
                         )}
                       </TableHead>
                       <TableCell>
-                        <RsvpStatusBadge status={r.rsvpStatus} />
+                        <RsvpStatusBadge
+                          status={r.rsvpStatus}
+                          rsvpRequired={r.rsvpRequired}
+                        />
                       </TableCell>
                       {eventColumns.map((event) => {
                         const people = r.eventCounts.find(

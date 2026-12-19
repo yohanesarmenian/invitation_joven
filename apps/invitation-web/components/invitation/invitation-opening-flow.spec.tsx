@@ -6,7 +6,7 @@ import { InvitationGallery } from "./gallery";
 describe("server-rendered opening preparation", () => {
   it("pre-renders authorized children behind an inert, hidden content boundary", () => {
     const html = renderToStaticMarkup(
-      <InvitationOpeningFlow>
+      <InvitationOpeningFlow rsvpRequired>
         <form aria-label="Authorized fixture form">
           <button type="submit">Submit fixture</button>
         </form>
@@ -25,7 +25,7 @@ describe("server-rendered opening preparation", () => {
 
   it("keeps opening disabled before hydration and critical-asset readiness", () => {
     const html = renderToStaticMarkup(
-      <InvitationOpeningFlow>
+      <InvitationOpeningFlow rsvpRequired>
         <p>Authorized content</p>
       </InvitationOpeningFlow>,
     );
@@ -38,7 +38,7 @@ describe("server-rendered opening preparation", () => {
 
   it("reserves gallery frames while deferring their image sources until opening", () => {
     const html = renderToStaticMarkup(
-      <InvitationOpeningFlow>
+      <InvitationOpeningFlow rsvpRequired>
         <InvitationGallery />
       </InvitationOpeningFlow>,
     );

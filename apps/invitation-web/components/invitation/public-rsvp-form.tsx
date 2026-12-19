@@ -189,6 +189,7 @@ export function PublicRsvpForm({
       setLock("conflict");
     if (
       isDeadlineRejection(error) ||
+      (error.httpStatus === 422 && error.code === "RSVP_NOT_REQUIRED") ||
       (error.httpStatus === 409 && error.code === "RSVP_LOCKED_AFTER_CHECKIN")
     )
       setLock("closed");

@@ -9,8 +9,14 @@ import type {
   FreezeCateringDto,
 } from "./catering.dto.js";
 import { csv } from "./csv.js";
+import {
+  eventNeedsRsvp,
+  needsRsvpSql,
+} from "../invitations/rsvp-required.js";
 
-type EventLabel = { id: string; name: string };
+// Snapshots frozen before the RSVP flag existed lack rsvpRequired; read a
+// missing value as true, which is how those invitations behaved then.
+type EventLabel = { id: string; name: string; rsvpRequired?: boolean };
 type HouseholdSession = {
   invitationId: string;
   eventId: string;
@@ -19,6 +25,7 @@ type HouseholdSession = {
   eligible: boolean;
   status: "ACCEPTED" | "DECLINED" | "PENDING";
   revision: number | null;
+  rsvpRequired?: boolean;
   namedInvitees: number;
   attending: boolean;
   rsvpExpected: number;
@@ -66,6 +73,7 @@ async function readRows(tx: Prisma.TransactionClient, events: string[]) {
       i.status = 'ARCHIVED' AS archived, w.id IS NOT NULL AS walkin,
       ie.invitation_id IS NOT NULL AS eligible,
       coalesce(r.status::text, 'PENDING') AS status, r.version AS revision,
+      ${needsRsvpSql("i")} AS "rsvpRequired",
       coalesce(n.people, 0) AS "namedInvitees",
       coalesce(r.status = 'ACCEPTED' AND s.attending, false) AS attending,
       CASE WHEN r.status = 'ACCEPTED' AND s.attending THEN s.expected_attendee_count ELSE 0 END AS "rsvpExpected",
@@ -98,8 +106,10 @@ function totals(
     accepted: 0,
     declined: 0,
     pending: 0,
+    notRequired: 0,
     events: events.map((event) => ({
       ...event,
+      rsvpRequired: event.rsvpRequired ?? true,
       expected: 0,
       rsvpExpected: 0,
       capacityAdjustment: 0,
@@ -112,6 +122,7 @@ function totals(
     result.namedInvitees += row.namedInvitees;
     if (row.status === "ACCEPTED") result.accepted++;
     else if (row.status === "DECLINED") result.declined++;
+    else if (row.rsvpRequired === false) result.notRequired++;
     else result.pending++;
   }
   const byEvent = new Map(result.events.map((event) => [event.id, event]));
@@ -238,15 +249,21 @@ export class CateringService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   private async capture(tx: Prisma.TransactionClient, scope: CateringScopeDto) {
-    const events = await tx.event.findMany({
-      where: scope.eventId
-        ? { id: scope.eventId }
-        : scope.includeArchived
-          ? {}
-          : { isActive: true },
-      select: { id: true, name: true },
-      orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
-    });
+    const events = (
+      await tx.event.findMany({
+        where: scope.eventId
+          ? { id: scope.eventId }
+          : scope.includeArchived
+            ? {}
+            : { isActive: true },
+        select: { id: true, name: true, isActive: true, rsvpRequired: true },
+        orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
+      })
+    ).map(({ id, name, ...flags }) => ({
+      id,
+      name,
+      rsvpRequired: eventNeedsRsvp(flags),
+    }));
     if (scope.eventId && !events.length) notFound();
     const rows = await readRows(
       tx,
@@ -385,6 +402,7 @@ export class CateringService {
         eligible: row.eligible,
         status: row.status,
         revision: row.revision,
+        rsvpRequired: row.rsvpRequired,
         namedInvitees: row.namedInvitees,
         attending: row.attending,
         rsvpExpected: row.rsvpExpected,

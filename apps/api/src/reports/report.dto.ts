@@ -7,6 +7,7 @@ import {
 export const reportKinds = ["RSVP", "CHECKIN", "NOT_ARRIVED"] as const;
 export type ReportKind = (typeof reportKinds)[number];
 export const rsvpStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
+export const rsvpStatusFilters = [...rsvpStatuses, "NOT_REQUIRED"] as const;
 export class ReportFilterDto {
   @ApiPropertyOptional({ enum: ["exclude", "include"], default: "exclude" })
   archived?: string;
@@ -18,9 +19,9 @@ export class ReportListQueryDto extends ReportFilterDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, type: Number })
   pageSize?: number;
   @ApiPropertyOptional({
-    enum: rsvpStatuses,
+    enum: rsvpStatusFilters,
     description:
-      "Only rows with this RSVP status (no RSVP counts as PENDING). Meant for kind=RSVP. Export is never status-filtered.",
+      "Only rows with this RSVP status (no RSVP counts as PENDING). PENDING keeps unanswered rows that need an RSVP; NOT_REQUIRED keeps unanswered rows that need none. Meant for kind=RSVP. Export is never status-filtered.",
   })
   rsvpStatus?: string;
 }
@@ -45,7 +46,18 @@ export class ReportSideDto {
   @ApiProperty({ enum: adminInvitationSides, nullable: true, type: String })
   side: AdminInvitationSide | null;
   @ApiProperty({ minimum: 0, type: Number }) invitations: number;
-  @ApiProperty({ minimum: 0, type: Number }) pending: number;
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Unanswered invitations that need an RSVP.",
+  })
+  pending: number;
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Unanswered invitations whose events ask for no RSVP.",
+  })
+  notRequired: number;
   @ApiProperty({ minimum: 0, type: Number }) accepted: number;
   @ApiProperty({ minimum: 0, type: Number }) declined: number;
   @ApiProperty({ minimum: 0, type: Number }) attendingHeadcount: number;
@@ -64,6 +76,7 @@ export class ReportSummaryDto {
 }
 export class ReportRowEventCountDto {
   @ApiProperty({ format: "uuid", type: String }) eventId: string;
+  @ApiProperty({ type: Boolean }) rsvpRequired: boolean;
   @ApiProperty({ minimum: 0, type: Number }) expectedAttendeeCount: number;
 }
 export class ReportRowDto {
@@ -72,6 +85,11 @@ export class ReportRowDto {
   @ApiProperty({ enum: ["ACTIVE", "ARCHIVED"] }) invitationStatus: string;
   @ApiProperty({ enum: rsvpStatuses })
   rsvpStatus: string;
+  @ApiProperty({
+    type: Boolean,
+    description: "False when none of the invitation's events asks for an RSVP.",
+  })
+  rsvpRequired: boolean;
   @ApiProperty({
     nullable: true,
     format: "uuid",

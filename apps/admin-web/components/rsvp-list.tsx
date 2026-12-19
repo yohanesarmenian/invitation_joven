@@ -184,7 +184,10 @@ export function RsvpList({
                   </span>
                 </TableHead>
                 <TableCell role="cell">
-                  <RsvpStatusBadge status={item.status} />
+                  <RsvpStatusBadge
+                    status={item.status}
+                    rsvpRequired={item.rsvpRequired}
+                  />
                   {/* Phones: the headcount the hidden column would show. */}
                   {answered(item) && (
                     <span className="mt-1 block text-xs text-muted-foreground tabular-nums md:hidden">

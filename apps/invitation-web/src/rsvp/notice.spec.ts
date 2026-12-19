@@ -38,6 +38,13 @@ describe("RSVP result notices", () => {
     expect(notice.recovery).toBe("none");
     expect(notice.message).not.toMatch(/2026|2027|December|override|contact/);
   });
+  it("closes RSVP for an invitation that needs no reply", () => {
+    expect(rsvpFailureNotice(api(422, "RSVP_NOT_REQUIRED"))).toMatchObject({
+      tone: "closed",
+      message: "Undangan ini tidak memerlukan konfirmasi kehadiran.",
+      recovery: "none",
+    });
+  });
   it.each([
     ["EVENT_NOT_ALLOWED", "sudah tidak tersedia", "events"],
     ["EVENT_NOT_SELECTED", "setidaknya satu sesi", "events"],

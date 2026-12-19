@@ -18,7 +18,7 @@ export type InvitationQuery = {
   sortBy: (typeof sortFields)[number];
   sortOrder: "asc" | "desc";
   status?: Item["status"];
-  rsvpStatus?: Item["rsvpStatus"];
+  rsvpStatus?: Item["rsvpStatus"] | "NOT_REQUIRED";
   search?: string;
   eligibility?: "includes" | "exact" | "none" | "legacy";
   eventId?: string;
@@ -89,7 +89,8 @@ export function parseInvitationQuery(
     rsvpStatus !== undefined &&
     rsvpStatus !== "PENDING" &&
     rsvpStatus !== "ACCEPTED" &&
-    rsvpStatus !== "DECLINED"
+    rsvpStatus !== "DECLINED" &&
+    rsvpStatus !== "NOT_REQUIRED"
   )
     return null;
   const search =

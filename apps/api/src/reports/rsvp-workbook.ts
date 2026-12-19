@@ -9,6 +9,7 @@ type Session = { id: string; name: string };
 export type RsvpWorkbookRow = {
   displayName: string;
   rsvpStatus: "PENDING" | "ACCEPTED" | "DECLINED";
+  rsvpRequired: boolean;
   invitationStatus: "ACTIVE" | "ARCHIVED";
   dietaryNotes: string | null;
   adultCount: number;
@@ -71,7 +72,9 @@ export async function buildRsvpWorkbook(
     // Explicit strings remain spreadsheet text even when they begin with "=".
     detail.addRow([
       row.displayName,
-      statusLabels[row.rsvpStatus],
+      row.rsvpStatus === "PENDING" && !row.rsvpRequired
+        ? "Tanpa RSVP"
+        : statusLabels[row.rsvpStatus],
       row.invitationStatus === "ARCHIVED" ? "Arsip" : "Aktif",
       row.adultCount,
       row.childCount,

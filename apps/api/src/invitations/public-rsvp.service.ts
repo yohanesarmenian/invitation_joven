@@ -1,5 +1,10 @@
 import { childLimit } from "./child-limit.js";
 import { isSupportedInvitationSessionCount } from "./eligibility-policy.js";
+import {
+  eventNeedsRsvp,
+  invitationNeedsRsvp,
+  rsvpEventWhere,
+} from "./rsvp-required.js";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
@@ -154,7 +159,9 @@ type ExistingRsvpState = {
 } | null;
 
 type InvitationMutationState = {
-  readonly eligibleEventIds: ReadonlySet<string>;
+  readonly needsRsvp: boolean;
+  /** Eligible events that ask for an RSVP; the only events a write may answer. */
+  readonly rsvpEventIds: ReadonlySet<string>;
   readonly inviteeCategories: ReadonlyMap<string, InviteeCategory>;
   readonly rsvp: ExistingRsvpState;
 };
@@ -393,7 +400,7 @@ function validateEventSelections(
     if (
       !isUuid(selection.eventId) ||
       eventIds.has(selection.eventId) ||
-      !state.eligibleEventIds.has(selection.eventId)
+      !state.rsvpEventIds.has(selection.eventId)
     ) {
       throwPublicRsvpError("EVENT_NOT_ALLOWED");
     }
@@ -508,7 +515,10 @@ async function readMutationState(
     }),
     tx.invitationEvent.findMany({
       where: { invitationId },
-      select: { eventId: true },
+      select: {
+        eventId: true,
+        event: { select: { isActive: true, rsvpRequired: true } },
+      },
     }),
     tx.invitee.findMany({
       where: { invitationId },
@@ -517,8 +527,11 @@ async function readMutationState(
   ]);
 
   return {
-    eligibleEventIds: new Set(
-      invitationEvents.map((invitationEvent) => invitationEvent.eventId),
+    needsRsvp: invitationNeedsRsvp(invitationEvents.map(({ event }) => event)),
+    rsvpEventIds: new Set(
+      invitationEvents
+        .filter(({ event }) => eventNeedsRsvp(event))
+        .map(({ eventId }) => eventId),
     ),
     inviteeCategories: new Map(
       invitees.map(({ id, category }) => [id, category]),
@@ -562,6 +575,8 @@ async function readPublicRsvpState(
       id: true,
       publicPartyMode: true,
       eventSelections: {
+        // Kept answers for events that no longer ask for an RSVP stay off the guest form.
+        where: { event: rsvpEventWhere },
         orderBy: [{ createdAt: "asc" }, { eventId: "asc" }],
         select: {
           attending: true,
@@ -775,6 +790,7 @@ export class PublicRsvpService {
       throwPublicRsvpError("RSVP_LOCKED_AFTER_CHECKIN");
     }
     const state = await readMutationState(tx, invitation.id);
+    if (!state.needsRsvp) throwPublicRsvpError("RSVP_NOT_REQUIRED");
     const settings = policy.enforceDeadline
       ? await readRsvpPolicy(tx, true)
       : null;
@@ -828,7 +844,7 @@ export class PublicRsvpService {
       !dietaryOnly &&
       isPublic &&
       status === RSVPStatus.ACCEPTED &&
-      !isSupportedInvitationSessionCount(state.eligibleEventIds.size)
+      !isSupportedInvitationSessionCount(state.rsvpEventIds.size)
     ) {
       throwPublicRsvpError("RSVP_SESSION_CONFIGURATION_UNSUPPORTED");
     }
@@ -843,6 +859,11 @@ export class PublicRsvpService {
       policy.attributionPolicy.mode === "ADMIN"
         ? policy.attributionPolicy.attribution
         : null;
+    // Answers for events that no longer ask for an RSVP are kept untouched.
+    const keptSelections =
+      before?.values.eventSelections.filter(
+        ({ eventId }) => !state.rsvpEventIds.has(eventId),
+      ) ?? [];
     const desired: RsvpHistoryValues = dietaryOnly
       ? {
           ...before!.values,
@@ -853,9 +874,13 @@ export class PublicRsvpService {
           ...(accepted?.partyMode ? { partyMode: accepted.partyMode } : {}),
           attendees:
             accepted?.attendees.map((item) => ({ ...item, name: "" })) ?? [],
-          eventSelections:
-            accepted?.eventSelections.map((item) => ({ ...item, name: "" })) ??
-            [],
+          eventSelections: [
+            ...(accepted?.eventSelections.map((item) => ({
+              ...item,
+              name: "",
+            })) ?? []),
+            ...keptSelections,
+          ],
           dietaryNotes: accepted?.dietaryNotes ?? null,
           submittedByAdminUserId: attribution?.submittedByAdminUserId ?? null,
           overrideReason: attribution?.adminOverrideReason ?? null,
@@ -971,7 +996,9 @@ export class PublicRsvpService {
     });
 
     await Promise.all([
-      tx.rSVPEventSelection.deleteMany({ where: { rsvpId: rsvp.id } }),
+      tx.rSVPEventSelection.deleteMany({
+        where: { rsvpId: rsvp.id, eventId: { in: [...state.rsvpEventIds] } },
+      }),
       tx.rSVPAttendee.deleteMany({ where: { rsvpId: rsvp.id } }),
     ]);
 
@@ -1029,7 +1056,9 @@ export class PublicRsvpService {
     });
 
     await Promise.all([
-      tx.rSVPEventSelection.deleteMany({ where: { rsvpId: rsvp.id } }),
+      tx.rSVPEventSelection.deleteMany({
+        where: { rsvpId: rsvp.id, eventId: { in: [...state.rsvpEventIds] } },
+      }),
       tx.rSVPAttendee.deleteMany({ where: { rsvpId: rsvp.id } }),
     ]);
 

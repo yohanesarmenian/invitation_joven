@@ -2,6 +2,7 @@ import {
   Archive,
   CircleCheck,
   CircleDashed,
+  CircleMinus,
   CircleX,
   Clock,
   EyeOff,
@@ -32,16 +33,37 @@ export const rsvp = {
     label: "Belum menjawab",
     color: "var(--warning-foreground)",
   },
+  NOT_REQUIRED: {
+    variant: "outline",
+    Icon: CircleMinus,
+    label: "Tanpa RSVP",
+    color: "var(--chart-4)",
+  },
 } as const;
+
+type RsvpStatus = "PENDING" | "ACCEPTED" | "DECLINED";
+
+/** An unanswered invitation whose events all skip RSVP is not waiting on the guest. */
+export function rsvpDisplayStatus(
+  status: RsvpStatus,
+  rsvpRequired?: boolean,
+): keyof typeof rsvp {
+  return status === "PENDING" && rsvpRequired === false
+    ? "NOT_REQUIRED"
+    : status;
+}
 
 export function RsvpStatusBadge({
   status,
+  rsvpRequired,
 }: {
-  status: "PENDING" | "ACCEPTED" | "DECLINED";
+  status: RsvpStatus;
+  rsvpRequired?: boolean;
 }) {
-  const { variant, Icon, label } = rsvp[status];
+  const shown = rsvpDisplayStatus(status, rsvpRequired);
+  const { variant, Icon, label } = rsvp[shown];
   return (
-    <Badge variant={variant} data-rsvp-status={status}>
+    <Badge variant={variant} data-rsvp-status={shown}>
       {/* Below 375px the label alone carries the status, so names keep room to stay on one line. */}
       <Icon aria-hidden="true" className="size-3 max-[375px]:hidden" />
       {label}

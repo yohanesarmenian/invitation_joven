@@ -31,10 +31,11 @@ import DashboardPage from "../app/(protected)/page";
 
 const data: AdminDashboardResponse = {
   invitations: { active: 7, archived: 2, openedActive: 5 },
-  rsvp: { pending: 3, accepted: 9, declined: 4 },
+  rsvp: { pending: 3, accepted: 9, declined: 4, notRequired: 0 },
   expectedByEvent: [
     {
       event: { id: "b", slug: "z", name: "Z ceremony" },
+      rsvpRequired: true,
       expectedAttendeeCount: 11,
       acceptedInvitations: 5,
       pendingInvitations: 3,
@@ -43,6 +44,7 @@ const data: AdminDashboardResponse = {
     },
     {
       event: { id: "a", slug: "a", name: "A reception" },
+      rsvpRequired: true,
       expectedAttendeeCount: 6,
       acceptedInvitations: 2,
       pendingInvitations: 0,
@@ -151,14 +153,20 @@ it("states progress once with its single follow-up instead of repeating navigati
 it("drops the pending step once every active invitation has answered", () => {
   const answered = renderToStaticMarkup(
     <Dashboard
-      data={{ ...data, rsvp: { pending: 0, accepted: 9, declined: 4 } }}
+      data={{
+        ...data,
+        rsvp: { pending: 0, accepted: 9, declined: 4, notRequired: 0 },
+      }}
     />,
   );
   expect(answered).toContain("Semua undangan sudah dijawab");
   expect(answered).not.toContain("rsvpStatus=PENDING");
   const empty = renderToStaticMarkup(
     <Dashboard
-      data={{ ...data, rsvp: { pending: 0, accepted: 0, declined: 0 } }}
+      data={{
+        ...data,
+        rsvp: { pending: 0, accepted: 0, declined: 0, notRequired: 0 },
+      }}
     />,
   );
   expect(empty).toContain("Belum ada undangan aktif");
@@ -191,7 +199,7 @@ it("renders zero KPIs and an empty attendance aggregate", () => {
     <Dashboard
       data={{
         invitations: { active: 0, archived: 0, openedActive: 0 },
-        rsvp: { pending: 0, accepted: 0, declined: 0 },
+        rsvp: { pending: 0, accepted: 0, declined: 0, notRequired: 0 },
         expectedByEvent: [],
       }}
     />,
@@ -229,7 +237,7 @@ it("renders counts as one labelled compact list and loading as skeletons", () =>
     <Dashboard
       data={{
         invitations: { active: 0, archived: 0, openedActive: 0 },
-        rsvp: { pending: 0, accepted: 0, declined: 0 },
+        rsvp: { pending: 0, accepted: 0, declined: 0, notRequired: 0 },
         expectedByEvent: [],
       }}
     />,

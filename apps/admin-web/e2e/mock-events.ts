@@ -18,6 +18,7 @@ const event = (
   displayOrder: index,
   version: 1,
   isActive: true,
+  rsvpRequired: true,
   usage: { invitations: 0, rsvps: 0, checkins: 0 },
   ...fields,
   overview: {
@@ -64,7 +65,7 @@ const items = [
 export async function mockEvents(
   request: IncomingMessage,
   response: ServerResponse,
-  session?: { role: string; mustChangePassword: boolean },
+  session?: { email: string; role: string; mustChangePassword: boolean },
 ) {
   if (request.url !== "/api/admin/event-management" || request.method !== "GET")
     return false;
@@ -81,6 +82,17 @@ export async function mockEvents(
     );
     return true;
   }
-  response.end(JSON.stringify({ items }));
+  // no-rsvp-*: Pemberkatan asks for no RSVP (event-rsvp-optional.e2e).
+  response.end(
+    JSON.stringify({
+      items: session.email.startsWith("no-rsvp")
+        ? items.map((item) =>
+            item.name === "Pemberkatan"
+              ? { ...item, rsvpRequired: false }
+              : item,
+          )
+        : items,
+    }),
+  );
   return true;
 }

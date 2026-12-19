@@ -2,7 +2,7 @@ import type { AdminDashboardResponse } from "@wedding-invitation/api-client/src/
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { PageError, ReadError } from "./page-error";
-import { rsvp } from "./status-badge";
+import { RsvpStatusBadge, rsvp } from "./status-badge";
 import { Button } from "./ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import {
@@ -51,13 +51,16 @@ function RsvpProgress({
   accepted,
   declined,
   pending,
+  notRequired,
 }: AdminDashboardResponse["rsvp"]) {
-  const total = accepted + declined + pending;
+  const total = accepted + declined + pending + notRequired;
   const percent = (value: number) => Math.round((value / total) * 100);
   const parts = [
     { ...rsvp.ACCEPTED, value: accepted },
     { ...rsvp.DECLINED, value: declined },
     { ...rsvp.PENDING, value: pending },
+    // Only shown when an event skips RSVP, so most weddings keep three columns.
+    ...(notRequired ? [{ ...rsvp.NOT_REQUIRED, value: notRequired }] : []),
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -66,7 +69,7 @@ function RsvpProgress({
         <p className="text-lg font-semibold tabular-nums">
           {pending === 0
             ? "Semua undangan sudah dijawab"
-            : `${count(accepted + declined)} dari ${count(total)} undangan sudah dijawab`}
+            : `${count(accepted + declined)} dari ${count(total - notRequired)} undangan sudah dijawab`}
         </p>
         {pending > 0 && (
           <Button asChild variant="secondary">
@@ -81,7 +84,7 @@ function RsvpProgress({
       </div>
       <div
         role="img"
-        aria-label={`${count(accepted)} hadir, ${count(declined)} tidak hadir, ${count(pending)} belum menjawab dari ${count(total)} undangan aktif.`}
+        aria-label={`${count(accepted)} hadir, ${count(declined)} tidak hadir, ${count(pending)} belum menjawab${notRequired ? `, ${count(notRequired)} tanpa RSVP` : ""} dari ${count(total)} undangan aktif.`}
         className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
       >
         {parts.map((part) => (
@@ -96,7 +99,9 @@ function RsvpProgress({
         ))}
       </div>
       {/* Phones list one status per row; three columns split "menjawab" mid-word at 320px. */}
-      <dl className="grid gap-2 sm:grid-cols-3">
+      <dl
+        className={`grid gap-2 ${parts.length > 3 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+      >
         {parts.map((part) => (
           // Values sit at the bottom, so a label that wraps never lifts its neighbours.
           <div
@@ -122,8 +127,8 @@ function RsvpProgress({
 }
 
 export function Dashboard({ data }: { data: AdminDashboardResponse }) {
-  const { pending, accepted, declined } = data.rsvp;
-  const total = pending + accepted + declined;
+  const { pending, accepted, declined, notRequired } = data.rsvp;
+  const total = pending + accepted + declined + notRequired;
   const { active, openedActive, archived } = data.invitations;
   const counts = [
     {
@@ -272,17 +277,28 @@ export function Dashboard({ data }: { data: AdminDashboardResponse }) {
                       {row.event.name}
                     </TableHead>
                     {/* Units, because households beside people read as a mismatch; \u00a0 keeps each number on its unit's line. */}
-                    <TableCell className="text-right tabular-nums">
-                      {`${count(row.expectedAttendeeCount)}\u00a0orang · ${count(row.acceptedInvitations)}\u00a0undangan`}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.pendingInvitations
-                        ? `${count(row.pendingInvitations)}\u00a0undangan · ±\u00a0${count(row.pendingEstimate)}\u00a0orang`
-                        : "0\u00a0undangan"}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {`${row.pendingEstimate ? "±\u00a0" : ""}${count(row.estimatedTotal)}\u00a0orang`}
-                    </TableCell>
+                    {!row.rsvpRequired ? (
+                      <TableCell colSpan={3} className="text-right">
+                        <RsvpStatusBadge
+                          status="PENDING"
+                          rsvpRequired={false}
+                        />
+                      </TableCell>
+                    ) : (
+                      <>
+                        <TableCell className="text-right tabular-nums">
+                          {`${count(row.expectedAttendeeCount)}\u00a0orang · ${count(row.acceptedInvitations)}\u00a0undangan`}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {row.pendingInvitations
+                            ? `${count(row.pendingInvitations)}\u00a0undangan · ±\u00a0${count(row.pendingEstimate)}\u00a0orang`
+                            : "0\u00a0undangan"}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {`${row.pendingEstimate ? "±\u00a0" : ""}${count(row.estimatedTotal)}\u00a0orang`}
+                        </TableCell>
+                      </>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

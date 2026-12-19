@@ -5708,7 +5708,7 @@
             }
           },
           {
-            "description": "Only rows with this RSVP status (no RSVP counts as PENDING). Meant for kind=RSVP. Export is never status-filtered.",
+            "description": "Only rows with this RSVP status (no RSVP counts as PENDING). PENDING keeps unanswered rows that need an RSVP; NOT_REQUIRED keeps unanswered rows that need none. Meant for kind=RSVP. Export is never status-filtered.",
             "required": false,
             "name": "rsvpStatus",
             "in": "query",
@@ -8531,6 +8531,9 @@
           "isActive": {
             "type": "boolean"
           },
+          "rsvpRequired": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -8556,6 +8559,7 @@
           "googleMapsUrl",
           "displayOrder",
           "isActive",
+          "rsvpRequired",
           "id",
           "version",
           "usage",
@@ -8625,6 +8629,9 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "rsvpRequired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -8637,7 +8644,8 @@
           "address",
           "googleMapsUrl",
           "displayOrder",
-          "isActive"
+          "isActive",
+          "rsvpRequired"
         ]
       },
       "ManagedEventDto": {
@@ -8690,6 +8698,9 @@
           "isActive": {
             "type": "boolean"
           },
+          "rsvpRequired": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -8712,6 +8723,7 @@
           "googleMapsUrl",
           "displayOrder",
           "isActive",
+          "rsvpRequired",
           "id",
           "version",
           "usage"
@@ -8767,6 +8779,9 @@
           "isActive": {
             "type": "boolean"
           },
+          "rsvpRequired": {
+            "type": "boolean"
+          },
           "expectedVersion": {
             "type": "integer",
             "minimum": 1
@@ -8783,6 +8798,7 @@
           "googleMapsUrl",
           "displayOrder",
           "isActive",
+          "rsvpRequired",
           "expectedVersion"
         ]
       },
@@ -9607,6 +9623,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when none of the invitation's events asks for an RSVP. Omitted for INVITATION_MANAGER."
           },
           "id": {
             "type": "string",
@@ -10582,7 +10602,13 @@
         "properties": {
           "pending": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Unanswered invitations that need an RSVP."
+          },
+          "notRequired": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Unanswered invitations none of whose events asks for an RSVP. pending + notRequired + accepted + declined is the total."
           },
           "accepted": {
             "type": "number",
@@ -10595,6 +10621,7 @@
         },
         "required": [
           "pending",
+          "notRequired",
           "accepted",
           "declined"
         ]
@@ -10625,6 +10652,10 @@
           "event": {
             "$ref": "#/components/schemas/AdminDashboardEventDto"
           },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when the event does not ask for an RSVP; its pending counts are then 0."
+          },
           "expectedAttendeeCount": {
             "type": "number",
             "minimum": 0,
@@ -10653,6 +10684,7 @@
         },
         "required": [
           "event",
+          "rsvpRequired",
           "expectedAttendeeCount",
           "acceptedInvitations",
           "pendingInvitations",
@@ -10779,6 +10811,10 @@
               "DECLINED"
             ]
           },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when none of the invitation's events asks for an RSVP."
+          },
           "version": {
             "type": "number",
             "minimum": 1
@@ -10807,6 +10843,7 @@
           "id",
           "invitation",
           "status",
+          "rsvpRequired",
           "version",
           "attendeeCount",
           "attendingEventCount",
@@ -10976,6 +11013,10 @@
               "ACCEPTED",
               "DECLINED"
             ]
+          },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when none of the invitation's events asks for an RSVP. Omitted for INVITATION_MANAGER."
           },
           "inviteeCount": {
             "type": "number",
@@ -11820,6 +11861,10 @@
           "googleMapsUrl": {
             "type": "string",
             "nullable": true
+          },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when the guest is not asked to RSVP for this event."
           }
         },
         "required": [
@@ -11830,7 +11875,8 @@
           "endsAt",
           "venueName",
           "address",
-          "googleMapsUrl"
+          "googleMapsUrl",
+          "rsvpRequired"
         ]
       },
       "PublicInvitationInviteeDto": {
@@ -11904,10 +11950,15 @@
             "type": "string",
             "nullable": true
           },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "True when at least one listed event asks for an RSVP. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED."
+          },
           "rsvpDeadlineAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "Null when no deadline applies, including when rsvpRequired is false."
           },
           "rsvpContactPhone": {
             "type": "string",
@@ -11942,6 +11993,7 @@
         "required": [
           "displayName",
           "greetingName",
+          "rsvpRequired",
           "rsvpDeadlineAt",
           "rsvpContactPhone",
           "events",
@@ -13185,7 +13237,13 @@
           },
           "pending": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Unanswered invitations that need an RSVP."
+          },
+          "notRequired": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Unanswered invitations whose events ask for no RSVP."
           },
           "accepted": {
             "type": "number",
@@ -13204,6 +13262,7 @@
           "side",
           "invitations",
           "pending",
+          "notRequired",
           "accepted",
           "declined",
           "attendingHeadcount"
@@ -13251,6 +13310,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "rsvpRequired": {
+            "type": "boolean"
+          },
           "expectedAttendeeCount": {
             "type": "number",
             "minimum": 0
@@ -13258,6 +13320,7 @@
         },
         "required": [
           "eventId",
+          "rsvpRequired",
           "expectedAttendeeCount"
         ]
       },
@@ -13285,6 +13348,10 @@
               "ACCEPTED",
               "DECLINED"
             ]
+          },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when none of the invitation's events asks for an RSVP."
           },
           "rsvpId": {
             "type": "string",
@@ -13359,6 +13426,7 @@
           "displayName",
           "invitationStatus",
           "rsvpStatus",
+          "rsvpRequired",
           "rsvpId",
           "adultCount",
           "childCount",
@@ -13503,6 +13571,10 @@
           "name": {
             "type": "string"
           },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "Whether the session asks for an RSVP, as recorded when the totals were captured."
+          },
           "expected": {
             "type": "number"
           },
@@ -13525,6 +13597,7 @@
         "required": [
           "id",
           "name",
+          "rsvpRequired",
           "expected",
           "rsvpExpected",
           "capacityAdjustment",
@@ -13549,7 +13622,12 @@
             "type": "number"
           },
           "pending": {
-            "type": "number"
+            "type": "number",
+            "description": "Unanswered households that need an RSVP."
+          },
+          "notRequired": {
+            "type": "number",
+            "description": "Unanswered households whose sessions ask for no RSVP."
           },
           "events": {
             "type": "array",
@@ -13564,6 +13642,7 @@
           "accepted",
           "declined",
           "pending",
+          "notRequired",
           "events"
         ]
       },

@@ -2,7 +2,10 @@ import { weddingMedia } from "../../src/presentation/wedding-media";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PublicInvitationLongPage } from "./public-invitation-long-page.js";
+import {
+  PublicInvitationLongPage,
+  rsvpFormEvents,
+} from "./public-invitation-long-page.js";
 import { GuestMessageForm } from "./guest-message-form";
 import type { PublicInvitationResponse } from "../../../../packages/api-client/src/index.js";
 
@@ -18,6 +21,7 @@ function renderInvitation(
       {
         address: "Second venue address",
         googleMapsUrl: "https://maps.example/reception",
+        rsvpRequired: true,
         id: "22222222-2222-4222-8222-222222222222",
         name: "Zulu Reception",
         slug: "z-reception",
@@ -28,6 +32,7 @@ function renderInvitation(
       {
         address: "First venue address",
         googleMapsUrl: null,
+        rsvpRequired: true,
         id: "11111111-1111-4111-8111-111111111111",
         name: "Alpha Holy Matrimony",
         slug: "a-holy-matrimony",
@@ -49,6 +54,7 @@ function renderInvitation(
       version: 9,
     },
     rsvpDeadlineAt: "2026-12-25T00:00:00.000Z",
+    rsvpRequired: true,
     rsvpContactPhone: null,
     rules: {
       allowPlusOne: true,
@@ -98,6 +104,7 @@ describe("PublicInvitationLongPage", () => {
           venueName: null,
           address: null,
           googleMapsUrl: null,
+          rsvpRequired: true,
         },
       ],
     });
@@ -149,6 +156,7 @@ describe("PublicInvitationLongPage", () => {
         {
           address: "Church address",
           googleMapsUrl: null,
+          rsvpRequired: true,
           id: "11111111-1111-4111-8111-111111111111",
           name: "Holy Matrimony",
           slug: "holy-matrimony",
@@ -171,6 +179,7 @@ describe("PublicInvitationLongPage", () => {
         {
           address: "Reception address",
           googleMapsUrl: null,
+          rsvpRequired: true,
           id: "22222222-2222-4222-8222-222222222222",
           name: "Wedding Reception",
           slug: "wedding-reception",
@@ -192,6 +201,7 @@ describe("PublicInvitationLongPage", () => {
         {
           address: null,
           googleMapsUrl: null,
+          rsvpRequired: true,
           id: "55555555-5555-4555-8555-555555555555",
           name: "Boundary Event",
           slug: "boundary-event",
@@ -219,6 +229,7 @@ describe("PublicInvitationLongPage", () => {
       venueName: null,
       address: null,
       googleMapsUrl: null,
+      rsvpRequired: true,
     };
     const html = renderInvitation({
       events: [
@@ -247,6 +258,7 @@ describe("PublicInvitationLongPage", () => {
         {
           address: null,
           googleMapsUrl: null,
+          rsvpRequired: true,
           id: "44444444-4444-4444-8444-444444444444",
           name: "Quiet Ceremony",
           slug: "quiet-ceremony",
@@ -334,6 +346,47 @@ describe("PublicInvitationLongPage", () => {
     expect(html).not.toContain("Mohon konfirmasi");
     expect(html).not.toContain("rsvp-reply-date");
     expect(html).not.toContain("Paling lambat");
+  });
+
+  it("welcomes a guest without asking for an RSVP when no event needs one", () => {
+    const html = renderInvitation({
+      rsvpRequired: false,
+      rsvpDeadlineAt: null,
+    });
+    expect(html).toContain("Kami menantikan kehadiran Anda.</p>");
+    expect(html).not.toContain('data-rsvp-slot="true"');
+    expect(html).not.toContain('id="rsvp-title"');
+    expect(html).not.toContain("Konfirmasi Kehadiran");
+    expect(html).not.toContain("Mohon konfirmasi");
+    expect(html).not.toContain("Paling lambat");
+    expect(html).toContain("Alpha Holy Matrimony");
+    expect(html).toContain("Zulu Reception");
+    expect(html).toContain("Ucapan untuk Jo");
+  });
+
+  it("offers only events that need an RSVP in the form", () => {
+    const event = {
+      slug: "pemberkatan",
+      name: "Pemberkatan",
+      startsAt: "2027-01-09T01:00:00.000Z",
+      endsAt: null,
+      venueName: null,
+      address: null,
+      googleMapsUrl: null,
+    };
+    expect(
+      rsvpFormEvents([
+        { ...event, id: "blessing", rsvpRequired: false },
+        { ...event, id: "reception", name: "Resepsi", rsvpRequired: true },
+      ]),
+    ).toEqual([
+      {
+        id: "reception",
+        name: "Resepsi",
+        slug: "pemberkatan",
+        schedule: "08.00 WIB",
+      },
+    ]);
   });
 
   it("keeps the RSVP slot independent and renders the wishes gallery in section 11", () => {
