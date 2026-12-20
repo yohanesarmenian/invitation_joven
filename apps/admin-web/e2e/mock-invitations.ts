@@ -148,6 +148,8 @@ function rowsFor(email: string) {
           eligibility(email, event),
         ),
         archivedAt: row.archivedAt,
+        // A row listed as unanswered has no answer, so sharing it uses the ordinary template.
+        ...(row.rsvpStatus === "PENDING" && { rsvp: null }),
       });
       publicVersions.set(key, 1);
     }

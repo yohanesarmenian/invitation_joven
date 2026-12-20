@@ -473,6 +473,7 @@ describe("generated API client", () => {
             name: "Ceremony",
             slug: "ceremony",
           },
+          rsvpRequired: true,
         },
       ],
     };

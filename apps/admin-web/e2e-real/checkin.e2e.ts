@@ -45,7 +45,10 @@ async function login(
 test("personal message reads the current link without recording an open and detects rotation before copy", async ({
   page,
 }) => {
-  const household = await fixture.household("Workflow Message Household");
+  // Unanswered on purpose: an accepted household gets the recorded-RSVP message.
+  const household = await fixture.household("Workflow Message Household", {
+    pending: true,
+  });
   await login(page, fixture.owner.email);
   await page.addInitScript(() => {
     Object.assign(window, { copiedMessages: [] });
