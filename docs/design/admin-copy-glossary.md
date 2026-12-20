@@ -70,7 +70,7 @@ Sumber: inventaris 1.176 teks unik (dibuat Mind di luar repo, 23 inkonsistensi).
 | Koneksi terputus | Hanya bila kondisi offline diketahui. Jika sumbernya belum pasti, sebut data yang gagal dimuat. | Koneksi terputus. Coba lagi saat kembali online. |
 | Dialog konfirmasi hapus | Judul: "Hapus {objek}?". Isi: akibatnya dalam satu kalimat. Tombol: "Hapus {objek}" (destructive) dan "Batal". | Hapus acara? · Acara ini akan dihapus permanen. |
 | Hapus permanen massal | Judul menyebut jumlah sebenarnya dan "permanen"; isi: tidak bisa dikembalikan. Arsipkan berbeda: bisa dipulihkan. | Hapus 3 ucapan permanen? · Ketiga ucapan ini tidak bisa dikembalikan. |
-| Kirim lewat WhatsApp | **Buka WhatsApp** hanya membuka pesan. Status **Ditandai terkirim** dicatat setelah admin mengonfirmasi dengan **Tandai terkirim**. **Tunda di sesi ini** hanya menunda di browser; **Tandai dilewati** menyimpan status. | Buka WhatsApp · Tandai terkirim & lanjut |
+| Kirim lewat WhatsApp | **Buka WhatsApp** hanya membuka pesan. Status **Ditandai terkirim** dicatat setelah admin mengonfirmasi dengan **Tandai terkirim**. Di antrean, bila undangan berikutnya punya nomor, **Tandai terkirim & buka berikutnya** menyimpan tanda itu lalu langsung membuka WhatsApp untuk undangan berikutnya. **Tunda di sesi ini** hanya menunda di browser; **Tandai dilewati** menyimpan status. | Buka WhatsApp · Tandai terkirim & lanjut · Tandai terkirim & buka berikutnya |
 | Menu aksi baris | aria-label "Aksi untuk {nama}". Item berupa kata kerja: Lihat, Ubah, Salin tautan, Arsipkan, Hapus | — |
 | Pagination | Sebelumnya · Berikutnya. aria-label: "Halaman sebelumnya" / "Halaman berikutnya" | — |
 | Urutan | Label "Urutkan". Opsi "Terbaru" / "Terlama" (atau "Nama A–Z") | — |

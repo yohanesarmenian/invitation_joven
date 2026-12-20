@@ -112,7 +112,7 @@ function stored(key: string): string[] {
 
 /**
  * One assigned invitation at a time: open the prepared message in the sender's own WhatsApp,
- * then record what happened. Only "Tandai terkirim & lanjut" records a send.
+ * then record what happened. Only the "Tandai terkirim" actions record a send.
  */
 export function DistributionQueue({
   initial,
@@ -149,14 +149,18 @@ export function DistributionQueue({
   // Retrying the same attempt reuses its operation id, so a lost answer never records twice.
   const attempt = useRef<{ key: string; operationId: string } | null>(null);
 
-  const active = deferred
-    ? queue.items.filter(
-        (item) =>
-          !deferred.includes(item.invitationId) &&
-          !gone.includes(item.invitationId),
-      )
-    : [];
+  const waiting = (items: Queue["items"]) =>
+    deferred
+      ? items.filter(
+          (item) =>
+            !deferred.includes(item.invitationId) &&
+            !gone.includes(item.invitationId),
+        )
+      : [];
+  const active = waiting(queue.items);
   const current = active[0];
+  // Confirming this card also opens the next one, but only when the queue says it has a number.
+  const openNext = active[1]?.hasPhone ? active[1].invitationId : undefined;
   const currentId = current?.invitationId;
   const shown = card?.id === currentId ? card : null;
   const prepared = shown?.prepared;
@@ -214,7 +218,7 @@ export function DistributionQueue({
       setQueue(result.data);
       setNotice(null);
       setReloads((n) => n + 1);
-      return;
+      return result.data;
     }
     if (result.kind === "session-ended") sessionEnded();
     else if (result.kind === "forbidden" || result.kind === "csrf")
@@ -316,54 +320,65 @@ export function DistributionQueue({
         handle(id, result);
         return;
       }
-      const fresh = result.data;
-      setCard({ id, prepared: fresh });
-      if (fresh.status !== "PENDING") {
-        setNotice({
-          id,
-          tone: "warning",
-          text: doneElsewhere({
-            status: fresh.status,
-            sentAt: fresh.sent?.at,
-            sentByEmail: fresh.sent?.byEmail,
-          }),
-          next: true,
-        });
-        return;
-      }
-      if (!hasInvitationLink(fresh.message, fresh.publicUrl)) {
-        setChanged(null);
-        return;
-      }
-      if (fresh.recipientPhone !== prepared.recipientPhone) {
-        setChanged({
-          id,
-          phone: { from: prepared.recipientPhone, to: fresh.recipientPhone },
-        });
-        return;
-      }
-      if (
-        fresh.message !== prepared.message ||
-        fresh.publicUrl !== prepared.publicUrl
-      ) {
-        setChanged({ id });
-        return;
-      }
-      setChanged(null);
-      const opened = await markOpened(id, csrfToken);
-      // Only a refusal the server stated stops the handoff; "uncertain" (offline, timeout, 5xx) goes ahead.
-      if (opened.kind !== "ok" && opened.kind !== "uncertain") {
-        handle(id, opened);
-        return;
-      }
-      setOpened((ids) => [...ids, id]);
-      launchWhatsApp(id, fresh.recipientPhone, fresh.message);
+      await handOff(result.data, prepared);
     } finally {
       setBusy(null);
     }
   }
 
-  async function record(status: "SENT" | "SKIPPED") {
+  /**
+   * The checks between a fresh read and the app. `shown` is the card the sender is looking at;
+   * without it (the next card, opened by a confirmation) nothing on screen can be out of date.
+   */
+  async function handOff(
+    fresh: DistributionPrepared,
+    shown?: DistributionPrepared,
+  ) {
+    const id = fresh.invitationId;
+    setCard({ id, prepared: fresh });
+    if (fresh.status !== "PENDING") {
+      setNotice({
+        id,
+        tone: "warning",
+        text: doneElsewhere({
+          status: fresh.status,
+          sentAt: fresh.sent?.at,
+          sentByEmail: fresh.sent?.byEmail,
+        }),
+        next: true,
+      });
+      return;
+    }
+    if (!hasInvitationLink(fresh.message, fresh.publicUrl)) {
+      setChanged(null);
+      return;
+    }
+    if (shown && fresh.recipientPhone !== shown.recipientPhone) {
+      setChanged({
+        id,
+        phone: { from: shown.recipientPhone, to: fresh.recipientPhone },
+      });
+      return;
+    }
+    if (
+      shown &&
+      (fresh.message !== shown.message || fresh.publicUrl !== shown.publicUrl)
+    ) {
+      setChanged({ id });
+      return;
+    }
+    setChanged(null);
+    const opened = await markOpened(id, csrfToken);
+    // Only a refusal the server stated stops the handoff; "uncertain" (offline, timeout, 5xx) goes ahead.
+    if (opened.kind !== "ok" && opened.kind !== "uncertain") {
+      handle(id, opened);
+      return;
+    }
+    setOpened((ids) => [...ids, id]);
+    launchWhatsApp(id, fresh.recipientPhone, fresh.message);
+  }
+
+  async function record(status: "SENT" | "SKIPPED", nextId?: string) {
     if (!prepared || busy) return;
     const id = prepared.invitationId;
     // Named before the refresh moves the queue on.
@@ -410,7 +425,29 @@ export function DistributionQueue({
             ),
         },
       });
-    await refreshQueue();
+    if (!nextId) {
+      await refreshQueue();
+      return;
+    }
+    setBusy("open");
+    try {
+      // Read the next card alongside the queue: each await after the click spends the browser's
+      // user activation, which the whatsapp:// launch still needs.
+      const [fresh, next] = await Promise.all([
+        refreshQueue(),
+        loadPrepared(nextId),
+      ]);
+      // Anything else (moved, no number now, failed read) waits on its card for its own Buka WhatsApp.
+      if (
+        fresh &&
+        waiting(fresh.items)[0]?.invitationId === nextId &&
+        next.kind === "ok" &&
+        next.data.recipientPhone
+      )
+        await handOff(next.data);
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function backToQueue(
@@ -680,11 +717,13 @@ export function DistributionQueue({
                         type="button"
                         className="col-span-2 min-h-12 sm:min-h-11"
                         disabled={!!busy || retrying}
-                        onClick={() => void record("SENT")}
+                        onClick={() => void record("SENT", openNext)}
                       >
                         {busy === "SENT"
                           ? "Menyimpan…"
-                          : "Tandai terkirim & lanjut"}
+                          : openNext
+                            ? "Tandai terkirim & buka berikutnya"
+                            : "Tandai terkirim & lanjut"}
                       </Button>
                       <Button
                         type="button"
