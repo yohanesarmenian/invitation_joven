@@ -84,6 +84,16 @@ export function RsvpFilters({
           ...(counts.NOT_REQUIRED || shown.status === "NOT_REQUIRED"
             ? ([["NOT_REQUIRED", "Tanpa RSVP", counts.NOT_REQUIRED]] as const)
             : []),
+          // Answers the OWNER recorded by hand or through Excel import; a later guest change leaves it.
+          ...(counts.ADMIN_CONFIRMED || shown.status === "ADMIN_CONFIRMED"
+            ? ([
+                [
+                  "ADMIN_CONFIRMED",
+                  "Dikonfirmasi Admin",
+                  counts.ADMIN_CONFIRMED,
+                ],
+              ] as const)
+            : []),
         ]}
         href={(status) => rsvpListHref({ ...query, status }, 1)}
         onChange={(status) => apply({ status: status ?? "" })}

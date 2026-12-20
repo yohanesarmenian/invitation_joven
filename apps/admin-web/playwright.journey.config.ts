@@ -21,6 +21,7 @@ export default defineConfig({
     "**/invitation-manager.e2e.ts",
     "**/admin-bulk-delete.e2e.ts",
     "**/distribution-journey.e2e.ts",
+    "**/rsvp-by-admin.e2e.ts",
   ],
   workers: 1,
   retries: 0,

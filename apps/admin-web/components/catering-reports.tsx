@@ -210,6 +210,7 @@ const reportLabels: Record<string, string> = {
   INITIAL_SUBMISSION: "RSVP pertama",
   GUEST_UPDATE: "Diubah oleh tamu",
   OWNER_OVERRIDE: "Diubah oleh pemilik",
+  EXCEL_IMPORT: "Diisi lewat impor Excel",
   EVENT_REMOVED: "Acara dihapus oleh pemilik",
   ON_SITE_RSVP: "RSVP di lokasi",
 };

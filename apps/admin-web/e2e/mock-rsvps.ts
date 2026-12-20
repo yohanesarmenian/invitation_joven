@@ -245,7 +245,15 @@ export async function mockRsvps(
 
   let rows = rowsFor(session.email);
   const status = url.searchParams.get("status");
-  if (status)
+  // admin-confirmed-*: the only accounts with admin-recorded answers, so other layouts keep four tabs.
+  if (status === "ADMIN_CONFIRMED")
+    rows = rows.filter(
+      (row) =>
+        session.email.startsWith("admin-confirmed") &&
+        row.submittedByAdmin &&
+        row.status !== "PENDING",
+    );
+  else if (status)
     rows = rows.filter(
       (row) =>
         (row.status === "PENDING" && !row.rsvpRequired

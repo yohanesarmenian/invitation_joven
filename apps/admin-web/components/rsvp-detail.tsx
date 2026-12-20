@@ -92,6 +92,14 @@ function attendeeLabel(type: Rsvp["attendees"][number]["type"]) {
         : "Anak tambahan";
 }
 
+const historyLabels: Record<string, string> = {
+  INITIAL_SUBMISSION: "RSVP pertama",
+  OWNER_OVERRIDE: "Diubah oleh pemilik",
+  EXCEL_IMPORT: "Diisi lewat impor Excel",
+  EVENT_REMOVED: "Acara dihapus oleh pemilik",
+  ON_SITE_RSVP: "RSVP di lokasi",
+};
+
 export function RsvpDetail({
   csrfToken,
   invitation,
@@ -115,6 +123,7 @@ export function RsvpDetail({
               csrfToken={csrfToken}
               invitation={invitation}
               rsvp={rsvp}
+              expectedVersion={rsvp.version}
             />
           ) : (
             <Button type="button" variant="secondary" disabled>
@@ -304,15 +313,9 @@ export function RsvpDetail({
                   className="flex flex-col gap-2 border-t py-4 first:border-t-0 first:pt-0"
                 >
                   <h3 className="font-medium">
-                    {entry.action === "INITIAL_SUBMISSION"
-                      ? "RSVP pertama"
-                      : entry.action === "OWNER_OVERRIDE"
-                        ? "Diubah oleh pemilik"
-                        : entry.action === "EVENT_REMOVED"
-                          ? "Acara dihapus oleh pemilik"
-                          : entry.action === "ON_SITE_RSVP"
-                            ? "RSVP di lokasi"
-                            : "Diubah oleh tamu"}
+                    {entry.action === "OWNER_OVERRIDE" && entry.revision === 1
+                      ? "Diisi oleh pemilik"
+                      : (historyLabels[entry.action] ?? "Diubah oleh tamu")}
                   </h3>
                   <p className="text-sm text-muted-foreground wrap-anywhere">
                     <DateValue value={entry.createdAt} empty="" /> ·{" "}

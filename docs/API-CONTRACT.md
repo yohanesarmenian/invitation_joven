@@ -1,5 +1,17 @@
 # API Contract
 
+## RSVP recorded by the OWNER (20 December 2026)
+
+OWNER decision 2026-12-20: the OWNER can record an answer received outside the invitation link, by hand or in the simple Excel import. No schema change. Both use the shared RSVP write, so archive, eligibility, composition, capacity, version, walk-in lock and pass rules apply unchanged.
+
+- Manual first answer: `PUT /api/admin/invitations/{invitationId}/rsvp` with `expectedVersion: null` writes the first answer and returns `409 RSVP_VERSION_CONFLICT` when the guest answered first. `overrideReason` is required as before and records where the answer came from. Admin detail offers it only on an ACTIVE invitation that needs an RSVP and has no answer.
+- History actions (`RSVPChangeEvent.action`): `INITIAL_SUBMISSION` and `GUEST_UPDATE` (guest), `OWNER_OVERRIDE` (OWNER by hand, including a first answer), `EXCEL_IMPORT` (OWNER import), `ON_SITE_RSVP`, `EVENT_REMOVED`. A successful guest write still clears `submittedByAdminUserId` and `adminOverrideReason`.
+- Simple import columns K to M, all optional: **Kehadiran** (`Hadir` / `Tidak hadir`), **Pasangan hadir** (`Ya` / `Tidak`), **Anak hadir** (whole number from 0 to the larger of 5 and **Jumlah anak**). **Jumlah anak** stays the estimate. A blank K to M leaves the invitation unanswered. `Hadir` needs both L and M (M may be 0) and attends every session on the row that asks for an RSVP, each with total = 1 + partner + children. `Tidak hadir` needs L blank or `Tidak` and M blank or 0. Partial or contradictory cells, unknown labels, a partner the row does not allow, and a row whose sessions ask for no RSVP are row errors. The template for INVITATION_MANAGER has no K to M, and a manager row that fills them is a row error.
+- Preview rows carry `parsed.rsvp {status, partnerAttending, childrenAttending, totalGuests, eventSlugs, eventNames?}`. Commit returns `403 FORBIDDEN` when a non-OWNER commits a preview that holds an answer, and `409 IMPORT_PREVIEW_STALE` when a selected session stopped asking for an RSVP. The invitation, its RSVP (reason "Diisi dari impor Excel") and the batch commit in one transaction. A replayed commit returns the original receipt and writes nothing.
+- `GET /api/admin/rsvps?status=ADMIN_CONFIRMED`: answered RSVPs whose current state the OWNER recorded (manual or import). It is a filter value only. Exports stay unfiltered.
+- Invitation detail: `eligibility[]` items gain `rsvpRequired` (false when the session takes no RSVP answer). `rsvp.attendingEvents[]` items gain `expectedAttendeeCount` and `rsvpRequired`.
+- Messages: for an invitation with an ACCEPTED or DECLINED answer, `GET /api/admin/distribution/{invitationId}/prepared`, the message export and the admin previews use a recorded-answer message instead of the template. It lists each active RSVP session with its count (or thanks a declined family), says the link shows the answer, and asks the guest to contact the couple when the link no longer allows changes. Unanswered invitations keep their template.
+
 ## Event RSVP requirement (19 December 2026)
 
 OWNER decision 2026-12-19: each event carries `rsvpRequired` (default `true`, column `events.rsvp_required`). An event needs an RSVP when it is active and `rsvpRequired`. An invitation needs an RSVP when at least one of its linked events does; an invitation with no linked events still counts as needing one. The rule lives in `apps/api/src/invitations/rsvp-required.ts`. `[BATAS RSVP]` message rendering is unchanged. Existing RSVP answers are never deleted or rewritten when the flag changes.
@@ -1279,7 +1291,7 @@ Authentication: OWNER for reads, OWNER plus CSRF plus exact origin for the overr
 
 Query:
 
-- `status`: `PENDING` | `ACCEPTED` | `DECLINED`.
+- `status`: `PENDING` | `ACCEPTED` | `DECLINED` | `NOT_REQUIRED` | `ADMIN_CONFIRMED`.
 - `eventId`: restricts to RSVPs with a selection for that event.
 - `search`: matches the related `Invitation.displayName`, `Invitation.greetingName`, or a related `Invitee.fullName`.
 - `sortBy`: `createdAt` | `updatedAt` | `status`. Default `updatedAt`.
@@ -1655,7 +1667,7 @@ Revalidation and transaction:
 - If current state differs materially from preview — a new blocking error, a new unacknowledged warning, or changed event eligibility — commit performs **zero** business writes and returns a stale-preview conflict. Each selected event slug must still identify the same active Event UUID as in the preview. Renaming an Event, reusing its slug for another Event, or exchanging slugs between the same Events requires a fresh preview for the affected selected rows.
 - All selected rows commit in one transaction. Invitation creation, invitee creation, event eligibility, and credential version/hash initialization occur in that same transaction. If any selected row fails, all selected rows roll back; there is no partially imported selected set.
 - Exactly one successful `GuestImportBatch` is written per successful commit. Failed attempts create no batch row.
-- Import does not pre-create `RSVP`, `RSVPAttendee`, or `RSVPEventSelection`. An imported invitation follows the same lazy RSVP lifecycle as an invitation created through the admin create endpoint.
+- Import does not pre-create `RSVP`, `RSVPAttendee`, or `RSVPEventSelection`, except for an OWNER simple-import row that fills **Kehadiran** (see [RSVP recorded by the OWNER](#rsvp-recorded-by-the-owner-20-december-2026)). Otherwise an imported invitation follows the same lazy RSVP lifecycle as an invitation created through the admin create endpoint.
 
 Commit errors use the standard admin envelope:
 

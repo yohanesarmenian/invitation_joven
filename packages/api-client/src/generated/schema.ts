@@ -2083,9 +2083,21 @@ export interface components {
         };
         AdminInvitationEligibilityDto: {
             event: components["schemas"]["AdminEventDto"];
+            /** @description False when this session takes no RSVP answer. */
+            rsvpRequired: boolean;
+        };
+        AdminAttendingEventDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            isActive: boolean;
+            displayOrder: number;
+            expectedAttendeeCount: number;
+            rsvpRequired: boolean;
         };
         AdminInvitationRsvpSummaryDto: {
-            attendingEvents: components["schemas"]["AdminEventDto"][];
+            attendingEvents: components["schemas"]["AdminAttendingEventDto"][];
             /** @enum {string} */
             status: "PENDING" | "ACCEPTED" | "DECLINED";
             version: number;
@@ -2949,6 +2961,17 @@ export interface components {
             fullName: string;
             label: string | null;
         };
+        GuestImportParsedRsvpDto: {
+            /** @enum {string} */
+            status: "ACCEPTED" | "DECLINED";
+            partnerAttending: boolean;
+            childrenAttending: number;
+            /** @description Named guest + attending partner + attending children; 0 when declined. */
+            totalGuests: number;
+            /** @description RSVP-required sessions the answer covers; every one is attending when status is ACCEPTED. */
+            eventSlugs: string[];
+            eventNames?: string[];
+        };
         GuestImportMessageTemplateRefDto: {
             /** Format: uuid */
             id: string;
@@ -2974,6 +2997,8 @@ export interface components {
             inviter?: "FATHER" | "MOTHER" | "COUPLE";
             /** @description Present only when the row's Nomor WhatsApp is filled: E.164 digits without "+". */
             recipientPhone?: string;
+            /** @description OWNER simple-list imports only: the RSVP answer recorded with the new invitation. Absent when the row's RSVP columns are blank. */
+            rsvp?: components["schemas"]["GuestImportParsedRsvpDto"];
             /** @description Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports. */
             messageTemplate?: components["schemas"]["GuestImportMessageTemplateRefDto"] | null;
             /**

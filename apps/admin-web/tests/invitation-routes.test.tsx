@@ -369,6 +369,31 @@ it("maps detail fields and excludes sensitive values", () => {
   ])
     expect(html).not.toContain(value);
 });
+it.each<[string, Partial<typeof detail.invitation>, boolean, boolean]>([
+  ["an unanswered active invitation", { rsvp: null }, true, true],
+  [
+    "a pending answer row",
+    { rsvp: { ...detail.invitation.rsvp!, status: "PENDING" } },
+    true,
+    true,
+  ],
+  ["a saved answer", {}, true, false],
+  ["an archived invitation", { rsvp: null, status: "ARCHIVED" }, true, false],
+  ["sessions without RSVP", { rsvp: null, rsvpRequired: false }, true, false],
+  ["a non-owner", { rsvp: null }, false, false],
+])("offers Isi RSVP for %s: %s", (_, change, owner, shown) => {
+  const html = renderToStaticMarkup(
+    <InvitationDetail
+      owner={owner}
+      csrfToken="csrf"
+      events={events}
+      invitation={{ ...detail.invitation, rsvpRequired: true, ...change }}
+    />,
+  );
+  expect(html.includes("Isi RSVP")).toBe(shown);
+  // A first answer never offers to replace one: edits live on the RSVP detail page.
+  expect(html).not.toContain("Ubah RSVP");
+});
 it.each<[string, string | null, GeneralDeadline | undefined, string]>([
   [
     "a custom deadline",

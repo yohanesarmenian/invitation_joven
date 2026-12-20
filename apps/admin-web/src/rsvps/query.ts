@@ -7,6 +7,7 @@ export const rsvpStatuses = [
   "ACCEPTED",
   "DECLINED",
   "NOT_REQUIRED",
+  "ADMIN_CONFIRMED",
 ] as const;
 
 export type RsvpQuery = {

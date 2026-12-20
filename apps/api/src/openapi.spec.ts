@@ -1060,7 +1060,17 @@ describe("OpenAPI contract", () => {
       adminInvitationRsvpSummarySchema!.properties.attendingEvents,
     ).toEqual({
       type: "array",
-      items: { $ref: "#/components/schemas/AdminEventDto" },
+      items: { $ref: "#/components/schemas/AdminAttendingEventDto" },
+    });
+    expect(schemas.AdminAttendingEventDto).toMatchObject({
+      properties: {
+        expectedAttendeeCount: { type: "number", minimum: 0 },
+        rsvpRequired: { type: "boolean" },
+      },
+      required: expect.arrayContaining([
+        "expectedAttendeeCount",
+        "rsvpRequired",
+      ]),
     });
     expect(schemas.AdminEventDto).toEqual({
       type: "object",

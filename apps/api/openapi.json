@@ -9509,10 +9509,52 @@
         "properties": {
           "event": {
             "$ref": "#/components/schemas/AdminEventDto"
+          },
+          "rsvpRequired": {
+            "type": "boolean",
+            "description": "False when this session takes no RSVP answer."
           }
         },
         "required": [
-          "event"
+          "event",
+          "rsvpRequired"
+        ]
+      },
+      "AdminAttendingEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "number"
+          },
+          "expectedAttendeeCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "rsvpRequired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "isActive",
+          "displayOrder",
+          "expectedAttendeeCount",
+          "rsvpRequired"
         ]
       },
       "AdminInvitationRsvpSummaryDto": {
@@ -9521,7 +9563,7 @@
           "attendingEvents": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdminEventDto"
+              "$ref": "#/components/schemas/AdminAttendingEventDto"
             }
           },
           "status": {
@@ -12719,6 +12761,48 @@
           "label"
         ]
       },
+      "GuestImportParsedRsvpDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED"
+            ]
+          },
+          "partnerAttending": {
+            "type": "boolean"
+          },
+          "childrenAttending": {
+            "type": "number"
+          },
+          "totalGuests": {
+            "type": "number",
+            "description": "Named guest + attending partner + attending children; 0 when declined."
+          },
+          "eventSlugs": {
+            "description": "RSVP-required sessions the answer covers; every one is attending when status is ACCEPTED.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "eventNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "partnerAttending",
+          "childrenAttending",
+          "totalGuests",
+          "eventSlugs"
+        ]
+      },
       "GuestImportMessageTemplateRefDto": {
         "type": "object",
         "properties": {
@@ -12798,6 +12882,14 @@
           "recipientPhone": {
             "type": "string",
             "description": "Present only when the row's Nomor WhatsApp is filled: E.164 digits without \"+\"."
+          },
+          "rsvp": {
+            "description": "OWNER simple-list imports only: the RSVP answer recorded with the new invitation. Absent when the row's RSVP columns are blank.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GuestImportParsedRsvpDto"
+              }
+            ]
           },
           "messageTemplate": {
             "description": "Resolved message template; null = Templat umum. Omitted for INVITATION_MANAGER imports.",

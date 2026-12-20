@@ -105,9 +105,14 @@ export const detail: AdminInvitationDetailResponse = {
         updatedAt: "2026-10-01T00:00:01.000Z",
       },
     ],
-    eligibility: [{ event: events[0]! }, { event: events[1]! }],
+    eligibility: [
+      { event: events[0]!, rsvpRequired: true },
+      { event: events[1]!, rsvpRequired: true },
+    ],
     rsvp: {
-      attendingEvents: [events[0]!],
+      attendingEvents: [
+        { ...events[0]!, expectedAttendeeCount: 2, rsvpRequired: true },
+      ],
       status: "ACCEPTED",
       version: 2,
       submittedAt: "2026-10-01T17:00:00.000Z",

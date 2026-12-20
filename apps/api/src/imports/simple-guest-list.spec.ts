@@ -18,6 +18,7 @@ const events = ["Sakramen", "Resepsi"].map((name) => ({
 function parse(
   data: (string | number)[][],
   headers = simpleHeaders.slice(0, 3),
+  rsvpAllowed = false,
 ) {
   return simpleGuestRows(
     [headers, ...data].map((cells, i) => ({
@@ -34,6 +35,7 @@ function parse(
       "notes",
       "invitees",
     ],
+    rsvpAllowed,
   ).slice(1);
 }
 describe("simple guest list", () => {
@@ -234,7 +236,8 @@ describe("simple guest list", () => {
       >[0],
     );
     const header = book.getWorksheet("Daftar tamu")!.getRow(1);
-    expect(header.values).toEqual([undefined, ...templateHeaders]);
+    // The default (manager) download stops before the OWNER-only RSVP columns.
+    expect(header.values).toEqual([undefined, ...templateHeaders.slice(0, -3)]);
     expect(templateHeaders).not.toContain("Kategori");
     const legacy = [["Keluarga Bima", "Bima", "Resepsi", "", "", "Ya", "2"]];
     const current = [["Keluarga Bima", "Bima", "Resepsi", "", "Ya", "2"]];
@@ -296,5 +299,144 @@ describe("simple guest list", () => {
       rowNumber: 4,
     });
     expect(rows[3]?.errors).toEqual([]);
+  });
+
+  describe("RSVP columns", () => {
+    // Pendamping, Jumlah anak, then Kehadiran, Pasangan hadir, Anak hadir.
+    const row = (
+      plusOne: string,
+      estimate: string | number,
+      ...rsvp: (string | number)[]
+    ) => ["Keluarga Bima", "Bima", "Resepsi", "", plusOne, estimate, "", "", "", "", ...rsvp];
+    const owner = (...rows: (string | number)[][]) =>
+      parse(rows, templateHeaders, true);
+    const messages = (rows: ReturnType<typeof parse>) =>
+      rows.map((r) => r.errors?.map((e) => e.column + ": " + e.message));
+
+    it("downloads the RSVP columns only for the owner and reads them back", async () => {
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(
+        (await createSimpleWorkbook(events, [], true)) as unknown as Parameters<
+          typeof book.xlsx.load
+        >[0],
+      );
+      const sheet = book.getWorksheet("Daftar tamu")!;
+      expect(sheet.getRow(1).values).toEqual([undefined, ...templateHeaders]);
+      expect(templateHeaders.slice(-3)).toEqual([
+        "Kehadiran",
+        "Pasangan hadir",
+        "Anak hadir",
+      ]);
+      expect(sheet.getCell("K2").dataValidation.formulae).toEqual([
+        '"Hadir,Tidak hadir"',
+      ]);
+      sheet.addRow(row("Ya", "1", "Hadir", "Ya", 1));
+      const read = readSimpleSheet(book, events);
+      const [parsed] = simpleGuestRows(read, events, [
+        "displayName",
+        "greetingName",
+        "allowPlusOne",
+        "maxAdditionalChildren",
+        "rsvpDeadlineLocal",
+        "notes",
+        "invitees",
+      ], true).slice(1);
+      expect(parsed?.errors).toEqual([]);
+      expect(parsed?.rsvp).toEqual({
+        childrenAttending: 1,
+        partnerAttending: true,
+        status: "ACCEPTED",
+      });
+    });
+
+    it("reads 1, 3 with and without a partner, and 4 with a partner and two children", () => {
+      const rows = owner(
+        row("", "", "Hadir", "Tidak", "0"),
+        row("Ya", "1", "Hadir", "Ya", "1"),
+        row("Tidak", "2", "hadir", "tidak", 2),
+        row("Ya", "2", "Hadir", "Ya", "2"),
+      );
+      expect(messages(rows)).toEqual([[], [], [], []]);
+      expect(rows.map((r) => r.rsvp)).toEqual([
+        { childrenAttending: 0, partnerAttending: false, status: "ACCEPTED" },
+        { childrenAttending: 1, partnerAttending: true, status: "ACCEPTED" },
+        { childrenAttending: 2, partnerAttending: false, status: "ACCEPTED" },
+        { childrenAttending: 2, partnerAttending: true, status: "ACCEPTED" },
+      ]);
+      // Jumlah anak stays the estimate on the invitation.
+      expect(rows.map((r) => r.cells[3])).toEqual([0, "1", "2", "2"]);
+    });
+
+    it("reads a decline with nothing or explicit none, and leaves a blank section unanswered", () => {
+      const rows = owner(
+        row("Ya", "2", "Tidak hadir"),
+        row("Ya", "2", "Tidak hadir", "Tidak", "0"),
+        row("Ya", "2"),
+        row("Ya", "2", "", "", ""),
+      );
+      expect(messages(rows)).toEqual([[], [], [], []]);
+      expect(rows.map((r) => r.rsvp)).toEqual([
+        { childrenAttending: 0, partnerAttending: false, status: "DECLINED" },
+        { childrenAttending: 0, partnerAttending: false, status: "DECLINED" },
+        undefined,
+        undefined,
+      ]);
+    });
+
+    it("rejects partial, contradictory, unknown, and out-of-range answers", () => {
+      const rows = owner(
+        row("Ya", "", "Tidak hadir", "Ya", "0"),
+        row("Ya", "", "Tidak hadir", "", 1),
+        row("Ya", "", "Hadir", "", "0"),
+        row("Ya", "", "Hadir", "Ya"),
+        row("Ya", "", "", "Ya", "1"),
+        row("Ya", "", "Mungkin", "Ya", "1"),
+        row("Ya", "", "Hadir", "Bisa", "1"),
+        row("Ya", "", "Hadir", "Ya", "-1"),
+        row("Ya", "", "Hadir", "Ya", 1.5),
+        row("Ya", "", "Hadir", "Ya", "dua"),
+        row("Ya", "", "Hadir", "Ya", "6"),
+        row("Tidak", "", "Hadir", "Ya", "0"),
+      );
+      expect(rows.map((r) => r.rsvp)).toEqual(rows.map(() => undefined));
+      expect(rows.map((r) => r.errors?.[0]?.column)).toEqual([
+        "Kehadiran",
+        "Kehadiran",
+        "Pasangan hadir",
+        "Anak hadir",
+        "Kehadiran",
+        "Kehadiran",
+        "Pasangan hadir",
+        "Anak hadir",
+        "Anak hadir",
+        "Anak hadir",
+        "Anak hadir",
+        "Pasangan hadir",
+      ]);
+      expect(rows.every((r) => r.errors?.length === 1)).toBe(true);
+    });
+
+    it("allows more children than five only when Jumlah anak expects them", () => {
+      const rows = owner(row("", "7", "Hadir", "Tidak", "7"));
+      expect(messages(rows)).toEqual([[]]);
+      expect(rows[0]?.rsvp?.childrenAttending).toBe(7);
+    });
+
+    it("refuses any RSVP value from a non-owner", () => {
+      const rows = parse(
+        [row("Ya", "", "Hadir", "Ya", "0"), row("Ya", "", "", "", "0"), row("Ya", "")],
+        templateHeaders,
+      );
+      expect(messages(rows)).toEqual([
+        [
+          "Kehadiran: Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir.",
+        ],
+        [
+          "Kehadiran: Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir.",
+        ],
+        [],
+      ]);
+      expect(rows.map((r) => r.rsvp)).toEqual([undefined, undefined, undefined]);
+    });
   });
 });

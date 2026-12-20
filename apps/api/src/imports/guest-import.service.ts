@@ -47,6 +47,9 @@ import {
 import { PrismaService } from "../database/prisma.service.js";
 import { lockEvents } from "../events/event-lock.js";
 import { CredentialService } from "../security/credential.service.js";
+import { isPublicRsvpDomainError } from "../invitations/public-rsvp.errors.js";
+import { childLimit } from "../invitations/child-limit.js";
+import { PublicRsvpService } from "../invitations/public-rsvp.service.js";
 import type {
   GuestImportCommitResponseDto,
   GuestImportIssueCode,
@@ -63,6 +66,7 @@ import {
   eventReviewSnapshot,
   isGuestWorkbookV2,
   MAX_IMPORT_ROWS,
+  type ImportRsvpAnswer,
   readGuestWorkbook,
   workbookError,
   type WorkbookEvent,
@@ -119,7 +123,11 @@ type RawRow = {
   inviter?: import("../generated/prisma/client.js").InvitationInviter;
   side?: "GROOM" | "BRIDE" | "SHARED";
   warnings?: GuestImportIssueDto[];
+  rsvp?: ImportRsvpAnswer;
 };
+
+/** The RSVP an OWNER import records, bound to the RSVP-required sessions seen at preview. */
+type ImportRsvp = ImportRsvpAnswer & { eventSlugs: string[] };
 
 type ParsedImportRow = {
   eventSlugs: string[];
@@ -133,6 +141,7 @@ type ParsedDeadline = {
 
 type InternalRow = GuestImportPreviewRowDto & {
   messageTemplate?: TemplateSnapshot;
+  rsvp?: ImportRsvp;
   normalized?: ParsedImportRow;
   eventSnapshots?: string[];
   duplicateMatchIds?: string[];
@@ -188,6 +197,8 @@ const MAX_TEMPLATE_MAPPINGS = 500;
 type CommitPreviewInput = {
   body: unknown;
   actor: AdminActor;
+  /** RSVP answers in a preview commit only for an OWNER. */
+  owner: boolean;
 };
 
 type HeaderPlan = {
@@ -207,6 +218,7 @@ type StoredPreviewRow = {
   messageTemplate?: TemplateSnapshot;
   parsed: GuestImportPreviewRowDto["parsed"] | null;
   rowNumber: number;
+  rsvp?: ImportRsvp;
   status: GuestImportPreviewRowDto["status"];
   warnings: GuestImportIssueDto[];
 };
@@ -1037,6 +1049,31 @@ function duplicateKey(value: string): string {
     .toLowerCase();
 }
 
+function parseStoredRsvp(value: unknown): ImportRsvp | undefined {
+  if (value === undefined) return undefined;
+  if (
+    !isPlainObject(value) ||
+    (value.status !== "ACCEPTED" && value.status !== "DECLINED") ||
+    typeof value.partnerAttending !== "boolean" ||
+    typeof value.childrenAttending !== "number" ||
+    !Number.isSafeInteger(value.childrenAttending) ||
+    value.childrenAttending < 0 ||
+    (value.status === "DECLINED" &&
+      (value.partnerAttending || value.childrenAttending > 0)) ||
+    !Array.isArray(value.eventSlugs) ||
+    value.eventSlugs.length === 0 ||
+    !value.eventSlugs.every((slug) => typeof slug === "string")
+  ) {
+    stalePreview();
+  }
+  return {
+    childrenAttending: value.childrenAttending,
+    eventSlugs: value.eventSlugs as string[],
+    partnerAttending: value.partnerAttending,
+    status: value.status,
+  };
+}
+
 function summary(rows: readonly InternalRow[]): GuestImportPreviewSummaryDto {
   const errorRows = rows.filter((row) => row.errors.length > 0).length;
   const warningRows = rows.filter(
@@ -1058,6 +1095,8 @@ export class GuestImportService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CredentialService)
     private readonly credentialService: CredentialService,
+    @Inject(PublicRsvpService)
+    private readonly publicRsvpService: PublicRsvpService,
   ) {}
 
   private getWorkbookEvents(): Promise<WorkbookEvent[]> {
@@ -1081,7 +1120,7 @@ export class GuestImportService {
           where: { archivedAt: null },
         })
       : [];
-    return createSimpleWorkbook(events, templates);
+    return createSimpleWorkbook(events, templates, includeMessageTemplates);
   }
 
   async validatePreview(
@@ -1128,6 +1167,7 @@ export class GuestImportService {
             workbook ? readSimpleSheet(workbook, workbookEvents) : csv!,
             workbookEvents,
             BASE_HEADERS,
+            !input.manager,
           )
         : workbook
           ? workbookEvents
@@ -1179,8 +1219,47 @@ export class GuestImportService {
     const simpleLabelsBySlug = new Map(
       workbookEvents?.map((event, i) => [event.slug, simpleLabels[i]]),
     );
+    const rsvpRequiredSlugs = dataRows.some((row) => row.rsvp)
+      ? new Set(
+          (
+            await this.prisma.event.findMany({
+              select: { slug: true },
+              where: { isActive: true, rsvpRequired: true },
+            })
+          ).map((event) => event.slug),
+        )
+      : new Set<string>();
     const rows = dataRows.map((rawRow) => {
       const row = this.parseRow(rawRow, headerPlan, eventsBySlug);
+      if (rawRow.rsvp && row.normalized && row.parsed) {
+        const eventSlugs = row.normalized.eventSlugs.filter((slug) =>
+          rsvpRequiredSlugs.has(slug),
+        );
+        if (eventSlugs.length === 0) {
+          row.errors.push(
+            issue(
+              row.rowNumber,
+              "Kehadiran",
+              "rsvp",
+              "INVALID_VALUE",
+              "Sesi undangan ini tidak memerlukan RSVP. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir, atau pilih sesi yang perlu RSVP.",
+            ),
+          );
+          row.status = "ERROR";
+        } else {
+          row.rsvp = { ...rawRow.rsvp, eventSlugs };
+          row.parsed.rsvp = {
+            ...rawRow.rsvp,
+            eventSlugs,
+            totalGuests:
+              rawRow.rsvp.status === "ACCEPTED"
+                ? 1 +
+                  Number(rawRow.rsvp.partnerAttending) +
+                  rawRow.rsvp.childrenAttending
+                : 0,
+          };
+        }
+      }
       if (workbookEvents && row.parsed) {
         const selected = row.parsed.eligibleEventSlugs.map((slug) =>
           workbookEventsBySlug.get(slug)!,
@@ -1193,6 +1272,13 @@ export class GuestImportService {
               : event.name),
         );
         row.eventSnapshots = selected.map(eventReviewSnapshot);
+        if (row.parsed.rsvp)
+          row.parsed.rsvp.eventNames = row.parsed.rsvp.eventSlugs.map(
+            (slug) =>
+              row.parsed!.eligibleEventNames![
+                row.parsed!.eligibleEventSlugs.indexOf(slug)
+              ]!,
+          );
       }
       return row;
     });
@@ -1238,6 +1324,7 @@ export class GuestImportService {
         : null,
       parsed: row.parsed ?? null,
       rowNumber: row.rowNumber,
+      ...(row.rsvp && row.errors.length === 0 ? { rsvp: row.rsvp } : {}),
       status: row.status,
       warnings: row.warnings,
     }));
@@ -1470,6 +1557,8 @@ export class GuestImportService {
 
         const rows = this.parseStoredRows(preview.normalizedRows);
         const selectedRows = this.selectRows(rows, request);
+        // A preview only holds answers for its OWNER creator; a lost role must not replay them.
+        if (!input.owner && selectedRows.some((row) => row.rsvp)) forbidden();
         this.assertTemplatesUnchanged(
           await loadMessageTemplateCatalog(tx),
           selectedRows,
@@ -1489,11 +1578,18 @@ export class GuestImportService {
         ).length;
 
         for (const row of preparedRows) {
-          await createAdminInvitationGraph(
+          const created = await createAdminInvitationGraph(
             tx,
             this.credentialService,
             row.input,
           );
+          if (row.rsvp)
+            await this.recordImportRsvp(
+              tx,
+              created.id,
+              committedByAdminUserId,
+              row.rsvp,
+            );
         }
 
         const batch = await tx.guestImportBatch.create({
@@ -1626,6 +1722,7 @@ export class GuestImportService {
     const duplicateMatchIds = value.duplicateMatchIds;
     const input = value.input;
     const messageTemplate = parseTemplateSnapshot(value.messageTemplate);
+    const rsvp = parseStoredRsvp(value.rsvp);
 
     if (
       typeof rowNumber !== "number" ||
@@ -1661,6 +1758,7 @@ export class GuestImportService {
           ? null
           : (value.parsed as unknown as GuestImportPreviewRowDto["parsed"]),
       rowNumber,
+      ...(rsvp ? { rsvp } : {}),
       status,
       warnings: warnings as unknown as GuestImportIssueDto[],
     };
@@ -1722,7 +1820,13 @@ export class GuestImportService {
     allRows: readonly StoredPreviewRow[],
     selectedRows: readonly StoredPreviewRow[],
     acknowledgedWarningRowNumbers: readonly number[],
-  ): Promise<Array<{ input: NormalizedCreateInput; rowNumber: number }>> {
+  ): Promise<
+    Array<{
+      input: NormalizedCreateInput;
+      rowNumber: number;
+      rsvp?: ImportRsvpAnswer & { eventIds: string[] };
+    }>
+  > {
     if (
       selectedRows.some(
         (row) =>
@@ -1737,7 +1841,7 @@ export class GuestImportService {
     ];
     await lockEvents(tx, selectedEventIds);
     const events = await tx.event.findMany({
-      select: { ...workbookEventSelect, isActive: true },
+      select: { ...workbookEventSelect, isActive: true, rsvpRequired: true },
       where: { id: { in: selectedEventIds } },
     });
     const eventsById = new Map(events.map((event) => [event.id, event]));
@@ -1792,6 +1896,25 @@ export class GuestImportService {
         stalePreview();
       }
 
+      let rsvp: (ImportRsvpAnswer & { eventIds: string[] }) | undefined;
+      if (row.rsvp) {
+        // Hadir covers the sessions that needed an RSVP at preview; a changed setting needs a new preview.
+        const eventIds = row.input.eventIds.filter(
+          (id) => eventsById.get(id)?.rsvpRequired,
+        );
+        const { eventSlugs, ...answer } = row.rsvp;
+        if (
+          eventIds.map((id) => eventsById.get(id)!.slug).join(",") !==
+            eventSlugs.join(",") ||
+          (answer.partnerAttending && !row.input.allowPlusOne) ||
+          answer.childrenAttending >
+            childLimit(row.input.maxAdditionalChildren)
+        ) {
+          stalePreview();
+        }
+        rsvp = { ...answer, eventIds };
+      }
+
       try {
         return {
           input: normalizeAdminCreateInvitationInput({
@@ -1799,11 +1922,66 @@ export class GuestImportService {
             rsvpDeadlineAt: row.input.rsvpDeadlineAt,
           }),
           rowNumber: row.rowNumber,
+          ...(rsvp ? { rsvp } : {}),
         };
       } catch {
         stalePreview();
       }
     });
+  }
+
+  private async recordImportRsvp(
+    tx: Prisma.TransactionClient,
+    invitationId: string,
+    adminUserId: string,
+    rsvp: ImportRsvpAnswer & { eventIds: string[] },
+  ): Promise<void> {
+    const accepted = rsvp.status === "ACCEPTED";
+    const invitee = await tx.invitee.findFirstOrThrow({
+      orderBy: { displayOrder: "asc" },
+      select: { id: true },
+      where: { invitationId },
+    });
+    const total = 1 + Number(rsvp.partnerAttending) + rsvp.childrenAttending;
+    try {
+      await this.publicRsvpService.submitImportInTransaction(tx, {
+        attendees: accepted
+          ? [
+              {
+                inviteeId: invitee.id,
+                quantity: 1,
+                type: "NAMED_INVITEE",
+              },
+              ...(rsvp.partnerAttending
+                ? [{ quantity: 1, type: "PLUS_ONE" as const }]
+                : []),
+              ...(rsvp.childrenAttending > 0
+                ? [
+                    {
+                      quantity: rsvp.childrenAttending,
+                      type: "ADDITIONAL_CHILD" as const,
+                    },
+                  ]
+                : []),
+            ]
+          : [],
+        eventSelections: accepted
+          ? rsvp.eventIds.map((eventId) => ({
+              attending: true,
+              eventId,
+              expectedAttendeeCount: total,
+            }))
+          : [],
+        invitationId,
+        overrideReason: "Diisi dari impor Excel",
+        status: rsvp.status,
+        submittedByAdminUserId: adminUserId,
+      });
+    } catch (error) {
+      // The preview promised an answer the lifecycle now refuses, so it no longer matches.
+      if (isPublicRsvpDomainError(error)) stalePreview();
+      throw error;
+    }
   }
 
   private mapBatchReceipt(batch: {

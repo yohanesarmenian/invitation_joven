@@ -485,11 +485,12 @@ export function PublicRsvpForm({
       {contactNeeded ? contact : null}
       {preserveAttendance && canonical ? (
         <>
-          <SavedAttendance invitation={invitation} rsvp={canonical} />
+          <SavedAttendance invitation={invitation} rsvp={canonical} counts />
           <p>
             Data kehadiran yang tersimpan berbeda dari pilihan pada formulir
             ini. Anda dapat memperbarui catatan makanan tanpa mengubah data
-            kehadiran.
+            kehadiran. Untuk mengubah jumlah tamu tanpa menyamakannya di semua
+            acara, hubungi kedua mempelai.
           </p>
           <fieldset disabled={pending || terminal} className="rsvp-fields">
             <legend className="visually-hidden">Ubah catatan makanan</legend>
@@ -746,21 +747,24 @@ function RsvpContact({ phone }: { phone: string | null }) {
 function SavedAttendance({
   invitation,
   rsvp,
+  counts = false,
 }: {
   invitation: RsvpInvitation;
   rsvp: NonNullable<PublicRsvpReadResponse["rsvp"]>;
+  counts?: boolean;
 }) {
   return (
     <>
       <ul className="rsvp-saved-sessions" role="list">
         {rsvp.eventSelections
           .filter(({ attending }) => attending)
-          .map(({ eventId }) => {
+          .map(({ eventId, expectedAttendeeCount }) => {
             const event = invitation.events.find(({ id }) => id === eventId);
             return (
               <li key={eventId}>
                 <strong>{event?.name ?? "Sesi pernikahan"}</strong>
                 {event?.schedule ? <span>{event.schedule}</span> : null}
+                {counts ? <span>{expectedAttendeeCount} orang</span> : null}
               </li>
             );
           })}

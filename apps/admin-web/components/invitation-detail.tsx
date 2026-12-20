@@ -19,6 +19,7 @@ import { AssignedSend } from "./send-confirmation";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailTabs } from "./invitation-detail-tabs";
 import { RsvpStatusBadge } from "./status-badge";
+import { RsvpOverrideForm } from "./rsvp-override-form";
 import {
   deadlineSummary,
   type GeneralDeadline,
@@ -265,10 +266,27 @@ export function InvitationDetail({
                   rows={[
                     {
                       label: "RSVP",
-                      value:
-                        invitation.rsvp || invitation.rsvpRequired === false
-                          ? rsvpStatus
-                          : "Belum ada RSVP",
+                      value: (
+                        <div className="flex flex-wrap items-center gap-3">
+                          {invitation.rsvp || invitation.rsvpRequired === false
+                            ? rsvpStatus
+                            : "Belum ada RSVP"}
+                          {/* First answers only; a saved answer is changed from its RSVP detail page. */}
+                          {invitation.status === "ACTIVE" &&
+                            invitation.rsvpRequired &&
+                            (invitation.rsvp?.status ?? "PENDING") ===
+                              "PENDING" && (
+                              <RsvpOverrideForm
+                                csrfToken={csrfToken}
+                                invitation={invitation}
+                                rsvp={null}
+                                expectedVersion={
+                                  invitation.rsvp?.version ?? null
+                                }
+                              />
+                            )}
+                        </div>
+                      ),
                     },
                     ...(owner && invitation.reminderSentAt?.length
                       ? [

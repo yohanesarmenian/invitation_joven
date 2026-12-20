@@ -10,9 +10,11 @@ import {
   rowError,
   workbookError,
   worksheet,
+  type ImportRsvpAnswer,
   type WorkbookEvent,
   type WorkbookRow,
 } from "./guest-import-workbook.js";
+import { childLimit } from "../invitations/child-limit.js";
 
 export const simpleSheet = "Daftar tamu";
 export const simpleHeaders = [
@@ -27,7 +29,12 @@ export const simpleHeaders = [
   "Templat Pesan",
   "Nomor WhatsApp",
   "Pengundang",
+  "Kehadiran",
+  "Pasangan hadir",
+  "Anak hadir",
 ];
+// Optional OWNER-only RSVP answer; a manager download stops before these columns.
+const rsvpHeaderCount = 3;
 // Children are a count only, so new downloads drop "Kategori". Files that still
 // have it are read in the legacy layout; files without it get a blank inserted.
 const categoryIndex = 4;
@@ -77,18 +84,21 @@ export function sessionLabels(events: readonly WorkbookEvent[]) {
   return labels;
 }
 
-/** `templates` lists active message templates; pass [] for a manager download. */
+/** `templates` lists active message templates; pass [] and no RSVP columns for a manager download. */
 export async function createSimpleWorkbook(
   events: readonly WorkbookEvent[],
   templates: readonly { id: string; name: string }[] = [],
+  rsvpColumns = false,
 ) {
   const labels = sessionLabels(events);
   const book = new ExcelJS.Workbook();
   const sheet = worksheet(
     book,
     simpleSheet,
-    templateHeaders,
-    [32, 32, 34, 34, 16, 18, 22, 28, 20, 18],
+    rsvpColumns
+      ? templateHeaders
+      : templateHeaders.slice(0, -rsvpHeaderCount),
+    [32, 32, 34, 34, 16, 18, 22, 28, 20, 18, 16, 16, 12],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -139,6 +149,16 @@ export async function createSimpleWorkbook(
     "Opsional. Nama template pesan WhatsApp. Kosongkan untuk memakai template default pihak ini atau pesan umum.";
   sheet.getCell("I1").note =
     "Opsional. Nomor WhatsApp, misalnya 0812 3456 7890 atau +62 812 3456 7890. Nomor luar negeri diawali + dan kode negara.";
+  if (rsvpColumns) {
+    dropdown(sheet, "K", maxRows + 1, '"Hadir,Tidak hadir"');
+    dropdown(sheet, "L", maxRows + 1, '"Ya,Tidak"');
+    sheet.getCell("K1").note =
+      "Opsional. Isi hanya bila tamu sudah menjawab. Hadir berlaku untuk semua sesi undangan yang perlu RSVP. Kosongkan ketiga kolom RSVP bila belum ada jawaban.";
+    sheet.getCell("L1").note =
+      "Wajib bila Hadir: Ya atau Tidak. Ya hanya bila Pendamping diisi Ya.";
+    sheet.getCell("M1").note =
+      "Wajib bila Hadir: jumlah anak yang ikut datang, isi 0 bila tidak ada. Jumlah anak di kolom F tetap perkiraan.";
+  }
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
@@ -213,10 +233,89 @@ export function readTemplateBindings(
   return bindings;
 }
 
+/** Reads a row whose RSVP section is not blank; reports and returns undefined when it is partial or contradictory. */
+function readRsvpAnswer(
+  attendance: string,
+  partner: string,
+  children: string,
+  partnerAllowed: boolean,
+  expectedChildren: number,
+  error: (column: string, message: string) => void,
+): ImportRsvpAnswer | undefined {
+  const status =
+    key(attendance) === "hadir"
+      ? "ACCEPTED"
+      : key(attendance) === "tidak hadir"
+        ? "DECLINED"
+        : null;
+  if (!status) {
+    error(
+      "Kehadiran",
+      attendance
+        ? "Pilih Hadir atau Tidak hadir."
+        : "Isi Kehadiran, atau kosongkan Pasangan hadir dan Anak hadir bila tamu belum menjawab.",
+    );
+    return undefined;
+  }
+  const partnerKey = key(partner);
+  if (partner && partnerKey !== "ya" && partnerKey !== "tidak") {
+    error("Pasangan hadir", "Pilih Ya atau Tidak.");
+    return undefined;
+  }
+  if (children && !/^\d+$/.test(children)) {
+    error(
+      "Anak hadir",
+      "Isi jumlah anak yang hadir dengan bilangan bulat nol atau lebih.",
+    );
+    return undefined;
+  }
+  const childCount = children ? Number(children) : 0;
+  if (status === "DECLINED") {
+    if (partnerKey === "ya" || childCount > 0) {
+      error(
+        "Kehadiran",
+        "Tamu yang tidak hadir tidak membawa pasangan atau anak. Kosongkan Pasangan hadir dan Anak hadir.",
+      );
+      return undefined;
+    }
+    return { status, partnerAttending: false, childrenAttending: 0 };
+  }
+  if (!partner || !children) {
+    error(
+      !partner ? "Pasangan hadir" : "Anak hadir",
+      "Untuk tamu yang hadir, isi Pasangan hadir (Ya atau Tidak) dan Anak hadir (0 bila tidak ada anak).",
+    );
+    return undefined;
+  }
+  if (partnerKey === "ya" && !partnerAllowed) {
+    error(
+      "Pasangan hadir",
+      "Undangan ini tidak mengizinkan pendamping. Isi Pendamping dengan Ya atau pilih Tidak di Pasangan hadir.",
+    );
+    return undefined;
+  }
+  if (childCount > childLimit(expectedChildren)) {
+    error(
+      "Anak hadir",
+      "Paling banyak " +
+        childLimit(expectedChildren) +
+        " anak untuk undangan ini. Naikkan Jumlah anak bila memang lebih banyak.",
+    );
+    return undefined;
+  }
+  return {
+    status,
+    partnerAttending: partnerKey === "ya",
+    childrenAttending: childCount,
+  };
+}
+
 export function simpleGuestRows(
   rows: WorkbookRow[],
   events: readonly WorkbookEvent[],
   baseHeaders: readonly string[],
+  /** OWNER only; anyone else gets a row error for a filled RSVP column. */
+  rsvpAllowed = false,
 ): WorkbookRow[] {
   if (rows[0] && rows[0].cells[categoryIndex] !== "Kategori")
     rows = rows.map((row, i) => ({
@@ -261,6 +360,9 @@ export function simpleGuestRows(
       template = "",
       phone = "",
       inviter = "",
+      attendance = "",
+      partner = "",
+      attendingChildren = "",
     ] = values;
     const starts = !!household || !group || last !== rowNumber - 1;
     if (starts || !group) {
@@ -307,7 +409,8 @@ export function simpleGuestRows(
       if (
         value != null &&
         typeof value !== "string" &&
-        !((index === 6 || index === 9) && typeof value === "number")
+        !((index === 6 || index === 9 || index === 13) &&
+          typeof value === "number")
       )
         error(
           simpleHeaders[index] ?? "Daftar tamu",
@@ -340,6 +443,22 @@ export function simpleGuestRows(
       if (!picked)
         error("Pihak", "Pilih Mempelai Pria, Mempelai Wanita, atau Bersama.");
       else group.side = picked;
+    }
+    if ((attendance || partner || attendingChildren) && !rsvpAllowed) {
+      error(
+        "Kehadiran",
+        "Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir.",
+      );
+    } else if (attendance || partner || attendingChildren) {
+      const rsvp = readRsvpAnswer(
+        attendance,
+        partner,
+        attendingChildren,
+        key(companion) === "ya",
+        /^\d+$/.test(children) ? Number(children) : 0,
+        error,
+      );
+      if (rsvp) group.rsvp = rsvp;
     }
     if (template) group.messageTemplateName = template;
     if (phone) {

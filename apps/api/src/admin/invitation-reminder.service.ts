@@ -44,10 +44,7 @@ type InvitationRow = Prisma.InvitationGetPayload<{
 }>;
 
 export type ReminderBlockedReason =
-  | "ARCHIVED"
-  | "ANSWERED"
-  | "RSVP_NOT_REQUIRED"
-  | "DEADLINE_PASSED";
+  "ARCHIVED" | "ANSWERED" | "RSVP_NOT_REQUIRED" | "DEADLINE_PASSED";
 
 const BLOCKED_MESSAGE: Record<ReminderBlockedReason, string> = {
   ANSWERED: "The guest already answered the RSVP.",
@@ -70,7 +67,9 @@ export function reminderBlockedReason(
   if (invitation.status !== InvitationStatus.ACTIVE) return "ARCHIVED";
   const status = invitation.rsvp?.status;
   if (status !== undefined && status !== RSVPStatus.PENDING) return "ANSWERED";
-  if (!invitationNeedsRsvp(invitation.invitationEvents.map(({ event }) => event)))
+  if (
+    !invitationNeedsRsvp(invitation.invitationEvents.map(({ event }) => event))
+  )
     return "RSVP_NOT_REQUIRED";
   // Same boundary as the public RSVP: the deadline minute itself still counts.
   const deadline = invitation.rsvpDeadlineAt ?? generalDeadlineAt;

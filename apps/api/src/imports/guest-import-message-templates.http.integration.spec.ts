@@ -190,7 +190,7 @@ describe("guest import with message templates", () => {
     });
     // Older downloads had Kategori in column E and fewer trailing columns.
     if (legacyWidth) {
-      sheet.spliceColumns(legacyWidth, 11 - legacyWidth);
+      sheet.spliceColumns(legacyWidth, 14 - legacyWidth);
       sheet.spliceColumns(5, 0, ["Kategori"]);
     }
     if (legacyWidth && legacyWidth < 9)

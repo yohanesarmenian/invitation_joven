@@ -323,6 +323,39 @@ test("OWNER override validates, confirms, submits once, and reloads detail", asy
   expect(puts).toHaveLength(1);
 });
 
+test("Dikonfirmasi Admin lists only answers the OWNER recorded", async ({
+  page,
+}) => {
+  await login(page, "admin-confirmed@example.com");
+  await page.goto("/rsvps");
+  const tab = page.getByRole("link", { name: /^Dikonfirmasi Admin/ });
+  await expect(tab).toContainText("2");
+  await tab.click();
+  await expect(page).toHaveURL(/status=ADMIN_CONFIRMED/);
+  // Household 05 accepted and 09 declined; Household 01 is admin-marked but unanswered.
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+});
+
+test("OWNER override names the guest's own answer it replaces", async ({
+  page,
+}) => {
+  await login(page, "rsvp-guest-history@example.com");
+  await page.goto("/rsvps/aaaaaaaa-aaaa-4aaa-8aaa-000000000001");
+  await page.getByRole("button", { name: "Ubah RSVP" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ubah RSVP sebagai pemilik" });
+  await expect(sheet.getByTestId("guest-answer-notice")).toContainText(
+    "Tamu sudah menjawab sendiri",
+  );
+  await expect(sheet.getByTestId("guest-answer-notice")).toContainText(
+    "mengganti jawaban tamu",
+  );
+  await page.getByLabel("Alasan perubahan").fill("Tamu menelepon");
+  await page.getByRole("button", { name: "Periksa perubahan" }).click();
+  await expect(
+    page.getByRole("alertdialog", { name: "Ubah RSVP" }),
+  ).toContainText("Jawaban yang dikirim tamu akan diganti");
+});
+
 test("OWNER override stale conflict preserves form values and requires reload", async ({
   page,
 }) => {

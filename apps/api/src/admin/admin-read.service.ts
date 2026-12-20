@@ -15,6 +15,7 @@ import { PrismaService } from "../database/prisma.service.js";
 import { CredentialService } from "../security/credential.service.js";
 import { MAX_INVITATION_SESSIONS } from "../invitations/eligibility-policy.js";
 import { describeRsvpHistory } from "../invitations/rsvp-history.js";
+import type { RecordedRsvp } from "./message-template.js";
 import {
   eventNeedsRsvpSql,
   needsRsvpSql,
@@ -29,6 +30,7 @@ import {
   adminInvitationSortFields,
   adminInvitationStatuses,
   adminRsvpSortFields,
+  adminRsvpListStatusFilters,
   adminRsvpStatusFilters,
   type AdminDashboardResponseDto,
   type AdminEventsResponseDto,
@@ -45,6 +47,7 @@ import {
   type AdminRsvpDetailResponseDto,
   type AdminRsvpListResponseDto,
   type AdminRsvpSortField,
+  type AdminRsvpListStatusFilter,
   type AdminRsvpStatusFilter,
   type InvitationMessageTemplateSummaryDto,
 } from "./dto/admin-read.dto.js";
@@ -169,6 +172,37 @@ const adminEventOrder = [
   { displayOrder: "asc" },
   { id: "asc" },
 ] satisfies Prisma.EventOrderByWithRelationInput[];
+
+/** The saved answer a share message reports; see recordedRsvpTemplate. */
+export const recordedRsvpSelect = {
+  select: {
+    status: true,
+    eventSelections: {
+      where: { attending: true },
+      orderBy: adminEventOrder.map((event) => ({ event })),
+      select: {
+        expectedAttendeeCount: true,
+        event: { select: { isActive: true, name: true, rsvpRequired: true } },
+      },
+    },
+  },
+} satisfies Prisma.RSVPDefaultArgs;
+
+export function recordedRsvp(
+  rsvp: Prisma.RSVPGetPayload<typeof recordedRsvpSelect> | null,
+): RecordedRsvp | null {
+  return (
+    rsvp && {
+      status: rsvp.status,
+      sessions: rsvp.eventSelections.map(
+        ({ event, expectedAttendeeCount }) => ({
+          ...event,
+          count: expectedAttendeeCount,
+        }),
+      ),
+    }
+  );
+}
 
 function parseInvitationActivity(query: QueryBag) {
   for (const [key, value] of Object.entries(query)) {
@@ -363,19 +397,19 @@ export function buildMessageExportWhere(
   };
 }
 
-function parseRsvpStatusFilter(value: unknown): AdminRsvpStatusFilter | null {
+function parseRsvpStatusFilter<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+): T | null {
   if (value === undefined || value === null || value === "") {
     return null;
   }
 
-  if (
-    Array.isArray(value) ||
-    !adminRsvpStatusFilters.includes(value as AdminRsvpStatusFilter)
-  ) {
+  if (Array.isArray(value) || !allowed.includes(value as T)) {
     validationError();
   }
 
-  return value as AdminRsvpStatusFilter;
+  return value as T;
 }
 
 function parseOptionalUuid(value: unknown): string | null {
@@ -631,7 +665,10 @@ export class AdminReadService {
       sortOrder: "desc",
     });
     const search = parseAdminSearch(query);
-    const status = parseRsvpStatusFilter(query.status);
+    const status = parseRsvpStatusFilter(
+      query.status,
+      adminRsvpListStatusFilters,
+    );
     const eventId = parseOptionalUuid(query.eventId);
     const side = parseSideFilter(query.side);
     const where = this.buildRsvpListWhere({ eventId, search, side, status });
@@ -641,37 +678,38 @@ export class AdminReadService {
     ];
     const { needsRsvp, rsvps, totalItems } = await this.prisma.$transaction(
       async (tx) => {
-      const totalItems = await tx.rSVP.count({ where });
-      const rsvps = await tx.rSVP.findMany({
-        orderBy,
-        skip: page.skip,
-        take: page.pageSize,
-        where,
-        select: {
-          attendees: { select: { quantity: true } },
-          createdAt: true,
-          eventSelections: { select: { attending: true } },
-          id: true,
-          invitation: {
-            select: {
-              displayName: true,
-              id: true,
-              status: true,
+        const totalItems = await tx.rSVP.count({ where });
+        const rsvps = await tx.rSVP.findMany({
+          orderBy,
+          skip: page.skip,
+          take: page.pageSize,
+          where,
+          select: {
+            attendees: { select: { quantity: true } },
+            createdAt: true,
+            eventSelections: { select: { attending: true } },
+            id: true,
+            invitation: {
+              select: {
+                displayName: true,
+                id: true,
+                status: true,
+              },
             },
+            lastUpdatedAt: true,
+            status: true,
+            submittedByAdminUserId: true,
+            version: true,
           },
-          lastUpdatedAt: true,
-          status: true,
-          submittedByAdminUserId: true,
-          version: true,
-        },
-      });
-      const needsRsvp = await invitationsNeedingRsvp(
-        tx,
-        rsvps.map((rsvp) => rsvp.invitation.id),
-      );
+        });
+        const needsRsvp = await invitationsNeedingRsvp(
+          tx,
+          rsvps.map((rsvp) => rsvp.invitation.id),
+        );
 
-      return { needsRsvp, rsvps, totalItems };
-    });
+        return { needsRsvp, rsvps, totalItems };
+      },
+    );
 
     return {
       items: rsvps.map((rsvp) => ({
@@ -888,7 +926,10 @@ export class AdminReadService {
     });
     const search = parseAdminSearch(query);
     const status = parseStatusFilter(query.status);
-    const rsvpStatus = parseRsvpStatusFilter(query.rsvpStatus);
+    const rsvpStatus = parseRsvpStatusFilter(
+      query.rsvpStatus,
+      adminRsvpStatusFilters,
+    );
     const filters = parseInvitationActivity(query);
     const side = parseSideFilter(query.side);
     const messageTemplate = parseMessageTemplateFilter(query.messageTemplate);
@@ -1044,6 +1085,7 @@ export class AdminReadService {
                     id: true,
                     isActive: true,
                     name: true,
+                    rsvpRequired: true,
                     slug: true,
                   },
                 },
@@ -1071,7 +1113,12 @@ export class AdminReadService {
                 eventSelections: {
                   where: { attending: true },
                   orderBy: adminEventOrder.map((event) => ({ event })),
-                  select: { event: { select: adminEventSelect } },
+                  select: {
+                    event: {
+                      select: { ...adminEventSelect, rsvpRequired: true },
+                    },
+                    expectedAttendeeCount: true,
+                  },
                 },
                 lastUpdatedAt: true,
                 status: true,
@@ -1121,9 +1168,9 @@ export class AdminReadService {
         })),
         createdAt: toIsoDateRequired(invitation.createdAt),
         displayName: invitation.displayName,
-        eligibility: invitation.invitationEvents.map((invitationEvent) => ({
-          event: invitationEvent.event,
-        })),
+        eligibility: invitation.invitationEvents.map(
+          ({ event: { rsvpRequired, ...event } }) => ({ event, rsvpRequired }),
+        ),
         firstOpenedAt: toIsoDate(invitation.firstOpenedAt),
         greetingName: invitation.greetingName,
         id: invitation.id,
@@ -1152,7 +1199,10 @@ export class AdminReadService {
             ? null
             : {
                 attendingEvents: invitation.rsvp.eventSelections.map(
-                  ({ event }) => event,
+                  ({ event, expectedAttendeeCount }) => ({
+                    ...event,
+                    expectedAttendeeCount,
+                  }),
                 ),
                 lastUpdatedAt: toIsoDateRequired(invitation.rsvp.lastUpdatedAt),
                 status: invitation.rsvp.status,
@@ -1229,6 +1279,7 @@ export class AdminReadService {
       messageTemplate:
         (InvitationMessageTemplateSummaryDto & { body: string }) | null;
       name: string;
+      rsvp: RecordedRsvp | null;
       publicUrl: string;
       inviter: InvitationInviter | null;
       recipientPhone: string | null;
@@ -1251,6 +1302,7 @@ export class AdminReadService {
           publicTokenVersion: true,
           recipientPhone: true,
           referenceCode: true,
+          rsvp: recordedRsvpSelect,
           rsvpDeadlineAt: true,
           side: true,
         },
@@ -1268,6 +1320,7 @@ export class AdminReadService {
       },
       name: invitation.greetingName ?? invitation.displayName,
       publicUrl: this.buildPublicUrl(invitation),
+      rsvp: recordedRsvp(invitation.rsvp),
       inviter: invitation.inviter,
       recipientPhone: invitation.recipientPhone,
       side: invitation.side,
@@ -1379,11 +1432,17 @@ export class AdminReadService {
     eventId: string | null;
     search: string | null;
     side: AdminInvitationSideFilter | null;
-    status: AdminRsvpStatusFilter | null;
+    status: AdminRsvpListStatusFilter | null;
   }): Prisma.RSVPWhereInput {
     const and: Prisma.RSVPWhereInput[] = [];
 
-    if (input.status === "NOT_REQUIRED") {
+    if (input.status === "ADMIN_CONFIRMED") {
+      // A guest's own later answer clears the admin attribution, so it drops out here.
+      and.push({
+        status: { in: [RSVPStatus.ACCEPTED, RSVPStatus.DECLINED] },
+        submittedByAdminUserId: { not: null },
+      });
+    } else if (input.status === "NOT_REQUIRED") {
       and.push({
         status: RSVPStatus.PENDING,
         invitation: { NOT: needsRsvpWhere },

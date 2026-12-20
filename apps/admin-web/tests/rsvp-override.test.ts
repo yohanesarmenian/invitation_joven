@@ -31,10 +31,35 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it("writes a first answer create-only with a different count per session", () => {
+  const body = prepareOverridePayload({
+    expectedVersion: null,
+    status: "ACCEPTED",
+    selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
+    plusOneQuantity: "1",
+    childQuantity: "2",
+    childLimit: 5,
+    eventFields: {
+      pemberkatan: { attending: true, expectedAttendeeCount: "2" },
+      resepsi: { attending: true, expectedAttendeeCount: "4" },
+      skipped: { attending: false, expectedAttendeeCount: "" },
+    },
+    dietaryNotes: "",
+    overrideReason: "Dikabari lewat telepon",
+  }).body;
+  expect(body).toMatchObject({
+    expectedVersion: null,
+    eventSelections: [
+      { attending: true, eventId: "pemberkatan", expectedAttendeeCount: 2 },
+      { attending: true, eventId: "resepsi", expectedAttendeeCount: 4 },
+    ],
+  });
+});
+
 it("builds exact accepted override payload from the loaded RSVP version", () => {
   const event = invitationDetail.invitation.eligibility[0]!.event;
   const body = prepareOverridePayload({
-    rsvp: rsvpDetail.rsvp,
+    expectedVersion: rsvpDetail.rsvp.version,
     status: "ACCEPTED",
     selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
     plusOneQuantity: "1",
@@ -74,7 +99,7 @@ it("rejects more children than max(5, stored) before sending", () => {
   const event = invitationDetail.invitation.eligibility[0]!.event;
   const prepare = (childQuantity: string, limit: number) =>
     prepareOverridePayload({
-      rsvp: rsvpDetail.rsvp,
+      expectedVersion: rsvpDetail.rsvp.version,
       status: "ACCEPTED",
       selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
       plusOneQuantity: "0",
@@ -98,7 +123,7 @@ it("rejects more children than max(5, stored) before sending", () => {
 
 it("builds declined override without guest note or attendee state", () => {
   const prepared = prepareOverridePayload({
-    rsvp: rsvpDetail.rsvp,
+    expectedVersion: rsvpDetail.rsvp.version,
     status: "DECLINED",
     selectedNamedIds: [invitationDetail.invitation.invitees[0]!.id],
     plusOneQuantity: "1",
@@ -128,7 +153,7 @@ it("validates reason with Unicode code points", () => {
   expect(codePointCount("😀".repeat(500))).toBe(500);
   expect(
     prepareOverridePayload({
-      rsvp: rsvpDetail.rsvp,
+      expectedVersion: rsvpDetail.rsvp.version,
       status: "DECLINED",
       selectedNamedIds: [],
       plusOneQuantity: "0",
@@ -141,7 +166,7 @@ it("validates reason with Unicode code points", () => {
   ).toEqual({});
   expect(
     prepareOverridePayload({
-      rsvp: rsvpDetail.rsvp,
+      expectedVersion: rsvpDetail.rsvp.version,
       status: "DECLINED",
       selectedNamedIds: [],
       plusOneQuantity: "0",
@@ -154,7 +179,7 @@ it("validates reason with Unicode code points", () => {
   ).toBe("Alasan maksimal 500 karakter.");
   expect(
     prepareOverridePayload({
-      rsvp: rsvpDetail.rsvp,
+      expectedVersion: rsvpDetail.rsvp.version,
       status: "DECLINED",
       selectedNamedIds: [],
       plusOneQuantity: "0",
