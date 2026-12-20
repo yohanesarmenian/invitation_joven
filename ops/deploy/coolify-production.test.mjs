@@ -174,7 +174,7 @@ function fixture(options = {}) {
       if (options.postLost) throw Error("Simulated lost POST response");
       return { deployment_uuid: options.queueUuid ?? record().deployment_uuid };
     }
-    if (path === "/version") return options.version ?? "4.7.12";
+    if (path === "/version") return options.version ?? "4.7.13";
     if (path.endsWith("/envs")) return structuredClone(envs);
     if (path.endsWith("/storages")) return structuredClone(storages);
     if (path.startsWith("/deployments/applications/"))
@@ -482,8 +482,8 @@ test("production plan captures only immutable rollback refs and keyed integrity,
   assert.ok(f.calls.every((call) => !call.method));
 });
 
-test("reviewed Coolify 4.7.12 supports read-only planning with scoped resource fields", async () => {
-  const f = fixture({ version: " \tv4.7.12\r\n" });
+test("reviewed Coolify 4.7.13 supports read-only planning with scoped resource fields", async () => {
+  const f = fixture({ version: " \tv4.7.13\r\n" });
   const reads = [];
   const api = coolifyClient(secret, {
     fetchImpl: async (url, { method }) => {
@@ -511,7 +511,7 @@ test("reviewed Coolify 4.7.12 supports read-only planning with scoped resource f
     },
     inspect: async () => ({ revision: previous }),
   });
-  assert.equal(target.coolifyVersion, "4.7.12");
+  assert.equal(target.coolifyVersion, "4.7.13");
   assert.equal(approvals, 1);
   assert.deepEqual(plan.previousImages, previousImages);
   const resource = `/applications/${target.applicationUuid}`;
@@ -540,7 +540,8 @@ test("unreviewed Coolify versions stop after the version read before resource ac
     "4.7.9",
     "4.7.10",
     "4.7.11",
-    "4.7.13",
+    "4.7.12",
+    "4.7.14",
     "4.8.0",
     "4.7.90",
   ]) {
@@ -555,7 +556,7 @@ test("unreviewed Coolify versions stop after the version read before resource ac
         inspect: async () => ({ revision: previous }),
       }),
       {
-        message: `COOLIFY_VERSION_MISMATCH (expected=4.7.12, observed=${version}).`,
+        message: `COOLIFY_VERSION_MISMATCH (expected=4.7.13, observed=${version}).`,
       },
     );
     assert.deepEqual(f.calls, [{ path: "/version", text: true }]);
@@ -566,12 +567,12 @@ test("malformed version responses block after one HTTP GET", async () => {
   for (const body of [
     "",
     "null",
-    '"4.7.12"',
-    '{"version":"4.7.12"}',
-    "<html>4.7.12</html>",
-    "4.7.12\n4.7.12",
-    "4.7.12-beta.1",
-    `4.7.12+${secret}`,
+    '"4.7.13"',
+    '{"version":"4.7.13"}',
+    "<html>4.7.13</html>",
+    "4.7.13\n4.7.13",
+    "4.7.13-beta.1",
+    `4.7.13+${secret}`,
     `https://example.invalid/?signature=${secret}`,
   ]) {
     const requests = [];
@@ -593,7 +594,7 @@ test("malformed version responses block after one HTTP GET", async () => {
       }),
       {
         message:
-          "COOLIFY_VERSION_MISMATCH (expected=4.7.12, observed=INVALID_RESPONSE).",
+          "COOLIFY_VERSION_MISMATCH (expected=4.7.13, observed=INVALID_RESPONSE).",
       },
     );
     assert.deepEqual(requests, [`GET ${target.coolifyOrigin}/api/v1/version`]);
@@ -769,7 +770,7 @@ test("Coolify starting health is never planning or rollout success", async () =>
   assert.equal(f.calls.filter((call) => call.method === "POST").length, 1);
 });
 
-test("reviewed 4.7.12 HTTP contracts support one approved rollout with exact image updates, migration and applied hashes", async () => {
+test("reviewed 4.7.13 HTTP contracts support one approved rollout with exact image updates, migration and applied hashes", async () => {
   const f = await planned();
   const beforeProtected = structuredClone(
     f.envs.filter((row) => !Object.values(imageKeys).includes(row.key)),
