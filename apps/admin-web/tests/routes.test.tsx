@@ -4,6 +4,7 @@ const { session } = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock("../src/auth/server-session", () => ({ getServerSession: session }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ replace: vi.fn() }),
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);

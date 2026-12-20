@@ -18,6 +18,7 @@ import {
 import { started } from "../../../../src/started";
 import { getGeneralDeadline } from "../../../../src/invitations/general-deadline";
 import Loading from "./loading";
+import { listReturnHref } from "../../../../lib/list-return";
 
 export const metadata = { title: "Detail Undangan" };
 
@@ -57,6 +58,7 @@ export default async function InvitationDetailPage({
           owner={owner}
           sender={sendsInvitations(session.auth.user.roles)}
           id={id}
+          back={listReturnHref(`/invitations/${id}`, search)}
           read={read}
           // The RSVP policy is OWNER-only; other roles see the custom deadline or "follows general".
           generalDeadline={owner ? started(getGeneralDeadline()) : undefined}

@@ -1,4 +1,10 @@
 "use client";
+import { useSearchParams } from "next/navigation";
+import {
+  keepListReturn,
+  readListReturn,
+  withListReturn,
+} from "../lib/list-return";
 import { focusOrigin } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
 import { WeddingSessionOption } from "./wedding-session-option";
@@ -81,7 +87,9 @@ function prepareInvitee(
 }
 
 function nextDetail(invitationId: string, query: string) {
-  window.location.replace(`${reloadDetail(invitationId)}&${query}=1`);
+  window.location.replace(
+    keepListReturn(`${reloadDetail(invitationId)}&${query}=1`),
+  );
 }
 
 function mutationMessage(
@@ -118,6 +126,13 @@ export function InviteeEventManagement({
   events: EventOption[];
   invitation: Invitation;
 }) {
+  const reloadHref = withListReturn(
+    reloadDetail(invitation.id),
+    readListReturn(
+      `/invitations/${invitation.id}`,
+      useSearchParams().getAll("back"),
+    )?.href,
+  );
   const token = useRef(csrfToken);
   const notice = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -274,7 +289,7 @@ export function InviteeEventManagement({
       {message && <ActionFeedback tone="error">{message}</ActionFeedback>}
       {reload && (
         <Button asChild variant="secondary">
-          <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
+          <a href={reloadHref}>Muat ulang detail terbaru</a>
         </Button>
       )}
     </div>
@@ -418,7 +433,7 @@ export function InviteeEventManagement({
         </p>
         <FormActions>
           <Button asChild variant="secondary">
-            <a href={reloadDetail(invitation.id)}>Muat ulang detail terbaru</a>
+            <a href={reloadHref}>Muat ulang detail terbaru</a>
           </Button>
           <Button
             disabled={locked || pending !== null || overLimit}

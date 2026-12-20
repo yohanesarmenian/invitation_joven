@@ -92,7 +92,7 @@ test("invalid or partial deadline blocks Save inline and keeps the draft", async
     await expect(deadline.time).toBeFocused();
     await expect(deadline.time).toHaveValue(time);
     await expect(notes).toHaveValue("Keep this draft during validation");
-    await expect(page).toHaveURL(/\/edit$/);
+    await expect(page).toHaveURL(/\/edit\?back=[^&#]+$/);
     expect(writes).toHaveLength(0);
   }
   // A time without a date is just as incomplete.
@@ -393,7 +393,9 @@ test.describe("browser outside WIB", () => {
     const editUrl = page.url();
     await setWibDateTime(page, DEADLINE, "2027-01-09T19:30");
     await save(page);
-    await expect(page).toHaveURL(/\/invitations\/[^/]+\?updated=1$/);
+    await expect(page).toHaveURL(
+      /\/invitations\/[^/?]+\?updated=1&back=[^&#]+$/,
+    );
     expect(bodies.at(-1)?.rsvpDeadlineAt).toBe("2027-01-09T12:30:00.000Z");
 
     await page.goto(editUrl);

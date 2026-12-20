@@ -1,4 +1,5 @@
 "use client";
+import { keepListReturn } from "../lib/list-return";
 import { DeleteAdminRecord } from "./delete-admin-record";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { ActionFeedback } from "./action-feedback";
@@ -64,7 +65,7 @@ export function useRestoreInvitation(
     setPending(false);
     if (result.kind === "restored") {
       toast.success("Undangan dipulihkan.");
-      if (restoredHref) router.replace(restoredHref);
+      if (restoredHref) router.replace(keepListReturn(restoredHref));
       else router.refresh();
     } else if (result.kind === "session-ended") sessionEnded();
     else if (result.kind === "csrf") {
@@ -223,7 +224,9 @@ export function InvitationActions({
     setPending(null);
     if (result.kind === "archived") {
       window.location.replace(
-        `/invitations/${invitationId}?tab=pengaturan&archived=1`,
+        keepListReturn(
+          `/invitations/${invitationId}?tab=pengaturan&archived=1`,
+        ),
       );
       return;
     }

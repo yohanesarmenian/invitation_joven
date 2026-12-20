@@ -3,6 +3,7 @@ import { ListFooter } from "./list-footer";
 import { ReadError } from "./page-error";
 import { InfoTip } from "./info-tip";
 import Link from "next/link";
+import { withListReturn } from "../lib/list-return";
 import type { AdminRsvpListResponse } from "@wedding-invitation/api-client/src/index";
 import { SessionEndedRedirect } from "./session-ended-redirect";
 import { getRsvps } from "../src/rsvps/server-rsvps";
@@ -172,7 +173,10 @@ export function RsvpList({
                 >
                   <Link
                     className="block font-medium wrap-anywhere"
-                    href={`/rsvps/${item.id}`}
+                    href={withListReturn(
+                      `/rsvps/${item.id}`,
+                      rsvpListHref(query, query.page),
+                    )}
                     prefetch={false}
                   >
                     {item.invitation.displayName}

@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/rsvps" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/rsvps",
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock(
   "../components/ui/dropdown-menu",
   async () => (await import("./inline-ui")).inlineDropdownMenu,

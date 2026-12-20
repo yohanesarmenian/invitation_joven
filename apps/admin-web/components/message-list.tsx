@@ -1,5 +1,6 @@
 import { formatWib } from "../src/forms/wib-date-time";
 import Link from "next/link";
+import { withListReturn } from "../lib/list-return";
 import type { AdminGuestMessageListResponse } from "@wedding-invitation/api-client/src/index";
 import { SessionEndedRedirect } from "./session-ended-redirect";
 import { getGuestMessages } from "../src/messages/server-messages";
@@ -103,7 +104,13 @@ export function MessageList({
       {query.invitationId && (
         <p className="text-sm text-muted-foreground">
           Khusus undangan{" "}
-          <Link href={`/invitations/${query.invitationId}`} prefetch={false}>
+          <Link
+            href={withListReturn(
+              `/invitations/${query.invitationId}`,
+              refreshHref,
+            )}
+            prefetch={false}
+          >
             {scopedInvitation?.displayName ?? "ini"}
           </Link>
           .
@@ -238,7 +245,10 @@ export function MessageList({
                   >
                     <Link
                       className="block font-medium wrap-anywhere"
-                      href={`/invitations/${item.invitation.id}`}
+                      href={withListReturn(
+                        `/invitations/${item.invitation.id}`,
+                        refreshHref,
+                      )}
                       prefetch={false}
                     >
                       {item.invitation.displayName}

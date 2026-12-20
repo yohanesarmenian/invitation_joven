@@ -13,6 +13,7 @@ vi.mock("../src/auth/server-session", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
   },

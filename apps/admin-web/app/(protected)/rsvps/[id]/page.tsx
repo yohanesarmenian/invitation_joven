@@ -9,15 +9,18 @@ import { RsvpDetailContent } from "../../../../components/rsvp-detail-content";
 import Loading from "./loading";
 import { getRsvpDetail } from "../../../../src/rsvps/server-rsvps";
 import { started } from "../../../../src/started";
+import { listReturnHref } from "../../../../lib/list-return";
 
 export const metadata = { title: "Detail RSVP" };
 
 export default async function RsvpDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { id } = await params;
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const read = started(getRsvpDetail(id));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -31,6 +34,7 @@ export default async function RsvpDetailPage({
       <RsvpDetailContent
         csrfToken={session.auth.csrfToken}
         id={id}
+        back={listReturnHref(`/rsvps/${id}`, search)}
         read={read}
       />
     </Suspense>

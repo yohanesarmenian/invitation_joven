@@ -16,16 +16,19 @@ import { PageError } from "../../../../../components/page-error";
 import { CardsSkeleton } from "../../../../../components/skeletons";
 import { started } from "../../../../../src/started";
 import { getGeneralDeadline } from "../../../../../src/invitations/general-deadline";
+import { listReturnHref, withListReturn } from "../../../../../lib/list-return";
 
 async function EditContent({
   csrfToken,
   id,
+  back,
   read,
   templates,
   generalDeadline,
 }: {
   csrfToken: string;
   id: string;
+  back?: string;
   read: ReturnType<typeof getInvitationDetail>;
   templates?: ReturnType<typeof getMessageTemplateOptions>;
   generalDeadline?: ReturnType<typeof getGeneralDeadline>;
@@ -45,14 +48,17 @@ async function EditContent({
     return (
       <InvitationReadError
         forbidden={result.kind === "forbidden"}
-        href={`/invitations/${id}/edit`}
+        href={withListReturn(`/invitations/${id}/edit`, back)}
       />
     );
   if (result.data.invitation.status === "ARCHIVED")
     return (
       <PageError
         title="Undangan diarsipkan"
-        link={{ href: `/invitations/${id}`, label: "Kembali ke detail" }}
+        link={{
+          href: withListReturn(`/invitations/${id}`, back),
+          label: "Kembali ke detail",
+        }}
       >
         Undangan yang diarsipkan tidak dapat diubah.
       </PageError>
@@ -62,6 +68,7 @@ async function EditContent({
       key={result.data.invitation.id}
       csrfToken={csrfToken}
       invitation={result.data.invitation}
+      back={back}
       templates={await templates}
       generalDeadline={await generalDeadline}
     />
@@ -72,10 +79,12 @@ export const metadata = { title: "Ubah Undangan" };
 
 export default async function EditInvitationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { id } = await params;
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const read = started(getInvitationDetail(id));
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -95,6 +104,7 @@ export default async function EditInvitationPage({
         <EditContent
           csrfToken={session.auth.csrfToken}
           id={id}
+          back={listReturnHref(`/invitations/${id}/edit`, search)}
           read={read}
           templates={owner ? started(getMessageTemplateOptions()) : undefined}
           generalDeadline={owner ? started(getGeneralDeadline()) : undefined}

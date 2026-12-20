@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { withListReturn } from "../lib/list-return";
 import {
   inviterLabel,
   inviterOptions,
@@ -120,11 +121,14 @@ function prepare(
 export function EditInvitationForm({
   csrfToken,
   invitation,
+  back,
   templates: read,
   generalDeadline,
 }: {
   csrfToken: string;
   invitation: Invitation;
+  /** The list the detail was opened from; cancel and save return to that detail with it. */
+  back?: string;
   /** OWNER only; managers never see the template choice. */
   templates?: TemplateOptionsRead;
   /** OWNER only, like the policy endpoint; a display hint, never a submit gate. */
@@ -208,7 +212,9 @@ export function EditInvitationForm({
     // Success keeps the form locked until the detail page replaces it.
     if (result.kind === "updated") {
       release();
-      window.location.replace(`/invitations/${invitation.id}?updated=1`);
+      window.location.replace(
+        withListReturn(`/invitations/${invitation.id}?updated=1`, back),
+      );
       return;
     }
     setPending(false);
@@ -285,7 +291,10 @@ export function EditInvitationForm({
         {conflict && (
           <Button asChild variant="secondary">
             {/* A full reload replaces the stale form; the browser's leave prompt still guards the draft. */}
-            <a href={`/invitations/${invitation.id}/edit`} target="_self">
+            <a
+              href={withListReturn(`/invitations/${invitation.id}/edit`, back)}
+              target="_self"
+            >
               Muat ulang data terbaru
             </a>
           </Button>
@@ -509,7 +518,9 @@ export function EditInvitationForm({
         </p>
         <FormActions>
           <Button asChild variant="secondary">
-            <a href={`/invitations/${invitation.id}`}>Batal</a>
+            <a href={withListReturn(`/invitations/${invitation.id}`, back)}>
+              Batal
+            </a>
           </Button>
           <Button disabled={pending} type="submit">
             {pending ? "Menyimpan…" : "Simpan perubahan"}

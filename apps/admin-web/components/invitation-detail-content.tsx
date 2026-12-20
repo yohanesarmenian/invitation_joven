@@ -12,6 +12,7 @@ import { InvitationDetail } from "./invitation-detail";
 import { InvitationRowMenu } from "./invitation-row-menu";
 import { PageHeader } from "./page-header";
 import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
+import { withListReturn } from "../lib/list-return";
 import { PageError } from "./page-error";
 import { Button } from "./ui/button";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
@@ -22,6 +23,8 @@ type DetailProps = {
   /** Admin undangan who also sends: their assigned invitation can be sent from the detail. */
   sender?: boolean;
   id: string;
+  /** The list this detail was opened from, kept on links that stay on this invitation. */
+  back?: string;
   read?: Promise<
     [
       Awaited<ReturnType<typeof getInvitationDetail>>,
@@ -49,6 +52,7 @@ async function detailBody({
   owner,
   sender,
   id,
+  back,
   read = Promise.all([getInvitationDetail(id), getEvents()]),
   generalDeadline,
 }: DetailProps): Promise<{
@@ -67,7 +71,12 @@ async function detailBody({
       body: (
         <PageError
           title="Undangan tidak ditemukan"
-          link={{ href: "/invitations", label: "Kembali ke daftar undangan" }}
+          link={{
+            // Only the invitation list matches this label; other origins keep the plain list.
+            href:
+              back?.split("?")[0] === "/invitations" ? back : "/invitations",
+            label: "Kembali ke daftar undangan",
+          }}
         >
           Undangan ini mungkin sudah dihapus atau tautannya salah.
         </PageError>
@@ -79,7 +88,7 @@ async function detailBody({
       body: (
         <InvitationReadError
           forbidden={result.kind === "forbidden"}
-          href={`/invitations/${id}`}
+          href={withListReturn(`/invitations/${id}`, back)}
         />
       ),
     };
@@ -89,7 +98,7 @@ async function detailBody({
       body: (
         <InvitationReadError
           forbidden={eventResult.kind === "forbidden"}
-          href={`/invitations/${id}`}
+          href={withListReturn(`/invitations/${id}`, back)}
         />
       ),
     };
@@ -121,7 +130,10 @@ async function detailBody({
       >
         {active && (
           <DropdownMenuItem asChild>
-            <Link href={`/invitations/${invitation.id}/edit`} prefetch={false}>
+            <Link
+              href={withListReturn(`/invitations/${invitation.id}/edit`, back)}
+              prefetch={false}
+            >
               Ubah
             </Link>
           </DropdownMenuItem>
@@ -131,7 +143,7 @@ async function detailBody({
       active && (
         <Button variant="secondary" asChild>
           <Link
-            href={`/invitations/${invitation.id}/edit`}
+            href={withListReturn(`/invitations/${invitation.id}/edit`, back)}
             prefetch={false}
             aria-label="Ubah undangan"
           >
