@@ -91,6 +91,7 @@ function map(row: Row): ManagedEventDto {
     googleMapsUrl: row.googleMapsUrl,
     displayOrder: row.displayOrder,
     isActive: row.isActive,
+    rsvpRequired: row.rsvpRequired,
     usage: {
       invitations: row._count.invitationEvents,
       rsvps: row._count.rsvpEventSelections,

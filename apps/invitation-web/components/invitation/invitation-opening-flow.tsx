@@ -33,9 +33,11 @@ const serverSnapshot = () => false;
 export function InvitationOpeningFlow({
   children,
   soundtrack,
+  rsvpRequired,
 }: {
   children: ReactNode;
   soundtrack?: { src: string; volume: number };
+  rsvpRequired: boolean;
 }) {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
@@ -294,7 +296,7 @@ export function InvitationOpeningFlow({
           aria-hidden={concealed || undefined}
         >
           <InvitationHero onReady={coverReady} fallback={heroFallback} />
-          {!concealed && (
+          {rsvpRequired && !concealed && (
             <InvitationStickyRsvpAction
               action={rsvpHeroAction}
               content={contentRef}

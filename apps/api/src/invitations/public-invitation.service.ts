@@ -7,6 +7,7 @@ import type { CredentialLookupHash } from "../security/credential.types.js";
 import type { PublicInvitationResponseDto } from "./dto/public-invitation.dto.js";
 import { InvitationNotAvailableError } from "./invitation-not-available.error.js";
 import { resolvePublicLookupHash } from "./public-credential-resolver.js";
+import { eventNeedsRsvp, invitationNeedsRsvp } from "./rsvp-required.js";
 import {
   mapPublicInvitationResponse,
   type PublicInvitationProjection,
@@ -103,6 +104,8 @@ export async function readPublicInvitationProjectionForLookupHash(
       venueName: true,
       address: true,
       googleMapsUrl: true,
+      isActive: true,
+      rsvpRequired: true,
     },
   });
 
@@ -140,7 +143,11 @@ export async function readPublicInvitationProjectionForLookupHash(
     greetingName: invitation.greetingName,
     rsvpDeadlineAt: invitation.rsvpDeadlineAt ?? policy.initialDeadlineAt,
     rsvpContactPhone: policy.rsvpContactPhone,
-    events,
+    rsvpRequired: invitationNeedsRsvp(events),
+    events: events.map(({ isActive, rsvpRequired, ...event }) => ({
+      ...event,
+      rsvpRequired: eventNeedsRsvp({ isActive, rsvpRequired }),
+    })),
     invitees,
     allowPlusOne: invitation.allowPlusOne,
     maxAdditionalChildren: invitation.maxAdditionalChildren,

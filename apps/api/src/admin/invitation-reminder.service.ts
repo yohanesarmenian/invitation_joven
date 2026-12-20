@@ -8,6 +8,7 @@ import {
   RSVPStatus,
 } from "../generated/prisma/client.js";
 import { readRsvpPolicy } from "../invitations/rsvp-policy.js";
+import { invitationNeedsRsvp } from "../invitations/rsvp-required.js";
 import type { AdminActor } from "./admin-activity.js";
 import { AdminReadService } from "./admin-read.service.js";
 import type {
@@ -26,6 +27,9 @@ const invitationSelect = {
   displayName: true,
   greetingName: true,
   id: true,
+  invitationEvents: {
+    select: { event: { select: { isActive: true, rsvpRequired: true } } },
+  },
   publicTokenHash: true,
   publicTokenVersion: true,
   recipientPhone: true,
@@ -39,18 +43,24 @@ type InvitationRow = Prisma.InvitationGetPayload<{
   select: typeof invitationSelect;
 }>;
 
-export type ReminderBlockedReason = "ARCHIVED" | "ANSWERED" | "DEADLINE_PASSED";
+export type ReminderBlockedReason =
+  | "ARCHIVED"
+  | "ANSWERED"
+  | "RSVP_NOT_REQUIRED"
+  | "DEADLINE_PASSED";
 
 const BLOCKED_MESSAGE: Record<ReminderBlockedReason, string> = {
   ANSWERED: "The guest already answered the RSVP.",
   ARCHIVED: "Invitation is archived.",
   DEADLINE_PASSED: "The RSVP deadline has passed.",
+  RSVP_NOT_REQUIRED: "The invitation does not ask for an RSVP.",
 };
 
 /** Only an active, unanswered invitation before its effective initial deadline gets a reminder. */
 export function reminderBlockedReason(
   now: Date,
   invitation: {
+    invitationEvents: { event: { isActive: boolean; rsvpRequired: boolean } }[];
     rsvp: { status: RSVPStatus } | null;
     rsvpDeadlineAt: Date | null;
     status: InvitationStatus;
@@ -60,6 +70,8 @@ export function reminderBlockedReason(
   if (invitation.status !== InvitationStatus.ACTIVE) return "ARCHIVED";
   const status = invitation.rsvp?.status;
   if (status !== undefined && status !== RSVPStatus.PENDING) return "ANSWERED";
+  if (!invitationNeedsRsvp(invitation.invitationEvents.map(({ event }) => event)))
+    return "RSVP_NOT_REQUIRED";
   // Same boundary as the public RSVP: the deadline minute itself still counts.
   const deadline = invitation.rsvpDeadlineAt ?? generalDeadlineAt;
   return deadline !== null && now > deadline ? "DEADLINE_PASSED" : null;

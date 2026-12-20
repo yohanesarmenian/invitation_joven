@@ -87,6 +87,13 @@ export function rsvpFailureNotice(failure: RsvpFailure): RsvpNotice {
         recovery: "none",
       };
     }
+    if (failure.httpStatus === 422 && failure.code === "RSVP_NOT_REQUIRED")
+      return {
+        tone: "closed",
+        title: "RSVP tidak diperlukan",
+        message: "Undangan ini tidak memerlukan konfirmasi kehadiran.",
+        recovery: "none",
+      };
     if (
       failure.httpStatus === 409 &&
       failure.code === "RSVP_LOCKED_AFTER_CHECKIN"

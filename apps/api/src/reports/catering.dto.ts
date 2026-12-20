@@ -40,6 +40,13 @@ export class CateringEventTotalsDto {
   @ApiProperty({ type: String })
   name!: string;
 
+  @ApiProperty({
+    type: Boolean,
+    description:
+      "Whether the session asks for an RSVP, as recorded when the totals were captured.",
+  })
+  rsvpRequired!: boolean;
+
   @ApiProperty({ type: Number })
   expected!: number;
 
@@ -72,8 +79,17 @@ export class CateringTotalsDto {
   @ApiProperty({ type: Number })
   declined!: number;
 
-  @ApiProperty({ type: Number })
+  @ApiProperty({
+    type: Number,
+    description: "Unanswered households that need an RSVP.",
+  })
   pending!: number;
+
+  @ApiProperty({
+    type: Number,
+    description: "Unanswered households whose sessions ask for no RSVP.",
+  })
+  notRequired!: number;
 
   @ApiProperty({ type: [CateringEventTotalsDto] })
   events!: CateringEventTotalsDto[];

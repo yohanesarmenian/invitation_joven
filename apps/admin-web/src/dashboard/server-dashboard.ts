@@ -32,6 +32,7 @@ export function isDashboard(value: unknown): value is AdminDashboardResponse {
       rsvp.pending,
       rsvp.accepted,
       rsvp.declined,
+      rsvp.notRequired,
     ].every(count) &&
     value.expectedByEvent.every(
       (row) =>
@@ -40,6 +41,7 @@ export function isDashboard(value: unknown): value is AdminDashboardResponse {
         typeof row.event.id === "string" &&
         typeof row.event.slug === "string" &&
         typeof row.event.name === "string" &&
+        typeof row.rsvpRequired === "boolean" &&
         [
           row.expectedAttendeeCount,
           row.acceptedInvitations,

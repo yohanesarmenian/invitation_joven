@@ -43,6 +43,7 @@ describe("OWNER event management with real PostgreSQL", () => {
     googleMapsUrl: "https://www.google.com/maps?q=synthetic",
     displayOrder: randomInt(1_000_000_001, 2_000_000_000),
     isActive: true,
+    rsvpRequired: true,
   });
   let original: EventFieldsDto;
   const save = (patch: Partial<EventFieldsDto> = {}, version = 1) =>
@@ -931,6 +932,8 @@ describe("OWNER event management with real PostgreSQL", () => {
       { name: " " },
       { expectedVersion: 0 },
       { unexpected: true },
+      { rsvpRequired: "no" },
+      { rsvpRequired: undefined },
     ]) {
       const response = await app.inject({
         method: "PUT",
@@ -973,6 +976,21 @@ describe("OWNER event management with real PostgreSQL", () => {
         })
       ).statusCode,
     ).toBe(404);
+  });
+  it("turns RSVP off for an event with saved answers and keeps the answers", async () => {
+    await invite(true);
+    const off = await save({ rsvpRequired: false });
+    expect(off.statusCode).toBe(200);
+    expect(off.json()).toMatchObject({ rsvpRequired: false, version: 2 });
+    expect(
+      await prisma.rSVPEventSelection.count({ where: { eventId } }),
+    ).toBe(1);
+    const on = await save({ rsvpRequired: true }, 2);
+    expect(on.json()).toMatchObject({ rsvpRequired: true, version: 3 });
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id: eventId } }))
+        .rsvpRequired,
+    ).toBe(true);
   });
   it("serializes concurrent editors; stale version cannot overwrite saved fields", async () => {
     const results = await Promise.all([

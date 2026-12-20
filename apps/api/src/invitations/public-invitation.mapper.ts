@@ -13,6 +13,7 @@ export interface PublicInvitationEventProjection {
   readonly venueName: string | null;
   readonly address: string | null;
   readonly googleMapsUrl: string | null;
+  readonly rsvpRequired: boolean;
 }
 
 export interface PublicInvitationInviteeProjection {
@@ -32,6 +33,7 @@ export interface PublicInvitationProjection {
   readonly rsvpDeadlineAt: Date | null;
   /** OWNER opt-in contact for closed RSVP, WhatsApp digits without +. */
   readonly rsvpContactPhone: string | null;
+  readonly rsvpRequired: boolean;
   readonly events: readonly PublicInvitationEventProjection[];
   readonly invitees: readonly PublicInvitationInviteeProjection[];
   readonly allowPlusOne: boolean;
@@ -73,11 +75,13 @@ function toSafeMapUrl(value: string | null): string | null {
 export function mapPublicInvitationResponse(
   projection: PublicInvitationProjection,
 ): PublicInvitationResponseDto {
+  const { rsvpRequired } = projection;
   return {
     invitation: {
       displayName: projection.displayName,
       greetingName: projection.greetingName,
-      rsvpDeadlineAt: toIsoDate(projection.rsvpDeadlineAt),
+      rsvpRequired,
+      rsvpDeadlineAt: rsvpRequired ? toIsoDate(projection.rsvpDeadlineAt) : null,
       rsvpContactPhone: projection.rsvpContactPhone,
       events: projection.events.map((event) => ({
         id: event.id,
@@ -88,6 +92,7 @@ export function mapPublicInvitationResponse(
         venueName: event.venueName,
         address: event.address,
         googleMapsUrl: toSafeMapUrl(event.googleMapsUrl),
+        rsvpRequired: event.rsvpRequired,
       })),
       invitees: projection.invitees.map((invitee) => ({
         id: invitee.id,

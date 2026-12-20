@@ -36,6 +36,7 @@ export const item: AdminInvitationListResponse["items"][number] = {
   side: "GROOM",
   status: "ACTIVE",
   rsvpStatus: "ACCEPTED",
+  rsvpRequired: true,
   inviteeCount: 3,
   eligibleEvents: [events[0]!, events[2]!],
   openCount: 7,
@@ -53,7 +54,7 @@ export const list: AdminInvitationListResponse = {
     namedGuests: 3,
     opened: 1,
     unopened: 0,
-    rsvp: { pending: 0, accepted: 1, declined: 0 },
+    rsvp: { pending: 0, accepted: 1, declined: 0, notRequired: 0 },
     events: events.map((event) => ({
       ...event,
       eligibleHouseholds: item.eligibleEvents.some(({ id }) => id === event.id)

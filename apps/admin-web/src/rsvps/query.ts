@@ -2,7 +2,12 @@ import type { AdminEventsResponse } from "@wedding-invitation/api-client/src/ind
 import { isSideFilter, type InvitationSide } from "../invitations/side";
 
 export const rsvpSortFields = ["createdAt", "updatedAt", "status"] as const;
-export const rsvpStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
+export const rsvpStatuses = [
+  "PENDING",
+  "ACCEPTED",
+  "DECLINED",
+  "NOT_REQUIRED",
+] as const;
 
 export type RsvpQuery = {
   page: number;

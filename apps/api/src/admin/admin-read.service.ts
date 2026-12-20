@@ -16,6 +16,11 @@ import { CredentialService } from "../security/credential.service.js";
 import { MAX_INVITATION_SESSIONS } from "../invitations/eligibility-policy.js";
 import { describeRsvpHistory } from "../invitations/rsvp-history.js";
 import {
+  eventNeedsRsvpSql,
+  needsRsvpSql,
+  needsRsvpWhere,
+} from "../invitations/rsvp-required.js";
+import {
   adminEligibilityFilters,
   adminOpeningFilters,
   adminGuestMessageHiddenFilters,
@@ -24,7 +29,7 @@ import {
   adminInvitationSortFields,
   adminInvitationStatuses,
   adminRsvpSortFields,
-  adminRsvpStatuses,
+  adminRsvpStatusFilters,
   type AdminDashboardResponseDto,
   type AdminEventsResponseDto,
   type AdminGuestMessageHiddenFilter,
@@ -40,7 +45,7 @@ import {
   type AdminRsvpDetailResponseDto,
   type AdminRsvpListResponseDto,
   type AdminRsvpSortField,
-  type AdminRsvpStatus,
+  type AdminRsvpStatusFilter,
   type InvitationMessageTemplateSummaryDto,
 } from "./dto/admin-read.dto.js";
 import { PublicInvitationBaseUrlService } from "./public-invitation-base-url.service.js";
@@ -56,6 +61,7 @@ type DashboardCountsRow = {
   archived: bigint | number;
   openedActive: bigint | number;
   pending: bigint | number;
+  notRequired: bigint | number;
   accepted: bigint | number;
   declined: bigint | number;
 };
@@ -64,6 +70,7 @@ type ExpectedByEventRow = {
   eventId: string;
   slug: string;
   name: string;
+  rsvpRequired: boolean;
   expectedAttendeeCount: bigint | number;
   acceptedInvitations: bigint | number;
   pendingInvitations: bigint | number;
@@ -202,13 +209,15 @@ async function invitationOverview(
       households: number;
       opened: number;
       pending: number;
+      notRequired: number;
       accepted: number;
       declined: number;
     }>
   >`
     SELECT COUNT(*)::int AS "households",
       COUNT(*) FILTER (WHERE i.open_count > 0)::int AS "opened",
-      COUNT(*) FILTER (WHERE r.id IS NULL OR r.status = 'PENDING')::int AS "pending",
+      COUNT(*) FILTER (WHERE (r.id IS NULL OR r.status = 'PENDING') AND ${needsRsvpSql("i")})::int AS "pending",
+      COUNT(*) FILTER (WHERE (r.id IS NULL OR r.status = 'PENDING') AND NOT ${needsRsvpSql("i")})::int AS "notRequired",
       COUNT(*) FILTER (WHERE r.status = 'ACCEPTED')::int AS "accepted",
       COUNT(*) FILTER (WHERE r.status = 'DECLINED')::int AS "declined"
     FROM invitations i LEFT JOIN rsvps r ON r.invitation_id = i.id
@@ -230,18 +239,30 @@ async function invitationOverview(
       },
     },
   });
-  const { households, opened, pending, accepted, declined } = counts!;
+  const { households, opened, pending, notRequired, accepted, declined } =
+    counts!;
   return {
     households,
     namedGuests,
     opened,
     unopened: households - opened,
-    rsvp: { pending, accepted, declined },
+    rsvp: { pending, notRequired, accepted, declined },
     events: events.map(({ _count, ...event }) => ({
       ...event,
       eligibleHouseholds: _count.invitationEvents,
     })),
   };
+}
+
+async function invitationsNeedingRsvp(
+  tx: Prisma.TransactionClient,
+  ids: string[],
+): Promise<Set<string>> {
+  const rows = await tx.invitation.findMany({
+    where: { id: { in: ids }, ...needsRsvpWhere },
+    select: { id: true },
+  });
+  return new Set(rows.map(({ id }) => id));
 }
 
 function toIsoDate(value: Date | null): string | null {
@@ -342,19 +363,19 @@ export function buildMessageExportWhere(
   };
 }
 
-function parseRsvpStatusFilter(value: unknown): AdminRsvpStatus | null {
+function parseRsvpStatusFilter(value: unknown): AdminRsvpStatusFilter | null {
   if (value === undefined || value === null || value === "") {
     return null;
   }
 
   if (
     Array.isArray(value) ||
-    !adminRsvpStatuses.includes(value as AdminRsvpStatus)
+    !adminRsvpStatusFilters.includes(value as AdminRsvpStatusFilter)
   ) {
     validationError();
   }
 
-  return value as AdminRsvpStatus;
+  return value as AdminRsvpStatusFilter;
 }
 
 function parseOptionalUuid(value: unknown): string | null {
@@ -440,7 +461,13 @@ export class AdminReadService {
           COUNT(*) FILTER (
             WHERE "i"."status" = 'ACTIVE'
               AND ("r"."id" IS NULL OR "r"."status" = 'PENDING')
+              AND ${needsRsvpSql("i")}
           )::int AS "pending",
+          COUNT(*) FILTER (
+            WHERE "i"."status" = 'ACTIVE'
+              AND ("r"."id" IS NULL OR "r"."status" = 'PENDING')
+              AND NOT ${needsRsvpSql("i")}
+          )::int AS "notRequired",
           COUNT(*) FILTER (
             WHERE "i"."status" = 'ACTIVE' AND "r"."status" = 'ACCEPTED'
           )::int AS "accepted",
@@ -457,10 +484,11 @@ export class AdminReadService {
           "e"."id"::text AS "eventId",
           "e"."slug",
           "e"."name",
+          ${eventNeedsRsvpSql("e")} AS "rsvpRequired",
+          CASE WHEN ${eventNeedsRsvpSql("e")} THEN COALESCE("p"."households", 0) ELSE 0 END::int AS "pendingInvitations",
+          CASE WHEN ${eventNeedsRsvpSql("e")} THEN COALESCE("p"."people", 0) ELSE 0 END::int AS "pendingEstimate",
           COALESCE("x"."people", 0)::int AS "expectedAttendeeCount",
-          COALESCE("x"."households", 0)::int AS "acceptedInvitations",
-          COALESCE("p"."households", 0)::int AS "pendingInvitations",
-          COALESCE("p"."people", 0)::int AS "pendingEstimate"
+          COALESCE("x"."households", 0)::int AS "acceptedInvitations"
         FROM "events" "e"
         LEFT JOIN (
           SELECT "s"."event_id", SUM("s"."expected_attendee_count") AS "people", COUNT(*) AS "households"
@@ -496,6 +524,7 @@ export class AdminReadService {
       active: 0,
       archived: 0,
       declined: 0,
+      notRequired: 0,
       openedActive: 0,
       pending: 0,
     };
@@ -507,6 +536,7 @@ export class AdminReadService {
           name: row.name,
           slug: row.slug,
         },
+        rsvpRequired: row.rsvpRequired,
         expectedAttendeeCount: toNumber(row.expectedAttendeeCount),
         acceptedInvitations: toNumber(row.acceptedInvitations),
         pendingInvitations: toNumber(row.pendingInvitations),
@@ -522,6 +552,7 @@ export class AdminReadService {
       rsvp: {
         accepted: toNumber(counts.accepted),
         declined: toNumber(counts.declined),
+        notRequired: toNumber(counts.notRequired),
         pending: toNumber(counts.pending),
       },
     };
@@ -608,7 +639,8 @@ export class AdminReadService {
       { [RSVP_SORT_MAP[sort.sortBy]]: sort.sortOrder },
       { id: "asc" },
     ];
-    const { rsvps, totalItems } = await this.prisma.$transaction(async (tx) => {
+    const { needsRsvp, rsvps, totalItems } = await this.prisma.$transaction(
+      async (tx) => {
       const totalItems = await tx.rSVP.count({ where });
       const rsvps = await tx.rSVP.findMany({
         orderBy,
@@ -633,8 +665,12 @@ export class AdminReadService {
           version: true,
         },
       });
+      const needsRsvp = await invitationsNeedingRsvp(
+        tx,
+        rsvps.map((rsvp) => rsvp.invitation.id),
+      );
 
-      return { rsvps, totalItems };
+      return { needsRsvp, rsvps, totalItems };
     });
 
     return {
@@ -649,6 +685,7 @@ export class AdminReadService {
         createdAt: toIsoDateRequired(rsvp.createdAt),
         id: rsvp.id,
         invitation: rsvp.invitation,
+        rsvpRequired: needsRsvp.has(rsvp.invitation.id),
         status: rsvp.status,
         submittedByAdmin: rsvp.submittedByAdminUserId !== null,
         updatedAt: toIsoDateRequired(rsvp.lastUpdatedAt),
@@ -867,7 +904,7 @@ export class AdminReadService {
       { [INVITATION_SORT_MAP[sort.sortBy]]: sort.sortOrder },
       { id: "asc" },
     ];
-    const { invitations, totalItems, overview } =
+    const { invitations, needsRsvp, totalItems, overview } =
       await this.prisma.$transaction(
         async (tx) => {
           const where: Prisma.InvitationWhereInput = {
@@ -927,6 +964,10 @@ export class AdminReadService {
 
           return {
             invitations,
+            needsRsvp: await invitationsNeedingRsvp(
+              tx,
+              invitations.map((invitation) => invitation.id),
+            ),
             totalItems,
             overview: await invitationOverview(tx),
           };
@@ -950,6 +991,7 @@ export class AdminReadService {
         openCount: invitation.openCount,
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
         rsvpStatus: invitation.rsvp?.status ?? RSVPStatus.PENDING,
+        rsvpRequired: needsRsvp.has(invitation.id),
         sentAt: toIsoDate(invitation.distribution?.sentAt ?? null),
         side: invitation.side,
         status: invitation.status,
@@ -965,7 +1007,7 @@ export class AdminReadService {
     invitationId: string,
     includeReminders = false,
   ): Promise<AdminInvitationDetailResponseDto> {
-    const { hiddenMessages, invitation, totalMessages } =
+    const { hiddenMessages, invitation, rsvpRequired, totalMessages } =
       await this.prisma.$transaction(async (tx) => {
         const invitation = await tx.invitation.findUnique({
           where: { id: invitationId },
@@ -1053,8 +1095,11 @@ export class AdminReadService {
         const hiddenMessages = await tx.guestMessage.count({
           where: { invitationId, isHidden: true },
         });
+        const rsvpRequired = (
+          await invitationsNeedingRsvp(tx, [invitationId])
+        ).has(invitationId);
 
-        return { hiddenMessages, invitation, totalMessages };
+        return { hiddenMessages, invitation, rsvpRequired, totalMessages };
       });
 
     if (invitation === null) {
@@ -1122,6 +1167,7 @@ export class AdminReadService {
             }
           : {}),
         rsvpDeadlineAt: toIsoDate(invitation.rsvpDeadlineAt),
+        rsvpRequired,
         side: invitation.side,
         status: invitation.status,
         updatedAt: toIsoDateRequired(invitation.updatedAt),
@@ -1271,7 +1317,7 @@ export class AdminReadService {
   private buildInvitationListWhere(input: {
     inviter: InvitationInviter | null | undefined;
     messageTemplate: MessageTemplateFilter | null;
-    rsvpStatus: AdminRsvpStatus | null;
+    rsvpStatus: AdminRsvpStatusFilter | null;
     search: string | null;
     side: AdminInvitationSideFilter | null;
     status: AdminInvitationStatus | null;
@@ -1291,13 +1337,21 @@ export class AdminReadService {
       and.push(messageTemplateWhere(input.messageTemplate));
     }
 
-    if (input.rsvpStatus === RSVPStatus.PENDING) {
-      and.push({
-        OR: [
-          { rsvp: { is: null } },
-          { rsvp: { is: { status: RSVPStatus.PENDING } } },
-        ],
-      });
+    if (
+      input.rsvpStatus === RSVPStatus.PENDING ||
+      input.rsvpStatus === "NOT_REQUIRED"
+    ) {
+      and.push(
+        {
+          OR: [
+            { rsvp: { is: null } },
+            { rsvp: { is: { status: RSVPStatus.PENDING } } },
+          ],
+        },
+        input.rsvpStatus === "NOT_REQUIRED"
+          ? { NOT: needsRsvpWhere }
+          : needsRsvpWhere,
+      );
     } else if (input.rsvpStatus !== null) {
       and.push({ rsvp: { is: { status: input.rsvpStatus } } });
     }
@@ -1325,11 +1379,18 @@ export class AdminReadService {
     eventId: string | null;
     search: string | null;
     side: AdminInvitationSideFilter | null;
-    status: AdminRsvpStatus | null;
+    status: AdminRsvpStatusFilter | null;
   }): Prisma.RSVPWhereInput {
     const and: Prisma.RSVPWhereInput[] = [];
 
-    if (input.status !== null) {
+    if (input.status === "NOT_REQUIRED") {
+      and.push({
+        status: RSVPStatus.PENDING,
+        invitation: { NOT: needsRsvpWhere },
+      });
+    } else if (input.status === RSVPStatus.PENDING) {
+      and.push({ status: input.status, invitation: needsRsvpWhere });
+    } else if (input.status !== null) {
       and.push({ status: input.status });
     }
 

@@ -365,6 +365,7 @@ model Event {
   googleMapsUrl       String?              @map("google_maps_url")
   displayOrder        Int                  @unique @map("display_order")
   isActive            Boolean              @default(true) @map("is_active")
+  rsvpRequired        Boolean              @default(true) @map("rsvp_required")
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
   invitationEvents    InvitationEvent[]

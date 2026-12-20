@@ -17,6 +17,12 @@ export type AdminInvitationSideFilter =
 
 export const adminRsvpStatuses = ["PENDING", "ACCEPTED", "DECLINED"] as const;
 export type AdminRsvpStatus = (typeof adminRsvpStatuses)[number];
+/** List filters only: NOT_REQUIRED is an unanswered invitation none of whose events asks for an RSVP. */
+export const adminRsvpStatusFilters = [
+  ...adminRsvpStatuses,
+  "NOT_REQUIRED",
+] as const;
+export type AdminRsvpStatusFilter = (typeof adminRsvpStatusFilters)[number];
 
 export const adminInviteeCategories = ["ADULT", "CHILD"] as const;
 export type AdminInviteeCategory = (typeof adminInviteeCategories)[number];
@@ -83,8 +89,20 @@ export class AdminDashboardInvitationMetricsDto {
 }
 
 export class AdminDashboardRsvpMetricsDto {
-  @ApiProperty({ minimum: 0, type: Number })
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description: "Unanswered invitations that need an RSVP.",
+  })
   pending: number;
+
+  @ApiProperty({
+    minimum: 0,
+    type: Number,
+    description:
+      "Unanswered invitations none of whose events asks for an RSVP. pending + notRequired + accepted + declined is the total.",
+  })
+  notRequired: number;
 
   @ApiProperty({ minimum: 0, type: Number })
   accepted: number;
@@ -107,6 +125,13 @@ export class AdminDashboardEventDto {
 export class AdminDashboardExpectedByEventDto {
   @ApiProperty({ type: () => AdminDashboardEventDto })
   event: AdminDashboardEventDto;
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      "False when the event does not ask for an RSVP; its pending counts are then 0.",
+  })
+  rsvpRequired: boolean;
 
   @ApiProperty({
     minimum: 0,
@@ -217,8 +242,8 @@ export class AdminInvitationListQueryDto {
   @ApiPropertyOptional({ enum: adminInvitationStatuses, type: String })
   status?: AdminInvitationStatus;
 
-  @ApiPropertyOptional({ enum: adminRsvpStatuses, type: String })
-  rsvpStatus?: AdminRsvpStatus;
+  @ApiPropertyOptional({ enum: adminRsvpStatusFilters, type: String })
+  rsvpStatus?: AdminRsvpStatusFilter;
 
   @ApiPropertyOptional({ enum: adminInvitationSideFilters, type: String })
   side?: AdminInvitationSideFilter;
@@ -303,6 +328,13 @@ export class AdminInvitationListItemDto {
     type: String,
   })
   rsvpStatus?: AdminRsvpStatus;
+
+  @ApiPropertyOptional({
+    description:
+      "False when none of the invitation's events asks for an RSVP. Omitted for INVITATION_MANAGER.",
+    type: Boolean,
+  })
+  rsvpRequired?: boolean;
 
   @ApiProperty({ minimum: 0, type: Number })
   inviteeCount: number;
@@ -395,8 +427,8 @@ export class AdminInvitationListResponseDto {
 }
 
 export class AdminRsvpListQueryDto {
-  @ApiPropertyOptional({ enum: adminRsvpStatuses, type: String })
-  status?: AdminRsvpStatus;
+  @ApiPropertyOptional({ enum: adminRsvpStatusFilters, type: String })
+  status?: AdminRsvpStatusFilter;
 
   @ApiPropertyOptional({ format: "uuid", type: String })
   eventId?: string;
@@ -440,6 +472,12 @@ export class AdminRsvpListItemDto {
 
   @ApiProperty({ enum: adminRsvpStatuses, type: String })
   status: AdminRsvpStatus;
+
+  @ApiProperty({
+    type: Boolean,
+    description: "False when none of the invitation's events asks for an RSVP.",
+  })
+  rsvpRequired: boolean;
 
   @ApiProperty({ minimum: 1, type: Number })
   version: number;
@@ -764,6 +802,13 @@ export class AdminInvitationDetailDto {
       "Owner only. Manual RSVP reminder confirmations, newest first.",
   })
   reminderSentAt?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "False when none of the invitation's events asks for an RSVP. Omitted for INVITATION_MANAGER.",
+    type: Boolean,
+  })
+  rsvpRequired?: boolean;
 
   @ApiProperty({ format: "uuid", type: String })
   id: string;

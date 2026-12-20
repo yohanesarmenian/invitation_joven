@@ -30,8 +30,10 @@ export function StatusTabs<T extends string | undefined>({
         // Wraps onto a second row on phones: every status stays visible, none scrolls away.
         // Wrapped rows fill the width, so the pill reads as even rows, not a ragged block.
         "h-auto min-h-9 max-w-full flex-wrap justify-start max-sm:w-full max-sm:*:grow",
-        options.length === 4 &&
+        options.length >= 4 &&
           "@min-[20rem]:@max-[32rem]:grid @min-[20rem]:@max-[32rem]:w-full @min-[20rem]:@max-[32rem]:grid-cols-2 @min-[20rem]:@max-[32rem]:*:h-auto @min-[20rem]:@max-[32rem]:*:min-h-[30px] @min-[20rem]:@max-[32rem]:*:px-1 @min-[20rem]:@max-[32rem]:*:whitespace-normal",
+        // A fifth tab: "Semua" takes the full first row, the rest pair up below.
+        options.length === 5 && "@min-[20rem]:@max-[32rem]:*:first:col-span-2",
       )}
     >
       {options.map(([status, text, count]) => (

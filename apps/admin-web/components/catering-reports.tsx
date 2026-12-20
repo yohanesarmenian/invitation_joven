@@ -27,6 +27,7 @@ import { ActionFeedback } from "./action-feedback";
 import { cn } from "../lib/utils";
 import { InfoTip } from "./info-tip";
 import { LoadError } from "./page-error";
+import { RsvpStatusBadge } from "./status-badge";
 import { Button } from "./ui/button";
 import { FormSelect } from "./form-select";
 import { Card } from "./ui/card";
@@ -54,11 +55,18 @@ type Column<Row> = {
   value: (row: Row, index: number) => ReactNode;
 };
 
+// Snapshots taken before the flag existed have no `rsvpRequired`; they read as asking for RSVP.
+const rsvpCount = (event: { rsvpRequired?: boolean }, value: number) =>
+  event.rsvpRequired === false ? (
+    <RsvpStatusBadge status="PENDING" rsvpRequired={false} />
+  ) : (
+    value
+  );
 const liveColumns: Column<CateringLive["totals"]["events"][number]>[] = [
   {
     label: "Dari RSVP",
     tip: "Orang yang diperkirakan hadir di acara ini menurut jawaban RSVP.",
-    value: (event) => event.rsvpExpected,
+    value: (event) => rsvpCount(event, event.rsvpExpected),
   },
   {
     label: "Penyesuaian",
@@ -76,7 +84,7 @@ const simpleLiveColumns: typeof liveColumns = [
   {
     label: "Perkiraan orang",
     tip: "Orang yang diperkirakan hadir di acara ini menurut jawaban RSVP.",
-    value: (event) => event.expected,
+    value: (event) => rsvpCount(event, event.expected),
   },
 ];
 
@@ -237,6 +245,7 @@ function HouseholdTotals({
     ["Hadir", data.accepted],
     ["Tidak hadir", data.declined],
     ["Belum menjawab", data.pending],
+    ...(data.notRequired ? ([["Tanpa RSVP", data.notRequired]] as const) : []),
   ] as const;
   const stat = (label: string, value: number) => (
     // The number reads first; the label stays first in the DOM, as dl needs.

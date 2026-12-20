@@ -34,6 +34,12 @@ export class PublicInvitationEventDto {
 
   @ApiProperty({ nullable: true, type: String })
   googleMapsUrl: string | null;
+
+  @ApiProperty({
+    type: Boolean,
+    description: "False when the guest is not asked to RSVP for this event.",
+  })
+  rsvpRequired: boolean;
 }
 
 export class PublicInvitationInviteeDto {
@@ -71,9 +77,17 @@ export class PublicInvitationDto {
   greetingName: string | null;
 
   @ApiProperty({
+    type: Boolean,
+    description:
+      "True when at least one listed event asks for an RSVP. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED.",
+  })
+  rsvpRequired: boolean;
+
+  @ApiProperty({
     format: "date-time",
     nullable: true,
     type: String,
+    description: "Null when no deadline applies, including when rsvpRequired is false.",
   })
   rsvpDeadlineAt: string | null;
 

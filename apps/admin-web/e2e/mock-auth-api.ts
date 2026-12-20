@@ -171,6 +171,7 @@ createServer(async (request, response) => {
     // INVITATION_MANAGER responses omit RSVP, message, check-in, and open-tracking data.
     const hidden = new Set([
       "rsvpStatus",
+      "rsvpRequired",
       "rsvp",
       "messages",
       "checkinPasses",
@@ -234,6 +235,7 @@ createServer(async (request, response) => {
     if (session.email === "dashboard-slow@example.com")
       await new Promise((resolve) => setTimeout(resolve, 1800));
     const empty = session.email === "dashboard-empty@example.com";
+    const noRsvp = session.email.startsWith("no-rsvp");
     response.end(
       JSON.stringify({
         invitations: {
@@ -242,10 +244,12 @@ createServer(async (request, response) => {
           archived: empty ? 0 : 2,
           openedActive: empty ? 0 : 12,
         },
+        // no-rsvp-*: one unanswered invitation is invited only to the ceremony, which asks for no RSVP.
         rsvp: {
-          pending: empty ? 0 : 3,
+          pending: empty ? 0 : noRsvp ? 2 : 3,
           accepted: empty ? 0 : 9,
           declined: empty ? 0 : 4,
+          notRequired: noRsvp ? 1 : 0,
         },
         expectedByEvent: empty
           ? []
@@ -256,11 +260,12 @@ createServer(async (request, response) => {
                   slug: "ceremony",
                   name: "Wedding ceremony",
                 },
+                rsvpRequired: !noRsvp,
                 expectedAttendeeCount: 11,
                 acceptedInvitations: 5,
-                pendingInvitations: 3,
-                pendingEstimate: 7,
-                estimatedTotal: 18,
+                pendingInvitations: noRsvp ? 0 : 3,
+                pendingEstimate: noRsvp ? 0 : 7,
+                estimatedTotal: noRsvp ? 11 : 18,
               },
               {
                 event: {
@@ -268,6 +273,7 @@ createServer(async (request, response) => {
                   slug: "reception",
                   name: "Reception",
                 },
+                rsvpRequired: true,
                 expectedAttendeeCount: 6,
                 acceptedInvitations: 4,
                 pendingInvitations: 0,

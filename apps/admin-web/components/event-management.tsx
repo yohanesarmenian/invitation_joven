@@ -28,6 +28,7 @@ import { MaterialBadge, publishedMaterialVisibility } from "./event-overview";
 import { PageHeader } from "./page-header";
 import { InfoTip } from "./info-tip";
 import { useUnsavedChanges } from "./unsaved-changes";
+import { RsvpStatusBadge } from "./status-badge";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -80,6 +81,7 @@ const empty = (): api.EventFields => ({
   googleMapsUrl: null,
   displayOrder: 0,
   isActive: true,
+  rsvpRequired: true,
 });
 const fieldsOf = (row: api.ManagedEvent): api.EventFields => ({
   slug: row.slug,
@@ -92,6 +94,7 @@ const fieldsOf = (row: api.ManagedEvent): api.EventFields => ({
   googleMapsUrl: row.googleMapsUrl,
   displayOrder: row.displayOrder,
   isActive: row.isActive,
+  rsvpRequired: row.rsvpRequired,
 });
 const messages: Record<string, string> = {
   EVENT_VERSION_CONFLICT:
@@ -136,6 +139,17 @@ const visibleMaterial = (overview?: api.EventOverview) =>
     (state) => state === "published" || state === "changed",
   );
 
+/** The confirmation a save needs first. An inactive event asks for no RSVP anyway, so deactivating wins. */
+export function confirmationFor(
+  saved: api.ManagedEvent | null,
+  draft: api.EventFields,
+) {
+  if (saved?.isActive && !draft.isActive) return "deactivate";
+  if (saved?.rsvpRequired && !draft.rsvpRequired && saved.usage.rsvps > 0)
+    return "stopRsvp";
+  return null;
+}
+
 function EventStatus({ active }: { active: boolean }) {
   return active ? (
     <Badge variant="outline">Aktif</Badge>
@@ -172,6 +186,10 @@ export function EventManagement({
   );
   const [busy, setBusy] = useState(false);
   const [deactivating, setDeactivating] = useState<{
+    startsAt: string | null;
+    endsAt: string | null;
+  } | null>(null);
+  const [stoppingRsvp, setStoppingRsvp] = useState<{
     startsAt: string | null;
     endsAt: string | null;
   } | null>(null);
@@ -450,9 +468,12 @@ export function EventManagement({
       );
       return;
     }
-    // Deactivating asks first; the request only starts from the dialog's confirm.
-    if (saved?.isActive && !draft.isActive)
+    // Deactivating or stopping RSVP asks first; the request only starts from the dialog's confirm.
+    const confirmation = confirmationFor(saved, draft);
+    if (confirmation === "deactivate")
       return setDeactivating({ startsAt, endsAt });
+    if (confirmation === "stopRsvp")
+      return setStoppingRsvp({ startsAt, endsAt });
     await save(startsAt, endsAt);
   }
   async function save(startsAt: string | null, endsAt: string | null) {
@@ -695,7 +716,11 @@ export function EventManagement({
                     {facts?.activeEligibleHouseholds ?? "–"}
                   </TableCell>
                   <TableCell role="cell" className="text-right tabular-nums">
-                    {facts?.confirmedPeople ?? "–"}
+                    {event.rsvpRequired ? (
+                      (facts?.confirmedPeople ?? "–")
+                    ) : (
+                      <RsvpStatusBadge status="PENDING" rsvpRequired={false} />
+                    )}
                   </TableCell>
                   <TableCell role="cell" className="hidden xl:table-cell">
                     {facts ? (
@@ -1011,6 +1036,25 @@ export function EventManagement({
                       </FieldDescription>
                     ) : null}
                   </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Field orientation="horizontal">
+                      <Checkbox
+                        id="managed-rsvpRequired"
+                        checked={draft.rsvpRequired}
+                        aria-describedby="event-rsvp-help"
+                        onCheckedChange={(v) =>
+                          change("rsvpRequired", v === true)
+                        }
+                      />
+                      <FieldLabel htmlFor="managed-rsvpRequired">
+                        Perlu RSVP
+                      </FieldLabel>
+                    </Field>
+                    <FieldDescription id="event-rsvp-help">
+                      Jika aktif, tamu acara ini diminta mengonfirmasi
+                      kehadiran.
+                    </FieldDescription>
+                  </div>
                 </FieldSet>
               </FieldSet>
               {saved ? (
@@ -1110,6 +1154,28 @@ export function EventManagement({
             {saved.name} tidak lagi muncul di pilihan undangan baru, template
             Excel, dan tampilan awal laporan perencanaan, tetapi riwayatnya
             tetap tersedia.
+          </p>
+        </ConfirmationDialog>
+      ) : null}
+      {stoppingRsvp && saved ? (
+        <ConfirmationDialog
+          id="stop-rsvp-title"
+          describedBy="stop-rsvp-description"
+          heading={`Matikan RSVP untuk ${saved.name}?`}
+          confirmLabel="Matikan RSVP"
+          pendingLabel="Menyimpan…"
+          pending={busy}
+          onCancel={() => setStoppingRsvp(null)}
+          onConfirm={() => {
+            if (submission.current) return;
+            void save(stoppingRsvp.startsAt, stoppingRsvp.endsAt).finally(() =>
+              setStoppingRsvp(null),
+            );
+          }}
+        >
+          <p>
+            {saved.usage.rsvps} jawaban RSVP untuk acara ini tetap tersimpan
+            sebagai riwayat. Tamu tidak akan diminta menjawab lagi.
           </p>
         </ConfirmationDialog>
       ) : null}

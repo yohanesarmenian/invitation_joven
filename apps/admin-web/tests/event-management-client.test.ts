@@ -18,6 +18,7 @@ const fields: EventFields = {
   googleMapsUrl: null,
   displayOrder: 1,
   isActive: true,
+  rsvpRequired: true,
 };
 const row = {
   ...fields,

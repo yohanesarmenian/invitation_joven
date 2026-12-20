@@ -9,7 +9,9 @@ import {
 const deadline = new Date("2027-01-09T07:00:00.000Z");
 const before = new Date("2027-01-09T06:59:59.000Z");
 const after = new Date("2027-01-09T07:00:01.000Z");
+const rsvpEvent = { event: { isActive: true, rsvpRequired: true } };
 const open = {
+  invitationEvents: [rsvpEvent],
   rsvp: null,
   rsvpDeadlineAt: null,
   status: InvitationStatus.ACTIVE,
@@ -53,6 +55,25 @@ describe("reminderBlockedReason", () => {
       ).toBe("ANSWERED");
     },
   );
+
+  it("blocks an invitation whose events ask for no RSVP", () => {
+    const noRsvp = { event: { isActive: true, rsvpRequired: false } };
+    const inactiveRsvp = { event: { isActive: false, rsvpRequired: true } };
+    expect(
+      reminderBlockedReason(
+        before,
+        { ...open, invitationEvents: [noRsvp, inactiveRsvp] },
+        deadline,
+      ),
+    ).toBe("RSVP_NOT_REQUIRED");
+    expect(
+      reminderBlockedReason(
+        before,
+        { ...open, invitationEvents: [noRsvp, rsvpEvent] },
+        deadline,
+      ),
+    ).toBeNull();
+  });
 
   it("blocks after the general deadline", () => {
     expect(reminderBlockedReason(after, open, deadline)).toBe(

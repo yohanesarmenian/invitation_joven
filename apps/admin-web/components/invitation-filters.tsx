@@ -75,7 +75,12 @@ export function InvitationFilters({
   /** OWNER only: the message template filter. */
   templates?: TemplateOption[];
   /** Absent for admin undangan, who sees no RSVP or open tracking. */
-  rsvp?: { pending: number; accepted: number; declined: number };
+  rsvp?: {
+    pending: number;
+    accepted: number;
+    declined: number;
+    notRequired: number;
+  };
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -165,6 +170,10 @@ export function InvitationFilters({
             ["PENDING", "Belum menjawab", rsvp.pending],
             ["ACCEPTED", "Hadir", rsvp.accepted],
             ["DECLINED", "Tidak hadir", rsvp.declined],
+            // Only when an event skips RSVP, so most weddings keep the 2 × 2 phone grid.
+            ...(rsvp.notRequired || shown.rsvpStatus === "NOT_REQUIRED"
+              ? ([["NOT_REQUIRED", "Tanpa RSVP", rsvp.notRequired]] as const)
+              : []),
           ]}
           href={(rsvpStatus) => listHref({ ...query, rsvpStatus }, 1)}
           onChange={(rsvpStatus) => apply({ rsvpStatus: rsvpStatus ?? "" })}

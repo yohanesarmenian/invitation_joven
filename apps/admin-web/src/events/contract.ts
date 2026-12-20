@@ -28,6 +28,7 @@ export function isManagedEvent(v: unknown): v is ManagedEvent {
     integer(v.version) &&
     Number(v.version) > 0 &&
     typeof v.isActive === "boolean" &&
+    typeof v.rsvpRequired === "boolean" &&
     object(v.usage) &&
     [v.usage.invitations, v.usage.rsvps, v.usage.checkins].every(integer)
   );

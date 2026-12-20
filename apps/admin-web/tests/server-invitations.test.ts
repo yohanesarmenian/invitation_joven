@@ -87,6 +87,13 @@ it.each([
   { ...list, overview: { ...list.overview, opened: 7 } },
   {
     ...list,
+    overview: {
+      ...list.overview,
+      rsvp: { ...list.overview.rsvp, notRequired: 1 },
+    },
+  },
+  {
+    ...list,
     publicInvitationOrigin: "https://invite.example.invalid/i/example",
   },
   {

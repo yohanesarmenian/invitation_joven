@@ -660,7 +660,7 @@ describe("OWNER reporting with PostgreSQL", () => {
     await setSide(declined!, "BRIDE");
     try {
       const result = await get(`/api/admin/reports/summary?eventId=${eventId}`);
-      const zero = { pending: 0, accepted: 0, declined: 0 };
+      const zero = { pending: 0, notRequired: 0, accepted: 0, declined: 0 };
       expect(result.json().sides).toEqual([
         {
           ...zero,
@@ -858,11 +858,11 @@ describe("OWNER reporting with PostgreSQL", () => {
         rsvpId: expect.any(String),
         adultCount: 1,
         childCount: 2,
-        eventCounts: [{ eventId, expectedAttendeeCount: 3 }],
+        eventCounts: [{ eventId, rsvpRequired: true, expectedAttendeeCount: 3 }],
       }),
       expect.objectContaining({
         displayName: "Accepted B",
-        eventCounts: [{ eventId, expectedAttendeeCount: 4 }],
+        eventCounts: [{ eventId, rsvpRequired: true, expectedAttendeeCount: 4 }],
       }),
     ]);
     const pending = await list(`rsvpStatus=PENDING&eventId=${eventId}`);
@@ -889,8 +889,9 @@ describe("OWNER reporting with PostgreSQL", () => {
         (row: { displayName: string }) => row.displayName === "Accepted A",
       ).eventCounts,
     ).toEqual([
-      { eventId, expectedAttendeeCount: 3 },
-      { eventId: otherEventId, expectedAttendeeCount: 1 },
+      { eventId, rsvpRequired: true, expectedAttendeeCount: 3 },
+      // An inactive event never asks for an RSVP.
+      { eventId: otherEventId, rsvpRequired: false, expectedAttendeeCount: 1 },
     ]);
     for (const status of ["accepted", "MAYBE", ""])
       expect(
@@ -1249,5 +1250,48 @@ describe("OWNER reporting with PostgreSQL", () => {
     expect((await get(path, "")).statusCode).toBe(401);
     expect((await get(`${path}?eventId=invalid`)).statusCode).toBe(400);
     expect((await get(`${path}?page=1`)).statusCode).toBe(400);
+  });
+  it("counts unanswered households of an event that asks for no RSVP apart from pending", async () => {
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { rsvpRequired: false },
+    });
+    try {
+      const rows = async (status: string) =>
+        (
+          await get(
+            `/api/admin/reports/households?rsvpStatus=${status}&eventId=${eventId}`,
+          )
+        ).json().items;
+      expect(await rows("PENDING")).toEqual([]);
+      expect(await rows("NOT_REQUIRED")).toEqual([
+        expect.objectContaining({
+          displayName: "No response",
+          rsvpStatus: "PENDING",
+          rsvpRequired: false,
+        }),
+      ]);
+      expect((await rows("ACCEPTED"))[0].eventCounts).toEqual([
+        { eventId, rsvpRequired: false, expectedAttendeeCount: 3 },
+      ]);
+
+      const summary = await get(`/api/admin/reports/summary?eventId=${eventId}`);
+      expect(
+        summary.json().sides.find(({ side }: { side: string | null }) => side === null),
+      ).toMatchObject({ pending: 0, notRequired: 1 });
+
+      const catering = (
+        await get(`/api/admin/reports/catering/live?eventId=${eventId}`)
+      ).json().totals;
+      expect(catering).toMatchObject({ pending: 0, notRequired: 1 });
+      expect(catering.events).toEqual([
+        expect.objectContaining({ id: eventId, rsvpRequired: false }),
+      ]);
+    } finally {
+      await prisma.event.update({
+        where: { id: eventId },
+        data: { rsvpRequired: true },
+      });
+    }
   });
 });

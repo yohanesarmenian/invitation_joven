@@ -53,7 +53,9 @@ function isOverview(v: unknown) {
         count(rsvp.pending) &&
         count(rsvp.accepted) &&
         count(rsvp.declined) &&
-        rsvp.pending + rsvp.accepted + rsvp.declined === v.households)) &&
+        count(rsvp.notRequired) &&
+        rsvp.pending + rsvp.accepted + rsvp.declined + rsvp.notRequired ===
+          v.households)) &&
     v.events.every(
       (event) =>
         object(event) &&

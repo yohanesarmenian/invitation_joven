@@ -45,6 +45,10 @@ export default async function RsvpsPage({
         ),
       ),
     ),
+    // Awaited before the tabs render: it decides whether the "Tanpa RSVP" tab shows at all.
+    notRequired: started(
+      getRsvps({ ...query, status: "NOT_REQUIRED", page: 1, pageSize: 1 }),
+    ),
   };
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -116,9 +120,13 @@ async function RsvpPageContent({
     events: ReturnType<typeof getRsvpEvents>;
     rsvps: ReturnType<typeof getRsvps>;
     counts: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
+    notRequired: ReturnType<typeof getRsvps>;
   };
 }) {
-  const events = await reads.events;
+  const [events, notRequired] = await Promise.all([
+    reads.events,
+    reads.notRequired,
+  ]);
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (events.kind !== "ready")
     return (
@@ -132,15 +140,21 @@ async function RsvpPageContent({
       <RsvpFilters
         events={events.data.events}
         query={query}
-        counts={Object.fromEntries(
-          tabStatuses.map((status, index) => [
-            status,
-            // Streams in: the tab counts never hold back the list.
-            <Suspense key={status} fallback={null}>
-              <TabCount read={reads.counts} index={index} />
-            </Suspense>,
-          ]),
-        )}
+        counts={{
+          ...Object.fromEntries(
+            tabStatuses.map((status, index) => [
+              status,
+              // Streams in: the tab counts never hold back the list.
+              <Suspense key={status} fallback={null}>
+                <TabCount read={reads.counts} index={index} />
+              </Suspense>,
+            ]),
+          ),
+          NOT_REQUIRED:
+            notRequired.kind === "ready"
+              ? notRequired.data.page.totalItems
+              : undefined,
+        }}
       />
       {/* Unkeyed: a filter change keeps the old list, dimmed, until the new one lands. */}
       <Suspense
