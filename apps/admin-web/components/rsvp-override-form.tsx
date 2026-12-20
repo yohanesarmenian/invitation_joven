@@ -40,6 +40,16 @@ import {
 } from "./ui/sheet";
 
 type Rsvp = AdminRsvpDetailResponse["rsvp"];
+type SavedAnswer = Pick<
+  Rsvp,
+  "status" | "attendees" | "eventSelections" | "dietaryNotes"
+>;
+const NO_ANSWER: SavedAnswer = {
+  status: "PENDING",
+  attendees: [],
+  eventSelections: [],
+  dietaryNotes: null,
+};
 type Invitation = AdminInvitationDetailResponse["invitation"];
 type OverrideStatus = OverrideAdminRsvpRequest["status"];
 type AttendeeType = OverrideAdminRsvpRequest["attendees"][number]["type"];
@@ -59,7 +69,6 @@ const REASON_LIMIT = 500;
 // Floated so the legend sits inside the fieldset border instead of straddling it.
 const legendClass = "float-left w-full font-semibold text-primary";
 const cpLength = (value: string) => Array.from(value).length;
-const reloadDetail = (rsvpId: string) => `/rsvps/${rsvpId}`;
 const nullableText = (value: string) => {
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
@@ -69,7 +78,7 @@ export function codePointCount(value: string) {
   return cpLength(value);
 }
 
-function statusLabel(status: Rsvp["status"]) {
+function statusLabel(status: SavedAnswer["status"]) {
   return status === "ACCEPTED"
     ? "Hadir"
     : status === "DECLINED"
@@ -77,13 +86,13 @@ function statusLabel(status: Rsvp["status"]) {
       : "Belum menjawab";
 }
 
-function currentQuantity(rsvp: Rsvp, type: AttendeeType) {
+function currentQuantity(rsvp: SavedAnswer, type: AttendeeType) {
   return rsvp.attendees
     .filter((attendee) => attendee.type === type)
     .reduce((total, attendee) => total + attendee.quantity, 0);
 }
 
-function currentTotal(rsvp: Rsvp) {
+function currentTotal(rsvp: SavedAnswer) {
   return rsvp.attendees.reduce((sum, attendee) => sum + attendee.quantity, 0);
 }
 
@@ -99,7 +108,7 @@ function attendeeTotal(
   );
 }
 
-function selectedNamed(rsvp: Rsvp) {
+function selectedNamed(rsvp: SavedAnswer) {
   return rsvp.attendees
     .filter(
       (attendee) => attendee.type === "NAMED_INVITEE" && attendee.inviteeId,
@@ -108,7 +117,7 @@ function selectedNamed(rsvp: Rsvp) {
     .filter((id, index, all) => all.indexOf(id) === index);
 }
 
-function namedInviteeOptions(invitation: Invitation, rsvp: Rsvp) {
+function namedInviteeOptions(invitation: Invitation, rsvp: SavedAnswer) {
   const rows = new Map<
     string,
     { id: string; label: string; inactive: boolean }
@@ -131,23 +140,28 @@ function namedInviteeOptions(invitation: Invitation, rsvp: Rsvp) {
   return [...rows.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** Sessions that take an RSVP answer; the server refuses selections for any other. */
+function answerableEvents(invitation: Invitation) {
+  return invitation.eligibility.filter((entry) => entry.rsvpRequired);
+}
+
 function initialEvents(
   invitation: Invitation,
-  rsvp: Rsvp,
+  rsvp: SavedAnswer,
 ): Record<string, EventField> {
   const current = new Map(
     rsvp.eventSelections.map((selection) => [selection.event.id, selection]),
   );
   const total = currentTotal(rsvp);
   return Object.fromEntries(
-    invitation.eligibility.map(({ event }) => {
+    answerableEvents(invitation).map(({ event }) => {
       const persisted = current.get(event.id);
       return [
         event.id,
         {
           attending: persisted?.attending ?? false,
           expectedAttendeeCount: String(
-            persisted?.expectedAttendeeCount ?? total,
+            persisted?.expectedAttendeeCount ?? (total || ""),
           ),
         },
       ];
@@ -156,7 +170,8 @@ function initialEvents(
 }
 
 export function prepareOverridePayload(input: {
-  rsvp: Rsvp;
+  /** Null writes the first answer and fails if one was saved meanwhile. */
+  expectedVersion: number | null;
   status: OverrideStatus;
   selectedNamedIds: string[];
   plusOneQuantity: string;
@@ -185,7 +200,7 @@ export function prepareOverridePayload(input: {
             attendees: [],
             dietaryNotes: null,
             eventSelections: [],
-            expectedVersion: input.rsvp.version,
+            expectedVersion: input.expectedVersion,
             overrideReason: reason,
             status: "DECLINED",
           },
@@ -249,7 +264,7 @@ export function prepareOverridePayload(input: {
           attendees,
           dietaryNotes,
           eventSelections,
-          expectedVersion: input.rsvp.version,
+          expectedVersion: input.expectedVersion,
           overrideReason: reason,
           status: "ACCEPTED",
         },
@@ -267,14 +282,16 @@ function resultMessage(result: OverrideRsvpResult) {
 type OverrideProps = {
   csrfToken: string;
   invitation: Invitation;
-  rsvp: Rsvp;
+  /** Null when nobody has answered yet: the sheet records the first answer. */
+  rsvp: Rsvp | null;
+  expectedVersion: number | null;
 };
 
 export function RsvpOverrideForm(props: OverrideProps) {
   const router = useRouter();
   return (
     <OverrideEditor
-      key={`${props.rsvp.id}:${props.rsvp.version}`}
+      key={`${props.invitation.id}:${props.expectedVersion}`}
       {...props}
       onSaved={() => {
         toast.success("RSVP disimpan.");
@@ -287,9 +304,14 @@ export function RsvpOverrideForm(props: OverrideProps) {
 function OverrideEditor({
   csrfToken,
   invitation,
-  rsvp,
+  rsvp: detail,
+  expectedVersion,
   onSaved,
 }: OverrideProps & { onSaved: () => void }) {
+  const rsvp: SavedAnswer = detail ?? NO_ANSWER;
+  const answered = rsvp.status !== "PENDING";
+  const guestAnswer = answered && detail?.submittedByAdmin === false;
+  const verb = answered ? "Ubah" : "Isi";
   const token = useRef(csrfToken);
   const notice = useRef<HTMLDivElement>(null);
   const firstInvalid = useRef<HTMLFormElement>(null);
@@ -330,8 +352,8 @@ function OverrideEditor({
   const [initialValues] = useState(values);
   useDraftProtection(expanded && values !== initialValues);
   const namedOptions = useMemo(
-    () => namedInviteeOptions(invitation, rsvp),
-    [invitation, rsvp],
+    () => namedInviteeOptions(invitation, detail ?? NO_ANSWER),
+    [invitation, detail],
   );
   const reasonCount = cpLength(overrideReason.trim());
   const dietaryCount = cpLength(dietaryNotes.trim());
@@ -370,7 +392,7 @@ function OverrideEditor({
 
   function validate() {
     const prepared = prepareOverridePayload({
-      rsvp,
+      expectedVersion,
       status,
       selectedNamedIds,
       plusOneQuantity,
@@ -432,7 +454,9 @@ function OverrideEditor({
     }
     if (result.kind === "conflict") {
       feedback(
-        "RSVP ini sudah berubah sejak Anda membukanya. Muat ulang detail RSVP untuk melihat versi terbaru.",
+        answered
+          ? "RSVP ini sudah berubah sejak Anda membukanya. Muat ulang detail RSVP untuk melihat versi terbaru."
+          : "Undangan ini baru saja dijawab. Muat ulang untuk melihat jawaban terbaru sebelum mengubahnya.",
         true,
       );
       return;
@@ -448,17 +472,20 @@ function OverrideEditor({
         type="button"
         variant="secondary"
       >
-        Ubah RSVP
+        {verb} RSVP
       </Button>
       <Sheet open={expanded} onOpenChange={setExpanded}>
         <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
           <SheetHeader className="border-b">
             <SheetTitle className="text-lg font-semibold">
-              Ubah RSVP sebagai pemilik
+              {verb} RSVP sebagai pemilik
             </SheetTitle>
             <SheetDescription>
-              Ganti RSVP yang tersimpan. Pemilik dapat melewati batas waktu
-              RSVP; aturan RSVP lainnya tetap berlaku.
+              {answered
+                ? "Ganti RSVP yang tersimpan."
+                : "Catat jawaban yang Anda terima dari tamu."}{" "}
+              Pemilik dapat melewati batas waktu RSVP; aturan RSVP lainnya tetap
+              berlaku.
             </SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-4 p-4">
@@ -469,8 +496,14 @@ function OverrideEditor({
                   action={
                     reload && (
                       <Button asChild size="sm" variant="secondary">
-                        <a href={reloadDetail(rsvp.id)}>
-                          Muat ulang detail RSVP
+                        <a
+                          href={
+                            detail
+                              ? `/rsvps/${detail.id}`
+                              : `/invitations/${invitation.id}?tab=aktivitas`
+                          }
+                        >
+                          {detail ? "Muat ulang detail RSVP" : "Muat ulang"}
                         </a>
                       </Button>
                     )
@@ -482,16 +515,30 @@ function OverrideEditor({
             </div>
             <form
               id={`${idBase}-form`}
-              aria-label="Ubah RSVP sebagai pemilik"
+              aria-label={`${verb} RSVP sebagai pemilik`}
               className="grid grid-cols-1 gap-4"
               noValidate
               onSubmit={requestConfirmation}
               ref={firstInvalid}
             >
-              <FieldDescription>
-                Catatan tamu (hanya baca):{" "}
-                {rsvp.guestNote ?? "Tidak ada catatan tamu"}.
-              </FieldDescription>
+              {guestAnswer && (
+                <ActionFeedback
+                  tone="warning"
+                  data-testid="guest-answer-notice"
+                >
+                  Tamu sudah menjawab sendiri: {statusLabel(rsvp.status)}
+                  {rsvp.status === "ACCEPTED" &&
+                    `, ${currentTotal(rsvp)} orang`}
+                  . Menyimpan perubahan ini mengganti jawaban tamu, dan
+                  perubahan dicatat atas nama Anda.
+                </ActionFeedback>
+              )}
+              {detail && (
+                <FieldDescription>
+                  Catatan tamu (hanya baca):{" "}
+                  {detail.guestNote ?? "Tidak ada catatan tamu"}.
+                </FieldDescription>
+              )}
               <FieldSet
                 className="min-w-0 border-t pt-4"
                 disabled={locked || pending}
@@ -612,7 +659,7 @@ function OverrideEditor({
                     <FieldLegend className={legendClass}>
                       Pilihan acara yang dapat dihadiri
                     </FieldLegend>
-                    {invitation.eligibility.map(({ event }) => (
+                    {answerableEvents(invitation).map(({ event }) => (
                       <div
                         className="grid grid-cols-1 items-end gap-4 border-t py-3 first-of-type:border-t-0 sm:grid-cols-2"
                         key={event.id}
@@ -703,7 +750,7 @@ function OverrideEditor({
               )}
               <Field data-invalid={Boolean(errors.reason) || undefined}>
                 <FieldLabel htmlFor={`${idBase}-reason`}>
-                  Alasan perubahan
+                  {answered ? "Alasan perubahan" : "Sumber jawaban"}
                 </FieldLabel>
                 <Textarea
                   aria-describedby={
@@ -718,8 +765,10 @@ function OverrideEditor({
                   onChange={(event) => setOverrideReason(event.target.value)}
                 />
                 <FieldDescription id="reason-count">
-                  {reasonCount}/{REASON_LIMIT} karakter. Disimpan sebagai alasan
-                  perubahan terbaru oleh pemilik.
+                  {reasonCount}/{REASON_LIMIT} karakter.{" "}
+                  {answered
+                    ? "Disimpan sebagai alasan perubahan terbaru oleh pemilik."
+                    : "Misalnya: dikabari lewat telepon. Disimpan bersama jawaban ini."}
                 </FieldDescription>
                 {errors.reason && (
                   <FieldError id="reason-error">{errors.reason}</FieldError>
@@ -748,18 +797,23 @@ function OverrideEditor({
       </Sheet>
       {confirming && (
         <ConfirmationDialog
-          heading="Ubah RSVP?"
+          heading={answered ? "Ubah RSVP?" : "Simpan RSVP?"}
           id="rsvp-override-confirm-title"
           describedBy="rsvp-override-confirm-desc"
-          confirmLabel="Ubah RSVP"
+          confirmLabel={answered ? "Ubah RSVP" : "Simpan RSVP"}
           pending={pending}
-          pendingLabel="Mengubah…"
+          pendingLabel={answered ? "Mengubah…" : "Menyimpan…"}
           onCancel={() => setConfirming(false)}
           onConfirm={submitOverride}
         >
           <p>
-            RSVP yang tersimpan akan diganti, dan nama serta alasan Anda
-            dicatat. Batas jumlah tamu dan acara tetap berlaku.
+            {guestAnswer
+              ? "Jawaban yang dikirim tamu akan diganti"
+              : answered
+                ? "RSVP yang tersimpan akan diganti"
+                : "Jawaban ini dicatat sebagai RSVP undangan"}
+            , dan nama serta alasan Anda dicatat. Batas jumlah tamu dan acara
+            tetap berlaku.
           </p>
           <p>
             Status: {statusLabel(rsvp.status)} → {statusLabel(status)}.

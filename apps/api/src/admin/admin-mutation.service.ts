@@ -1563,6 +1563,7 @@ export class AdminMutationService {
               id: true,
               isActive: true,
               name: true,
+              rsvpRequired: true,
               slug: true,
             },
           },
@@ -1570,7 +1571,10 @@ export class AdminMutationService {
         where: { invitationId: invitation.id },
       });
 
-      return resultingRows.map((row) => ({ event: row.event }));
+      return resultingRows.map(({ event: { rsvpRequired, ...event } }) => ({
+        event,
+        rsvpRequired,
+      }));
     });
 
     return { eligibility };

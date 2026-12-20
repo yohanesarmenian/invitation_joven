@@ -137,6 +137,7 @@ type RsvpAttributionPolicy =
       mode: "ADMIN";
       attribution: AdminRsvpAttribution;
       onSiteVerification?: string;
+      excelImport?: true;
     };
 
 type RsvpLifecycleMutationResult = PublicRsvpMutationResult & {
@@ -669,6 +670,33 @@ export class PublicRsvpService {
     });
   }
 
+  /** First answer for an invitation the import transaction just created. */
+  async submitImportInTransaction(
+    tx: Prisma.TransactionClient,
+    command: Omit<SubmitAdminRsvpOverrideCommand, "expectedVersion">,
+  ): Promise<void> {
+    const invitation = await lockInvitationForAdminRsvp(
+      tx,
+      command.invitationId,
+    );
+    await this.submitRsvpForLockedInvitation(
+      tx,
+      invitation,
+      { ...command, expectedVersion: null },
+      {
+        attributionPolicy: {
+          mode: "ADMIN",
+          excelImport: true,
+          attribution: {
+            submittedByAdminUserId: command.submittedByAdminUserId,
+            adminOverrideReason: command.overrideReason,
+          },
+        },
+        enforceDeadline: false,
+      },
+    );
+  }
+
   async submitPublicRsvp(
     command: SubmitPublicRsvpCommand,
   ): Promise<PublicRsvpMutationResult> {
@@ -951,7 +979,10 @@ export class PublicRsvpService {
           ? policy.attributionPolicy.mode === "ADMIN" &&
             policy.attributionPolicy.onSiteVerification
             ? "ON_SITE_RSVP"
-            : "OWNER_OVERRIDE"
+            : policy.attributionPolicy.mode === "ADMIN" &&
+                policy.attributionPolicy.excelImport
+              ? "EXCEL_IMPORT"
+              : "OWNER_OVERRIDE"
           : !before ||
               (before.values.status === RSVPStatus.PENDING &&
                 before.submittedAt === null)

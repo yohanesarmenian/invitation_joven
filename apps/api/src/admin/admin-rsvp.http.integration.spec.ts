@@ -6,6 +6,7 @@ import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify";
+import ExcelJS from "exceljs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "../app.module.js";
 import { configureApp } from "../app.setup.js";
@@ -38,6 +39,8 @@ const tokenService = new AdminSessionTokenService();
 type OwnerSession = Awaited<ReturnType<typeof createOwnerAndSession>>;
 
 async function cleanDatabase() {
+  await prisma.walkinRegistration.deleteMany();
+  await prisma.receptionAction.deleteMany();
   await prisma.checkinRecord.deleteMany();
   await prisma.guestImportPreview.deleteMany();
   await prisma.adminActivityEvent.deleteMany();
@@ -665,8 +668,24 @@ describe("admin RSVP HTTP integration", () => {
       url: `/api/admin/invitations/${invitation.id}/rsvp`,
     });
     const ownerBody = ownerOverride.json();
+    const adminConfirmed = async () => {
+      const list = await app.inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: "/api/admin/rsvps?status=ADMIN_CONFIRMED",
+      });
+      expect(list.statusCode, list.body).toBe(200);
+      return {
+        ids: list.json().items.map((item: { id: string }) => item.id),
+        total: list.json().page.totalItems,
+      };
+    };
 
     expect(ownerOverride.statusCode).toBe(200);
+    expect(await adminConfirmed()).toEqual({
+      ids: [ownerBody.rsvp.id],
+      total: 1,
+    });
     expect(ownerBody.rsvp).toMatchObject({
       overrideReason: "Guest replied by phone",
       submittedByAdmin: true,
@@ -752,6 +771,8 @@ describe("admin RSVP HTTP integration", () => {
     expect(afterPublic.guestNote).toBe("Public update must preserve this");
     expect(afterPublic.submittedByAdminUserId).toBeNull();
     expect(afterPublic.adminOverrideReason).toBeNull();
+    // The guest's own answer leaves the Dikonfirmasi Admin filter.
+    expect(await adminConfirmed()).toEqual({ ids: [], total: 0 });
     expect(
       afterPublic.checkinPasses.filter((pass) => pass.status === "ACTIVE"),
     ).toHaveLength(0);
@@ -789,6 +810,7 @@ describe("admin RSVP HTTP integration", () => {
       url: `/api/admin/invitations/${invitation.id}/rsvp`,
     });
     expect(laterOwnerOverride.statusCode).toBe(200);
+    expect((await adminConfirmed()).total).toBe(1);
     expect(laterOwnerOverride.json().rsvp).toMatchObject({
       overrideReason: "Guest called again",
       submittedByAdmin: true,
@@ -1115,5 +1137,393 @@ describe("admin RSVP HTTP integration", () => {
       },
     });
     expect(selection === null || eligibility !== null).toBe(true);
+  });
+
+  it("fills a first RSVP for OWNER only once, races a guest, and keeps archive, restore and walk-in rules", async () => {
+    const session = await createOwnerAndSession();
+    const [blessing, reception] = [await createEvent(1), await createEvent(2)];
+    const { invitation, publicCredential } = await createInvitation(
+      credentialService,
+      { eventIds: [blessing.id, reception.id] },
+    );
+    await prisma.invitation.update({
+      data: { allowPlusOne: true, maxAdditionalChildren: 2 },
+      where: { id: invitation.id },
+    });
+    const invitee = await createInvitee({
+      displayOrder: 0,
+      fullName: "Race First Guest",
+      invitationId: invitation.id,
+    });
+    const url = `/api/admin/invitations/${invitation.id}/rsvp`;
+    const ownerFirst = {
+      ...acceptedPayload({
+        eventId: blessing.id,
+        expectedVersion: null,
+        inviteeId: invitee.id,
+      }),
+      overrideReason: "Dikonfirmasi lewat telepon",
+    };
+    const [guest, owner] = await Promise.all([
+      app.inject({
+        method: "PUT",
+        payload: {
+          attendees: [],
+          eventSelections: [],
+          expectedVersion: null,
+          status: "DECLINED",
+        },
+        url: `/api/public/invitations/${publicCredential}/rsvp`,
+      }),
+      app.inject({
+        headers: ownerHeaders(session),
+        method: "PUT",
+        payload: ownerFirst,
+        url,
+      }),
+    ]);
+    expect([guest.statusCode, owner.statusCode].sort()).toEqual([200, 409]);
+    const loser = guest.statusCode === 409 ? guest : owner;
+    expect(loser.json()).toMatchObject({
+      error: { code: "RSVP_VERSION_CONFLICT" },
+    });
+    const winner = await prisma.rSVP.findUniqueOrThrow({
+      include: { attendees: true, changes: true, eventSelections: true },
+      where: { invitationId: invitation.id },
+    });
+    // The losing write left nothing behind.
+    expect(winner.version).toBe(1);
+    expect(winner.changes).toHaveLength(1);
+    const guestWon = guest.statusCode === 200;
+    expect(winner.status).toBe(
+      guestWon ? RSVPStatus.DECLINED : RSVPStatus.ACCEPTED,
+    );
+    expect(winner.changes[0]!.action).toBe(
+      guestWon ? "INITIAL_SUBMISSION" : "OWNER_OVERRIDE",
+    );
+    expect(winner.submittedByAdminUserId).toBe(
+      guestWon ? null : session.owner.id,
+    );
+
+    // Create-only: a second first answer is refused, never silently replacing it.
+    const again = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: ownerFirst,
+      url,
+    });
+    expect(again.statusCode).toBe(409);
+    expect(
+      (await prisma.rSVP.findUniqueOrThrow({ where: { id: winner.id } }))
+        .version,
+    ).toBe(1);
+
+    // 2 at the first session and 4 at the second stay as entered.
+    const perSession = {
+      attendees: [
+        { inviteeId: invitee.id, quantity: 1, type: "NAMED_INVITEE" },
+        { quantity: 1, type: "PLUS_ONE" },
+        { quantity: 2, type: "ADDITIONAL_CHILD" },
+      ],
+      dietaryNotes: null,
+      eventSelections: [
+        { attending: true, eventId: blessing.id, expectedAttendeeCount: 2 },
+        { attending: true, eventId: reception.id, expectedAttendeeCount: 4 },
+      ],
+      expectedVersion: 1,
+      overrideReason: "Tamu mengubah jawaban lewat telepon",
+      status: "ACCEPTED",
+    };
+    const edited = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: perSession,
+      url,
+    });
+    expect(edited.statusCode, edited.body).toBe(200);
+    const counts = await prisma.rSVPEventSelection.findMany({
+      select: { eventId: true, expectedAttendeeCount: true },
+      where: { rsvpId: winner.id },
+    });
+    expect(
+      Object.fromEntries(
+        counts.map((c) => [c.eventId, c.expectedAttendeeCount]),
+      ),
+    ).toEqual({ [blessing.id]: 2, [reception.id]: 4 });
+
+    const archive = await app.inject({
+      headers: ownerHeaders(session),
+      method: "POST",
+      payload: {},
+      url: `/api/admin/invitations/${invitation.id}/archive`,
+    });
+    expect(archive.statusCode, archive.body).toBe(200);
+    const whileArchived = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: {
+        ...perSession,
+        expectedVersion: 2,
+        status: "DECLINED",
+        attendees: [],
+        eventSelections: [],
+      },
+      url,
+    });
+    expect(whileArchived.statusCode).toBe(409);
+    expect(
+      (await prisma.rSVP.findUniqueOrThrow({ where: { id: winner.id } }))
+        .status,
+    ).toBe(RSVPStatus.ACCEPTED);
+    const restore = await app.inject({
+      headers: ownerHeaders(session),
+      method: "POST",
+      payload: {},
+      url: `/api/admin/invitations/${invitation.id}/unarchive`,
+    });
+    expect(restore.statusCode, restore.body).toBe(200);
+    const afterRestore = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: {
+        ...perSession,
+        dietaryNotes: "Tanpa kacang",
+        expectedVersion: 2,
+      },
+      url,
+    });
+    expect(afterRestore.statusCode, afterRestore.body).toBe(200);
+
+    const operationId = randomUUID();
+    await prisma.receptionAction.create({
+      data: {
+        actorRole: "OWNER",
+        eventId: reception.id,
+        invitationId: invitation.id,
+        kind: "WALKIN",
+        operationId,
+        operatorId: session.owner.id,
+        payloadHash: "synthetic",
+        reason: "synthetic",
+        receipt: {},
+        verificationMethod: "MANUAL",
+      },
+    });
+    await prisma.walkinRegistration.create({
+      data: {
+        affiliation: "synthetic",
+        arrivingCount: 1,
+        companionCount: 0,
+        expectedCount: 1,
+        invitationId: invitation.id,
+        leadName: "Race First Guest",
+        operationId,
+        reviewedMatchIds: [],
+      },
+    });
+    const locked = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: { ...perSession, expectedVersion: 3 },
+      url,
+    });
+    expect(locked.statusCode).toBe(409);
+    expect(locked.json()).toMatchObject({
+      error: { code: "RSVP_LOCKED_AFTER_CHECKIN" },
+    });
+    expect(
+      (await prisma.rSVP.findUniqueOrThrow({ where: { id: winner.id } }))
+        .version,
+    ).toBe(3);
+  });
+
+  it("keeps the first answer and rejects the second in either guest/OWNER order", async () => {
+    const session = await createOwnerAndSession();
+    const event = await createEvent(1);
+    for (const ownerFirst of [false, true]) {
+      const { invitation, publicCredential } = await createInvitation(
+        credentialService,
+        { eventIds: [event.id] },
+      );
+      const invitee = await createInvitee({
+        displayOrder: 0,
+        fullName: "Order Guest",
+        invitationId: invitation.id,
+      });
+      const guestWrite = () =>
+        app.inject({
+          method: "PUT",
+          payload: {
+            attendees: [],
+            eventSelections: [],
+            expectedVersion: null,
+            status: "DECLINED",
+          },
+          url: `/api/public/invitations/${publicCredential}/rsvp`,
+        });
+      const ownerWrite = () =>
+        app.inject({
+          headers: ownerHeaders(session),
+          method: "PUT",
+          payload: acceptedPayload({
+            eventId: event.id,
+            expectedVersion: null,
+            inviteeId: invitee.id,
+          }),
+          url: `/api/admin/invitations/${invitation.id}/rsvp`,
+        });
+      const [first, second] = ownerFirst
+        ? [ownerWrite, guestWrite]
+        : [guestWrite, ownerWrite];
+      expect((await first()).statusCode).toBe(200);
+      const late = await second();
+      expect(late.statusCode).toBe(409);
+      expect(late.json()).toMatchObject({
+        error: { code: "RSVP_VERSION_CONFLICT" },
+      });
+      const rsvp = await prisma.rSVP.findUniqueOrThrow({
+        include: { attendees: true, changes: true, eventSelections: true },
+        where: { invitationId: invitation.id },
+      });
+      expect({
+        actions: rsvp.changes.map((change) => change.action),
+        admin: rsvp.submittedByAdminUserId,
+        attendees: rsvp.attendees.length,
+        selections: rsvp.eventSelections.length,
+        status: rsvp.status,
+        version: rsvp.version,
+      }).toEqual(
+        ownerFirst
+          ? {
+              actions: ["OWNER_OVERRIDE"],
+              admin: session.owner.id,
+              attendees: 1,
+              selections: 1,
+              status: RSVPStatus.ACCEPTED,
+              version: 1,
+            }
+          : {
+              actions: ["INITIAL_SUBMISSION"],
+              admin: null,
+              attendees: 0,
+              selections: 0,
+              status: RSVPStatus.DECLINED,
+              version: 1,
+            },
+      );
+    }
+  });
+
+  it("reports an OWNER answer per acara and a later guest change in Rincian, Katering, dashboard and export", async () => {
+    const session = await createOwnerAndSession();
+    const [blessing, reception] = [await createEvent(1), await createEvent(2)];
+    const { invitation, publicCredential } = await createInvitation(
+      credentialService,
+      { eventIds: [blessing.id, reception.id] },
+    );
+    await prisma.invitation.update({
+      data: { allowPlusOne: true, maxAdditionalChildren: 2 },
+      where: { id: invitation.id },
+    });
+    const invitee = await createInvitee({
+      displayOrder: 0,
+      fullName: "Report Guest",
+      invitationId: invitation.id,
+    });
+    const owner = await app.inject({
+      headers: ownerHeaders(session),
+      method: "PUT",
+      payload: {
+        attendees: [
+          { inviteeId: invitee.id, quantity: 1, type: "NAMED_INVITEE" },
+          { quantity: 1, type: "PLUS_ONE" },
+          { quantity: 2, type: "ADDITIONAL_CHILD" },
+        ],
+        eventSelections: [
+          { attending: true, eventId: blessing.id, expectedAttendeeCount: 2 },
+          { attending: true, eventId: reception.id, expectedAttendeeCount: 4 },
+        ],
+        expectedVersion: null,
+        overrideReason: "Dikonfirmasi lewat telepon",
+        status: "ACCEPTED",
+      },
+      url: `/api/admin/invitations/${invitation.id}/rsvp`,
+    });
+    expect(owner.statusCode, owner.body).toBe(200);
+    const get = async (url: string) => {
+      const response = await app.inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url,
+      });
+      expect(response.statusCode, response.body).toBe(200);
+      return response;
+    };
+    async function surfaces() {
+      const rincian = (
+        await get("/api/admin/reports/households?rsvpStatus=ACCEPTED")
+      ).json().items[0].eventCounts as {
+        eventId: string;
+        expectedAttendeeCount: number;
+      }[];
+      const catering = (await get("/api/admin/reports/catering/live")).json()
+        .totals.events as { id: string; rsvpExpected: number }[];
+      const dashboard = (await get("/api/admin/dashboard")).json()
+        .expectedByEvent as {
+        event: { id: string };
+        expectedAttendeeCount: number;
+      }[];
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(
+        (await get("/api/admin/reports/export.xlsx")).rawPayload as never,
+      );
+      const detail = workbook.getWorksheet("Detail RSVP")!;
+      const header = detail.getRow(1).values as unknown[];
+      const row = detail.getRow(2).values as unknown[];
+      return [blessing, reception].map((event) => ({
+        catering: catering.find(({ id }) => id === event.id)?.rsvpExpected,
+        dashboard: dashboard.find((entry) => entry.event.id === event.id)
+          ?.expectedAttendeeCount,
+        export: row[header.indexOf(event.name)],
+        rincian: rincian.find(({ eventId }) => eventId === event.id)
+          ?.expectedAttendeeCount,
+      }));
+    }
+    expect(await surfaces()).toEqual([
+      { catering: 2, dashboard: 2, export: 2, rincian: 2 },
+      { catering: 4, dashboard: 4, export: 4, rincian: 4 },
+    ]);
+
+    // The guest trims 4 to 2: every surface follows and admin attribution clears.
+    const guest = await app.inject({
+      method: "PUT",
+      payload: {
+        attendees: [
+          { inviteeId: invitee.id, quantity: 1, type: "NAMED_INVITEE" },
+          { quantity: 1, type: "PLUS_ONE" },
+        ],
+        eventSelections: [
+          { attending: true, eventId: blessing.id, expectedAttendeeCount: 2 },
+          { attending: true, eventId: reception.id, expectedAttendeeCount: 2 },
+        ],
+        expectedVersion: 1,
+        status: "ACCEPTED",
+      },
+      url: `/api/public/invitations/${publicCredential}/rsvp`,
+    });
+    expect(guest.statusCode, guest.body).toBe(200);
+    expect(await surfaces()).toEqual([
+      { catering: 2, dashboard: 2, export: 2, rincian: 2 },
+      { catering: 2, dashboard: 2, export: 2, rincian: 2 },
+    ]);
+    const rsvp = await prisma.rSVP.findUniqueOrThrow({
+      include: { changes: { orderBy: { revision: "asc" } } },
+      where: { invitationId: invitation.id },
+    });
+    expect(rsvp.submittedByAdminUserId).toBeNull();
+    expect(rsvp.changes.map((change) => change.action)).toEqual([
+      "OWNER_OVERRIDE",
+      "GUEST_UPDATE",
+    ]);
   });
 });

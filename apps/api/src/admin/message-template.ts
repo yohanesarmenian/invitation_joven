@@ -37,3 +37,36 @@ export function fillMessageTemplate(
     },
   );
 }
+
+export type RecordedRsvp = {
+  status: string;
+  sessions: {
+    name: string;
+    count: number;
+    isActive: boolean;
+    rsvpRequired: boolean;
+  }[];
+};
+
+/**
+ * A family that already answered gets its recorded attendance instead of another RSVP request;
+ * null keeps the invitation's own template for an unanswered one. Sessions that are inactive or
+ * no longer ask for RSVP are left out. The guest page decides whether changes are still open, so
+ * the message points at it and names the contact fallback rather than promising an edit.
+ */
+export function recordedRsvpTemplate(rsvp: RecordedRsvp | null | undefined) {
+  if (rsvp?.status !== "ACCEPTED" && rsvp?.status !== "DECLINED") return null;
+  const sessions = rsvp.sessions.filter(
+    (session) => session.isActive && session.rsvpRequired && session.count > 0,
+  );
+  const answer =
+    rsvp.status === "DECLINED"
+      ? "Terima kasih sudah memberi kabar. Kami mencatat Anda berhalangan hadir."
+      : sessions.length === 0
+        ? "Terima kasih, konfirmasi kehadiran Anda sudah kami catat."
+        : [
+            "Terima kasih, konfirmasi kehadiran Anda sudah kami catat:",
+            ...sessions.map(({ name, count }) => `- ${name}: ${count} orang`),
+          ].join("\n");
+  return `Halo [nama],\n\n${answer}\n\nJawaban Anda dapat dilihat lewat tautan undangan berikut. Bila perlu mengubahnya dan perubahan sudah tidak tersedia di sana, silakan hubungi kami.\n[link undangan]`;
+}

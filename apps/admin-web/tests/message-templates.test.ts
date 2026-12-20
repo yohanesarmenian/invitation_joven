@@ -334,3 +334,23 @@ describe("invitation form template choice", () => {
     );
   });
 });
+
+it("shares the recorded answer instead of any template once the family has answered", () => {
+  const answered = context({
+    assigned: assignedTo(groom),
+    recorded: "Halo [nama]",
+  });
+  for (const choice of [AS_ASSIGNED, GENERAL_CHOICE, any.id])
+    expect(resolveShare(answered, choice)).toEqual({
+      label: "Konfirmasi kehadiran",
+      body: "Halo [nama]",
+    });
+  const share = { context: answered, link: "l", version: 1 };
+  expect(
+    shareChange(
+      share,
+      { ...share, context: { ...answered, recorded: "Halo lagi [nama]" } },
+      AS_ASSIGNED,
+    ),
+  ).toBe("content");
+});

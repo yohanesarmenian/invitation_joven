@@ -49,6 +49,9 @@ export default async function RsvpsPage({
     notRequired: started(
       getRsvps({ ...query, status: "NOT_REQUIRED", page: 1, pageSize: 1 }),
     ),
+    adminConfirmed: started(
+      getRsvps({ ...query, status: "ADMIN_CONFIRMED", page: 1, pageSize: 1 }),
+    ),
   };
   const session = await getServerSession();
   if (session.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
@@ -121,11 +124,13 @@ async function RsvpPageContent({
     rsvps: ReturnType<typeof getRsvps>;
     counts: Promise<Awaited<ReturnType<typeof getRsvps>>[]>;
     notRequired: ReturnType<typeof getRsvps>;
+    adminConfirmed: ReturnType<typeof getRsvps>;
   };
 }) {
-  const [events, notRequired] = await Promise.all([
+  const [events, notRequired, adminConfirmed] = await Promise.all([
     reads.events,
     reads.notRequired,
+    reads.adminConfirmed,
   ]);
   if (events.kind === "unauthenticated") redirect(SESSION_ENDED_PATH);
   if (events.kind !== "ready")
@@ -153,6 +158,10 @@ async function RsvpPageContent({
           NOT_REQUIRED:
             notRequired.kind === "ready"
               ? notRequired.data.page.totalItems
+              : undefined,
+          ADMIN_CONFIRMED:
+            adminConfirmed.kind === "ready"
+              ? adminConfirmed.data.page.totalItems
               : undefined,
         }}
       />

@@ -222,6 +222,7 @@ export class GuestImportController {
     return this.guestImportService.commitPreview({
       actor: adminActor(request),
       body,
+      owner: !usesManagerView(request),
     });
   }
 }

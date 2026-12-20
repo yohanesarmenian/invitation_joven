@@ -21,7 +21,7 @@ import {
   isInviteeMutation,
   isPublicUrl,
 } from "./contract";
-import { isMessageTemplate } from "./message-template";
+import { isMessageTemplate, recordedRsvpTemplate } from "./message-template";
 import {
   isMessageTemplateLibrary,
   type ShareContext,
@@ -299,6 +299,15 @@ export async function loadMessageContext(
         assigned: invitation.messageTemplate ?? null,
         general: library.data.general.template,
         templates: library.data.templates,
+        recorded: recordedRsvpTemplate(
+          invitation.rsvp && {
+            status: invitation.rsvp.status,
+            sessions: invitation.rsvp.attendingEvents.map((event) => ({
+              ...event,
+              count: event.expectedAttendeeCount,
+            })),
+          },
+        ),
       },
     };
   } catch {

@@ -47,21 +47,31 @@ export function ShareTemplatePicker({
           )}
         </dd>
       </dl>
-      <Field>
-        <FieldLabel htmlFor={id}>Template untuk pesan ini</FieldLabel>
-        <FormSelect
-          id={id}
-          value={choice}
-          disabled={disabled}
-          emptyLabel={`Sesuai undangan (${assignedTemplateLabel(context.assigned)})`}
-          options={shareChoices(context)}
-          onValueChange={onChoice}
-          aria-describedby={`${id}-hint`}
-        />
-        <FieldDescription id={`${id}-hint`}>
-          Pilihan ini tidak disimpan dan tidak mengubah template undangan.
-        </FieldDescription>
-      </Field>
+      {context.recorded ? (
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid="share-recorded"
+        >
+          Tamu ini sudah menjawab RSVP, jadi pesan memuat jawaban yang tercatat
+          per acara, bukan permintaan RSVP baru.
+        </p>
+      ) : (
+        <Field>
+          <FieldLabel htmlFor={id}>Template untuk pesan ini</FieldLabel>
+          <FormSelect
+            id={id}
+            value={choice}
+            disabled={disabled}
+            emptyLabel={`Sesuai undangan (${assignedTemplateLabel(context.assigned)})`}
+            options={shareChoices(context)}
+            onValueChange={onChoice}
+            aria-describedby={`${id}-hint`}
+          />
+          <FieldDescription id={`${id}-hint`}>
+            Pilihan ini tidak disimpan dan tidak mengubah template undangan.
+          </FieldDescription>
+        </Field>
+      )}
     </div>
   );
 }

@@ -1326,7 +1326,10 @@ describe("admin read HTTP integration", () => {
 
   it("counts and filters invitations whose events ask for no RSVP apart from pending", async () => {
     const session = await createOwnerAndSession();
-    const pemberkatan = await createEvent({ displayOrder: 1, name: "Pemberkatan" });
+    const pemberkatan = await createEvent({
+      displayOrder: 1,
+      name: "Pemberkatan",
+    });
     const resepsi = await createEvent({ displayOrder: 2, name: "Resepsi" });
     await prisma.event.update({
       where: { id: pemberkatan.id },
@@ -1381,17 +1384,25 @@ describe("admin read HTTP integration", () => {
     });
     expect(
       Object.fromEntries(
-        list.items.map((item: { displayName: string; rsvpRequired: boolean }) => [
-          item.displayName,
-          item.rsvpRequired,
-        ]),
+        list.items.map(
+          (item: { displayName: string; rsvpRequired: boolean }) => [
+            item.displayName,
+            item.rsvpRequired,
+          ],
+        ),
       ),
-    ).toEqual({ "Blessing accepted": false, "Blessing only": false, Mixed: true });
+    ).toEqual({
+      "Blessing accepted": false,
+      "Blessing only": false,
+      Mixed: true,
+    });
     expect(
       names((await get("/api/admin/invitations?rsvpStatus=PENDING")).json()),
     ).toEqual(["Mixed"]);
     expect(
-      names((await get("/api/admin/invitations?rsvpStatus=NOT_REQUIRED")).json()),
+      names(
+        (await get("/api/admin/invitations?rsvpStatus=NOT_REQUIRED")).json(),
+      ),
     ).toEqual(["Blessing only"]);
 
     const detail = (
@@ -1410,9 +1421,9 @@ describe("admin read HTTP integration", () => {
     expect(rsvps.items).toEqual([
       expect.objectContaining({ rsvpRequired: false, status: "PENDING" }),
     ]);
-    expect(
-      (await get("/api/admin/rsvps?status=PENDING")).json().items,
-    ).toEqual([]);
+    expect((await get("/api/admin/rsvps?status=PENDING")).json().items).toEqual(
+      [],
+    );
   });
 
   it("returns a zero overview and an empty page for an empty wedding", async () => {
@@ -1584,6 +1595,8 @@ describe("admin read HTTP integration", () => {
           slug: "ceremony-detail",
           displayOrder: 1,
           isActive: true,
+          expectedAttendeeCount: 1,
+          rsvpRequired: true,
         },
       ],
       lastUpdatedAt: expect.any(String),

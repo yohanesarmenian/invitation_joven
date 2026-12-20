@@ -208,6 +208,113 @@ describe("effective RSVP deadline in personal messages", () => {
     ]);
   });
 
+  it("reports a recorded answer per session instead of asking an answered family to RSVP again", async () => {
+    const event = (
+      slug: string,
+      name: string,
+      displayOrder: number,
+      data: { isActive?: boolean; rsvpRequired?: boolean } = {},
+    ) => prisma.event.create({ data: { ...data, displayOrder, name, slug } });
+    const blessing = await event("pemberkatan-pesan", "Pemberkatan", 1);
+    const reception = await event("resepsi-pesan", "Resepsi", 2);
+    const retired = await event("sesi-lama", "Sesi Lama", 3, {
+      isActive: false,
+    });
+    const noRsvp = await event("makan-malam", "Makan Malam", 4, {
+      rsvpRequired: false,
+    });
+    const accepted = await seed("Keluarga Hadir", null);
+    const stale = await seed("Keluarga Sesi Lama", null);
+    const declined = await seed("Keluarga Absen", null);
+    const pending = await seed("Keluarga Belum", null);
+    const answer = (
+      invitationId: string,
+      status: "ACCEPTED" | "DECLINED" | "PENDING",
+      selections: [eventId: string, count: number][] = [],
+    ) =>
+      prisma.rSVP.create({
+        data: {
+          eventSelections: {
+            create: selections.map(([eventId, expectedAttendeeCount]) => ({
+              attending: true,
+              eventId,
+              expectedAttendeeCount,
+            })),
+          },
+          invitationId,
+          status,
+          submittedAt: status === "PENDING" ? null : new Date(),
+        },
+      });
+    await answer(accepted, "ACCEPTED", [
+      [reception.id, 4],
+      [retired.id, 3],
+      [noRsvp.id, 4],
+      [blessing.id, 2],
+    ]);
+    await answer(stale, "ACCEPTED", [[retired.id, 2]]);
+    await answer(declined, "DECLINED");
+    await answer(pending, "PENDING");
+    const url = async (id: string) =>
+      (await get(`/api/admin/invitations/${id}/public-url`)).json()
+        .publicUrl as string;
+    const recorded = (answer: string, link: string) =>
+      `Halo [nama],\n\n${answer}\n\nJawaban Anda dapat dilihat lewat tautan undangan berikut. Bila perlu mengubahnya dan perubahan sudah tidak tersedia di sana, silakan hubungi kami.\n${link}`;
+    const expected = {
+      [accepted]: recorded(
+        "Terima kasih, konfirmasi kehadiran Anda sudah kami catat:\n- Pemberkatan: 2 orang\n- Resepsi: 4 orang",
+        await url(accepted),
+      ).replace("[nama]", "Keluarga Hadir"),
+      [stale]: recorded(
+        "Terima kasih, konfirmasi kehadiran Anda sudah kami catat.",
+        await url(stale),
+      ).replace("[nama]", "Keluarga Sesi Lama"),
+      [declined]: recorded(
+        "Terima kasih sudah memberi kabar. Kami mencatat Anda berhalangan hadir.",
+        await url(declined),
+      ).replace("[nama]", "Keluarga Absen"),
+      [pending]: `Keluarga Belum, balas sebelum 9 Januari 2027 pukul 14.00 WIB: ${await url(pending)}`,
+    };
+    for (const [id, message] of Object.entries(expected)) {
+      const response = await get(`/api/admin/distribution/${id}/prepared`);
+      expect(response.statusCode, response.body).toBe(200);
+      expect(response.json().message).toBe(message);
+    }
+
+    const detail = await get(`/api/admin/invitations/${accepted}`);
+    expect(
+      detail
+        .json()
+        .invitation.rsvp.attendingEvents.map(
+          (event: { name: string; expectedAttendeeCount: number }) => [
+            event.name,
+            event.expectedAttendeeCount,
+          ],
+        ),
+    ).toEqual([
+      ["Pemberkatan", 2],
+      ["Resepsi", 4],
+      ["Sesi Lama", 3],
+      ["Makan Malam", 4],
+    ]);
+
+    const exported = await get("/api/admin/message-template/export.xlsx");
+    expect(exported.statusCode).toBe(200);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(exported.rawPayload as unknown as ExcelJS.Buffer);
+    const rows = book
+      .getWorksheet("Daftar undangan")!
+      .getSheetValues()
+      .slice(2)
+      .map((row) => (row as unknown[]).slice(1));
+    expect(rows.map((row) => [row[0], row[2], row[4]])).toEqual([
+      ["Keluarga Absen", "Konfirmasi kehadiran", expected[declined]],
+      ["Keluarga Belum", "Pesan umum", expected[pending]],
+      ["Keluarga Hadir", "Konfirmasi kehadiran", expected[accepted]],
+      ["Keluarga Sesi Lama", "Konfirmasi kehadiran", expected[stale]],
+    ]);
+  });
+
   it("says tanpa batas waktu when neither deadline is set", async () => {
     await setGeneralDeadline(null);
     const id = await seed("Keluarga Bebas", null);

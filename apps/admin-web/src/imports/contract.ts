@@ -77,7 +77,24 @@ function parsed(v: unknown) {
     (v.eligibleEventNames === undefined ||
       (Array.isArray(v.eligibleEventNames) &&
         v.eligibleEventNames.length === v.eligibleEventSlugs.length &&
-        v.eligibleEventNames.every(text)))
+        v.eligibleEventNames.every(text))) &&
+    // OWNER-only: the answer a filled Kehadiran column records.
+    (v.rsvp === undefined || importRsvp(v.rsvp))
+  );
+}
+function importRsvp(v: unknown) {
+  return (
+    object(v) &&
+    (v.status === "ACCEPTED" || v.status === "DECLINED") &&
+    typeof v.partnerAttending === "boolean" &&
+    count(v.childrenAttending) &&
+    count(v.totalGuests) &&
+    Array.isArray(v.eventSlugs) &&
+    v.eventSlugs.every(text) &&
+    (v.eventNames === undefined ||
+      (Array.isArray(v.eventNames) &&
+        v.eventNames.length === v.eventSlugs.length &&
+        v.eventNames.every(text)))
   );
 }
 export function isPreview(v: unknown): v is GuestImportValidateResponse {

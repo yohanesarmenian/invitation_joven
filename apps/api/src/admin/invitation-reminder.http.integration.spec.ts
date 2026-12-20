@@ -384,6 +384,49 @@ describe("invitation RSVP reminders", () => {
     expect(await prisma.invitationReminder.count()).toBe(0);
   });
 
+  it("drops an invitation the OWNER answers after its reminder was prepared", async () => {
+    const event = await prisma.event.create({
+      data: {
+        displayOrder: 1,
+        name: "Resepsi Pengingat",
+        slug: "resepsi-pengingat",
+      },
+    });
+    const ids = [await seed("Keluarga Telepon"), await seed("Keluarga Tetap")];
+    for (const id of ids)
+      await prisma.invitationEvent.create({
+        data: { eventId: event.id, invitationId: id },
+      });
+    expect((await prepared(ids[0]!)).statusCode).toBe(200);
+    const answered = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        headers: {
+          cookie: owner.cookie,
+          origin: ADMIN_ORIGIN,
+          "x-csrf-token": owner.csrfToken,
+        },
+        method: "PUT",
+        payload: {
+          attendees: [],
+          eventSelections: [],
+          expectedVersion: null,
+          overrideReason: "Dijawab lewat telepon",
+          status: "DECLINED",
+        },
+        url: `/api/admin/invitations/${ids[0]}/rsvp`,
+      });
+    expect(answered.statusCode, answered.body).toBe(200);
+    // The preview read before the answer can no longer be recorded.
+    expect((await confirm(ids[0]!, randomUUID())).statusCode).toBe(409);
+    expect((await prepared(ids[0]!)).statusCode).toBe(409);
+    // The unanswered neighbour still qualifies.
+    expect((await prepared(ids[1]!)).statusCode).toBe(200);
+    expect((await confirm(ids[1]!, randomUUID())).statusCode).toBe(200);
+    expect(await prisma.invitationReminder.count()).toBe(1);
+  });
+
   it("rejects bad input, unknown invitations and missing CSRF", async () => {
     const id = await seed("Keluarga Validasi");
     for (const payload of [

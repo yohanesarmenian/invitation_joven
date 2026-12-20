@@ -66,6 +66,14 @@ export type WorkbookRow = {
   inviter?: import("../generated/prisma/client.js").InvitationInviter;
   side?: "GROOM" | "BRIDE" | "SHARED";
   warnings?: GuestImportIssueDto[];
+  /** Simple list only: the row's filled RSVP columns, already checked against each other. */
+  rsvp?: ImportRsvpAnswer;
+};
+
+export type ImportRsvpAnswer = {
+  status: "ACCEPTED" | "DECLINED";
+  partnerAttending: boolean;
+  childrenAttending: number;
 };
 
 export function workbookError(message: string): never {

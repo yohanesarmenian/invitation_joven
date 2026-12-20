@@ -1282,6 +1282,53 @@ test("loads accepted state and keeps its draft on a version conflict", async ({
   ).toBeDisabled();
 });
 
+test("an answer with different counts per acara keeps them on a dietary-only edit", async ({
+  page,
+  request,
+}) => {
+  await configure(request, {
+    rules: { allowPlusOne: true, maxAdditionalChildren: 2 },
+    rsvp: {
+      ...accepted,
+      dietaryNotes: null,
+      attendeeQuantityTotal: 4,
+      attendees: [
+        ...accepted.attendees,
+        { type: "ADDITIONAL_CHILD", inviteeId: null, quantity: 2 },
+      ],
+      eventSelections: [
+        { eventId: "event-test-1", attending: true, expectedAttendeeCount: 2 },
+        { eventId: "event-test-2", attending: true, expectedAttendeeCount: 4 },
+      ],
+    },
+  });
+  await open(page);
+  await editSaved(page);
+  const form = page.locator(".public-rsvp-form");
+  const sessions = form.locator(".rsvp-saved-sessions li");
+  await expect(sessions).toHaveText([
+    /Holy Matrimony Test.*2 orang/,
+    /Reception Test.*4 orang/,
+  ]);
+  await expect(form).toContainText("hubungi kedua mempelai");
+  await expect(
+    page.getByRole("radio", { name: "Dengan senang hati hadir" }),
+  ).toHaveCount(0);
+  await form.getByRole("textbox").fill("Tanpa kacang");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(
+    page.getByRole("button", { name: "Ubah konfirmasi" }),
+  ).toBeVisible();
+  expect(await submissions(request)).toEqual([
+    { expectedVersion: 7, dietaryNotes: "Tanpa kacang" },
+  ]);
+  const state = await (await request.get(`${MOCK}/__rsvp-state`)).json();
+  expect(state.rsvp.eventSelections).toEqual([
+    { eventId: "event-test-1", attending: true, expectedAttendeeCount: 2 },
+    { eventId: "event-test-2", attending: true, expectedAttendeeCount: 4 },
+  ]);
+});
+
 test("declined initial state hides stale values and respects companion permissions", async ({
   page,
   request,

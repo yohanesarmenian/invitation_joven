@@ -89,6 +89,13 @@ function needsRsvp(email: string, eligible: readonly { id: string }[]) {
     eligible.some(({ id }) => id !== events[1]!.id)
   );
 }
+// no-rsvp-*: Pemberkatan (events[1]) takes no RSVP answer.
+function eligibility<T extends { id: string }>(email: string, event: T) {
+  return {
+    event,
+    rsvpRequired: !(email.startsWith("no-rsvp") && event.id === events[1]!.id),
+  };
+}
 function cloneDetail(row: Detail): Detail {
   return JSON.parse(JSON.stringify(row)) as Detail;
 }
@@ -137,7 +144,9 @@ function rowsFor(email: string) {
         openCount: row.openCount,
         lastOpenedAt: row.lastOpenedAt,
         rsvpDeadlineAt: row.rsvpDeadlineAt,
-        eligibility: row.eligibleEvents.map((event) => ({ event })),
+        eligibility: row.eligibleEvents.map((event) =>
+          eligibility(email, event),
+        ),
         archivedAt: row.archivedAt,
       });
       publicVersions.set(key, 1);
@@ -674,9 +683,12 @@ export async function mockInvitations(
         displayOrder: index + 1,
         updatedAt: row.updatedAt,
       })),
-      eligibility: body.eventIds.map((eventId) => ({
-        event: events.find((event) => event.id === eventId) ?? events[0]!,
-      })),
+      eligibility: body.eventIds.map((eventId) =>
+        eligibility(
+          session.email,
+          events.find((event) => event.id === eventId) ?? events[0]!,
+        ),
+      ),
       rsvp: null,
       messages: { total: 0, hidden: 0 },
       checkinPasses: [],
@@ -926,17 +938,19 @@ export async function mockInvitations(
       fail(409, "CONFLICT");
       return true;
     }
-    const eligibility = body.eventIds.map((eventId) => ({
-      event: events.find((event) => event.id === eventId)!,
-    }));
     const next: Detail = {
       ...current,
-      eligibility,
+      eligibility: body.eventIds.map((eventId) =>
+        eligibility(
+          session.email,
+          events.find((event) => event.id === eventId)!,
+        ),
+      ),
       updatedAt: new Date(Date.parse(current.updatedAt) + 1000).toISOString(),
     };
     details.set(stateKey(session.email, current.id), next);
     syncRow(session.email, next);
-    response.end(JSON.stringify({ eligibility }));
+    response.end(JSON.stringify({ eligibility: next.eligibility }));
     return true;
   }
   fail(405, "METHOD_NOT_ALLOWED");

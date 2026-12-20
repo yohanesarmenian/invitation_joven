@@ -1,6 +1,7 @@
 import { inviterLabel } from "../src/invitations/inviter";
 import { formatWib } from "../src/forms/wib-date-time";
 import type { ReactNode } from "react";
+import type { GuestImportValidateResponse } from "@wedding-invitation/api-client/src/index";
 import { ChevronDownIcon } from "lucide-react";
 import type { ImportState, ImportAction } from "../src/imports/state";
 import { ImportResolved } from "./import-message-templates";
@@ -31,6 +32,22 @@ export const disclosure = (label: ReactNode) => (
     </Button>
   </CollapsibleTrigger>
 );
+
+/** What the confirm step records for a row with Kehadiran filled in. */
+export function importRsvpSummary(
+  rsvp: NonNullable<
+    NonNullable<GuestImportValidateResponse["rows"][number]["parsed"]>["rsvp"]
+  >,
+) {
+  if (rsvp.status === "DECLINED") return "Tidak hadir";
+  const party = [
+    rsvp.partnerAttending ? "dengan pasangan" : "tanpa pasangan",
+    rsvp.childrenAttending ? `${rsvp.childrenAttending} anak` : null,
+  ].filter(Boolean);
+  return `Hadir, ${rsvp.totalGuests} orang (${party.join(", ")}) di ${(
+    rsvp.eventNames ?? rsvp.eventSlugs
+  ).join(" dan ")}`;
+}
 
 export function ImportPreview({
   state,
@@ -214,6 +231,12 @@ export function ImportPreview({
                       ]
                         .filter(Boolean)
                         .join(" · ")}
+                    </p>
+                  )}
+                  {row.parsed.rsvp && (
+                    <p data-testid="import-rsvp">
+                      <strong>RSVP</strong> ·{" "}
+                      {importRsvpSummary(row.parsed.rsvp)}
                     </p>
                   )}
                 </div>

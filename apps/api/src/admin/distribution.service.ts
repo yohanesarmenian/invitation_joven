@@ -29,6 +29,8 @@ import {
   messageTemplateSummarySelect,
   messageTemplateWhere,
   parseMessageTemplateFilter,
+  recordedRsvp,
+  recordedRsvpSelect,
   parseSideFilter,
   sideWhere,
 } from "./admin-read.service.js";
@@ -42,7 +44,10 @@ import type {
   DistributionStateDto,
   DistributionSummaryResponseDto,
 } from "./dto/distribution.dto.js";
-import { fillMessageTemplate } from "./message-template.js";
+import {
+  fillMessageTemplate,
+  recordedRsvpTemplate,
+} from "./message-template.js";
 
 /** Who may see which distribution rows. Senders only ever reach their own assignments. */
 export type DistributionScope =
@@ -594,7 +599,11 @@ export class DistributionService {
     if (!isUuid(invitationId)) notFound();
     const [row, general, generalDeadlineAt] = await Promise.all([
       this.prisma.invitation.findUnique({
-        select: { ...stateSelect, rsvpDeadlineAt: true },
+        select: {
+          ...stateSelect,
+          rsvp: recordedRsvpSelect,
+          rsvpDeadlineAt: true,
+        },
         where: { id: invitationId },
       }),
       this.prisma.invitationMessageTemplate.findUnique({ where: { id: 1 } }),
@@ -610,7 +619,8 @@ export class DistributionService {
       ...mapState(row),
       effectiveRsvpDeadlineAt,
       message: fillMessageTemplate(
-        row.messageTemplate?.body ??
+        recordedRsvpTemplate(recordedRsvp(row.rsvp)) ??
+          row.messageTemplate?.body ??
           general?.template ??
           DEFAULT_MESSAGE_TEMPLATE,
         {

@@ -57,3 +57,9 @@ it("filters RSVPs by side, including unassigned", () => {
   expect(rsvpListHref(query, 1)).toContain("side=UNASSIGNED");
   expect(parseRsvpQuery({ side: "" })?.side).toBeUndefined();
 });
+
+it("keeps the Dikonfirmasi Admin filter in the list link", () => {
+  const query = parseRsvpQuery({ status: "ADMIN_CONFIRMED" })!;
+  expect(query.status).toBe("ADMIN_CONFIRMED");
+  expect(rsvpListHref(query, 1)).toContain("status=ADMIN_CONFIRMED");
+});

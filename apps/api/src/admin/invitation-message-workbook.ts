@@ -4,10 +4,15 @@ import type { InvitationInviter } from "../generated/prisma/client.js";
 import ExcelJS from "exceljs";
 import { dropdown, worksheet } from "../imports/guest-import-workbook.js";
 import type { AdminInvitationSide } from "./dto/admin-read.dto.js";
-import { fillMessageTemplate } from "./message-template.js";
+import {
+  fillMessageTemplate,
+  recordedRsvpTemplate,
+  type RecordedRsvp,
+} from "./message-template.js";
 
 export const INVITATION_MESSAGES_FILENAME = "daftar-undangan.xlsx";
 export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
+export const RECORDED_RSVP_LABEL = "Konfirmasi kehadiran";
 
 export async function buildInvitationMessageWorkbook(
   generalTemplate: string,
@@ -15,6 +20,7 @@ export async function buildInvitationMessageWorkbook(
     effectiveRsvpDeadlineAt: string | null;
     messageTemplate: { archived: boolean; body: string; name: string } | null;
     name: string;
+    rsvp?: RecordedRsvp | null;
     side: AdminInvitationSide | null;
     publicUrl: string;
     inviter: InvitationInviter | null;
@@ -40,26 +46,33 @@ export async function buildInvitationMessageWorkbook(
     effectiveRsvpDeadlineAt,
     messageTemplate,
     name,
+    rsvp,
     side,
     publicUrl,
     inviter,
     recipientPhone,
   } of invitations) {
+    const recorded = recordedRsvpTemplate(rsvp);
     // Plain strings in "@"-formatted columns stay text, so a leading "=" is never a formula.
     const row = sheet.addRow([
       name,
       side ? sideLabels[side] : "",
-      messageTemplate === null
-        ? GENERAL_TEMPLATE_LABEL
-        : messageTemplate.archived
-          ? messageTemplate.name + " (diarsipkan)"
-          : messageTemplate.name,
+      recorded !== null
+        ? RECORDED_RSVP_LABEL
+        : messageTemplate === null
+          ? GENERAL_TEMPLATE_LABEL
+          : messageTemplate.archived
+            ? messageTemplate.name + " (diarsipkan)"
+            : messageTemplate.name,
       publicUrl,
-      fillMessageTemplate(messageTemplate?.body ?? generalTemplate, {
-        deadlineAt: effectiveRsvpDeadlineAt,
-        name,
-        link: publicUrl,
-      }),
+      fillMessageTemplate(
+        recorded ?? messageTemplate?.body ?? generalTemplate,
+        {
+          deadlineAt: effectiveRsvpDeadlineAt,
+          name,
+          link: publicUrl,
+        },
+      ),
       recipientPhone === null ? "" : `+${recipientPhone}`,
       inviter ? inviterLabels[inviter] : "",
     ]);

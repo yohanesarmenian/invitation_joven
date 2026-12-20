@@ -3,6 +3,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
 import { isPreview, isReceipt } from "../src/imports/contract";
+import { importRsvpSummary } from "../components/import-preview";
 import {
   BASE_HEADERS,
   csvCell,
@@ -62,6 +63,18 @@ it("accepts repaired fields and legitimate error rows without parsed data", () =
   expect(isPreview(preview)).toBe(true);
   expect(isReceipt(receipt)).toBe(true);
 });
+it("accepts the RSVP answer an OWNER import row records", () => {
+  const value = structuredClone(preview);
+  Reflect.set(value.rows[0]!.parsed!, "rsvp", {
+    status: "ACCEPTED",
+    partnerAttending: true,
+    childrenAttending: 2,
+    totalGuests: 4,
+    eventSlugs: ["resepsi"],
+    eventNames: ["Resepsi"],
+  });
+  expect(isPreview(value)).toBe(true);
+});
 it("accepts a parsed side from the simple guest list", () => {
   const value = structuredClone(preview);
   Reflect.set(value.rows[0]!.parsed!, "side", "SHARED");
@@ -77,6 +90,7 @@ it.each([
   "invitees",
   "eligibleEventSlugs",
   "side",
+  "rsvp",
 ])("rejects malformed parsed %s", (key) => {
   const value = structuredClone(preview);
   Reflect.set(value.rows[0]!.parsed!, key, {});
@@ -410,4 +424,38 @@ it("a re-check with new options keeps the preview and carries unchanged choices 
   const failed = importReducer(s, { type: "failure", message: "Gagal" });
   expect(failed.preview).toBeNull();
   expect(failed.selected).toEqual([]);
+});
+
+it("summarises the RSVP an import row will record", () => {
+  const base = {
+    eventSlugs: ["pemberkatan", "resepsi"],
+    eventNames: ["Pemberkatan", "Resepsi"],
+  };
+  expect(
+    importRsvpSummary({
+      ...base,
+      status: "ACCEPTED",
+      partnerAttending: true,
+      childrenAttending: 2,
+      totalGuests: 4,
+    }),
+  ).toBe("Hadir, 4 orang (dengan pasangan, 2 anak) di Pemberkatan dan Resepsi");
+  expect(
+    importRsvpSummary({
+      ...base,
+      status: "ACCEPTED",
+      partnerAttending: false,
+      childrenAttending: 0,
+      totalGuests: 1,
+    }),
+  ).toBe("Hadir, 1 orang (tanpa pasangan) di Pemberkatan dan Resepsi");
+  expect(
+    importRsvpSummary({
+      ...base,
+      status: "DECLINED",
+      partnerAttending: false,
+      childrenAttending: 0,
+      totalGuests: 0,
+    }),
+  ).toBe("Tidak hadir");
 });

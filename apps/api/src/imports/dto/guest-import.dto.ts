@@ -95,6 +95,35 @@ export class GuestImportUnresolvedMessageTemplateDto {
   suggestion?: GuestImportMessageTemplateRefDto;
 }
 
+export class GuestImportParsedRsvpDto {
+  @ApiProperty({ enum: ["ACCEPTED", "DECLINED"], type: String })
+  status: "ACCEPTED" | "DECLINED";
+
+  @ApiProperty({ type: Boolean })
+  partnerAttending: boolean;
+
+  @ApiProperty({ type: Number })
+  childrenAttending: number;
+
+  @ApiProperty({
+    description:
+      "Named guest + attending partner + attending children; 0 when declined.",
+    type: Number,
+  })
+  totalGuests: number;
+
+  @ApiProperty({
+    description:
+      "RSVP-required sessions the answer covers; every one is attending when status is ACCEPTED.",
+    isArray: true,
+    type: String,
+  })
+  eventSlugs: string[];
+
+  @ApiPropertyOptional({ isArray: true, type: String })
+  eventNames?: string[];
+}
+
 export class GuestImportParsedRowDto {
   @ApiProperty({ type: String })
   displayName: string;
@@ -139,6 +168,13 @@ export class GuestImportParsedRowDto {
     type: String,
   })
   recipientPhone?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "OWNER simple-list imports only: the RSVP answer recorded with the new invitation. Absent when the row's RSVP columns are blank.",
+    type: () => GuestImportParsedRsvpDto,
+  })
+  rsvp?: GuestImportParsedRsvpDto;
 
   @ApiPropertyOptional({
     description:

@@ -1,11 +1,15 @@
 import { expect, it } from "vitest";
-import { fillMessageTemplate as fillInApi } from "../../api/src/admin/message-template";
+import {
+  fillMessageTemplate as fillInApi,
+  recordedRsvpTemplate as recordedInApi,
+} from "../../api/src/admin/message-template";
 import { whatsappUrl, whatsappWebUrl } from "../src/distribution/contract";
 import { whatsappInvitationUrl } from "../src/invitations/create-workflow";
 import {
   fillMessageTemplate,
   formatRsvpDeadline,
   hasInvitationLink,
+  recordedRsvpTemplate,
 } from "../src/invitations/message-template";
 import { fillTemplateSample } from "../src/invitations/template-sample";
 
@@ -161,4 +165,51 @@ it("fills the template sample with the general deadline, or a label until it is 
   expect(fillTemplateSample("[batas rsvp]", undefined)).toBe(
     "(batas RSVP umum dari Aturan RSVP)",
   );
+});
+
+it("replaces the RSVP request with the recorded per-session answer, like the API", () => {
+  const session = (name: string, count: number, over = {}) => ({
+    name,
+    count,
+    isActive: true,
+    rsvpRequired: true,
+    ...over,
+  });
+  const accepted = {
+    status: "ACCEPTED",
+    sessions: [
+      session("Pemberkatan", 2),
+      session("Sesi Lama", 3, { isActive: false }),
+      session("Makan Malam", 4, { rsvpRequired: false }),
+      session("Resepsi", 4),
+    ],
+  };
+  const noCurrent = {
+    status: "ACCEPTED",
+    sessions: [session("Sesi Lama", 2, { isActive: false })],
+  };
+  const declined = { status: "DECLINED", sessions: [] };
+  for (const rsvp of [
+    accepted,
+    noCurrent,
+    declined,
+    { status: "PENDING", sessions: [] },
+    null,
+  ])
+    expect(recordedRsvpTemplate(rsvp)).toBe(recordedInApi(rsvp));
+  expect(recordedRsvpTemplate(null)).toBeNull();
+  expect(recordedRsvpTemplate({ status: "PENDING", sessions: [] })).toBeNull();
+  const message = fillMessageTemplate(recordedRsvpTemplate(accepted)!, values);
+  expect(message).toContain(
+    "sudah kami catat:\n- Pemberkatan: 2 orang\n- Resepsi: 4 orang\n\n",
+  );
+  expect(message).not.toMatch(/Sesi Lama|Makan Malam|batas|mohon konfirmasi/i);
+  expect(message).toContain("silakan hubungi kami");
+  expect(hasInvitationLink(message, values.link)).toBe(true);
+  expect(
+    fillMessageTemplate(recordedRsvpTemplate(noCurrent)!, values),
+  ).toContain("konfirmasi kehadiran Anda sudah kami catat.\n\n");
+  expect(
+    fillMessageTemplate(recordedRsvpTemplate(declined)!, values),
+  ).toContain("berhalangan hadir");
 });

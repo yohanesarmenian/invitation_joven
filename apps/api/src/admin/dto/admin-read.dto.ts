@@ -23,6 +23,13 @@ export const adminRsvpStatusFilters = [
   "NOT_REQUIRED",
 ] as const;
 export type AdminRsvpStatusFilter = (typeof adminRsvpStatusFilters)[number];
+/** The RSVP list also offers answers currently attributed to an admin (manual or Excel import). */
+export const adminRsvpListStatusFilters = [
+  ...adminRsvpStatusFilters,
+  "ADMIN_CONFIRMED",
+] as const;
+export type AdminRsvpListStatusFilter =
+  (typeof adminRsvpListStatusFilters)[number];
 
 export const adminInviteeCategories = ["ADULT", "CHILD"] as const;
 export type AdminInviteeCategory = (typeof adminInviteeCategories)[number];
@@ -427,8 +434,13 @@ export class AdminInvitationListResponseDto {
 }
 
 export class AdminRsvpListQueryDto {
-  @ApiPropertyOptional({ enum: adminRsvpStatusFilters, type: String })
-  status?: AdminRsvpStatusFilter;
+  @ApiPropertyOptional({
+    enum: adminRsvpListStatusFilters,
+    type: String,
+    description:
+      "ADMIN_CONFIRMED keeps accepted or declined answers whose current source is an OWNER entry or Excel import.",
+  })
+  status?: AdminRsvpListStatusFilter;
 
   @ApiPropertyOptional({ format: "uuid", type: String })
   eventId?: string;
@@ -601,11 +613,25 @@ export class AdminInviteeDetailDto {
 export class AdminInvitationEligibilityDto {
   @ApiProperty({ type: () => AdminEventDto })
   event: AdminEventDto;
+
+  @ApiProperty({
+    description: "False when this session takes no RSVP answer.",
+    type: Boolean,
+  })
+  rsvpRequired: boolean;
+}
+
+export class AdminAttendingEventDto extends AdminEventDto {
+  @ApiProperty({ minimum: 0, type: Number })
+  expectedAttendeeCount: number;
+
+  @ApiProperty({ type: Boolean })
+  rsvpRequired: boolean;
 }
 
 export class AdminInvitationRsvpSummaryDto {
-  @ApiProperty({ type: () => [AdminEventDto] })
-  attendingEvents: AdminEventDto[];
+  @ApiProperty({ type: () => [AdminAttendingEventDto] })
+  attendingEvents: AdminAttendingEventDto[];
 
   @ApiProperty({ enum: adminRsvpStatuses, type: String })
   status: AdminRsvpStatus;

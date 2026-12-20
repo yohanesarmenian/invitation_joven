@@ -248,6 +248,36 @@ it("renders authorized history with WIB timestamps, escaped changes, and no visi
 });
 
 it.each([
+  ["EXCEL_IMPORT", 1, "Diisi lewat impor Excel"],
+  ["OWNER_OVERRIDE", 1, "Diisi oleh pemilik"],
+  ["OWNER_OVERRIDE", 2, "Diubah oleh pemilik"],
+  ["INITIAL_SUBMISSION", 1, "RSVP pertama"],
+  ["GUEST_UPDATE", 2, "Diubah oleh tamu"],
+])("names who gave history entry %s revision %i", (action, revision, label) => {
+  const html = renderToStaticMarkup(
+    <RsvpDetail
+      rsvp={rsvpDetail.rsvp}
+      history={[
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          createdAt: "2026-11-10T01:00:00Z",
+          action,
+          actorCategory: action === "GUEST_UPDATE" ? "GUEST_LINK" : "ADMIN",
+          actorRole: null,
+          actorAdminUserId: null,
+          actorEmail: null,
+          revision,
+          overrideReason: null,
+          summary: [],
+          changes: [],
+        },
+      ]}
+    />,
+  );
+  expect(html.split("<li")[1]).toContain(label);
+});
+
+it.each([
   ["not-found", "RSVP tidak ditemukan"],
   ["forbidden", "Akses tidak tersedia"],
   ["unavailable", "Belum dapat memuat RSVP"],
