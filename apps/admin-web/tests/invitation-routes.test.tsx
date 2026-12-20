@@ -35,7 +35,8 @@ import {
   InvitationList,
   InvitationResults,
 } from "../components/invitation-list";
-import { parseInvitationQuery } from "../src/invitations/query";
+import { listHref, parseInvitationQuery } from "../src/invitations/query";
+import { withListReturn } from "../lib/list-return";
 import type { GeneralDeadline } from "../src/invitations/deadline-help";
 import { formatWib } from "../src/forms/wib-date-time";
 import { auth } from "./fixtures";
@@ -93,12 +94,15 @@ it("keeps one semantic table and one detail link per invitation for responsive r
     html.match(/<th [^>]*scope="row" role="rowheader"[\s\S]*?<\/th>/g) ?? [];
   expect(identities).toHaveLength(list.items.length);
   expect(identities[0]?.match(/<a\b/g)).toHaveLength(1);
-  expect(identities[0]).toContain(`href="/invitations/${list.items[0]!.id}"`);
+  // Row links carry this list page as the detail's way back.
+  const back = listHref(query, query.page);
+  const detail = withListReturn(`/invitations/${list.items[0]!.id}`, back);
+  expect(identities[0]).toContain(`href="${detail}"`);
   // Every row action, sharing included, sits in the one "Aksi untuk {nama}" menu.
   expect(html).toContain('aria-label="Aksi untuk Sample household"');
   for (const [href, label] of [
-    [`/invitations/${list.items[0]!.id}`, "Lihat"],
-    [`/invitations/${list.items[0]!.id}/edit`, "Ubah"],
+    [detail, "Lihat"],
+    [withListReturn(`/invitations/${list.items[0]!.id}/edit`, back), "Ubah"],
   ])
     expect(html).toContain(`href="${href}">${label}</a>`);
   expect(html).not.toContain("#sharing");

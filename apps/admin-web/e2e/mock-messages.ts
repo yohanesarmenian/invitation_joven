@@ -35,12 +35,12 @@ function rowsFor(email: string) {
           ...(index % 3 === 0 ? hiddenMessageItem : messageItem),
           id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index + 1).padStart(12, "0")}`,
           invitation: {
+            // return-*: rows open the matching seeded mock invitation (Household NN), so the detail loads.
             id: scoped
               ? messageItem.invitation.id
-              : `bbbbbbbb-bbbb-4bbb-8bbb-${String(index + 1).padStart(
-                  12,
-                  "0",
-                )}`,
+              : `${email.startsWith("return-") ? "aaaaaaaa-aaaa-4aaa-8aaa" : "bbbbbbbb-bbbb-4bbb-8bbb"}-${String(
+                  index + 1,
+                ).padStart(12, "0")}`,
             displayName: scoped
               ? "Sample household"
               : index === 3

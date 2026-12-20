@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AccessArea } from "../src/auth/roles";
+import { withListReturn, type ListReturn } from "./list-return";
 
 type NavigationGroup = {
   label?: string;
@@ -89,8 +90,12 @@ const idLeaves: Record<string, string> = {
   "/settings/message-template": "Ubah",
 };
 
-/** Group (text) / section / sub-pages; only ancestors of the current page carry a link. */
-export function breadcrumbTrail(pathname: string): Crumb[] {
+/** Group (text) / section / sub-pages; only ancestors of the current page carry a link.
+ *  A list return swaps the section crumb for the list the detail was opened from. */
+export function breadcrumbTrail(
+  pathname: string,
+  listReturn?: ListReturn | null,
+): Crumb[] {
   const group = navigationGroups.find((g) =>
     g.items.some((item) => isCurrentSection(pathname, item.href)),
   );
@@ -99,7 +104,13 @@ export function breadcrumbTrail(pathname: string): Crumb[] {
   );
   if (!section) return [];
   const trail: Crumb[] = group?.label ? [{ label: group.label }] : [];
-  trail.push({ label: section.label, href: section.href });
+  const origin =
+    listReturn && group?.items.find((item) => item.href === listReturn.section);
+  trail.push(
+    origin
+      ? { label: origin.label, href: listReturn.href }
+      : { label: section.label, href: section.href },
+  );
   const [first, second] = pathname
     .slice(section.href.length)
     .split("/")
@@ -107,7 +118,7 @@ export function breadcrumbTrail(pathname: string): Crumb[] {
   if (first) {
     trail.push({
       label: leaves[first] ?? idLeaves[section.href] ?? "Detail",
-      href: `${section.href}/${first}`,
+      href: withListReturn(`${section.href}/${first}`, listReturn?.href),
     });
     if (second === "edit") trail.push({ label: "Ubah" });
   }

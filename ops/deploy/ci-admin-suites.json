@@ -23,6 +23,7 @@
     "e2e/filter-query.e2e.ts",
     "e2e/invitee-hydration.e2e.ts",
     "e2e/list-pattern.e2e.ts",
+    "e2e/list-return-state.e2e.ts",
     "e2e/message-template.e2e.ts",
     "e2e/navigation.e2e.ts",
     "e2e/role-routing.e2e.ts",

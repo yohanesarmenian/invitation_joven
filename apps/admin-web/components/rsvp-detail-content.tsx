@@ -6,14 +6,18 @@ import { RsvpReadError } from "./rsvp-list";
 import { RsvpDetail } from "./rsvp-detail";
 import { PageError } from "./page-error";
 import { PageHeader } from "./page-header";
+import { withListReturn } from "../lib/list-return";
 
 export async function RsvpDetailContent({
   csrfToken,
   id,
+  back,
   read = getRsvpDetail(id),
 }: {
   csrfToken: string;
   id: string;
+  /** The validated RSVP list this detail was opened from. */
+  back?: string;
   read?: ReturnType<typeof getRsvpDetail>;
 }) {
   const result = await read;
@@ -25,14 +29,14 @@ export async function RsvpDetailContent({
         {result.kind === "not-found" ? (
           <PageError
             title="RSVP tidak ditemukan"
-            link={{ href: "/rsvps", label: "Kembali ke RSVP" }}
+            link={{ href: back ?? "/rsvps", label: "Kembali ke RSVP" }}
           >
             RSVP ini mungkin sudah dihapus, atau tautannya salah.
           </PageError>
         ) : (
           <RsvpReadError
             forbidden={result.kind === "forbidden"}
-            href={`/rsvps/${id}`}
+            href={withListReturn(`/rsvps/${id}`, back)}
           />
         )}
       </>

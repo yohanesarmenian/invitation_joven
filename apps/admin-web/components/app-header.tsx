@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useSyncExternalStore } from "react";
 import { cn } from "cn";
+import type { ListReturn } from "../lib/list-return";
 import { breadcrumbTrail } from "../lib/navigation";
 import {
   Breadcrumb,
@@ -20,7 +21,13 @@ import { useSidebar } from "./ui/sidebar";
 
 const subscribeHydration = () => () => {};
 
-export function AppHeader({ children }: { children?: React.ReactNode }) {
+export function AppHeader({
+  listReturn,
+  children,
+}: {
+  listReturn?: ListReturn | null;
+  children?: React.ReactNode;
+}) {
   const pathname = usePathname();
   const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
   // The trigger stays disabled until hydration attaches its handler.
@@ -29,7 +36,7 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
     () => true,
     () => false,
   );
-  const trail = breadcrumbTrail(pathname);
+  const trail = breadcrumbTrail(pathname, listReturn);
   // Below md only the nearest linked parent (the way back) and the leaf show; the unlinked
   // group ("Tamu") is a sidebar heading, not a place.
   const back = trail.findLastIndex((crumb) => crumb.href);

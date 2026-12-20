@@ -2,6 +2,7 @@ import { inviterLabel } from "../src/invitations/inviter";
 import { ListFooter } from "./list-footer";
 import { ReadError } from "./page-error";
 import Link from "next/link";
+import { withListReturn } from "../lib/list-return";
 import { cn } from "../lib/utils";
 import { redirect } from "next/navigation";
 import type { AdminInvitationListResponse } from "@wedding-invitation/api-client/src/index";
@@ -145,6 +146,8 @@ export function InvitationList({
     : [];
   const selectable = activeIds.length + archivedIds.length > 0;
   const filtered = isFiltered(query);
+  // Details opened from here link back to this exact page of the list.
+  const back = listHref(query, query.page);
   return (
     <section
       aria-label="Hasil pencarian undangan"
@@ -373,6 +376,7 @@ export function InvitationList({
                   >
                     <RowLinks
                       id={item.id}
+                      back={back}
                       active={item.status === "ACTIVE"}
                       checkEvents={needsEvents}
                     />
@@ -394,7 +398,7 @@ export function InvitationList({
                       {/* One link keeps the guest-name selector and a single tab stop. */}
                       <Link
                         className="block font-medium wrap-anywhere md:max-w-48 md:truncate xl:max-w-40 2xl:max-w-80"
-                        href={`/invitations/${item.id}`}
+                        href={withListReturn(`/invitations/${item.id}`, back)}
                         prefetch={false}
                         title={item.displayName}
                         data-testid="invitation-name"
@@ -549,23 +553,31 @@ export function InvitationList({
 // Archived invitations cannot be edited, so their menu links to the detail page only.
 function RowLinks({
   id,
+  back,
   active,
   checkEvents,
 }: {
   id: string;
+  back: string;
   active: boolean;
   checkEvents: boolean;
 }) {
   return (
     <>
       <DropdownMenuItem asChild>
-        <Link href={`/invitations/${id}`} prefetch={false}>
+        <Link
+          href={withListReturn(`/invitations/${id}`, back)}
+          prefetch={false}
+        >
           Lihat
         </Link>
       </DropdownMenuItem>
       {active && (
         <DropdownMenuItem asChild>
-          <Link href={`/invitations/${id}/edit`} prefetch={false}>
+          <Link
+            href={withListReturn(`/invitations/${id}/edit`, back)}
+            prefetch={false}
+          >
             Ubah
           </Link>
         </DropdownMenuItem>
@@ -573,7 +585,10 @@ function RowLinks({
       {checkEvents && (
         <DropdownMenuItem asChild>
           <Link
-            href={`/invitations/${id}#eligible-events-title`}
+            href={withListReturn(
+              `/invitations/${id}#eligible-events-title`,
+              back,
+            )}
             prefetch={false}
           >
             {active ? "Periksa acara" : "Lihat acara"}

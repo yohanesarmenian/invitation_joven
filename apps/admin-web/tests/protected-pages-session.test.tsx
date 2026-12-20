@@ -53,9 +53,9 @@ const pages: [string, () => Promise<unknown>][] = [
   ["new invitation", () => NewInvitationPage()],
   ["import", () => ImportPage()],
   ["invitation detail", () => InvitationDetailPage({ params, searchParams })],
-  ["edit invitation", () => EditInvitationPage({ params })],
+  ["edit invitation", () => EditInvitationPage({ params, searchParams })],
   ["rsvps", () => RsvpsPage({ searchParams })],
-  ["rsvp detail", () => RsvpDetailPage({ params })],
+  ["rsvp detail", () => RsvpDetailPage({ params, searchParams })],
   ["messages", () => MessagesPage({ searchParams })],
 ];
 beforeEach(() => {

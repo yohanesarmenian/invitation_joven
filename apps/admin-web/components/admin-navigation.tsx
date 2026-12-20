@@ -2,8 +2,9 @@
 
 import { Loader2, X, type LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { readListReturn } from "../lib/list-return";
 import { isCurrentSection, navigationFor } from "../lib/navigation";
 import { coupleName } from "../lib/wedding";
 import type { AccessArea } from "../src/auth/roles";
@@ -63,6 +64,17 @@ export function AdminNavigation({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const back = useSearchParams().getAll("back");
+  const groups = navigationFor(area);
+  const opened = readListReturn(pathname, back);
+  // Only a list this account can open is offered as the way back.
+  const listReturn =
+    opened &&
+    groups.some((group) =>
+      group.items.some((item) => item.href === opened.section),
+    )
+      ? opened
+      : null;
   const { isMobile, state, setOpenMobile } = useSidebar();
   // One sign-out state for the sidebar footer and the mobile header, which outlives the closed sheet.
   const logout = useLogout(csrfToken);
@@ -92,14 +104,16 @@ export function AdminNavigation({
         </SidebarHeader>
         <SidebarContent>
           <nav id="primary-navigation" aria-label="Navigasi utama">
-            {navigationFor(area).map((group) => (
+            {groups.map((group) => (
               <SidebarGroup key={group.items[0]!.href}>
                 {group.label && (
                   <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                 )}
                 <SidebarMenu>
                   {group.items.map((item) => {
-                    const current = isCurrentSection(pathname, item.href);
+                    const current = listReturn
+                      ? item.href === listReturn.section
+                      : isCurrentSection(pathname, item.href);
                     return (
                       <SidebarMenuItem key={item.href}>
                         <SidebarMenuButton
@@ -111,7 +125,11 @@ export function AdminNavigation({
                           }
                         >
                           <Link
-                            href={item.href}
+                            href={
+                              listReturn?.section === item.href
+                                ? listReturn.href
+                                : item.href
+                            }
                             aria-current={current ? "page" : undefined}
                             onClick={() => setOpenMobile(false)}
                           >
@@ -153,7 +171,7 @@ export function AdminNavigation({
         )}
       </Sidebar>
       <SidebarInset>
-        <AppHeader />
+        <AppHeader listReturn={listReturn} />
         {/* Keeps a mobile sign-out failure visible after the menu sheet closes, below the header row. */}
         <Alert role="status" aria-live="polite" className="mx-4 mb-0 md:hidden">
           {logout.message}

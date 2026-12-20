@@ -64,7 +64,7 @@ export function sentAtFor(email: string, invitationId: string) {
   return row?.status === "SENT" ? row.sentAt : null;
 }
 
-function seed(viewerId: string): World {
+function seed(viewerId: string, email: string): World {
   const row = (
     n: number,
     name: string,
@@ -108,6 +108,22 @@ function seed(viewerId: string): World {
       row(6, "Fajar Nugroho", "6283333333333", OTHER_SENDER.id),
       row(7, "Gita Permata", null, null),
       row(8, "Hadi Santoso", "6284444444444", FORMER.id),
+      // return-*: enough matching rows for a second list page (the page size is fixed at 100).
+      ...(email.startsWith("return-")
+        ? Array.from({ length: 105 }, (_, index) =>
+            // The first page-2 row is mock invitation Household 01 (as the item join would set it), so its detail loads.
+            index === 100
+              ? row(101 + index, "Household 01", null, viewerId, {
+                  id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+                })
+              : row(
+                  101 + index,
+                  `Household Antre ${String(index + 1).padStart(3, "0")}`,
+                  `62811000${String(index + 1).padStart(5, "0")}`,
+                  viewerId,
+                ),
+          )
+        : []),
     ],
     operations: new Map(),
     fired: new Set(),
@@ -162,7 +178,9 @@ export async function mockDistribution(
   if (!owner && !sender) return fail(403, "FORBIDDEN");
   const world =
     worlds.get(session.email) ??
-    worlds.set(session.email, seed(session.id)).get(session.email)!;
+    worlds
+      .set(session.email, seed(session.id, session.email))
+      .get(session.email)!;
   const hook = (name: string) =>
     session.email.includes(name) && !world.fired.has(name)
       ? (world.fired.add(name), true)
@@ -421,8 +439,9 @@ export async function mockDistribution(
             : (q.assignee === "ME" ? session.id : q.assignee) ===
               row.assigneeId)),
     );
+    const page = Number(q.page ?? 1);
     return send({
-      items: rows.map((row) => ({
+      items: rows.slice((page - 1) * 100, page * 100).map((row) => ({
         id: row.id,
         name: row.name,
         side: null,
@@ -437,10 +456,10 @@ export async function mockDistribution(
         linkChangedAfterSend: false,
       })),
       page: {
-        number: 1,
+        number: page,
         pageSize: 100,
         totalItems: rows.length,
-        totalPages: 1,
+        totalPages: Math.max(1, Math.ceil(rows.length / 100)),
       },
     });
   }

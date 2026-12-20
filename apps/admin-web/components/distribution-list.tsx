@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withListReturn } from "../lib/list-return";
 import { displayPhone } from "../src/invitations/phone";
 import {
   GENERAL_TEMPLATE,
@@ -436,7 +437,10 @@ export function DistributionTable({
                   >
                     <Link
                       className="block font-medium wrap-anywhere"
-                      href={`/invitations/${item.id}`}
+                      href={withListReturn(
+                        `/invitations/${item.id}`,
+                        distributionHref(query, query.page),
+                      )}
                       prefetch={false}
                     >
                       {item.name}
