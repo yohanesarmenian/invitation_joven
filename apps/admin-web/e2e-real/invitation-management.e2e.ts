@@ -122,7 +122,13 @@ test("OWNER invitation workspace filters saved sessions and shares only the curr
       (await openRowMenu(row(zero.name))).getByRole("menuitem", {
         name: "Periksa acara",
       }),
-    ).toHaveAttribute("href", `/invitations/${zero.id}#eligible-events-title`);
+    ).toHaveAttribute(
+      "href",
+      // The detail link carries this list view (search and sort) as its way back.
+      `/invitations/${zero.id}?back=${encodeURIComponent(
+        `/invitations?page=1&pageSize=25&sortBy=displayName&sortOrder=asc&search=${code}`,
+      )}#eligible-events-title`,
+    );
     await page.keyboard.press("Escape");
     // Archived rows keep the same menu with sharing disabled.
     await expect(
@@ -784,7 +790,9 @@ test("streamed invitation detail reaches the current fragment without remounting
         release.resolve();
       }
       await expect(page).toHaveURL(
-        `${origins.admin}${path}#eligible-events-title`,
+        `${origins.admin}${path}?back=${encodeURIComponent(
+          "/invitations?page=1&pageSize=25&sortBy=createdAt&sortOrder=desc",
+        )}#eligible-events-title`,
       );
       await expectReached(eligibility);
     }
