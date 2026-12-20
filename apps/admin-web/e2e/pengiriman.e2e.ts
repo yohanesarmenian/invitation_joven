@@ -75,7 +75,9 @@ test("a sender opens each prepared message, confirms it, and can undo", async ({
   // Back from WhatsApp: the card waits for an explicit answer.
   await expect(cardTitle(page)).toHaveText("Budi dan Sari");
   await expect(card(page).getByText("Perlu dicek")).toBeVisible();
-  await expect(page.getByText(/Tandai terkirim setelah pesan benar-benar dikirim/)).toBeVisible();
+  await expect(
+    page.getByText(/Tandai terkirim setelah pesan benar-benar dikirim/),
+  ).toBeVisible();
   // In case no app took it: explicit links, the web one to the final destination.
   await expect(
     card(page).getByRole("link", { name: "WhatsApp Web" }),
@@ -83,39 +85,47 @@ test("a sender opens each prepared message, confirms it, and can undo", async ({
     "href",
     "https://web.whatsapp.com/send?" + noNumber.href.split("?")[1],
   );
+  // One press records this send and hands the next card, which has a number, to WhatsApp.
   await page
-    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .getByRole("button", {
+      name: "Tandai terkirim & buka berikutnya",
+      exact: true,
+    })
     .click();
-  await expect(
-    page.getByText("Budi dan Sari ditandai terkirim."),
-  ).toBeVisible();
+  await expect.poll(() => opened.length).toBe(2);
+  const toast = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Budi dan Sari ditandai terkirim." });
+  await expect(toast).toBeVisible();
 
-  // Next card carries a number and the personal link inside the message.
+  // The card WhatsApp was opened for is on screen, so the sender can check who it went to.
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
   await expect(page.getByTestId("queue-phone")).toHaveText("+6587654321");
   await expect(page.getByTestId("queue-message")).toContainText(
     "https://undangan.example.test/i/",
   );
-  const text = await page.getByTestId("queue-message").innerText();
-  const withNumber = await openCurrent(page, opened);
+  await expect(card(page).getByText("Perlu dicek")).toBeVisible();
+  const withNumber = opened[1]!;
+  expect(withNumber.href).toMatch(/^whatsapp:\/\/send\?/);
   expect(withNumber.searchParams.get("phone")).toBe("6587654321");
-  expect(withNumber.searchParams.get("text")).toBe(text);
+  expect(withNumber.searchParams.get("text")).toBe(
+    await page.getByTestId("queue-message").innerText(),
+  );
+  await expect(page).toHaveURL("http://localhost:3001/pengiriman/antrean");
+
+  // The previous card's mark can still be undone; it returns unopened behind the opened one.
+  await toast.getByRole("button", { name: "Urungkan" }).click();
+  await expect(page.getByText("Tanda terkirim diurungkan.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Progres antrean" }),
+  ).toContainText("1 ditandai terkirim");
 
   // Reload keeps "Perlu dicek": the server remembers WhatsApp was opened.
   await page.reload();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
   await expect(card(page).getByText("Perlu dicek")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
-    .click();
-  const toast = page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: "Citra Lestari ditandai terkirim." });
-  await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
-  await toast.getByRole("button", { name: "Urungkan" }).click();
-  await expect(page.getByText("Tanda terkirim diurungkan.")).toBeVisible();
-  // Undo puts it back in name order, ahead of Keluarga Andi.
-  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await queueAction(page, "Tunda di sesi ini");
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
   await expect(card(page).getByText("Perlu dicek")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
@@ -123,10 +133,53 @@ test("a sender opens each prepared message, confirms it, and can undo", async ({
   // No keyboard shortcut records a send.
   await page.locator("body").press("t");
   await page.locator("body").press("s");
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  expect(opened).toHaveLength(2);
+  await page.evaluate(() => sessionStorage.clear());
+});
+
+test("the chained open stops at a next card without a number and at the last card", async ({
+  page,
+}) => {
+  const opened = await interceptWhatsApp(page);
+  await login(page, "sender-queue-chain@example.com");
+  await page.goto("/pengiriman/antrean");
+  // Open Citra first, so after a fresh tab it leads and Budi (no number) is next.
+  await queueAction(page, "Tunda di sesi ini");
+  await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await openCurrent(page, opened);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
   await expect(
-    page.getByRole("region", { name: "Progres antrean" }),
-  ).toContainText("2 ditandai terkirim");
+    page.getByRole("button", { name: "Tandai terkirim & buka berikutnya" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  await expect(page.getByTestId("queue-phone")).toHaveText("Tanpa nomor");
+  await expect(
+    page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
+  ).toBeEnabled();
+  expect(opened).toHaveLength(1);
+
+  // The last card has nothing to open next.
+  await queueAction(page, "Tunda di sesi ini");
+  await expect(cardTitle(page)).toHaveText("Keluarga Andi Wijaya");
+  await expect(card(page)).toContainText("Undangan terakhir di antrean");
+  await openCurrent(page, opened);
+  await expect(
+    page.getByRole("button", { name: "Tandai terkirim & buka berikutnya" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Tinggal yang ditunda" }),
+  ).toBeVisible();
+  expect(opened).toHaveLength(2);
+  await page.evaluate(() => sessionStorage.clear());
 });
 
 test("an assigned template renders, the greeting names the recipient, and Tunda defers for this tab", async ({
@@ -203,14 +256,23 @@ test("a lost answer keeps the card and Coba lagi reuses the same attempt", async
   await page.goto("/pengiriman/antrean");
   await openCurrent(page, opened);
   await page
-    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .getByRole("button", {
+      name: "Tandai terkirim & buka berikutnya",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByText(/^Tanda terkirim mungkin sudah tersimpan\./),
   ).toBeVisible();
   await expect(cardTitle(page)).toHaveText("Budi dan Sari");
+  expect(opened).toHaveLength(1);
+  // The retry only confirms the save; the next card waits for its own Buka WhatsApp.
   await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  await expect(
+    page.getByRole("button", { name: "Buka WhatsApp", exact: true }),
+  ).toBeEnabled();
+  expect(opened).toHaveLength(1);
   expect(writes).toHaveLength(2);
   expect(writes[1]!.operationId).toBe(writes[0]!.operationId);
 });
@@ -223,14 +285,18 @@ test("confirming an item another tab already marked says who did and moves on", 
   await page.goto("/pengiriman/antrean");
   await openCurrent(page, opened);
   await page
-    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .getByRole("button", {
+      name: "Tandai terkirim & buka berikutnya",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByText(/Sudah ditandai terkirim oleh tab-lain@example\.com/),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Tandai terkirim & lanjut" }),
+    page.getByRole("button", { name: /^Tandai terkirim/ }),
   ).toHaveCount(0);
+  expect(opened).toHaveLength(1);
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
 });
@@ -243,7 +309,10 @@ test("an invitation reassigned away while open is dropped with a notice", async 
   await page.goto("/pengiriman/antrean");
   await openCurrent(page, opened);
   await page
-    .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+    .getByRole("button", {
+      name: "Tandai terkirim & buka berikutnya",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByText(
@@ -251,6 +320,7 @@ test("an invitation reassigned away while open is dropped with a notice", async 
     ),
   ).toBeVisible();
   await expect(cardTitle(page)).toHaveText("Citra Lestari");
+  expect(opened).toHaveLength(1);
 });
 
 // A refused "opened" marker stops the handoff; the marker never records a send.

@@ -386,9 +386,12 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     });
     await shot(senderPage, "antrean-perlu-dicek", phones);
 
-    // f. Only the explicit confirmation marks it sent and moves on.
+    // f. Only the explicit confirmation marks it sent; the same press opens the next card's WhatsApp.
     await senderPage
-      .getByRole("button", { name: "Tandai terkirim & lanjut", exact: true })
+      .getByRole("button", {
+        name: "Tandai terkirim & buka berikutnya",
+        exact: true,
+      })
       .click();
     await expect(
       senderPage.getByText(`${ayu} ditandai terkirim.`),
@@ -397,11 +400,20 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
     await expect(senderPage.getByTestId("queue-phone")).toHaveText(
       "+" + bimaDigits,
     );
+    await expect.poll(() => opened.length).toBe(2);
+    expect(opened[1]!.searchParams.get("phone")).toBe(bimaDigits);
+    expect(opened[1]!.searchParams.get("text")).toBe(
+      await senderPage.getByTestId("queue-message").innerText(),
+    );
     expect(await distribution(ayu)).toMatchObject({
       status: "SENT",
       sentByAdminUserId: sender.id,
     });
-    expect(await distribution(bima)).toMatchObject({ status: "PENDING" });
+    expect(await distribution(bima)).toMatchObject({
+      status: "PENDING",
+      openedByAdminUserId: sender.id,
+      sentAt: null,
+    });
     // Defer and skip wait in a secondary menu.
     await senderPage
       .getByRole("button", { name: "Tunda atau lewati", exact: true })
@@ -417,7 +429,7 @@ test("OWNER imports numbers, assigns a sender, and the sender's WhatsApp handoff
       "Tanpa nomor",
     );
     await shot(senderPage, "antrean-tanpa-nomor", phones);
-    expect(opened).toHaveLength(1);
+    expect(opened).toHaveLength(2);
 
     // g. Manager and sender: the invitation workspace plus Pengiriman.
     const comboPage = await staffPage(
