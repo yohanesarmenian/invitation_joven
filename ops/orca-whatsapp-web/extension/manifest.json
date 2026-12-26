@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "HeyJo WhatsApp Web tab",
+  "version": "0.1.0",
+  "description": "Opens HeyJo Admin queue drafts in your open WhatsApp Web tab instead of a new tab. Never sends.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "action": {
+    "default_title": "Pakai tab WhatsApp Web ini untuk draf HeyJo"
+  },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://admin.heyjo.my.id/*"],
+      "js": ["draft-url.js", "content.js"]
+    }
+  ]
+}
