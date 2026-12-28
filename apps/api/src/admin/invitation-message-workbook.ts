@@ -7,12 +7,14 @@ import type { AdminInvitationSide } from "./dto/admin-read.dto.js";
 import {
   fillMessageTemplate,
   recordedRsvpTemplate,
+  TANPA_RSVP_MESSAGE,
   type RecordedRsvp,
 } from "./message-template.js";
 
 export const INVITATION_MESSAGES_FILENAME = "daftar-undangan.xlsx";
 export const GENERAL_TEMPLATE_LABEL = "Pesan umum";
 export const RECORDED_RSVP_LABEL = "Konfirmasi kehadiran";
+export const TANPA_RSVP_LABEL = "Undangan tanpa RSVP";
 
 export async function buildInvitationMessageWorkbook(
   generalTemplate: string,
@@ -57,13 +59,15 @@ export async function buildInvitationMessageWorkbook(
     const row = sheet.addRow([
       name,
       side ? sideLabels[side] : "",
-      recorded !== null
-        ? RECORDED_RSVP_LABEL
-        : messageTemplate === null
-          ? GENERAL_TEMPLATE_LABEL
-          : messageTemplate.archived
-            ? messageTemplate.name + " (diarsipkan)"
-            : messageTemplate.name,
+      recorded === TANPA_RSVP_MESSAGE
+        ? TANPA_RSVP_LABEL
+        : recorded !== null
+          ? RECORDED_RSVP_LABEL
+          : messageTemplate === null
+            ? GENERAL_TEMPLATE_LABEL
+            : messageTemplate.archived
+              ? messageTemplate.name + " (diarsipkan)"
+              : messageTemplate.name,
       publicUrl,
       fillMessageTemplate(
         recorded ?? messageTemplate?.body ?? generalTemplate,

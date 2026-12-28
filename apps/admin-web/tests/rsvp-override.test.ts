@@ -46,6 +46,7 @@ it("writes a first answer create-only with a different count per session", () =>
     },
     dietaryNotes: "",
     overrideReason: "Dikabari lewat telepon",
+    guestSelfServiceDisabled: false,
   }).body;
   expect(body).toMatchObject({
     expectedVersion: null,
@@ -70,6 +71,7 @@ it("builds exact accepted override payload from the loaded RSVP version", () => 
     },
     dietaryNotes: "  Vegetarian  ",
     overrideReason: "  Guest called owner  ",
+    guestSelfServiceDisabled: true,
   }).body;
 
   expect(body).toEqual({
@@ -87,6 +89,7 @@ it("builds exact accepted override payload from the loaded RSVP version", () => 
       { attending: true, eventId: event.id, expectedAttendeeCount: 4 },
     ],
     expectedVersion: rsvpDetail.rsvp.version,
+    guestSelfServiceDisabled: true,
     overrideReason: "Guest called owner",
     status: "ACCEPTED",
   });
@@ -110,6 +113,7 @@ it("rejects more children than max(5, stored) before sending", () => {
       },
       dietaryNotes: "",
       overrideReason: "Guest called owner",
+      guestSelfServiceDisabled: false,
     });
   expect(prepare("5", childLimit(0)).errors).toEqual({});
   expect(prepare("6", childLimit(0)).errors.attendee).toBe(
@@ -121,7 +125,7 @@ it("rejects more children than max(5, stored) before sending", () => {
   );
 });
 
-it("builds declined override without guest note or attendee state", () => {
+it("builds declined override without guest note, attendee state or Tanpa RSVP", () => {
   const prepared = prepareOverridePayload({
     expectedVersion: rsvpDetail.rsvp.version,
     status: "DECLINED",
@@ -137,6 +141,7 @@ it("builds declined override without guest note or attendee state", () => {
     },
     dietaryNotes: "ignored",
     overrideReason: "Guest declined by phone",
+    guestSelfServiceDisabled: true,
   });
   expect(prepared.errors).toEqual({});
   expect(prepared.body).toEqual({
@@ -144,6 +149,7 @@ it("builds declined override without guest note or attendee state", () => {
     dietaryNotes: null,
     eventSelections: [],
     expectedVersion: rsvpDetail.rsvp.version,
+    guestSelfServiceDisabled: false,
     overrideReason: "Guest declined by phone",
     status: "DECLINED",
   });
@@ -162,6 +168,7 @@ it("validates reason with Unicode code points", () => {
       eventFields: {},
       dietaryNotes: "",
       overrideReason: "😀".repeat(500),
+      guestSelfServiceDisabled: false,
     }).errors,
   ).toEqual({});
   expect(
@@ -175,6 +182,7 @@ it("validates reason with Unicode code points", () => {
       eventFields: {},
       dietaryNotes: "",
       overrideReason: "😀".repeat(501),
+      guestSelfServiceDisabled: false,
     }).errors.reason,
   ).toBe("Alasan maksimal 500 karakter.");
   expect(
@@ -188,6 +196,7 @@ it("validates reason with Unicode code points", () => {
       eventFields: {},
       dietaryNotes: "",
       overrideReason: "   ",
+      guestSelfServiceDisabled: false,
     }).errors.reason,
   ).toBe("Tulis alasan perubahan.");
 });

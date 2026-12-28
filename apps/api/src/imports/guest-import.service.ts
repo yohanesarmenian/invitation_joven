@@ -1060,6 +1060,9 @@ function parseStoredRsvp(value: unknown): ImportRsvp | undefined {
     value.childrenAttending < 0 ||
     (value.status === "DECLINED" &&
       (value.partnerAttending || value.childrenAttending > 0)) ||
+    (value.guestSelfServiceDisabled !== undefined &&
+      (value.guestSelfServiceDisabled !== true ||
+        value.status !== "ACCEPTED")) ||
     !Array.isArray(value.eventSlugs) ||
     value.eventSlugs.length === 0 ||
     !value.eventSlugs.every((slug) => typeof slug === "string")
@@ -1071,6 +1074,9 @@ function parseStoredRsvp(value: unknown): ImportRsvp | undefined {
     eventSlugs: value.eventSlugs as string[],
     partnerAttending: value.partnerAttending,
     status: value.status,
+    ...(value.guestSelfServiceDisabled === true
+      ? { guestSelfServiceDisabled: true as const }
+      : {}),
   };
 }
 
@@ -1242,7 +1248,7 @@ export class GuestImportService {
               "Kehadiran",
               "rsvp",
               "INVALID_VALUE",
-              "Sesi undangan ini tidak memerlukan RSVP. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir, atau pilih sesi yang perlu RSVP.",
+              "Sesi undangan ini tidak memerlukan RSVP. Kosongkan Kehadiran, Pasangan hadir, Anak hadir, dan Tanpa RSVP, atau pilih sesi yang perlu RSVP.",
             ),
           );
           row.status = "ERROR";
@@ -1907,8 +1913,7 @@ export class GuestImportService {
           eventIds.map((id) => eventsById.get(id)!.slug).join(",") !==
             eventSlugs.join(",") ||
           (answer.partnerAttending && !row.input.allowPlusOne) ||
-          answer.childrenAttending >
-            childLimit(row.input.maxAdditionalChildren)
+          answer.childrenAttending > childLimit(row.input.maxAdditionalChildren)
         ) {
           stalePreview();
         }
@@ -1972,6 +1977,7 @@ export class GuestImportService {
               expectedAttendeeCount: total,
             }))
           : [],
+        guestSelfServiceDisabled: rsvp.guestSelfServiceDisabled,
         invitationId,
         overrideReason: "Diisi dari impor Excel",
         status: rsvp.status,

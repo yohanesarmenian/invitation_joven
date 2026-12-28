@@ -159,6 +159,9 @@ function rowsFor(email: string) {
     const eligibleEvents = current.eligibility.map(({ event }) => event);
     return {
       ...row,
+      ...(bulkAnswered.has(stateKey(email, row.id)) && {
+        rsvpStatus: "ACCEPTED" as const,
+      }),
       side: current.side,
       status: current.status,
       updatedAt: current.updatedAt,
@@ -174,6 +177,95 @@ export function assignedSides(email: string, templateId: string) {
   return rowsFor(email)
     .filter((row) => row.messageTemplate?.id === templateId)
     .map((row) => details.get(stateKey(email, row.id))?.side ?? row.side);
+}
+export function recordInvitationRsvp(
+  email: string,
+  id: string,
+  status: "ACCEPTED" | "DECLINED",
+  guestSelfServiceDisabled: boolean,
+) {
+  rowsFor(email);
+  const current = details.get(stateKey(email, id));
+  if (!current) return;
+  details.set(stateKey(email, id), {
+    ...current,
+    rsvp: {
+      ...(current.rsvp ?? cloneDetail(detail.invitation).rsvp!),
+      status,
+      version: (current.rsvp?.version ?? 0) + 1,
+      guestSelfServiceDisabled,
+    },
+  });
+}
+const bulkAnswered = new Set<string>();
+/** rsvp-bulk-conflict-*: the first item of the first bulk save meets a guest answering first. */
+const bulkConflictSeen = new Set<string>();
+function bulkPreview(email: string, invitationId: string) {
+  const row = rowsFor(email).find(({ id }) => id === invitationId);
+  const current = details.get(stateKey(email, invitationId));
+  const skip = (
+    reason: "NOT_FOUND" | "ARCHIVED" | "ANSWERED" | "NO_RSVP_SESSION",
+  ) => ({
+    outcome: "SKIPPED",
+    invitationId,
+    displayName: current?.displayName ?? null,
+    reason,
+  });
+  if (!row || !current) return skip("NOT_FOUND");
+  if (current.status !== "ACTIVE") return skip("ARCHIVED");
+  if (row.rsvpStatus !== "PENDING") return skip("ANSWERED");
+  const sessions = current.eligibility
+    .filter(({ event, rsvpRequired }) => event.isActive && rsvpRequired)
+    .map(({ event }) => ({
+      eventId: event.id,
+      name: event.name,
+      startsAt: null,
+    }));
+  if (sessions.length === 0) return skip("NO_RSVP_SESSION");
+  return {
+    outcome: "ELIGIBLE",
+    invitationId,
+    displayName: current.displayName,
+    rsvpVersion: current.rsvp?.version ?? null,
+    inviteeId: current.invitees[0]?.id ?? null,
+    partnerAllowed: current.allowPlusOne,
+    childLimit: Math.max(5, current.maxAdditionalChildren),
+    prefill: {
+      partnerAttending: current.allowPlusOne,
+      childrenAttending: current.maxAdditionalChildren,
+    },
+    sessions,
+  };
+}
+function bulkApply(email: string, invitationId: string, index: number) {
+  const preview = bulkPreview(email, invitationId);
+  if (preview.outcome === "SKIPPED")
+    return {
+      invitationId,
+      outcome: "SKIPPED",
+      code: "reason" in preview ? preview.reason : "NOT_FOUND",
+      message: "Private diagnostic",
+    };
+  if (
+    email.startsWith("rsvp-bulk-conflict") &&
+    index === 0 &&
+    !bulkConflictSeen.has(email)
+  ) {
+    bulkConflictSeen.add(email);
+    return {
+      invitationId,
+      outcome: "CONFLICT",
+      code: "RSVP_VERSION_CONFLICT",
+      message: "Private diagnostic",
+    };
+  }
+  bulkAnswered.add(stateKey(email, invitationId));
+  recordInvitationRsvp(email, invitationId, "ACCEPTED", true);
+  return {
+    invitationId,
+    outcome: "SAVED",
+    rsvpVersion: details.get(stateKey(email, invitationId))!.rsvp!.version,
+  };
 }
 /** The invitation behind a distribution row, read like the API's shared table. */
 export function invitationFor(email: string, id: string) {
@@ -247,6 +339,8 @@ export async function mockInvitations(
   if (!(
     [
       "/api/admin/invitations",
+      "/api/admin/invitations/rsvp-without-guest",
+      "/api/admin/invitations/rsvp-without-guest/preview",
       "/api/admin/events",
       "/api/admin/message-template",
       "/api/admin/invitations/message-template",
@@ -275,6 +369,43 @@ export async function mockInvitations(
     return true;
   }
   const email = session.email;
+  if (url.pathname.startsWith("/api/admin/invitations/rsvp-without-guest")) {
+    if (request.method !== "POST") {
+      fail(405, "METHOD_NOT_ALLOWED");
+      return true;
+    }
+    if (
+      request.headers.origin !== "http://localhost:3001" ||
+      request.headers["x-csrf-token"] !== session.csrf
+    ) {
+      fail(403, "CSRF_INVALID");
+      return true;
+    }
+    if (!session.roles?.includes("OWNER")) {
+      fail(403, "FORBIDDEN");
+      return true;
+    }
+    const body = await readBody<{
+      invitationIds?: string[];
+      items?: { invitationId: string }[];
+    }>(request);
+    response.end(
+      JSON.stringify(
+        url.pathname.endsWith("/preview")
+          ? {
+              items: (body.invitationIds ?? []).map((id) =>
+                bulkPreview(email, id),
+              ),
+            }
+          : {
+              results: (body.items ?? []).map(({ invitationId }, index) =>
+                bulkApply(email, invitationId, index),
+              ),
+            },
+      ),
+    );
+    return true;
+  }
   /** Active, still PENDING and before the effective deadline; "reminder-closed" logins never qualify. */
   const remindable = (current: Detail) =>
     current.status === "ACTIVE" &&

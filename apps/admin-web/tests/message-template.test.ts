@@ -189,10 +189,13 @@ it("replaces the RSVP request with the recorded per-session answer, like the API
     sessions: [session("Sesi Lama", 2, { isActive: false })],
   };
   const declined = { status: "DECLINED", sessions: [] };
+  const withoutGuestRsvp = { ...accepted, guestSelfServiceDisabled: true };
   for (const rsvp of [
     accepted,
     noCurrent,
     declined,
+    withoutGuestRsvp,
+    { ...declined, guestSelfServiceDisabled: true },
     { status: "PENDING", sessions: [] },
     null,
   ])
@@ -212,4 +215,10 @@ it("replaces the RSVP request with the recorded per-session answer, like the API
   expect(
     fillMessageTemplate(recordedRsvpTemplate(declined)!, values),
   ).toContain("berhalangan hadir");
+  const warm = fillMessageTemplate(
+    recordedRsvpTemplate(withoutGuestRsvp)!,
+    values,
+  );
+  expect(warm).not.toMatch(/rsvp|konfirmasi|batas|ubah|edit|jawaban/i);
+  expect(hasInvitationLink(warm, values.link)).toBe(true);
 });

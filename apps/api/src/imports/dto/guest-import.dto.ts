@@ -105,6 +105,14 @@ export class GuestImportParsedRsvpDto {
   @ApiProperty({ type: Number })
   childrenAttending: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Present and true when column N "Tanpa RSVP" is Ya on a Hadir row: the commit turns guest RSVP off for the invitation.',
+    enum: [true],
+    type: Boolean,
+  })
+  guestSelfServiceDisabled?: true;
+
   @ApiProperty({
     description:
       "Named guest + attending partner + attending children; 0 when declined.",

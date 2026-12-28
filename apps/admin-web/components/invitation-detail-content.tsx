@@ -11,7 +11,11 @@ import { InvitationReadError } from "./invitation-list";
 import { InvitationDetail } from "./invitation-detail";
 import { InvitationRowMenu } from "./invitation-row-menu";
 import { PageHeader } from "./page-header";
-import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
+import {
+  GuestRsvpOffBadge,
+  InvitationStatusBadge,
+  RsvpStatusBadge,
+} from "./status-badge";
 import { withListReturn } from "../lib/list-return";
 import { PageError } from "./page-error";
 import { Button } from "./ui/button";
@@ -114,6 +118,9 @@ async function detailBody({
             status={invitation.rsvp?.status ?? "PENDING"}
             rsvpRequired={invitation.rsvpRequired}
           />
+        )}
+        {owner && invitation.rsvp?.guestSelfServiceDisabled && (
+          <GuestRsvpOffBadge />
         )}
       </span>
     ),

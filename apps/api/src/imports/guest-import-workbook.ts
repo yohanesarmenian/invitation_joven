@@ -74,6 +74,7 @@ export type ImportRsvpAnswer = {
   status: "ACCEPTED" | "DECLINED";
   partnerAttending: boolean;
   childrenAttending: number;
+  guestSelfServiceDisabled?: true;
 };
 
 export function workbookError(message: string): never {

@@ -356,7 +356,7 @@ describe("admin read HTTP integration", () => {
     const routes = discoverAdminRoutes(app);
     const routeNames = routes.map((route) => `${route.method} ${route.path}`);
 
-    expect(routes).toHaveLength(102);
+    expect(routes).toHaveLength(104);
     expect(routeNames).toEqual(
       expect.arrayContaining([
         "GET /api/admin/reception/search",
@@ -477,6 +477,8 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/bulk-delete",
       "POST /api/admin/invitations/inviter",
       "POST /api/admin/invitations/message-template",
+      "POST /api/admin/invitations/rsvp-without-guest",
+      "POST /api/admin/invitations/rsvp-without-guest/preview",
       "POST /api/admin/invitations/side",
       "POST /api/admin/invitations/side-and-inviter",
       "POST /api/admin/message-templates",
@@ -581,6 +583,8 @@ describe("admin read HTTP integration", () => {
       "POST /api/admin/invitations/bulk-delete",
       "POST /api/admin/invitations/inviter",
       "POST /api/admin/invitations/message-template",
+      "POST /api/admin/invitations/rsvp-without-guest",
+      "POST /api/admin/invitations/rsvp-without-guest/preview",
       "POST /api/admin/invitations/side",
       "POST /api/admin/invitations/side-and-inviter",
       "POST /api/admin/message-templates",
@@ -1599,6 +1603,7 @@ describe("admin read HTTP integration", () => {
           rsvpRequired: true,
         },
       ],
+      guestSelfServiceDisabled: false,
       lastUpdatedAt: expect.any(String),
       status: "ACCEPTED",
       submittedAt: "2026-09-30T02:00:00.000Z",
@@ -1606,6 +1611,7 @@ describe("admin read HTTP integration", () => {
     });
     expect(Object.keys(body.invitation.rsvp).sort()).toEqual([
       "attendingEvents",
+      "guestSelfServiceDisabled",
       "lastUpdatedAt",
       "status",
       "submittedAt",

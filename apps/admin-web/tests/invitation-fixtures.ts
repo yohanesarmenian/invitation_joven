@@ -114,6 +114,7 @@ export const detail: AdminInvitationDetailResponse = {
         { ...events[0]!, expectedAttendeeCount: 2, rsvpRequired: true },
       ],
       status: "ACCEPTED",
+      guestSelfServiceDisabled: false,
       version: 2,
       submittedAt: "2026-10-01T17:00:00.000Z",
       lastUpdatedAt: "2026-10-01T17:10:00.000Z",

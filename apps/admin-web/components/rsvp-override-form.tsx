@@ -180,6 +180,7 @@ export function prepareOverridePayload(input: {
   eventFields: Record<string, EventField>;
   dietaryNotes: string;
   overrideReason: string;
+  guestSelfServiceDisabled: boolean;
 }): { body?: OverrideAdminRsvpRequest; errors: FormErrors } {
   const reason = input.overrideReason.trim();
   const errors: FormErrors = {};
@@ -201,6 +202,7 @@ export function prepareOverridePayload(input: {
             dietaryNotes: null,
             eventSelections: [],
             expectedVersion: input.expectedVersion,
+            guestSelfServiceDisabled: false,
             overrideReason: reason,
             status: "DECLINED",
           },
@@ -265,6 +267,7 @@ export function prepareOverridePayload(input: {
           dietaryNotes,
           eventSelections,
           expectedVersion: input.expectedVersion,
+          guestSelfServiceDisabled: input.guestSelfServiceDisabled,
           overrideReason: reason,
           status: "ACCEPTED",
         },
@@ -340,6 +343,9 @@ function OverrideEditor({
   const [eventFields, setEventFields] = useState(() =>
     initialEvents(invitation, rsvp),
   );
+  const savedGuestFormOff = detail?.guestSelfServiceDisabled ?? false;
+  const [guestFormOff, setGuestFormOff] = useState(savedGuestFormOff);
+  const nextGuestFormOff = status === "ACCEPTED" && guestFormOff;
   const values = JSON.stringify([
     status,
     selectedNamedIds,
@@ -348,6 +354,7 @@ function OverrideEditor({
     dietaryNotes,
     overrideReason,
     eventFields,
+    guestFormOff,
   ]);
   const [initialValues] = useState(values);
   useDraftProtection(expanded && values !== initialValues);
@@ -401,6 +408,7 @@ function OverrideEditor({
       eventFields,
       dietaryNotes,
       overrideReason,
+      guestSelfServiceDisabled: guestFormOff,
     });
     setErrors(prepared.errors);
     // Fixed fields clear the banner; only conflicts and unknown outcomes keep theirs.
@@ -572,6 +580,24 @@ function OverrideEditor({
               </FieldSet>
               {status === "ACCEPTED" && (
                 <>
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      checked={guestFormOff}
+                      disabled={locked || pending}
+                      id={`${idBase}-guest-form-off`}
+                      onCheckedChange={(checked) =>
+                        setGuestFormOff(checked === true)
+                      }
+                    />
+                    <FieldLabel htmlFor={`${idBase}-guest-form-off`}>
+                      <span>
+                        Tanpa RSVP dari tamu
+                        <span className="block text-sm font-normal text-muted-foreground">
+                          Tamu melihat undangan tanpa formulir RSVP.
+                        </span>
+                      </span>
+                    </FieldLabel>
+                  </Field>
                   <FieldSet
                     className="min-w-0 border-t pt-4"
                     aria-describedby={
@@ -821,6 +847,13 @@ function OverrideEditor({
           {savedCount !== nextCount && (
             <p>
               Jumlah tamu: {savedCount} → {nextCount} orang.
+            </p>
+          )}
+          {savedGuestFormOff !== nextGuestFormOff && (
+            <p>
+              {nextGuestFormOff
+                ? "Tamu tidak akan melihat formulir RSVP."
+                : "Formulir RSVP tamu dibuka kembali."}
             </p>
           )}
         </ConfirmationDialog>

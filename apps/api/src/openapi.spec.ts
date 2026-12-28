@@ -346,6 +346,35 @@ describe("OpenAPI contract", () => {
     for (const status of ["200", "400", "401", "403", "404", "409"]) {
       expect(bulkArchivePath?.post?.responses).toHaveProperty(status);
     }
+    for (const [path, response] of [
+      ["", "RsvpWithoutGuestApplyResponseDto"],
+      ["/preview", "RsvpWithoutGuestPreviewResponseDto"],
+    ] as const) {
+      const post =
+        document.paths[`/api/admin/invitations/rsvp-without-guest${path}`]
+          ?.post;
+      for (const status of ["200", "400", "401", "403"]) {
+        expect(post?.responses).toHaveProperty(status);
+      }
+      expect(post?.responses["200"]).toHaveProperty(
+        "content.application/json.schema.$ref",
+        `#/components/schemas/${response}`,
+      );
+    }
+    expect(
+      document.components?.schemas?.RsvpWithoutGuestPreviewResponseDto,
+    ).toMatchObject({
+      properties: {
+        items: {
+          items: {
+            oneOf: [
+              { $ref: "#/components/schemas/RsvpWithoutGuestEligibleItemDto" },
+              { $ref: "#/components/schemas/RsvpWithoutGuestSkippedItemDto" },
+            ],
+          },
+        },
+      },
+    });
     const unarchivePath =
       document.paths["/api/admin/invitations/{invitationId}/unarchive"];
     for (const status of ["200", "400", "401", "403", "404", "409"]) {
@@ -1044,6 +1073,7 @@ describe("OpenAPI contract", () => {
       Object.keys(adminInvitationRsvpSummarySchema!.properties).sort(),
     ).toEqual([
       "attendingEvents",
+      "guestSelfServiceDisabled",
       "lastUpdatedAt",
       "status",
       "submittedAt",
@@ -1051,6 +1081,7 @@ describe("OpenAPI contract", () => {
     ]);
     expect([...adminInvitationRsvpSummarySchema!.required].sort()).toEqual([
       "attendingEvents",
+      "guestSelfServiceDisabled",
       "lastUpdatedAt",
       "status",
       "submittedAt",
@@ -1207,12 +1238,14 @@ describe("OpenAPI contract", () => {
         dietaryNotes: expect.objectContaining({ nullable: true }),
         eventSelections: expect.objectContaining({ type: "array" }),
         guestNote: expect.objectContaining({ nullable: true }),
+        guestSelfServiceDisabled: expect.objectContaining({ type: "boolean" }),
         overrideReason: expect.objectContaining({ type: "string" }),
       }),
     });
     expect(schemas.OverrideAdminRsvpRequestDto).toMatchObject({
       properties: expect.objectContaining({
         expectedVersion: expect.objectContaining({ nullable: true }),
+        guestSelfServiceDisabled: expect.objectContaining({ type: "boolean" }),
         overrideReason: expect.objectContaining({
           maxLength: 500,
           type: "string",

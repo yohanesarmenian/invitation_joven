@@ -156,6 +156,24 @@ OWNER decision 2026-12-19: each event has a "Perlu RSVP" flag, default on. A mix
 - **Excel export** - Default: an unanswered row that needs no RSVP shows "Tanpa RSVP" in the status column.
 - **Reminders** - Default: an invitation that needs no RSVP cannot get a reminder (409, same shape as the other reasons).
 
+## Resolved by OWNER decision 2026-12-28 (Hadir without guest RSVP)
+
+- **Per-invitation opt-in** - The OWNER can send an invitation to a guest already known to attend without asking for an RSVP. It is opt-in per invitation, from the admin: the OWNER picks the sessions and counts and saves the answer as Hadir.
+- **Catering** - The recorded sessions and counts feed catering like any Hadir answer.
+- **Arrival** - Arrival is recorded in the physical guest book only. QR and check-in stay retired.
+- **Bulk and Excel** - The OWNER can mark many selected invitations at once from Daftar Undangan, and per row through an optional Excel column N (Tanpa RSVP) in the simple import.
+
+## Resolved by default 2026-12-28 (Hadir without guest RSVP)
+
+These implementation details were filled by default, not chosen by the OWNER. The OWNER can change any of them.
+
+- **Wording** - Default: the OWNER detail badge reads "Tanpa RSVP dari tamu". The admin message preview and the Excel message export label the warm invitation "Undangan tanpa RSVP". Ordinary answered rows keep "Konfirmasi kehadiran".
+- **Guest RSVP read** - Default: `GET .../rsvp` returns `422 RSVP_NOT_REQUIRED` while the flag is on; the guest page already hides the RSVP when `rsvpRequired` is false.
+- **Dashboard and reports** - Default: a flagged answer counts as an ordinary ACCEPTED answer.
+- **Event deletion** - Default: when deleting an event leaves the answer with no attending session, it resets to PENDING and the guest gets the form back.
+- **Bulk wording and flow** - Default: the bulk bar action reads "Atur RSVP" with the menu item "Tanpa RSVP dari tamu…". Every RSVP session starts ticked with the whole party, and the confirm step must show per-household and per-session counts before saving. Each household saves on its own and is never overwritten: an answered household is skipped with "Sudah ada jawaban RSVP". A changed answer (CONFLICT) or rejected data can be retried from a fresh preview. The audit reason reads "Tanpa RSVP (massal)".
+- **Excel column N** - Default: N accepts only `Ya`, `Tidak` or blank, and `Ya` requires Kehadiran = Hadir. A household whose sessions need no RSVP is a row error that tells the OWNER to clear K to N. The audit records `EXCEL_IMPORT` with the flag.
+
 ## Phase-Blocking Questions
 
 ### Post-check-in RSVP mutation policy

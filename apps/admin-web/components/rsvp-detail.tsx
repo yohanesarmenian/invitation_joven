@@ -15,7 +15,11 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
-import { InvitationStatusBadge, RsvpStatusBadge } from "./status-badge";
+import {
+  GuestRsvpOffBadge,
+  InvitationStatusBadge,
+  RsvpStatusBadge,
+} from "./status-badge";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
 import { PageHeader } from "./page-header";
@@ -161,7 +165,12 @@ export function RsvpDetail({
               },
               {
                 label: "Status",
-                value: <RsvpStatusBadge status={rsvp.status} />,
+                value: (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <RsvpStatusBadge status={rsvp.status} />
+                    {rsvp.guestSelfServiceDisabled && <GuestRsvpOffBadge />}
+                  </span>
+                ),
               },
               {
                 label: "Status undangan",

@@ -6,9 +6,13 @@ import { errorCode } from "../auth/auth-state";
 import { latestCsrf } from "../auth/csrf";
 import { recoverCsrf } from "../auth/session-expiry";
 import { isUuid } from "./contract";
-import { MAX_MESSAGE_TEMPLATE_LENGTH } from "./message-template";
+import {
+  MAX_MESSAGE_TEMPLATE_LENGTH,
+  TANPA_RSVP_MESSAGE,
+} from "./message-template";
 
 export const RECORDED_RSVP_LABEL = "Konfirmasi kehadiran";
+export const TANPA_RSVP_LABEL = "Undangan tanpa RSVP";
 import {
   isNullableSide,
   isSide,
@@ -189,7 +193,13 @@ export function resolveShare(
   choice: string,
 ): { label: string; body: string } | null {
   if (context.recorded)
-    return { label: RECORDED_RSVP_LABEL, body: context.recorded };
+    return {
+      label:
+        context.recorded === TANPA_RSVP_MESSAGE
+          ? TANPA_RSVP_LABEL
+          : RECORDED_RSVP_LABEL,
+      body: context.recorded,
+    };
   const id = choice === AS_ASSIGNED ? context.assigned?.id : choice;
   if (id === undefined || id === GENERAL_CHOICE)
     return { label: GENERAL_TEMPLATE_LABEL, body: context.general };

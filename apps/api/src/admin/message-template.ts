@@ -46,16 +46,16 @@ export type RecordedRsvp = {
     isActive: boolean;
     rsvpRequired: boolean;
   }[];
+  guestSelfServiceDisabled?: boolean;
 };
 
-/**
- * A family that already answered gets its recorded attendance instead of another RSVP request;
- * null keeps the invitation's own template for an unanswered one. Sessions that are inactive or
- * no longer ask for RSVP are left out. The guest page decides whether changes are still open, so
- * the message points at it and names the contact fallback rather than promising an edit.
- */
+export const TANPA_RSVP_MESSAGE =
+  "Halo [nama],\n\nDengan penuh sukacita kami mengundang Anda untuk hadir dan berbagi kebahagiaan di hari pernikahan kami. Detail acara dapat dilihat lewat tautan undangan berikut.\n[link undangan]\n\nSampai jumpa di hari bahagia kami.";
+
 export function recordedRsvpTemplate(rsvp: RecordedRsvp | null | undefined) {
   if (rsvp?.status !== "ACCEPTED" && rsvp?.status !== "DECLINED") return null;
+  if (rsvp.status === "ACCEPTED" && rsvp.guestSelfServiceDisabled)
+    return TANPA_RSVP_MESSAGE;
   const sessions = rsvp.sessions.filter(
     (session) => session.isActive && session.rsvpRequired && session.count > 0,
   );

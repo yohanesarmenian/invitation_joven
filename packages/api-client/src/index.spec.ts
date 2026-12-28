@@ -406,6 +406,7 @@ describe("generated API client", () => {
         ...detail.invitation,
         rsvp: {
           attendingEvents: [],
+          guestSelfServiceDisabled: false,
           lastUpdatedAt: "2026-09-30T02:01:00.000Z",
           status: "ACCEPTED",
           submittedAt: "2026-09-30T02:00:00.000Z",
@@ -526,6 +527,7 @@ describe("generated API client", () => {
     const adminRsvpDetail: AdminRsvpDetailResponse = {
       history: [],
       rsvp: {
+        guestSelfServiceDisabled: false,
         adminUser: {
           email: "owner@example.com",
           id: "55555555-5555-4555-8555-555555555555",
@@ -609,6 +611,7 @@ describe("generated API client", () => {
     expect(detail.invitation.notes).toBe("admin notes");
     expect(Object.keys(detailWithRsvp.invitation.rsvp ?? {}).sort()).toEqual([
       "attendingEvents",
+      "guestSelfServiceDisabled",
       "lastUpdatedAt",
       "status",
       "submittedAt",
@@ -756,7 +759,10 @@ describe("generated API client", () => {
     };
 
     expect(
-      assertApiMethod("/api/admin/invitations/{invitationId}/unarchive", "post"),
+      assertApiMethod(
+        "/api/admin/invitations/{invitationId}/unarchive",
+        "post",
+      ),
     ).toBe("post");
     expect(restored.invitation.status).toBe("ACTIVE");
   });

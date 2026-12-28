@@ -71,6 +71,14 @@ export function RsvpStatusBadge({
   );
 }
 
+export function GuestRsvpOffBadge() {
+  return (
+    <Badge variant="outline" data-guest-rsvp-off>
+      Tanpa RSVP dari tamu
+    </Badge>
+  );
+}
+
 /** One "Aktif" look for invitations, staff and events. */
 export function ActiveBadge({ active }: { active: boolean }) {
   return active ? (

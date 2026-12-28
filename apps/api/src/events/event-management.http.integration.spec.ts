@@ -448,6 +448,78 @@ describe("OWNER event management with real PostgreSQL", () => {
     ).toBe(1);
   });
 
+  it("gives a Tanpa RSVP guest the form back when their only session is deleted", async () => {
+    const flagged = await invite(true);
+    const ordinary = await invite(true);
+    await prisma.rSVP.update({
+      where: { invitationId: flagged.id },
+      data: { guestSelfServiceDisabled: true },
+    });
+    const deleted = await app.inject({
+      method: "DELETE",
+      url: base + "/" + eventId,
+      headers: owner,
+    });
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    for (const { id } of [flagged, ordinary])
+      expect(
+        await prisma.rSVP.findUnique({ where: { invitationId: id } }),
+      ).toMatchObject({
+        status: "PENDING",
+        version: 2,
+        guestSelfServiceDisabled: false,
+      });
+  });
+
+  it("keeps Tanpa RSVP when another selected session survives an event deletion", async () => {
+    const surviving = await prisma.event.create({ data: fields() });
+    events.push(surviving.id);
+    const flagged = await invite(true);
+    await prisma.invitationEvent.create({
+      data: { invitationId: flagged.id, eventId: surviving.id },
+    });
+    const rsvp = await prisma.rSVP.update({
+      where: { invitationId: flagged.id },
+      data: {
+        guestSelfServiceDisabled: true,
+        eventSelections: {
+          create: {
+            eventId: surviving.id,
+            attending: true,
+            expectedAttendeeCount: 1,
+          },
+        },
+      },
+    });
+    const deleted = await app.inject({
+      method: "DELETE",
+      url: base + "/" + eventId,
+      headers: owner,
+    });
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    expect(
+      await prisma.rSVP.findUnique({ where: { id: rsvp.id } }),
+    ).toMatchObject({
+      status: "ACCEPTED",
+      version: 2,
+      guestSelfServiceDisabled: true,
+    });
+    const submit = await app.inject({
+      method: "PUT",
+      url: "/api/public/invitations/" + flagged.token + "/rsvp",
+      payload: {
+        attendees: [],
+        eventSelections: [],
+        expectedVersion: 2,
+        status: "DECLINED",
+      },
+    });
+    expect(submit.statusCode, submit.body).toBe(422);
+    expect(submit.json()).toMatchObject({
+      error: { code: "RSVP_NOT_REQUIRED" },
+    });
+  });
+
   it("deletes a used invitation and its responses, guest wishes and access history", async () => {
     const { id, token } = await invite(true);
     const url = "/api/admin/invitations/" + id;
@@ -982,9 +1054,9 @@ describe("OWNER event management with real PostgreSQL", () => {
     const off = await save({ rsvpRequired: false });
     expect(off.statusCode).toBe(200);
     expect(off.json()).toMatchObject({ rsvpRequired: false, version: 2 });
-    expect(
-      await prisma.rSVPEventSelection.count({ where: { eventId } }),
-    ).toBe(1);
+    expect(await prisma.rSVPEventSelection.count({ where: { eventId } })).toBe(
+      1,
+    );
     const on = await save({ rsvpRequired: true }, 2);
     expect(on.json()).toMatchObject({ rsvpRequired: true, version: 3 });
     expect(

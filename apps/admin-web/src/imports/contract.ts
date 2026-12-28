@@ -89,6 +89,8 @@ function importRsvp(v: unknown) {
     typeof v.partnerAttending === "boolean" &&
     count(v.childrenAttending) &&
     count(v.totalGuests) &&
+    (v.guestSelfServiceDisabled === undefined ||
+      (v.guestSelfServiceDisabled === true && v.status === "ACCEPTED")) &&
     Array.isArray(v.eventSlugs) &&
     v.eventSlugs.every(text) &&
     (v.eventNames === undefined ||

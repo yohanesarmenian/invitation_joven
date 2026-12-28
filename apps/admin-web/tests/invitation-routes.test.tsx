@@ -476,6 +476,37 @@ it("passes the owner's general deadline into the detail body", async () => {
   );
   expect(html).toContain("Batas waktu umum belum dapat dimuat");
 });
+it.each([
+  ["a Tanpa RSVP invitation", true, true, 2],
+  ["an ordinary Hadir invitation", true, false, 0],
+  ["a non-owner", false, true, 0],
+])(
+  "marks Tanpa RSVP next to Hadir for %s",
+  async (_, owner, guestSelfServiceDisabled, badges) => {
+    read
+      .mockResolvedValueOnce({
+        kind: "ready",
+        data: {
+          ...detail,
+          invitation: {
+            ...detail.invitation,
+            rsvp: { ...detail.invitation.rsvp!, guestSelfServiceDisabled },
+          },
+        },
+      })
+      .mockResolvedValueOnce({ kind: "ready", data: { events } });
+    const html = renderToStaticMarkup(
+      await DetailContent({
+        owner,
+        csrfToken: auth.csrfToken,
+        id: detail.invitation.id,
+      }),
+    );
+    expect(
+      html.match(/data-guest-rsvp-off[^>]*>Tanpa RSVP dari tamu</g) ?? [],
+    ).toHaveLength(badges);
+  },
+);
 it("leads with the edit action and reserves danger styling for destructive actions", () => {
   const html = renderToStaticMarkup(
     <InvitationDetail

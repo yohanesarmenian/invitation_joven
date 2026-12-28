@@ -32,9 +32,10 @@ export const simpleHeaders = [
   "Kehadiran",
   "Pasangan hadir",
   "Anak hadir",
+  "Tanpa RSVP",
 ];
 // Optional OWNER-only RSVP answer; a manager download stops before these columns.
-const rsvpHeaderCount = 3;
+const rsvpHeaderCount = 4;
 // Children are a count only, so new downloads drop "Kategori". Files that still
 // have it are read in the legacy layout; files without it get a blank inserted.
 const categoryIndex = 4;
@@ -95,10 +96,8 @@ export async function createSimpleWorkbook(
   const sheet = worksheet(
     book,
     simpleSheet,
-    rsvpColumns
-      ? templateHeaders
-      : templateHeaders.slice(0, -rsvpHeaderCount),
-    [32, 32, 34, 34, 16, 18, 22, 28, 20, 18, 16, 16, 12],
+    rsvpColumns ? templateHeaders : templateHeaders.slice(0, -rsvpHeaderCount),
+    [32, 32, 34, 34, 16, 18, 22, 28, 20, 18, 16, 16, 12, 14],
   );
   const choices = book.addWorksheet(referenceSheet, { state: "veryHidden" });
   labels.forEach((label, i) => {
@@ -152,12 +151,15 @@ export async function createSimpleWorkbook(
   if (rsvpColumns) {
     dropdown(sheet, "K", maxRows + 1, '"Hadir,Tidak hadir"');
     dropdown(sheet, "L", maxRows + 1, '"Ya,Tidak"');
+    dropdown(sheet, "N", maxRows + 1, '"Ya,Tidak"');
     sheet.getCell("K1").note =
-      "Opsional. Isi hanya bila tamu sudah menjawab. Hadir berlaku untuk semua sesi undangan yang perlu RSVP. Kosongkan ketiga kolom RSVP bila belum ada jawaban.";
+      "Opsional. Isi hanya bila tamu sudah menjawab. Hadir berlaku untuk semua sesi undangan yang perlu RSVP. Kosongkan keempat kolom RSVP (Kehadiran sampai Tanpa RSVP) bila belum ada jawaban.";
     sheet.getCell("L1").note =
       "Wajib bila Hadir: Ya atau Tidak. Ya hanya bila Pendamping diisi Ya.";
     sheet.getCell("M1").note =
       "Wajib bila Hadir: jumlah anak yang ikut datang, isi 0 bila tidak ada. Jumlah anak di kolom F tetap perkiraan.";
+    sheet.getCell("N1").note =
+      "Opsional. Ya untuk tamu Hadir yang tidak perlu mengisi RSVP sendiri: undangannya tampil tanpa formulir RSVP. Kosongkan atau Tidak untuk RSVP biasa.";
   }
   return Buffer.from(await book.xlsx.writeBuffer());
 }
@@ -363,6 +365,7 @@ export function simpleGuestRows(
       attendance = "",
       partner = "",
       attendingChildren = "",
+      withoutRsvp = "",
     ] = values;
     const starts = !!household || !group || last !== rowNumber - 1;
     if (starts || !group) {
@@ -409,8 +412,10 @@ export function simpleGuestRows(
       if (
         value != null &&
         typeof value !== "string" &&
-        !((index === 6 || index === 9 || index === 13) &&
-          typeof value === "number")
+        !(
+          (index === 6 || index === 9 || index === 13) &&
+          typeof value === "number"
+        )
       )
         error(
           simpleHeaders[index] ?? "Daftar tamu",
@@ -444,10 +449,20 @@ export function simpleGuestRows(
         error("Pihak", "Pilih Mempelai Pria, Mempelai Wanita, atau Bersama.");
       else group.side = picked;
     }
-    if ((attendance || partner || attendingChildren) && !rsvpAllowed) {
+    if (
+      (attendance || partner || attendingChildren || withoutRsvp) &&
+      !rsvpAllowed
+    ) {
       error(
         "Kehadiran",
-        "Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir.",
+        "Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, Anak hadir, dan Tanpa RSVP.",
+      );
+    } else if (withoutRsvp && !["ya", "tidak"].includes(key(withoutRsvp))) {
+      error("Tanpa RSVP", "Pilih Ya atau Tidak.");
+    } else if (key(withoutRsvp) === "ya" && key(attendance) !== "hadir") {
+      error(
+        "Tanpa RSVP",
+        "Tanpa RSVP hanya untuk tamu yang hadir. Isi Kehadiran dengan Hadir, lalu Pasangan hadir dan Anak hadir.",
       );
     } else if (attendance || partner || attendingChildren) {
       const rsvp = readRsvpAnswer(
@@ -458,6 +473,8 @@ export function simpleGuestRows(
         /^\d+$/.test(children) ? Number(children) : 0,
         error,
       );
+      if (rsvp && key(withoutRsvp) === "ya")
+        rsvp.guestSelfServiceDisabled = true;
       if (rsvp) group.rsvp = rsvp;
     }
     if (template) group.messageTemplateName = template;

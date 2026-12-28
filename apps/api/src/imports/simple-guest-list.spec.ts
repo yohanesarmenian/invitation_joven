@@ -237,7 +237,10 @@ describe("simple guest list", () => {
     );
     const header = book.getWorksheet("Daftar tamu")!.getRow(1);
     // The default (manager) download stops before the OWNER-only RSVP columns.
-    expect(header.values).toEqual([undefined, ...templateHeaders.slice(0, -3)]);
+    expect(header.values).toEqual([
+      undefined,
+      ...templateHeaders.slice(0, templateHeaders.indexOf("Pengundang") + 1),
+    ]);
     expect(templateHeaders).not.toContain("Kategori");
     const legacy = [["Keluarga Bima", "Bima", "Resepsi", "", "", "Ya", "2"]];
     const current = [["Keluarga Bima", "Bima", "Resepsi", "", "Ya", "2"]];
@@ -302,12 +305,24 @@ describe("simple guest list", () => {
   });
 
   describe("RSVP columns", () => {
-    // Pendamping, Jumlah anak, then Kehadiran, Pasangan hadir, Anak hadir.
+    // Pendamping, Jumlah anak, then Kehadiran, Pasangan hadir, Anak hadir, Tanpa RSVP.
     const row = (
       plusOne: string,
       estimate: string | number,
       ...rsvp: (string | number)[]
-    ) => ["Keluarga Bima", "Bima", "Resepsi", "", plusOne, estimate, "", "", "", "", ...rsvp];
+    ) => [
+      "Keluarga Bima",
+      "Bima",
+      "Resepsi",
+      "",
+      plusOne,
+      estimate,
+      "",
+      "",
+      "",
+      "",
+      ...rsvp,
+    ];
     const owner = (...rows: (string | number)[][]) =>
       parse(rows, templateHeaders, true);
     const messages = (rows: ReturnType<typeof parse>) =>
@@ -322,25 +337,38 @@ describe("simple guest list", () => {
       );
       const sheet = book.getWorksheet("Daftar tamu")!;
       expect(sheet.getRow(1).values).toEqual([undefined, ...templateHeaders]);
-      expect(templateHeaders.slice(-3)).toEqual([
+      expect(templateHeaders.slice(-4)).toEqual([
         "Kehadiran",
         "Pasangan hadir",
         "Anak hadir",
+        "Tanpa RSVP",
       ]);
       expect(sheet.getCell("K2").dataValidation.formulae).toEqual([
         '"Hadir,Tidak hadir"',
       ]);
+      expect(sheet.getCell("N2").dataValidation.formulae).toEqual([
+        '"Ya,Tidak"',
+      ]);
+      expect(sheet.getCell("N1").note).toBeTruthy();
+      expect(sheet.getCell("K1").note).toContain(
+        "Kosongkan keempat kolom RSVP (Kehadiran sampai Tanpa RSVP)",
+      );
       sheet.addRow(row("Ya", "1", "Hadir", "Ya", 1));
       const read = readSimpleSheet(book, events);
-      const [parsed] = simpleGuestRows(read, events, [
-        "displayName",
-        "greetingName",
-        "allowPlusOne",
-        "maxAdditionalChildren",
-        "rsvpDeadlineLocal",
-        "notes",
-        "invitees",
-      ], true).slice(1);
+      const [parsed] = simpleGuestRows(
+        read,
+        events,
+        [
+          "displayName",
+          "greetingName",
+          "allowPlusOne",
+          "maxAdditionalChildren",
+          "rsvpDeadlineLocal",
+          "notes",
+          "invitees",
+        ],
+        true,
+      ).slice(1);
       expect(parsed?.errors).toEqual([]);
       expect(parsed?.rsvp).toEqual({
         childrenAttending: 1,
@@ -424,19 +452,73 @@ describe("simple guest list", () => {
 
     it("refuses any RSVP value from a non-owner", () => {
       const rows = parse(
-        [row("Ya", "", "Hadir", "Ya", "0"), row("Ya", "", "", "", "0"), row("Ya", "")],
+        [
+          row("Ya", "", "Hadir", "Ya", "0"),
+          row("Ya", "", "", "", "0"),
+          row("Ya", ""),
+          row("Ya", "", "", "", "", "Ya"),
+        ],
         templateHeaders,
       );
+      const refused =
+        "Kehadiran: Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, Anak hadir, dan Tanpa RSVP.";
+      expect(messages(rows)).toEqual([[refused], [refused], [], [refused]]);
+      expect(rows.map((r) => r.rsvp)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    });
+
+    it("marks a Hadir answer as Tanpa RSVP only with Ya in the last column", () => {
+      const rows = owner(
+        row("Ya", "2", "Hadir", "Ya", "2", "Ya"),
+        row("", "", "Hadir", "Tidak", "0", " ya "),
+        row("", "", "Hadir", "Tidak", "0", "Tidak"),
+        row("", "", "Hadir", "Tidak", "0", ""),
+        row("", "", "", "", "", "Tidak"),
+      );
+      expect(messages(rows)).toEqual([[], [], [], [], []]);
+      expect(rows.map((r) => r.rsvp)).toEqual([
+        {
+          childrenAttending: 2,
+          guestSelfServiceDisabled: true,
+          partnerAttending: true,
+          status: "ACCEPTED",
+        },
+        {
+          childrenAttending: 0,
+          guestSelfServiceDisabled: true,
+          partnerAttending: false,
+          status: "ACCEPTED",
+        },
+        { childrenAttending: 0, partnerAttending: false, status: "ACCEPTED" },
+        { childrenAttending: 0, partnerAttending: false, status: "ACCEPTED" },
+        undefined,
+      ]);
+    });
+
+    it("rejects Tanpa RSVP without a complete Hadir answer or with an unknown value", () => {
+      const rows = owner(
+        row("", "", "", "", "", "Ya"),
+        row("", "", "Tidak hadir", "", "", "Ya"),
+        row("", "", "Hadir", "", "0", "Ya"),
+        row("", "", "Hadir", "Tidak", "0", "Mungkin"),
+      );
+      expect(rows.map((r) => r.rsvp)).toEqual(rows.map(() => undefined));
       expect(messages(rows)).toEqual([
         [
-          "Kehadiran: Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir.",
+          "Tanpa RSVP: Tanpa RSVP hanya untuk tamu yang hadir. Isi Kehadiran dengan Hadir, lalu Pasangan hadir dan Anak hadir.",
         ],
         [
-          "Kehadiran: Hanya pemilik yang dapat mengisi RSVP lewat impor. Kosongkan Kehadiran, Pasangan hadir, dan Anak hadir.",
+          "Tanpa RSVP: Tanpa RSVP hanya untuk tamu yang hadir. Isi Kehadiran dengan Hadir, lalu Pasangan hadir dan Anak hadir.",
         ],
-        [],
+        [
+          "Pasangan hadir: Untuk tamu yang hadir, isi Pasangan hadir (Ya atau Tidak) dan Anak hadir (0 bila tidak ada anak).",
+        ],
+        ["Tanpa RSVP: Pilih Ya atau Tidak."],
       ]);
-      expect(rows.map((r) => r.rsvp)).toEqual([undefined, undefined, undefined]);
     });
   });
 });

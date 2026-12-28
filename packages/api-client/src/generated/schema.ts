@@ -511,6 +511,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/invitations/rsvp-without-guest/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check which invitations can be marked Tanpa RSVP and prefill their answer */
+        post: operations["AdminMutationController_previewRsvpWithoutGuest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/invitations/rsvp-without-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record attending answers without a guest form, each invitation on its own; never overwrites an answer */
+        post: operations["AdminMutationController_applyRsvpWithoutGuest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/invitations/{invitationId}/archive": {
         parameters: {
             query?: never;
@@ -2026,6 +2060,61 @@ export interface components {
             /** Format: uuid */
             messageTemplateId: string | null;
         };
+        RsvpWithoutGuestPrefillDto: {
+            partnerAttending: boolean;
+            childrenAttending: number;
+        };
+        RsvpWithoutGuestSessionDto: {
+            /** Format: uuid */
+            eventId: string;
+            name: string;
+            /** Format: date-time */
+            startsAt: string | null;
+        };
+        RsvpWithoutGuestEligibleItemDto: {
+            /** @enum {string} */
+            outcome: "ELIGIBLE";
+            /** Format: uuid */
+            invitationId: string;
+            displayName: string;
+            /** @description Send as expectedVersion: null when no RSVP row exists yet. */
+            rsvpVersion: number | null;
+            /**
+             * Format: uuid
+             * @description The named invitee sent as the NAMED_INVITEE attendee.
+             */
+            inviteeId: string | null;
+            partnerAllowed: boolean;
+            childLimit: number;
+            prefill: components["schemas"]["RsvpWithoutGuestPrefillDto"];
+            /** @description Active sessions that ask for an RSVP, in event order. Each count must be 1..party total. */
+            sessions: components["schemas"]["RsvpWithoutGuestSessionDto"][];
+        };
+        RsvpWithoutGuestSkippedItemDto: {
+            /** @enum {string} */
+            outcome: "SKIPPED";
+            /** Format: uuid */
+            invitationId: string;
+            displayName: string | null;
+            /** @enum {string} */
+            reason: "ANSWERED" | "ARCHIVED" | "NO_RSVP_SESSION" | "DISABLED" | "NOT_FOUND";
+        };
+        RsvpWithoutGuestSavedResultDto: {
+            /** Format: uuid */
+            invitationId: string;
+            /** @enum {string} */
+            outcome: "SAVED";
+            rsvpVersion: number;
+        };
+        RsvpWithoutGuestFailedResultDto: {
+            /** Format: uuid */
+            invitationId: string;
+            /** @enum {string} */
+            outcome: "SKIPPED" | "CONFLICT" | "INVALID";
+            /** @description SKIPPED uses a preview skip reason; CONFLICT is RSVP_VERSION_CONFLICT; INVALID is an RSVP error code. */
+            code: string;
+            message: string;
+        };
         CreateAdminInvitationInviteeDto: {
             fullName: string;
             label?: string | null;
@@ -2098,6 +2187,7 @@ export interface components {
         };
         AdminInvitationRsvpSummaryDto: {
             attendingEvents: components["schemas"]["AdminAttendingEventDto"][];
+            guestSelfServiceDisabled: boolean;
             /** @enum {string} */
             status: "PENDING" | "ACCEPTED" | "DECLINED";
             version: number;
@@ -2246,6 +2336,41 @@ export interface components {
         AdminBulkArchiveResponseDto: {
             archivedCount: number;
         };
+        RsvpWithoutGuestPreviewRequestDto: {
+            invitationIds: string[];
+        };
+        RsvpWithoutGuestPreviewResponseDto: {
+            /** @description One item per requested id, in request order. */
+            items: (components["schemas"]["RsvpWithoutGuestEligibleItemDto"] | components["schemas"]["RsvpWithoutGuestSkippedItemDto"])[];
+        };
+        SubmitPublicRsvpEventSelectionDto: {
+            /** Format: uuid */
+            eventId: string;
+            attending: boolean;
+            expectedAttendeeCount: number;
+        };
+        SubmitPublicRsvpAttendeeDto: {
+            /** @enum {string} */
+            type: "NAMED_INVITEE" | "PLUS_ONE" | "ADDITIONAL_CHILD";
+            /** Format: uuid */
+            inviteeId?: string | null;
+            quantity: number;
+        };
+        RsvpWithoutGuestApplyItemDto: {
+            /** Format: uuid */
+            invitationId: string;
+            expectedVersion: number | null;
+            eventSelections: components["schemas"]["SubmitPublicRsvpEventSelectionDto"][];
+            attendees: components["schemas"]["SubmitPublicRsvpAttendeeDto"][];
+        };
+        RsvpWithoutGuestApplyRequestDto: {
+            /** @description Distinct invitations, at most one list page. Each is saved in its own transaction. */
+            items: components["schemas"]["RsvpWithoutGuestApplyItemDto"][];
+        };
+        RsvpWithoutGuestApplyResponseDto: {
+            /** @description One result per item, in request order. */
+            results: (components["schemas"]["RsvpWithoutGuestSavedResultDto"] | components["schemas"]["RsvpWithoutGuestFailedResultDto"])[];
+        };
         ArchiveAdminInvitationSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -2285,19 +2410,6 @@ export interface components {
         ReplaceAdminInvitationEventsResponseDto: {
             eligibility: components["schemas"]["AdminInvitationEligibilityDto"][];
         };
-        SubmitPublicRsvpEventSelectionDto: {
-            /** Format: uuid */
-            eventId: string;
-            attending: boolean;
-            expectedAttendeeCount: number;
-        };
-        SubmitPublicRsvpAttendeeDto: {
-            /** @enum {string} */
-            type: "NAMED_INVITEE" | "PLUS_ONE" | "ADDITIONAL_CHILD";
-            /** Format: uuid */
-            inviteeId?: string | null;
-            quantity: number;
-        };
         OverrideAdminRsvpRequestDto: {
             expectedVersion: number | null;
             /** @enum {string} */
@@ -2305,6 +2417,8 @@ export interface components {
             eventSelections: components["schemas"]["SubmitPublicRsvpEventSelectionDto"][];
             attendees: components["schemas"]["SubmitPublicRsvpAttendeeDto"][];
             dietaryNotes?: string | null;
+            /** @description True hides the guest RSVP form and requires status ACCEPTED, otherwise 400 VALIDATION_ERROR. False restores it. Omitted keeps the current value. DECLINED always clears it. */
+            guestSelfServiceDisabled?: boolean;
             overrideReason: string;
         };
         AdminRsvpHistoryChangeDto: {
@@ -2362,6 +2476,7 @@ export interface components {
         AdminRsvpDetailDto: {
             /** Format: uuid */
             id: string;
+            guestSelfServiceDisabled: boolean;
             invitation: components["schemas"]["AdminRsvpInvitationSummaryDto"];
             /** @enum {string} */
             status: "PENDING" | "ACCEPTED" | "DECLINED";
@@ -2771,7 +2886,7 @@ export interface components {
         PublicInvitationDto: {
             displayName: string;
             greetingName: string | null;
-            /** @description True when at least one listed event asks for an RSVP. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED. */
+            /** @description True when at least one listed event asks for an RSVP and the OWNER has not turned off guest RSVP for this invitation. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED. */
             rsvpRequired: boolean;
             /**
              * Format: date-time
@@ -2966,6 +3081,11 @@ export interface components {
             status: "ACCEPTED" | "DECLINED";
             partnerAttending: boolean;
             childrenAttending: number;
+            /**
+             * @description Present and true when column N "Tanpa RSVP" is Ya on a Hadir row: the commit turns guest RSVP off for the invitation.
+             * @enum {boolean}
+             */
+            guestSelfServiceDisabled?: true;
             /** @description Named guest + attending partner + attending children; 0 when declined. */
             totalGuests: number;
             /** @description RSVP-required sessions the answer covers; every one is attending when status is ACCEPTED. */
@@ -5713,6 +5833,100 @@ export interface operations {
             };
         };
     };
+    AdminMutationController_previewRsvpWithoutGuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RsvpWithoutGuestPreviewRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RsvpWithoutGuestPreviewResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminMutationController_applyRsvpWithoutGuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RsvpWithoutGuestApplyRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RsvpWithoutGuestApplyResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+        };
+    };
     AdminMutationController_archiveInvitation: {
         parameters: {
             query?: never;
@@ -6829,6 +7043,15 @@ export interface operations {
             };
             /** @description Invitation unavailable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelopeDto"];
+                };
+            };
+            /** @description RSVP_NOT_REQUIRED when the OWNER turned off guest RSVP. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -5,6 +5,8 @@ import {
   fillMessageTemplate,
   formatRsvpDeadline,
   NO_RSVP_DEADLINE,
+  recordedRsvpTemplate,
+  TANPA_RSVP_MESSAGE,
 } from "./message-template.js";
 
 const values = { name: "Bapak Budi", link: "https://undangan.test/i/abc" };
@@ -61,5 +63,35 @@ describe("effectiveRsvpDeadline", () => {
     expect(effectiveRsvpDeadline(own, general)).toBe(own.toISOString());
     expect(effectiveRsvpDeadline(null, general)).toBe(general.toISOString());
     expect(effectiveRsvpDeadline(null, null)).toBeNull();
+  });
+});
+
+describe("recordedRsvpTemplate without guest RSVP", () => {
+  const sessions = [
+    { name: "Resepsi", count: 2, isActive: true, rsvpRequired: true },
+  ];
+
+  it("sends a warm invitation with no RSVP, deadline or edit wording", () => {
+    const message = recordedRsvpTemplate({
+      guestSelfServiceDisabled: true,
+      sessions,
+      status: "ACCEPTED",
+    });
+    expect(message).toBe(TANPA_RSVP_MESSAGE);
+    expect(message).toContain("[nama]");
+    expect(message).toContain("[link undangan]");
+    expect(message).not.toMatch(
+      /rsvp|konfirmasi|batas|deadline|ubah|edit|jawaban/i,
+    );
+  });
+
+  it("keeps the recorded answer when guests still answer for themselves", () => {
+    expect(
+      recordedRsvpTemplate({
+        guestSelfServiceDisabled: false,
+        sessions,
+        status: "ACCEPTED",
+      }),
+    ).toContain("Resepsi: 2 orang");
   });
 });

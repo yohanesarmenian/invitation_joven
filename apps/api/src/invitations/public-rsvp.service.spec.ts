@@ -717,6 +717,91 @@ describe("PublicRsvpService", () => {
     }
   });
 
+  it("closes guest RSVP only through the OWNER flag; on-site keeps it and import sets it only for Tanpa RSVP = Ya", async () => {
+    const fixture = await createFixture();
+    const fresh = await createFixture();
+    const owner = await prisma.adminUser.create({
+      data: {
+        email: `no-guest-rsvp-${randomUUID()}@example.test`,
+        passwordHash: "synthetic-unusable-hash",
+        role: "OWNER",
+      },
+    });
+    const admin = {
+      invitationId: fixture.invitationId,
+      overrideReason: "Sudah pasti hadir",
+      submittedByAdminUserId: owner.id,
+    };
+    const flag = async (invitationId: string) =>
+      await prisma.rSVP.findUniqueOrThrow({
+        where: { invitationId },
+        select: { guestSelfServiceDisabled: true, version: true },
+      });
+    try {
+      await service.submitAdminRsvpOverride({
+        ...acceptedCommand(fixture),
+        ...admin,
+        guestSelfServiceDisabled: true,
+      });
+      expect(await flag(fixture.invitationId)).toEqual({
+        guestSelfServiceDisabled: true,
+        version: 1,
+      });
+      await expectDomainError(
+        service.submitPublicRsvp(
+          acceptedCommand(fixture, { expectedVersion: 1 }),
+        ),
+        "RSVP_NOT_REQUIRED",
+      );
+      await expectDomainError(
+        service.editPublicRsvpDietary({
+          dietaryNotes: "Vegetarian",
+          expectedVersion: 1,
+          kind: "dietary",
+          publicCredential: fixture.credential,
+        }),
+        "RSVP_NOT_REQUIRED",
+      );
+      await expectDomainError(
+        service.retrievePublicRsvp(fixture.credential),
+        "RSVP_NOT_REQUIRED",
+      );
+      expect((await flag(fixture.invitationId)).version).toBe(1);
+
+      await prisma.$transaction((tx) =>
+        service.submitOnSiteInTransaction(
+          tx,
+          {
+            ...acceptedCommand(fixture),
+            ...admin,
+            dietaryNotes: "Tanpa kacang",
+            expectedVersion: 1,
+          },
+          "OTHER",
+        ),
+      );
+      expect(await flag(fixture.invitationId)).toEqual({
+        guestSelfServiceDisabled: true,
+        version: 2,
+      });
+
+      await prisma.$transaction((tx) =>
+        service.submitImportInTransaction(tx, {
+          ...acceptedCommand(fresh),
+          ...admin,
+          guestSelfServiceDisabled: true,
+          invitationId: fresh.invitationId,
+        }),
+      );
+      expect((await flag(fresh.invitationId)).guestSelfServiceDisabled).toBe(
+        true,
+      );
+    } finally {
+      await cleanupFixtures();
+      await prisma.adminUser.delete({ where: { id: owner.id } });
+    }
+  });
+
   it("rolls back RSVP, pass creation and revocation when PostgreSQL rejects an audit insert", async () => {
     const fixture = await createFixture();
     const suffix = randomUUID().replaceAll("-", "");

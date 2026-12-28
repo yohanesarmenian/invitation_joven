@@ -4,6 +4,7 @@ import type {
   AdminRsvpListResponse,
 } from "@wedding-invitation/api-client/src/index";
 import { rsvpDetail, rsvpEvents, rsvpItem } from "../tests/rsvp-fixtures";
+import { recordInvitationRsvp } from "./mock-invitations";
 
 const detailState = new Map<string, AdminRsvpDetailResponse["rsvp"]>();
 const csrfRejected = new Set<string>();
@@ -158,14 +159,25 @@ export async function mockRsvps(
     const body = JSON.parse(raw) as {
       status: "ACCEPTED" | "DECLINED";
       overrideReason: string;
+      guestSelfServiceDisabled?: boolean;
     };
     const current = detailFor(
       session.email,
       lastDetailId.get(session.email) ?? rsvpDetail.rsvp.id,
     );
+    const guestSelfServiceDisabled =
+      body.status === "ACCEPTED" &&
+      (body.guestSelfServiceDisabled ?? current.guestSelfServiceDisabled);
+    recordInvitationRsvp(
+      session.email,
+      mutationMatch[1]!,
+      body.status,
+      guestSelfServiceDisabled,
+    );
     const next = {
       ...current,
       status: body.status,
+      guestSelfServiceDisabled,
       version: current.version + 1,
       updatedAt: "2026-10-02T18:00:00.000Z",
       submittedByAdmin: true,

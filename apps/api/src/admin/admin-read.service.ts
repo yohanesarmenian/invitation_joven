@@ -177,6 +177,7 @@ const adminEventOrder = [
 export const recordedRsvpSelect = {
   select: {
     status: true,
+    guestSelfServiceDisabled: true,
     eventSelections: {
       where: { attending: true },
       orderBy: adminEventOrder.map((event) => ({ event })),
@@ -194,6 +195,7 @@ export function recordedRsvp(
   return (
     rsvp && {
       status: rsvp.status,
+      guestSelfServiceDisabled: rsvp.guestSelfServiceDisabled,
       sessions: rsvp.eventSelections.map(
         ({ event, expectedAttendeeCount }) => ({
           ...event,
@@ -840,6 +842,7 @@ export class AdminReadService {
               },
             },
             guestNote: true,
+            guestSelfServiceDisabled: true,
             id: true,
             invitation: {
               select: {
@@ -904,6 +907,7 @@ export class AdminReadService {
           expectedAttendeeCount: selection.expectedAttendeeCount,
         })),
         guestNote: rsvp.guestNote,
+        guestSelfServiceDisabled: rsvp.guestSelfServiceDisabled,
         id: rsvp.id,
         invitation: rsvp.invitation,
         overrideReason: rsvp.adminOverrideReason ?? undefined,
@@ -1120,6 +1124,7 @@ export class AdminReadService {
                     expectedAttendeeCount: true,
                   },
                 },
+                guestSelfServiceDisabled: true,
                 lastUpdatedAt: true,
                 status: true,
                 submittedAt: true,
@@ -1204,6 +1209,8 @@ export class AdminReadService {
                     expectedAttendeeCount,
                   }),
                 ),
+                guestSelfServiceDisabled:
+                  invitation.rsvp.guestSelfServiceDisabled,
                 lastUpdatedAt: toIsoDateRequired(invitation.rsvp.lastUpdatedAt),
                 status: invitation.rsvp.status,
                 submittedAt: toIsoDate(invitation.rsvp.submittedAt),

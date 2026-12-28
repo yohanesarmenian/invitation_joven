@@ -130,6 +130,7 @@ export async function readPublicInvitationProjectionForLookupHash(
     select: {
       status: true,
       version: true,
+      guestSelfServiceDisabled: true,
     },
   });
 
@@ -143,7 +144,8 @@ export async function readPublicInvitationProjectionForLookupHash(
     greetingName: invitation.greetingName,
     rsvpDeadlineAt: invitation.rsvpDeadlineAt ?? policy.initialDeadlineAt,
     rsvpContactPhone: policy.rsvpContactPhone,
-    rsvpRequired: invitationNeedsRsvp(events),
+    rsvpRequired:
+      invitationNeedsRsvp(events) && !rsvp?.guestSelfServiceDisabled,
     events: events.map(({ isActive, rsvpRequired, ...event }) => ({
       ...event,
       rsvpRequired: eventNeedsRsvp({ isActive, rsvpRequired }),

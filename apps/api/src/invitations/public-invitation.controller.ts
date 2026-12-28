@@ -92,6 +92,10 @@ export class PublicInvitationController {
     description: "Invitation unavailable.",
     type: ApiErrorEnvelopeDto,
   })
+  @ApiUnprocessableEntityResponse({
+    description: "RSVP_NOT_REQUIRED when the OWNER turned off guest RSVP.",
+    type: ApiErrorEnvelopeDto,
+  })
   async retrievePublicRsvp(
     @Param("publicCredential") publicCredential: string,
   ): Promise<PublicRsvpReadResponseDto> {

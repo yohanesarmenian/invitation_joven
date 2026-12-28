@@ -430,6 +430,8 @@ model RSVP {
   submittedAt            DateTime?            @map("submitted_at") @db.Timestamptz(6)
   lastUpdatedAt          DateTime             @default(now()) @map("last_updated_at") @db.Timestamptz(6)
   adminOverrideReason    String?              @map("admin_override_reason")
+  /// OWNER-only opt-out of guest self-service; only ACCEPTED rows may set it (CHECK rsvps_guest_self_service_disabled_accepted_check).
+  guestSelfServiceDisabled Boolean            @default(false) @map("guest_self_service_disabled")
   createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   invitation             Invitation           @relation(fields: [invitationId], references: [id], onDelete: Restrict)
   submittedByAdminUser   AdminUser?           @relation("RSVPSubmittedBy", fields: [submittedByAdminUserId], references: [id], onDelete: Restrict)

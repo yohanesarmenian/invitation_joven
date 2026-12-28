@@ -17,6 +17,7 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiExtraModels,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -60,6 +61,14 @@ import {
   OverrideAdminRsvpRequestDto,
   RegenerateInvitationTokenRequestDto,
   ReplaceAdminInvitationEventsRequestDto,
+  RsvpWithoutGuestApplyRequestDto,
+  RsvpWithoutGuestApplyResponseDto,
+  RsvpWithoutGuestEligibleItemDto,
+  RsvpWithoutGuestFailedResultDto,
+  RsvpWithoutGuestPreviewRequestDto,
+  RsvpWithoutGuestPreviewResponseDto,
+  RsvpWithoutGuestSavedResultDto,
+  RsvpWithoutGuestSkippedItemDto,
   ReplaceAdminInvitationEventsResponseDto,
   UnarchiveAdminInvitationResponseDto,
   UpdateAdminGuestMessageRequestDto,
@@ -72,6 +81,12 @@ import {
 } from "./dto/message-templates.dto.js";
 
 @ApiTags("Admin")
+@ApiExtraModels(
+  RsvpWithoutGuestEligibleItemDto,
+  RsvpWithoutGuestSkippedItemDto,
+  RsvpWithoutGuestSavedResultDto,
+  RsvpWithoutGuestFailedResultDto,
+)
 @Controller("api/admin/invitations")
 export class AdminMutationController {
   constructor(
@@ -255,6 +270,44 @@ export class AdminMutationController {
     return this.adminMutationService.bulkDeleteInvitations(
       body,
       adminActor(request),
+    );
+  }
+
+  @Post("rsvp-without-guest/preview")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Check which invitations can be marked Tanpa RSVP and prefill their answer",
+  })
+  @ApiBody({ type: RsvpWithoutGuestPreviewRequestDto })
+  @ApiOkResponse({ type: RsvpWithoutGuestPreviewResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  previewRsvpWithoutGuest(
+    @Body() body: RsvpWithoutGuestPreviewRequestDto,
+  ): Promise<RsvpWithoutGuestPreviewResponseDto> {
+    return this.adminMutationService.previewRsvpWithoutGuest(body);
+  }
+
+  @Post("rsvp-without-guest")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Record attending answers without a guest form, each invitation on its own; never overwrites an answer",
+  })
+  @ApiBody({ type: RsvpWithoutGuestApplyRequestDto })
+  @ApiOkResponse({ type: RsvpWithoutGuestApplyResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ApiErrorEnvelopeDto })
+  applyRsvpWithoutGuest(
+    @Body() body: RsvpWithoutGuestApplyRequestDto,
+    @Req() request: RequestWithAdminContext,
+  ): Promise<RsvpWithoutGuestApplyResponseDto> {
+    return this.adminMutationService.applyRsvpWithoutGuest(
+      body,
+      adminActor(request).id,
     );
   }
 
