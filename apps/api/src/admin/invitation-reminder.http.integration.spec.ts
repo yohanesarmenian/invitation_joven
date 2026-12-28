@@ -366,13 +366,22 @@ describe("invitation RSVP reminders", () => {
     await answer(accepted, RSVPStatus.ACCEPTED);
     const declined = await seed("Keluarga Absen");
     await answer(declined, RSVPStatus.DECLINED);
+    const known = await seed("Keluarga Dikenal");
+    await prisma.rSVP.create({
+      data: {
+        guestSelfServiceDisabled: true,
+        invitationId: known,
+        status: RSVPStatus.ACCEPTED,
+        submittedAt: new Date(),
+      },
+    });
     const pending = await seed("Keluarga Menunggu");
     await answer(pending, RSVPStatus.PENDING);
     const ownPast = await seed("Keluarga Lewat", {
       rsvpDeadlineAt: new Date("2020-01-01T00:00:00.000Z"),
     });
 
-    for (const id of [archived, accepted, declined, ownPast]) {
+    for (const id of [archived, accepted, declined, known, ownPast]) {
       expect((await prepared(id)).statusCode).toBe(409);
       expect((await confirm(id, randomUUID())).statusCode).toBe(409);
     }

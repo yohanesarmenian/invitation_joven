@@ -1526,4 +1526,242 @@ describe("admin RSVP HTTP integration", () => {
       "GUEST_UPDATE",
     ]);
   });
+
+  it("lets the OWNER record Hadir without guest RSVP and turn the guest form back on", async () => {
+    const session = await createOwnerAndSession();
+    const event = await createEvent(1);
+    const deadline = new Date("2099-01-09T07:00:00.000Z");
+    const known = await createInvitation(credentialService, {
+      eventIds: [event.id],
+      rsvpDeadlineAt: deadline,
+    });
+    const ordinary = await createInvitation(credentialService, {
+      eventIds: [event.id],
+      rsvpDeadlineAt: deadline,
+    });
+    const knownGuest = await createInvitee({
+      displayOrder: 0,
+      fullName: "Known Guest",
+      invitationId: known.invitation.id,
+    });
+    const ordinaryGuest = await createInvitee({
+      displayOrder: 0,
+      fullName: "Ordinary Guest",
+      invitationId: ordinary.invitation.id,
+    });
+    const url = `/api/admin/invitations/${known.invitation.id}/rsvp`;
+    const publicUrl = `/api/public/invitations/${known.publicCredential}`;
+    const put = (payload: object) =>
+      app.inject({
+        headers: ownerHeaders(session),
+        method: "PUT",
+        payload,
+        url,
+      });
+    const get = (path: string) =>
+      app.inject({
+        headers: { cookie: session.cookie },
+        method: "GET",
+        url: path,
+      });
+    const stored = () =>
+      prisma.rSVP.findUniqueOrThrow({
+        include: { changes: { orderBy: { revision: "asc" } } },
+        where: { invitationId: known.invitation.id },
+      });
+    const accepted = (expectedVersion: number | null) =>
+      acceptedPayload({
+        eventId: event.id,
+        expectedVersion,
+        inviteeId: knownGuest.id,
+      });
+
+    // Only Hadir can turn off guest RSVP; the field is named and nothing is written.
+    const declinedWithFlag = await put({
+      ...declinedPayload(null),
+      guestSelfServiceDisabled: true,
+    });
+    expect(declinedWithFlag.statusCode).toBe(400);
+    expect(declinedWithFlag.json()).toMatchObject({
+      error: {
+        code: "VALIDATION_ERROR",
+        details: { field: "guestSelfServiceDisabled" },
+      },
+    });
+    expect(
+      await prisma.rSVP.count({ where: { invitationId: known.invitation.id } }),
+    ).toBe(0);
+    expect(
+      (await put({ ...accepted(null), guestSelfServiceDisabled: "yes" }))
+        .statusCode,
+    ).toBe(400);
+
+    const optIn = await put({
+      ...accepted(null),
+      guestSelfServiceDisabled: true,
+    });
+    expect(optIn.statusCode, optIn.body).toBe(200);
+    expect(optIn.json().rsvp).toMatchObject({
+      guestSelfServiceDisabled: true,
+      status: "ACCEPTED",
+      version: 1,
+    });
+    expect(optIn.json().history[0].summary).toContain("Tanpa RSVP dari tamu");
+    let row = await stored();
+    expect(row.guestSelfServiceDisabled).toBe(true);
+    expect(row.changes[0]).toMatchObject({
+      action: "OWNER_OVERRIDE",
+      updatedValues: { guestSelfServiceDisabled: true },
+    });
+    expect(
+      (await get(`/api/admin/invitations/${known.invitation.id}`)).json()
+        .invitation.rsvp,
+    ).toMatchObject({ guestSelfServiceDisabled: true, status: "ACCEPTED" });
+
+    // The guest sees an invitation without RSVP, and every RSVP route is closed with no write.
+    const page = (await app.inject({ method: "GET", url: publicUrl })).json();
+    expect(page.invitation).toMatchObject({
+      rsvpDeadlineAt: null,
+      rsvpRequired: false,
+    });
+    const closed = [
+      await app.inject({ method: "GET", url: `${publicUrl}/rsvp` }),
+      await app.inject({
+        method: "PUT",
+        payload: publicAcceptedPayload({
+          eventId: event.id,
+          expectedVersion: 1,
+          inviteeId: knownGuest.id,
+        }),
+        url: `${publicUrl}/rsvp`,
+      }),
+      await app.inject({
+        method: "PUT",
+        payload: {
+          attendees: [],
+          eventSelections: [],
+          expectedVersion: 1,
+          status: "DECLINED",
+        },
+        url: `${publicUrl}/rsvp`,
+      }),
+      await app.inject({
+        method: "PATCH",
+        payload: { dietaryNotes: "Vegetarian", expectedVersion: 1 },
+        url: `${publicUrl}/rsvp`,
+      }),
+    ];
+    for (const response of closed) {
+      expect(response.statusCode, response.body).toBe(422);
+      expect(response.json()).toMatchObject({
+        error: { code: "RSVP_NOT_REQUIRED" },
+      });
+    }
+    row = await stored();
+    expect(row).toMatchObject({ dietaryNotes: "No seafood", version: 1 });
+    expect(row.changes).toHaveLength(1);
+
+    // An ordinary invitation in the same event keeps its guest form.
+    const ordinaryUrl = `/api/public/invitations/${ordinary.publicCredential}`;
+    expect(
+      (await app.inject({ method: "GET", url: ordinaryUrl })).json().invitation,
+    ).toMatchObject({
+      rsvpDeadlineAt: deadline.toISOString(),
+      rsvpRequired: true,
+    });
+    const ordinaryAnswer = await app.inject({
+      method: "PUT",
+      payload: publicAcceptedPayload({
+        eventId: event.id,
+        expectedVersion: null,
+        inviteeId: ordinaryGuest.id,
+      }),
+      url: `${ordinaryUrl}/rsvp`,
+    });
+    expect(ordinaryAnswer.statusCode, ordinaryAnswer.body).toBe(200);
+
+    // Counts treat the known guest like any other Hadir answer.
+    const dashboard = (await get("/api/admin/dashboard")).json();
+    expect(dashboard.rsvp).toMatchObject({ accepted: 2, pending: 0 });
+    expect(
+      dashboard.expectedByEvent.find(
+        (entry: { event: { id: string } }) => entry.event.id === event.id,
+      ),
+    ).toMatchObject({ acceptedInvitations: 2, expectedAttendeeCount: 2 });
+
+    // An OWNER correction that omits the field keeps it.
+    const corrected = await put({
+      ...accepted(1),
+      dietaryNotes: "Tanpa kacang",
+    });
+    expect(corrected.statusCode, corrected.body).toBe(200);
+    expect(corrected.json().rsvp).toMatchObject({
+      dietaryNotes: "Tanpa kacang",
+      guestSelfServiceDisabled: true,
+      version: 2,
+    });
+    const stale = await put({
+      ...accepted(1),
+      guestSelfServiceDisabled: false,
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toMatchObject({
+      error: { code: "RSVP_VERSION_CONFLICT" },
+    });
+    expect((await stored()).guestSelfServiceDisabled).toBe(true);
+
+    // Turning it off alone is a real revision, and the guest form returns.
+    const optOut = await put({
+      ...accepted(2),
+      dietaryNotes: "Tanpa kacang",
+      guestSelfServiceDisabled: false,
+    });
+    expect(optOut.statusCode, optOut.body).toBe(200);
+    expect(optOut.json().rsvp).toMatchObject({
+      guestSelfServiceDisabled: false,
+      version: 3,
+    });
+    expect(
+      optOut
+        .json()
+        .history.find((entry: { revision: number }) => entry.revision === 3)
+        .changes,
+    ).toEqual([expect.objectContaining({ field: "guestSelfServiceDisabled" })]);
+    expect(
+      (await app.inject({ method: "GET", url: publicUrl })).json().invitation,
+    ).toMatchObject({
+      rsvpDeadlineAt: deadline.toISOString(),
+      rsvpRequired: true,
+    });
+    const reopened = await app.inject({
+      method: "GET",
+      url: `${publicUrl}/rsvp`,
+    });
+    expect(reopened.statusCode, reopened.body).toBe(200);
+    expect(reopened.json()).toMatchObject({
+      canEdit: true,
+      rsvp: { version: 3 },
+    });
+
+    // Tidak hadir always clears it.
+    expect(
+      (await put({ ...accepted(3), guestSelfServiceDisabled: true }))
+        .statusCode,
+    ).toBe(200);
+    const declined = await put(declinedPayload(4));
+    expect(declined.statusCode, declined.body).toBe(200);
+    expect(declined.json().rsvp).toMatchObject({
+      guestSelfServiceDisabled: false,
+      status: "DECLINED",
+      version: 5,
+    });
+
+    // PostgreSQL refuses the flag on anything but Hadir.
+    await expect(
+      prisma.rSVP.update({
+        data: { guestSelfServiceDisabled: true },
+        where: { invitationId: known.invitation.id },
+      }),
+    ).rejects.toThrow();
+  });
 });

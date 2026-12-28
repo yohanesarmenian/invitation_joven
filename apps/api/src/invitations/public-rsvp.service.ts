@@ -86,6 +86,10 @@ export type SubmitAdminRsvpOverrideCommand = {
   eventSelections: PublicRsvpEventSelectionInput[];
   attendees: PublicRsvpAttendeeInput[];
   dietaryNotes?: string | null;
+  /** OWNER override and Excel import; on-site callers leave it out, keeping the current value. */
+  guestSelfServiceDisabled?: boolean;
+  /** Bulk Tanpa RSVP: refuse an invitation that already has an ACCEPTED or DECLINED answer. */
+  createOnly?: boolean;
 };
 
 export type PublicRsvpMutationResult = {
@@ -124,6 +128,8 @@ type RsvpLifecycleCommand = {
   attendees: PublicRsvpAttendeeInput[];
   dietaryNotes?: string | null;
   partyMode?: RSVPPublicPartyMode;
+  guestSelfServiceDisabled?: boolean;
+  createOnly?: boolean;
 };
 
 type AdminRsvpAttribution = {
@@ -157,6 +163,7 @@ type ExistingRsvpState = {
   id: string;
   status: RSVPStatus;
   version: number;
+  guestSelfServiceDisabled: boolean;
 } | null;
 
 type InvitationMutationState = {
@@ -512,6 +519,7 @@ async function readMutationState(
         id: true,
         status: true,
         version: true,
+        guestSelfServiceDisabled: true,
       },
     }),
     tx.invitationEvent.findMany({
@@ -537,14 +545,7 @@ async function readMutationState(
     inviteeCategories: new Map(
       invitees.map(({ id, category }) => [id, category]),
     ),
-    rsvp:
-      rsvp === null
-        ? null
-        : {
-            id: rsvp.id,
-            status: rsvp.status,
-            version: rsvp.version,
-          },
+    rsvp,
   };
 }
 
@@ -730,7 +731,7 @@ export class PublicRsvpService {
 
   async submitAdminRsvpOverride(
     command: SubmitAdminRsvpOverrideCommand,
-  ): Promise<{ rsvpId: string }> {
+  ): Promise<{ rsvpId: string; version: number }> {
     const result = await this.prisma.$transaction(async (tx) => {
       const invitation = await lockInvitationForAdminRsvp(
         tx,
@@ -749,7 +750,7 @@ export class PublicRsvpService {
       });
     });
 
-    return { rsvpId: result.rsvpId };
+    return { rsvpId: result.rsvpId, version: result.rsvp.version };
   }
 
   async retrievePublicRsvp(
@@ -763,6 +764,15 @@ export class PublicRsvpService {
 
     return this.prisma.$transaction(async (tx) => {
       const invitation = await lockInvitationForRsvp(tx, lookupHash);
+      if (
+        await tx.rSVP.count({
+          where: {
+            invitationId: invitation.id,
+            guestSelfServiceDisabled: true,
+          },
+        })
+      )
+        throwPublicRsvpError("RSVP_NOT_REQUIRED");
 
       const state = await readPublicRsvpState(tx, invitation.id);
       // Walk-in RSVPs describe a historical registration rather than a guest reply.
@@ -818,7 +828,16 @@ export class PublicRsvpService {
       throwPublicRsvpError("RSVP_LOCKED_AFTER_CHECKIN");
     }
     const state = await readMutationState(tx, invitation.id);
-    if (!state.needsRsvp) throwPublicRsvpError("RSVP_NOT_REQUIRED");
+    if (
+      !("kind" in command) &&
+      command.createOnly &&
+      state.rsvp &&
+      state.rsvp.status !== RSVPStatus.PENDING
+    )
+      throwPublicRsvpError("RSVP_ALREADY_ANSWERED");
+    const isPublic = policy.attributionPolicy.mode === "PUBLIC";
+    if (!state.needsRsvp || (isPublic && state.rsvp?.guestSelfServiceDisabled))
+      throwPublicRsvpError("RSVP_NOT_REQUIRED");
     const settings = policy.enforceDeadline
       ? await readRsvpPolicy(tx, true)
       : null;
@@ -849,7 +868,15 @@ export class PublicRsvpService {
       delete before.values.partyMode;
     const dietaryOnly = "kind" in command;
     const status = dietaryOnly ? RSVPStatus.ACCEPTED : command.status;
-    const isPublic = policy.attributionPolicy.mode === "PUBLIC";
+    const ownerChoice =
+      policy.attributionPolicy.mode === "ADMIN" &&
+      !policy.attributionPolicy.onSiteVerification &&
+      !("kind" in command)
+        ? command.guestSelfServiceDisabled
+        : undefined;
+    const guestSelfServiceDisabled =
+      status === RSVPStatus.ACCEPTED &&
+      (ownerChoice ?? state.rsvp?.guestSelfServiceDisabled ?? false);
     if (dietaryOnly) {
       if (!before || before.values.status !== RSVPStatus.ACCEPTED)
         throwPublicRsvpError("RSVP_PARTY_INVALID");
@@ -910,6 +937,9 @@ export class PublicRsvpService {
             ...keptSelections,
           ],
           dietaryNotes: accepted?.dietaryNotes ?? null,
+          ...(guestSelfServiceDisabled
+            ? { guestSelfServiceDisabled: true as const }
+            : {}),
           submittedByAdminUserId: attribution?.submittedByAdminUserId ?? null,
           overrideReason: attribution?.adminOverrideReason ?? null,
         };
@@ -951,6 +981,7 @@ export class PublicRsvpService {
             accepted,
             mutationTime,
             policy.attributionPolicy,
+            guestSelfServiceDisabled,
           )
         : await this.applyDeclinedMutation(
             tx,
@@ -1015,10 +1046,12 @@ export class PublicRsvpService {
     accepted: AcceptedValidation,
     mutationTime: Date,
     attributionPolicy: RsvpAttributionPolicy,
+    guestSelfServiceDisabled: boolean,
   ): Promise<RsvpLifecycleMutationResult> {
     const rsvp = await this.createOrUpdateRsvp(tx, {
       attributionPolicy,
       dietaryNotes: accepted.dietaryNotes,
+      guestSelfServiceDisabled,
       publicPartyMode: accepted.partyMode ?? null,
       invitationId,
       mutationTime,
@@ -1080,6 +1113,7 @@ export class PublicRsvpService {
     const rsvp = await this.createOrUpdateRsvp(tx, {
       attributionPolicy,
       dietaryNotes: null,
+      guestSelfServiceDisabled: false,
       invitationId,
       mutationTime,
       state,
@@ -1111,6 +1145,7 @@ export class PublicRsvpService {
     tx: Prisma.TransactionClient,
     input: {
       dietaryNotes: string | null;
+      guestSelfServiceDisabled: boolean;
       publicPartyMode?: RSVPPublicPartyMode | null;
       invitationId: string;
       mutationTime: Date;
@@ -1137,6 +1172,7 @@ export class PublicRsvpService {
         data: {
           ...adminAttributionData,
           dietaryNotes: input.dietaryNotes,
+          guestSelfServiceDisabled: input.guestSelfServiceDisabled,
           publicPartyMode: input.publicPartyMode ?? null,
           invitationId: input.invitationId,
           lastUpdatedAt: input.mutationTime,
@@ -1155,6 +1191,7 @@ export class PublicRsvpService {
       data: {
         ...adminAttributionData,
         dietaryNotes: input.dietaryNotes,
+        guestSelfServiceDisabled: input.guestSelfServiceDisabled,
         publicPartyMode: input.publicPartyMode ?? null,
         lastUpdatedAt: input.mutationTime,
         status: input.status,

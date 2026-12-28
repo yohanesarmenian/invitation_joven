@@ -186,6 +186,7 @@ let rsvpReadCount = 0;
 let dropRsvpResponse = false;
 let rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
 let rsvpContactPhone: string | null = null;
+let guestSelfServiceDisabled = false;
 let wishes = createWishesFixture();
 
 function pemberkatanInvitation(withReception: boolean) {
@@ -277,6 +278,7 @@ const server = createServer(async (request, response) => {
     dropRsvpResponse = false;
     rsvpDeadlineAt = publicInvitationFixture.invitation.rsvpDeadlineAt;
     rsvpContactPhone = null;
+    guestSelfServiceDisabled = false;
     response.writeHead(204);
     response.end();
     return;
@@ -396,6 +398,7 @@ const server = createServer(async (request, response) => {
       dropResponse?: boolean;
       deadline?: string | null;
       contactPhone?: string | null;
+      guestSelfServiceDisabled?: boolean;
     };
     if (fixture.rsvp !== undefined) rsvpState = fixture.rsvp;
     if (fixture.editBlockedReason !== undefined)
@@ -412,6 +415,8 @@ const server = createServer(async (request, response) => {
     if (fixture.deadline !== undefined) rsvpDeadlineAt = fixture.deadline;
     if (fixture.contactPhone !== undefined)
       rsvpContactPhone = fixture.contactPhone;
+    if (fixture.guestSelfServiceDisabled !== undefined)
+      guestSelfServiceDisabled = fixture.guestSelfServiceDisabled;
     sendJson(response, 200, { ok: true });
     return;
   }
@@ -429,6 +434,16 @@ const server = createServer(async (request, response) => {
     pathname.startsWith(PUBLIC_INVITATION_PATH_PREFIX) &&
     pathname.endsWith("/rsvp")
   ) {
+    if (guestSelfServiceDisabled) {
+      sendJson(response, 422, {
+        error: {
+          code: "RSVP_NOT_REQUIRED",
+          message: "Mock guest RSVP off",
+          details: null,
+        },
+      });
+      return;
+    }
     if (request.method === "GET") {
       rsvpReadCount += 1;
       if (dropRsvpReadResponse) {
@@ -607,6 +622,10 @@ const server = createServer(async (request, response) => {
               publicCredential === TEST_MIXED_RSVP_CREDENTIAL,
             )
           : {}),
+        ...(guestSelfServiceDisabled && {
+          rsvpRequired: false,
+          rsvpDeadlineAt: null,
+        }),
       },
     });
     return;

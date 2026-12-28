@@ -633,6 +633,9 @@ export class AdminInvitationRsvpSummaryDto {
   @ApiProperty({ type: () => [AdminAttendingEventDto] })
   attendingEvents: AdminAttendingEventDto[];
 
+  @ApiProperty({ type: Boolean })
+  guestSelfServiceDisabled: boolean;
+
   @ApiProperty({ enum: adminRsvpStatuses, type: String })
   status: AdminRsvpStatus;
 
@@ -718,6 +721,9 @@ export class AdminRsvpAdminUserDto {
 export class AdminRsvpDetailDto {
   @ApiProperty({ format: "uuid", type: String })
   id: string;
+
+  @ApiProperty({ type: Boolean })
+  guestSelfServiceDisabled: boolean;
 
   @ApiProperty({ type: () => AdminRsvpInvitationSummaryDto })
   invitation: AdminRsvpInvitationSummaryDto;

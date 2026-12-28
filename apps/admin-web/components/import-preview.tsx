@@ -6,6 +6,7 @@ import { ChevronDownIcon } from "lucide-react";
 import type { ImportState, ImportAction } from "../src/imports/state";
 import { ImportResolved } from "./import-message-templates";
 import { displayPhone } from "../src/invitations/phone";
+import { GuestRsvpOffBadge } from "./status-badge";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardTitle } from "./ui/card";
@@ -237,6 +238,12 @@ export function ImportPreview({
                     <p data-testid="import-rsvp">
                       <strong>RSVP</strong> ·{" "}
                       {importRsvpSummary(row.parsed.rsvp)}
+                      {row.parsed.rsvp.guestSelfServiceDisabled && (
+                        <>
+                          {" "}
+                          <GuestRsvpOffBadge />
+                        </>
+                      )}
                     </p>
                   )}
                 </div>

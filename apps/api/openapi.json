@@ -2995,6 +2995,130 @@
         ]
       }
     },
+    "/api/admin/invitations/rsvp-without-guest/preview": {
+      "post": {
+        "operationId": "AdminMutationController_previewRsvpWithoutGuest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpWithoutGuestPreviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvpWithoutGuestPreviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check which invitations can be marked Tanpa RSVP and prefill their answer",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/invitations/rsvp-without-guest": {
+      "post": {
+        "operationId": "AdminMutationController_applyRsvpWithoutGuest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpWithoutGuestApplyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvpWithoutGuestApplyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record attending answers without a guest form, each invitation on its own; never overwrites an answer",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/invitations/{invitationId}/archive": {
       "post": {
         "operationId": "AdminMutationController_archiveInvitation",
@@ -4436,6 +4560,16 @@
           },
           "404": {
             "description": "Invitation unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RSVP_NOT_REQUIRED when the OWNER turned off guest RSVP.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9306,6 +9440,191 @@
           "messageTemplateId"
         ]
       },
+      "RsvpWithoutGuestPrefillDto": {
+        "type": "object",
+        "properties": {
+          "partnerAttending": {
+            "type": "boolean"
+          },
+          "childrenAttending": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "partnerAttending",
+          "childrenAttending"
+        ]
+      },
+      "RsvpWithoutGuestSessionDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "eventId",
+          "name",
+          "startsAt"
+        ]
+      },
+      "RsvpWithoutGuestEligibleItemDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ELIGIBLE"
+            ]
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "rsvpVersion": {
+            "type": "number",
+            "description": "Send as expectedVersion: null when no RSVP row exists yet.",
+            "minimum": 1,
+            "nullable": true
+          },
+          "inviteeId": {
+            "type": "string",
+            "description": "The named invitee sent as the NAMED_INVITEE attendee.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "partnerAllowed": {
+            "type": "boolean"
+          },
+          "childLimit": {
+            "type": "number",
+            "minimum": 0
+          },
+          "prefill": {
+            "$ref": "#/components/schemas/RsvpWithoutGuestPrefillDto"
+          },
+          "sessions": {
+            "description": "Active sessions that ask for an RSVP, in event order. Each count must be 1..party total.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RsvpWithoutGuestSessionDto"
+            }
+          }
+        },
+        "required": [
+          "outcome",
+          "invitationId",
+          "displayName",
+          "rsvpVersion",
+          "inviteeId",
+          "partnerAllowed",
+          "childLimit",
+          "prefill",
+          "sessions"
+        ]
+      },
+      "RsvpWithoutGuestSkippedItemDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SKIPPED"
+            ]
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ANSWERED",
+              "ARCHIVED",
+              "NO_RSVP_SESSION",
+              "DISABLED",
+              "NOT_FOUND"
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "invitationId",
+          "displayName",
+          "reason"
+        ]
+      },
+      "RsvpWithoutGuestSavedResultDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SAVED"
+            ]
+          },
+          "rsvpVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "invitationId",
+          "outcome",
+          "rsvpVersion"
+        ]
+      },
+      "RsvpWithoutGuestFailedResultDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SKIPPED",
+              "CONFLICT",
+              "INVALID"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "SKIPPED uses a preview skip reason; CONFLICT is RSVP_VERSION_CONFLICT; INVALID is an RSVP error code."
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitationId",
+          "outcome",
+          "code",
+          "message"
+        ]
+      },
       "CreateAdminInvitationInviteeDto": {
         "type": "object",
         "properties": {
@@ -9566,6 +9885,9 @@
               "$ref": "#/components/schemas/AdminAttendingEventDto"
             }
           },
+          "guestSelfServiceDisabled": {
+            "type": "boolean"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -9590,6 +9912,7 @@
         },
         "required": [
           "attendingEvents",
+          "guestSelfServiceDisabled",
           "status",
           "version",
           "submittedAt",
@@ -10099,6 +10422,164 @@
           "archivedCount"
         ]
       },
+      "RsvpWithoutGuestPreviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "invitationIds": {
+            "type": "array",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "invitationIds"
+        ]
+      },
+      "RsvpWithoutGuestPreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "One item per requested id, in request order.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RsvpWithoutGuestEligibleItemDto"
+                },
+                {
+                  "$ref": "#/components/schemas/RsvpWithoutGuestSkippedItemDto"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SubmitPublicRsvpEventSelectionDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attending": {
+            "type": "boolean"
+          },
+          "expectedAttendeeCount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "eventId",
+          "attending",
+          "expectedAttendeeCount"
+        ]
+      },
+      "SubmitPublicRsvpAttendeeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "NAMED_INVITEE",
+              "PLUS_ONE",
+              "ADDITIONAL_CHILD"
+            ]
+          },
+          "inviteeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "quantity"
+        ]
+      },
+      "RsvpWithoutGuestApplyItemDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1,
+            "nullable": true
+          },
+          "eventSelections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmitPublicRsvpEventSelectionDto"
+            }
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmitPublicRsvpAttendeeDto"
+            }
+          }
+        },
+        "required": [
+          "invitationId",
+          "expectedVersion",
+          "eventSelections",
+          "attendees"
+        ]
+      },
+      "RsvpWithoutGuestApplyRequestDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Distinct invitations, at most one list page. Each is saved in its own transaction.",
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RsvpWithoutGuestApplyItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RsvpWithoutGuestApplyResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "description": "One result per item, in request order.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RsvpWithoutGuestSavedResultDto"
+                },
+                {
+                  "$ref": "#/components/schemas/RsvpWithoutGuestFailedResultDto"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
       "ArchiveAdminInvitationSummaryDto": {
         "type": "object",
         "properties": {
@@ -10232,53 +10713,6 @@
           "eligibility"
         ]
       },
-      "SubmitPublicRsvpEventSelectionDto": {
-        "type": "object",
-        "properties": {
-          "eventId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "attending": {
-            "type": "boolean"
-          },
-          "expectedAttendeeCount": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "eventId",
-          "attending",
-          "expectedAttendeeCount"
-        ]
-      },
-      "SubmitPublicRsvpAttendeeDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "NAMED_INVITEE",
-              "PLUS_ONE",
-              "ADDITIONAL_CHILD"
-            ]
-          },
-          "inviteeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "quantity": {
-            "type": "number",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "type",
-          "quantity"
-        ]
-      },
       "OverrideAdminRsvpRequestDto": {
         "type": "object",
         "properties": {
@@ -10310,6 +10744,10 @@
             "type": "string",
             "maxLength": 500,
             "nullable": true
+          },
+          "guestSelfServiceDisabled": {
+            "type": "boolean",
+            "description": "True hides the guest RSVP form and requires status ACCEPTED, otherwise 400 VALIDATION_ERROR. False restores it. Omitted keeps the current value. DECLINED always clears it."
           },
           "overrideReason": {
             "type": "string",
@@ -10519,6 +10957,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "guestSelfServiceDisabled": {
+            "type": "boolean"
+          },
           "invitation": {
             "$ref": "#/components/schemas/AdminRsvpInvitationSummaryDto"
           },
@@ -10585,6 +11026,7 @@
         },
         "required": [
           "id",
+          "guestSelfServiceDisabled",
           "invitation",
           "status",
           "version",
@@ -11994,7 +12436,7 @@
           },
           "rsvpRequired": {
             "type": "boolean",
-            "description": "True when at least one listed event asks for an RSVP. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED."
+            "description": "True when at least one listed event asks for an RSVP and the OWNER has not turned off guest RSVP for this invitation. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED."
           },
           "rsvpDeadlineAt": {
             "type": "string",
@@ -12776,6 +13218,13 @@
           },
           "childrenAttending": {
             "type": "number"
+          },
+          "guestSelfServiceDisabled": {
+            "type": "boolean",
+            "description": "Present and true when column N \"Tanpa RSVP\" is Ya on a Hadir row: the commit turns guest RSVP off for the invitation.",
+            "enum": [
+              true
+            ]
           },
           "totalGuests": {
             "type": "number",

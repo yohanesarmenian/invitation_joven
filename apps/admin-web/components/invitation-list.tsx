@@ -44,6 +44,7 @@ import { formatWib, formatWibShort } from "../src/forms/wib-date-time";
 import { DropdownMenuItem } from "./ui/dropdown-menu";
 import { InvitationFieldBulkAssign } from "./invitation-field-bulk-assign";
 import { MessageTemplateBulkAssign } from "./message-template-bulk-assign";
+import { RsvpWithoutGuestBulk } from "./rsvp-without-guest-bulk";
 import { TemplateOptionsUnavailable } from "./template-options-unavailable";
 import type { TemplateOption } from "../src/invitations/message-templates";
 
@@ -236,6 +237,7 @@ export function InvitationList({
                   )}
                   csrfToken={csrfToken}
                 />
+                <RsvpWithoutGuestBulk csrfToken={csrfToken} />
                 {templates.length > 0 && (
                   <MessageTemplateBulkAssign
                     rows={items.map((item) => ({

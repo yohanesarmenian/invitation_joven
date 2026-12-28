@@ -79,7 +79,7 @@ export class PublicInvitationDto {
   @ApiProperty({
     type: Boolean,
     description:
-      "True when at least one listed event asks for an RSVP. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED.",
+      "True when at least one listed event asks for an RSVP and the OWNER has not turned off guest RSVP for this invitation. When false the RSVP endpoints answer 422 RSVP_NOT_REQUIRED.",
   })
   rsvpRequired: boolean;
 
@@ -87,7 +87,8 @@ export class PublicInvitationDto {
     format: "date-time",
     nullable: true,
     type: String,
-    description: "Null when no deadline applies, including when rsvpRequired is false.",
+    description:
+      "Null when no deadline applies, including when rsvpRequired is false.",
   })
   rsvpDeadlineAt: string | null;
 

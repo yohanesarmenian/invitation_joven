@@ -314,6 +314,196 @@ export class OverrideAdminRsvpRequestDto {
   @ApiPropertyOptional({ maxLength: 500, nullable: true, type: String })
   dietaryNotes?: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      "True hides the guest RSVP form and requires status ACCEPTED, otherwise 400 VALIDATION_ERROR. False restores it. Omitted keeps the current value. DECLINED always clears it.",
+    type: Boolean,
+  })
+  guestSelfServiceDisabled?: boolean;
+
   @ApiProperty({ maxLength: 500, type: String })
   overrideReason: string;
+}
+
+export const rsvpWithoutGuestSkipReasons = [
+  "ANSWERED",
+  "ARCHIVED",
+  "NO_RSVP_SESSION",
+  "DISABLED",
+  "NOT_FOUND",
+] as const;
+export type RsvpWithoutGuestSkipReason =
+  (typeof rsvpWithoutGuestSkipReasons)[number];
+
+export class RsvpWithoutGuestPreviewRequestDto {
+  @ApiProperty({
+    items: { format: "uuid", type: "string" },
+    maxItems: MAX_PAGE_SIZE,
+    minItems: 1,
+    type: "array",
+    uniqueItems: true,
+  })
+  invitationIds: string[];
+}
+
+export class RsvpWithoutGuestSessionDto {
+  @ApiProperty({ format: "uuid", type: String })
+  eventId: string;
+
+  @ApiProperty({ type: String })
+  name: string;
+
+  @ApiProperty({ format: "date-time", nullable: true, type: String })
+  startsAt: string | null;
+}
+
+export class RsvpWithoutGuestPrefillDto {
+  @ApiProperty({ type: Boolean })
+  partnerAttending: boolean;
+
+  @ApiProperty({ minimum: 0, type: Number })
+  childrenAttending: number;
+}
+
+export class RsvpWithoutGuestEligibleItemDto {
+  @ApiProperty({ enum: ["ELIGIBLE"], type: String })
+  outcome: "ELIGIBLE";
+
+  @ApiProperty({ format: "uuid", type: String })
+  invitationId: string;
+
+  @ApiProperty({ type: String })
+  displayName: string;
+
+  @ApiProperty({
+    description: "Send as expectedVersion: null when no RSVP row exists yet.",
+    minimum: 1,
+    nullable: true,
+    type: Number,
+  })
+  rsvpVersion: number | null;
+
+  @ApiProperty({
+    description: "The named invitee sent as the NAMED_INVITEE attendee.",
+    format: "uuid",
+    nullable: true,
+    type: String,
+  })
+  inviteeId: string | null;
+
+  @ApiProperty({ type: Boolean })
+  partnerAllowed: boolean;
+
+  @ApiProperty({ minimum: 0, type: Number })
+  childLimit: number;
+
+  @ApiProperty({ type: () => RsvpWithoutGuestPrefillDto })
+  prefill: RsvpWithoutGuestPrefillDto;
+
+  @ApiProperty({
+    description:
+      "Active sessions that ask for an RSVP, in event order. Each count must be 1..party total.",
+    type: () => [RsvpWithoutGuestSessionDto],
+  })
+  sessions: RsvpWithoutGuestSessionDto[];
+}
+
+export class RsvpWithoutGuestSkippedItemDto {
+  @ApiProperty({ enum: ["SKIPPED"], type: String })
+  outcome: "SKIPPED";
+
+  @ApiProperty({ format: "uuid", type: String })
+  invitationId: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  displayName: string | null;
+
+  @ApiProperty({ enum: rsvpWithoutGuestSkipReasons, type: String })
+  reason: RsvpWithoutGuestSkipReason;
+}
+
+export class RsvpWithoutGuestPreviewResponseDto {
+  @ApiProperty({
+    description: "One item per requested id, in request order.",
+    items: {
+      oneOf: [
+        { $ref: "#/components/schemas/RsvpWithoutGuestEligibleItemDto" },
+        { $ref: "#/components/schemas/RsvpWithoutGuestSkippedItemDto" },
+      ],
+    },
+    type: "array",
+  })
+  items: Array<
+    RsvpWithoutGuestEligibleItemDto | RsvpWithoutGuestSkippedItemDto
+  >;
+}
+
+export class RsvpWithoutGuestApplyItemDto {
+  @ApiProperty({ format: "uuid", type: String })
+  invitationId: string;
+
+  @ApiProperty({ minimum: 1, nullable: true, type: Number })
+  expectedVersion: number | null;
+
+  @ApiProperty({ type: () => [SubmitPublicRsvpEventSelectionDto] })
+  eventSelections: SubmitPublicRsvpEventSelectionDto[];
+
+  @ApiProperty({ type: () => [SubmitPublicRsvpAttendeeDto] })
+  attendees: SubmitPublicRsvpAttendeeDto[];
+}
+
+export class RsvpWithoutGuestApplyRequestDto {
+  @ApiProperty({
+    description:
+      "Distinct invitations, at most one list page. Each is saved in its own transaction.",
+    maxItems: MAX_PAGE_SIZE,
+    minItems: 1,
+    type: () => [RsvpWithoutGuestApplyItemDto],
+  })
+  items: RsvpWithoutGuestApplyItemDto[];
+}
+
+export class RsvpWithoutGuestSavedResultDto {
+  @ApiProperty({ format: "uuid", type: String })
+  invitationId: string;
+
+  @ApiProperty({ enum: ["SAVED"], type: String })
+  outcome: "SAVED";
+
+  @ApiProperty({ minimum: 1, type: Number })
+  rsvpVersion: number;
+}
+
+export class RsvpWithoutGuestFailedResultDto {
+  @ApiProperty({ format: "uuid", type: String })
+  invitationId: string;
+
+  @ApiProperty({ enum: ["SKIPPED", "CONFLICT", "INVALID"], type: String })
+  outcome: "SKIPPED" | "CONFLICT" | "INVALID";
+
+  @ApiProperty({
+    description:
+      "SKIPPED uses a preview skip reason; CONFLICT is RSVP_VERSION_CONFLICT; INVALID is an RSVP error code.",
+    type: String,
+  })
+  code: string;
+
+  @ApiProperty({ type: String })
+  message: string;
+}
+
+export class RsvpWithoutGuestApplyResponseDto {
+  @ApiProperty({
+    description: "One result per item, in request order.",
+    items: {
+      oneOf: [
+        { $ref: "#/components/schemas/RsvpWithoutGuestSavedResultDto" },
+        { $ref: "#/components/schemas/RsvpWithoutGuestFailedResultDto" },
+      ],
+    },
+    type: "array",
+  })
+  results: Array<
+    RsvpWithoutGuestSavedResultDto | RsvpWithoutGuestFailedResultDto
+  >;
 }

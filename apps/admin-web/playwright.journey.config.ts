@@ -22,6 +22,7 @@ export default defineConfig({
     "**/admin-bulk-delete.e2e.ts",
     "**/distribution-journey.e2e.ts",
     "**/rsvp-by-admin.e2e.ts",
+    "**/rsvp-without-guest-bulk.e2e.ts",
   ],
   workers: 1,
   retries: 0,

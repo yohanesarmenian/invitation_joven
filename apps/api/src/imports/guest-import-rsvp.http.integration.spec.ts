@@ -24,6 +24,10 @@ import { AdminSessionTokenService } from "../auth/session-token.service.js";
 import { getDatabaseUrl } from "../database/database-url.js";
 import { AdminRole, PrismaClient } from "../generated/prisma/client.js";
 import { PublicRsvpService } from "../invitations/public-rsvp.service.js";
+import {
+  fillMessageTemplate,
+  TANPA_RSVP_MESSAGE,
+} from "../admin/message-template.js";
 
 const ADMIN_ORIGIN = "http://localhost:3001";
 const CREDENTIAL_SECRET = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
@@ -41,13 +45,13 @@ const tokenService = new AdminSessionTokenService();
 
 type Headers = Record<string, string>;
 // A Nama di undangan, B Nama tamu, C Sesi, D Sesi kedua, E Pendamping,
-// F Jumlah anak, K Kehadiran, L Pasangan hadir, M Anak hadir.
+// F Jumlah anak, K Kehadiran, L Pasangan hadir, M Anak hadir, N Tanpa RSVP.
 type Line = {
   name: string;
   sessions: [string, string?];
   partner?: string;
   children?: string | number;
-  rsvp?: [string, string?, (string | number)?];
+  rsvp?: [string, string?, (string | number)?, string?];
 };
 type PreviewRow = {
   errors: { column: string; message: string }[];
@@ -57,6 +61,7 @@ type PreviewRow = {
       childrenAttending: number;
       eventNames?: string[];
       eventSlugs: string[];
+      guestSelfServiceDisabled?: boolean;
       partnerAttending: boolean;
       status: string;
       totalGuests: number;
@@ -160,6 +165,7 @@ describe("guest import with OWNER RSVP answers", () => {
         rsvp[0] ?? "",
         rsvp[1] ?? "",
         rsvp[2] ?? "",
+        rsvp[3] ?? "",
       ];
       // Blank trailing cells would still count against a manager file's width.
       while (cells.at(-1) === "") cells.pop();
@@ -281,7 +287,11 @@ describe("guest import with OWNER RSVP answers", () => {
   });
 
   const lines: Line[] = [
-    { name: "Keluarga Satu", rsvp: ["Hadir", "Tidak", 0], sessions: [BLESSING] },
+    {
+      name: "Keluarga Satu",
+      rsvp: ["Hadir", "Tidak", 0],
+      sessions: [BLESSING],
+    },
     {
       children: 1,
       name: "Keluarga Tiga Pasangan",
@@ -375,7 +385,10 @@ describe("guest import with OWNER RSVP answers", () => {
         sessions: {},
         status: "DECLINED",
       },
-      "Keluarga Empat": { ...excel, sessions: { [BLESSING]: 4, [RECEPTION]: 4 } },
+      "Keluarga Empat": {
+        ...excel,
+        sessions: { [BLESSING]: 4, [RECEPTION]: 4 },
+      },
       "Keluarga Satu": { ...excel, sessions: { [BLESSING]: 1 } },
       "Keluarga Tiga Pasangan": { ...excel, sessions: { [RECEPTION]: 3 } },
       "Keluarga Tiga Sendiri": { ...excel, sessions: { [RECEPTION]: 3 } },
@@ -404,9 +417,9 @@ describe("guest import with OWNER RSVP answers", () => {
     // Uploading the same file again flags every name instead of silently duplicating.
     const repeat = await validate(await workbook(lines));
     const repeatRows: PreviewRow[] = repeat.json().rows;
-    expect(
-      repeatRows.map((row) => row.warnings.map((w) => w.code)),
-    ).toEqual(lines.map(() => ["POSSIBLE_DUPLICATE"]));
+    expect(repeatRows.map((row) => row.warnings.map((w) => w.code))).toEqual(
+      lines.map(() => ["POSSIBLE_DUPLICATE"]),
+    );
     expect(
       (await commit(repeat.json().previewId, all)).statusCode,
     ).toBeGreaterThanOrEqual(400);
@@ -416,7 +429,11 @@ describe("guest import with OWNER RSVP answers", () => {
   it("rejects attendance for sessions without RSVP and partial or contradictory answers", async () => {
     const preview = await validate(
       await workbook([
-        { name: "Keluarga Makan", rsvp: ["Hadir", "Tidak", 0], sessions: [DINNER] },
+        {
+          name: "Keluarga Makan",
+          rsvp: ["Hadir", "Tidak", 0, "Ya"],
+          sessions: [DINNER],
+        },
         { name: "Keluarga Sebagian", rsvp: ["Hadir"], sessions: [BLESSING] },
         {
           name: "Keluarga Bertentangan",
@@ -439,9 +456,9 @@ describe("guest import with OWNER RSVP answers", () => {
       "ERROR",
       "ERROR",
     ]);
-    expect(rows[0]!.errors[0]!.message).toContain(
-      "Sesi undangan ini tidak memerlukan RSVP",
-    );
+    expect(rows[0]!.errors.map((error) => error.message)).toEqual([
+      "Sesi undangan ini tidak memerlukan RSVP. Kosongkan Kehadiran, Pasangan hadir, Anak hadir, dan Tanpa RSVP, atau pilih sesi yang perlu RSVP.",
+    ]);
     expect(rows.map((row) => row.errors[0]!.column)).toEqual([
       "Kehadiran",
       "Pasangan hadir",
@@ -453,7 +470,10 @@ describe("guest import with OWNER RSVP answers", () => {
   it("enforces OWNER-only RSVP input at preview and commit", async () => {
     // A manager's workbook has no RSVP columns, and still imports normally.
     const plain = await validate(
-      await workbook([{ name: "Keluarga Staf", sessions: [BLESSING] }], manager),
+      await workbook(
+        [{ name: "Keluarga Staf", sessions: [BLESSING] }],
+        manager,
+      ),
       manager,
     );
     expect(plain.statusCode, plain.body).toBe(201);
@@ -465,9 +485,7 @@ describe("guest import with OWNER RSVP answers", () => {
     const crafted = await validate(await workbook(lines.slice(0, 1)), manager);
     expect(crafted.statusCode, crafted.body).toBe(201);
     expect(crafted.json().rows[0].status).toBe("ERROR");
-    expect(crafted.json().rows[0].errors[0].message).toContain(
-      "Hanya pemilik",
-    );
+    expect(crafted.json().rows[0].errors[0].message).toContain("Hanya pemilik");
 
     // A manager cannot commit an owner's preview.
     const ownerPreview = await validate(await workbook(lines.slice(0, 1)));
@@ -477,23 +495,26 @@ describe("guest import with OWNER RSVP answers", () => {
 
     // A stored manager preview carrying an answer is refused at commit.
     const tampered = await validate(
-      await workbook([{ name: "Keluarga Sisip", sessions: [BLESSING] }], manager),
+      await workbook(
+        [{ name: "Keluarga Sisip", sessions: [BLESSING] }],
+        manager,
+      ),
       manager,
     );
     const record = await prisma.guestImportPreview.findUniqueOrThrow({
       where: { id: tampered.json().previewId },
     });
-    const normalizedRows = (record.normalizedRows as Record<string, unknown>[]).map(
-      (row) => ({
-        ...row,
-        rsvp: {
-          childrenAttending: 0,
-          eventSlugs: ["pemberkatan-uji"],
-          partnerAttending: false,
-          status: "ACCEPTED",
-        },
-      }),
-    );
+    const normalizedRows = (
+      record.normalizedRows as Record<string, unknown>[]
+    ).map((row) => ({
+      ...row,
+      rsvp: {
+        childrenAttending: 0,
+        eventSlugs: ["pemberkatan-uji"],
+        partnerAttending: false,
+        status: "ACCEPTED",
+      },
+    }));
     await prisma.guestImportPreview.update({
       data: { normalizedRows },
       where: { id: record.id },
@@ -506,6 +527,238 @@ describe("guest import with OWNER RSVP answers", () => {
     expect(
       (await validate(await workbook(lines.slice(0, 1)), sender)).statusCode,
     ).toBe(403);
+  });
+
+  it("imports Tanpa RSVP = Ya as a Hadir answer the guest cannot change", async () => {
+    const preview = await validate(
+      await workbook([
+        {
+          children: 1,
+          name: "Keluarga Tanpa",
+          partner: "Ya",
+          rsvp: ["Hadir", "Ya", 1, "Ya"],
+          sessions: [BLESSING, RECEPTION],
+        },
+        {
+          name: "Keluarga Biasa",
+          rsvp: ["Hadir", "Tidak", 0, "Tidak"],
+          sessions: [BLESSING],
+        },
+        {
+          name: "Keluarga Kosong",
+          rsvp: ["", "", "", "Ya"],
+          sessions: [BLESSING],
+        },
+        {
+          name: "Keluarga Aneh",
+          rsvp: ["Hadir", "Tidak", 0, "Mungkin"],
+          sessions: [BLESSING],
+        },
+      ]),
+    );
+    expect(preview.statusCode, preview.body).toBe(201);
+    const rows: PreviewRow[] = preview.json().rows;
+    expect(rows.map((row) => row.status)).toEqual([
+      "VALID",
+      "VALID",
+      "ERROR",
+      "ERROR",
+    ]);
+    expect(rows[0]!.parsed?.rsvp).toMatchObject({
+      guestSelfServiceDisabled: true,
+      status: "ACCEPTED",
+      totalGuests: 3,
+    });
+    expect(rows[1]!.parsed?.rsvp).not.toHaveProperty(
+      "guestSelfServiceDisabled",
+    );
+    expect(rows.slice(2).map((row) => row.errors.map((e) => e.column))).toEqual(
+      [["Tanpa RSVP"], ["Tanpa RSVP"]],
+    );
+
+    const committed = await commit(preview.json().previewId, [2, 3]);
+    expect(committed.statusCode, committed.body).toBe(200);
+    const saved = await prisma.invitation.findMany({
+      include: { rsvp: { include: { changes: true } } },
+      orderBy: { displayName: "asc" },
+    });
+    expect(
+      saved.map((invitation) => [
+        invitation.displayName,
+        invitation.rsvp?.guestSelfServiceDisabled,
+        invitation.rsvp?.changes.map((change) => [
+          change.action,
+          (change.updatedValues as Record<string, unknown>)
+            .guestSelfServiceDisabled,
+        ]),
+      ]),
+    ).toEqual([
+      ["Keluarga Biasa", false, [["EXCEL_IMPORT", undefined]]],
+      ["Keluarga Tanpa", true, [["EXCEL_IMPORT", true]]],
+    ]);
+
+    const tanpa = saved.find((i) => i.displayName === "Keluarga Tanpa")!;
+    const stored = await prisma.rSVP.findUniqueOrThrow({
+      include: {
+        attendees: true,
+        eventSelections: { include: { event: true } },
+      },
+      where: { invitationId: tanpa.id },
+    });
+    expect(
+      stored.eventSelections
+        .map((selection) => [
+          selection.event.name,
+          selection.attending,
+          selection.expectedAttendeeCount,
+        ])
+        .sort(),
+    ).toEqual([
+      [BLESSING, true, 3],
+      [RECEPTION, true, 3],
+    ]);
+    expect(
+      stored.attendees
+        .map((attendee) => [attendee.attendeeType, attendee.quantity])
+        .sort(),
+    ).toEqual([
+      ["ADDITIONAL_CHILD", 1],
+      ["NAMED_INVITEE", 1],
+      ["PLUS_ONE", 1],
+    ]);
+    const get = (url: string) =>
+      server().inject({
+        headers: { cookie: owner.cookie! },
+        method: "GET",
+        url,
+      });
+    const publicUrl = (
+      await get(`/api/admin/invitations/${tanpa.id}/public-url`)
+    ).json().publicUrl as string;
+    const credential = publicUrl.split("/").at(-1)!;
+    expect(
+      (await get(`/api/admin/distribution/${tanpa.id}/prepared`)).json()
+        .message,
+    ).toBe(
+      fillMessageTemplate(TANPA_RSVP_MESSAGE, {
+        link: publicUrl,
+        name: "Keluarga Tanpa",
+      }),
+    );
+    const exported = await get("/api/admin/message-template/export.xlsx");
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(exported.rawPayload as unknown as ExcelJS.Buffer);
+    const exportRows: unknown[][] = [];
+    book
+      .getWorksheet("Daftar undangan")!
+      .eachRow((row) => exportRows.push(row.values as unknown[]));
+    expect(exportRows.find((row) => row.includes("Keluarga Tanpa"))).toContain(
+      "Undangan tanpa RSVP",
+    );
+    const catering = (await get("/api/admin/reports/catering/live")).json()
+      .totals.events as { name: string; rsvpExpected: number }[];
+    expect(catering.find(({ name }) => name === RECEPTION)?.rsvpExpected).toBe(
+      3,
+    );
+    const publicRsvp = await server().inject({
+      method: "GET",
+      url: `/api/public/invitations/${credential}/rsvp`,
+    });
+    expect(publicRsvp.statusCode).toBe(422);
+    expect(publicRsvp.json().error.code).toBe("RSVP_NOT_REQUIRED");
+    const guestWrite = await server().inject({
+      headers: { origin: "http://localhost:3000" },
+      method: "PUT",
+      payload: {
+        attendees: stored.attendees.map((attendee) => ({
+          inviteeId: attendee.inviteeId,
+          quantity: attendee.quantity,
+          type: attendee.attendeeType,
+        })),
+        eventSelections: stored.eventSelections.map((selection) => ({
+          attending: true,
+          eventId: selection.eventId,
+          expectedAttendeeCount: 1,
+        })),
+        expectedVersion: stored.version,
+        status: "ACCEPTED",
+      },
+      url: `/api/public/invitations/${credential}/rsvp`,
+    });
+    expect(guestWrite.statusCode, guestWrite.body).toBe(422);
+    expect(guestWrite.json().error.code).toBe("RSVP_NOT_REQUIRED");
+    const biasa = saved.find((i) => i.displayName === "Keluarga Biasa")!;
+    const biasaUrl = (
+      await get(`/api/admin/invitations/${biasa.id}/public-url`)
+    ).json().publicUrl as string;
+    expect(
+      (
+        await server().inject({
+          method: "GET",
+          url: `/api/public/invitations/${biasaUrl.split("/").at(-1)!}/rsvp`,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await server().inject({
+          method: "GET",
+          url: `/api/public/invitations/${credential}`,
+        })
+      ).json().invitation.rsvpRequired,
+    ).toBe(false);
+    expect(
+      (await get(`/api/admin/invitations/${tanpa.id}/reminders`)).statusCode,
+    ).toBe(409);
+  });
+
+  it("refuses a manager preview that carries a stored Tanpa RSVP answer", async () => {
+    const crafted = await validate(
+      await workbook(
+        [
+          {
+            name: "Keluarga Staf",
+            rsvp: ["", "", "", "Ya"],
+            sessions: [BLESSING],
+          },
+        ],
+        owner,
+      ),
+      manager,
+    );
+    expect(crafted.json().rows[0].errors[0].message).toContain("Tanpa RSVP");
+
+    const plain = await validate(
+      await workbook(
+        [{ name: "Keluarga Sisip", sessions: [BLESSING] }],
+        manager,
+      ),
+      manager,
+    );
+    const record = await prisma.guestImportPreview.findUniqueOrThrow({
+      where: { id: plain.json().previewId },
+    });
+    await prisma.guestImportPreview.update({
+      data: {
+        normalizedRows: (
+          record.normalizedRows as Record<string, unknown>[]
+        ).map((row) => ({
+          ...row,
+          rsvp: {
+            childrenAttending: 0,
+            eventSlugs: ["pemberkatan-uji"],
+            guestSelfServiceDisabled: true,
+            partnerAttending: false,
+            status: "ACCEPTED",
+          },
+        })),
+      },
+      where: { id: record.id },
+    });
+    expect(
+      (await commit(plain.json().previewId, [2], manager)).statusCode,
+    ).toBe(403);
+    expect(await prisma.rSVP.count()).toBe(0);
   });
 
   it("rejects a preview whose sessions stopped asking for RSVP before commit", async () => {

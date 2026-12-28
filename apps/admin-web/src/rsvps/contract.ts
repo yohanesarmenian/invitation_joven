@@ -202,6 +202,7 @@ export function isRsvpDetail(value: unknown): value is AdminRsvpDetailResponse {
     rsvp.attendees.every(isAttendee) &&
     (rsvp.dietaryNotes === null || typeof rsvp.dietaryNotes === "string") &&
     (rsvp.guestNote === null || typeof rsvp.guestNote === "string") &&
+    typeof rsvp.guestSelfServiceDisabled === "boolean" &&
     nullableDate(rsvp.submittedAt) &&
     date(rsvp.createdAt) &&
     date(rsvp.updatedAt) &&

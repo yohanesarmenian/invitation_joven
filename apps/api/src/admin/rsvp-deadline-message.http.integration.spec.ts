@@ -19,6 +19,7 @@ import {
   PrismaClient,
 } from "../generated/prisma/client.js";
 import { CredentialService } from "../security/credential.service.js";
+import { fillMessageTemplate, TANPA_RSVP_MESSAGE } from "./message-template.js";
 
 const ADMIN_ORIGIN = "http://localhost:3001";
 const PUBLIC_ORIGIN = "http://localhost:3000";
@@ -227,13 +228,16 @@ describe("effective RSVP deadline in personal messages", () => {
     const stale = await seed("Keluarga Sesi Lama", null);
     const declined = await seed("Keluarga Absen", null);
     const pending = await seed("Keluarga Belum", null);
+    const known = await seed("Keluarga Dikenal", null);
     const answer = (
       invitationId: string,
       status: "ACCEPTED" | "DECLINED" | "PENDING",
       selections: [eventId: string, count: number][] = [],
+      guestSelfServiceDisabled = false,
     ) =>
       prisma.rSVP.create({
         data: {
+          guestSelfServiceDisabled,
           eventSelections: {
             create: selections.map(([eventId, expectedAttendeeCount]) => ({
               attending: true,
@@ -255,6 +259,7 @@ describe("effective RSVP deadline in personal messages", () => {
     await answer(stale, "ACCEPTED", [[retired.id, 2]]);
     await answer(declined, "DECLINED");
     await answer(pending, "PENDING");
+    await answer(known, "ACCEPTED", [[blessing.id, 2]], true);
     const url = async (id: string) =>
       (await get(`/api/admin/invitations/${id}/public-url`)).json()
         .publicUrl as string;
@@ -274,6 +279,10 @@ describe("effective RSVP deadline in personal messages", () => {
         await url(declined),
       ).replace("[nama]", "Keluarga Absen"),
       [pending]: `Keluarga Belum, balas sebelum 9 Januari 2027 pukul 14.00 WIB: ${await url(pending)}`,
+      [known]: fillMessageTemplate(TANPA_RSVP_MESSAGE, {
+        link: await url(known),
+        name: "Keluarga Dikenal",
+      }),
     };
     for (const [id, message] of Object.entries(expected)) {
       const response = await get(`/api/admin/distribution/${id}/prepared`);
@@ -310,6 +319,7 @@ describe("effective RSVP deadline in personal messages", () => {
     expect(rows.map((row) => [row[0], row[2], row[4]])).toEqual([
       ["Keluarga Absen", "Konfirmasi kehadiran", expected[declined]],
       ["Keluarga Belum", "Pesan umum", expected[pending]],
+      ["Keluarga Dikenal", "Undangan tanpa RSVP", expected[known]],
       ["Keluarga Hadir", "Konfirmasi kehadiran", expected[accepted]],
       ["Keluarga Sesi Lama", "Konfirmasi kehadiran", expected[stale]],
     ]);

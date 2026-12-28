@@ -26,6 +26,12 @@ import {
   isMessageTemplateLibrary,
   type ShareContext,
 } from "./message-templates";
+import type {
+  ApplyItem,
+  ApplyResult,
+  Eligible,
+  Skipped,
+} from "./rsvp-without-guest";
 
 export const UNCERTAIN_REGENERATION =
   "Tautan baru mungkin sudah dibuat. Muat ulang tautan untuk memeriksanya sebelum mencoba lagi.";
@@ -302,6 +308,7 @@ export async function loadMessageContext(
         recorded: recordedRsvpTemplate(
           invitation.rsvp && {
             status: invitation.rsvp.status,
+            guestSelfServiceDisabled: invitation.rsvp.guestSelfServiceDisabled,
             sessions: invitation.rsvp.attendingEvents.map((event) => ({
               ...event,
               count: event.expectedAttendeeCount,
@@ -471,4 +478,69 @@ export async function assignInvitationFields(
     // A transport failure does not establish whether the update committed.
   }
   return { kind: "uncertain" } as const;
+}
+
+type RsvpWithoutGuestFailure =
+  RetrySession | { kind: "rejected"; message: string } | { kind: "uncertain" };
+
+function rsvpWithoutGuestFailure(
+  status: number,
+  error: unknown,
+): Promise<RsvpWithoutGuestFailure> | RsvpWithoutGuestFailure | null {
+  if (status === 401) return { kind: "session-ended" };
+  if (status === 403 && errorCode(error) === "CSRF_INVALID")
+    return csrfRecovery();
+  if (status === 403) return { kind: "rejected", message: FORBIDDEN };
+  if (status === 400)
+    return {
+      kind: "rejected",
+      message: "Pilih maksimal 100 undangan, lalu coba lagi.",
+    };
+  return null;
+}
+
+export async function previewRsvpWithoutGuest(
+  invitationIds: string[],
+  csrfToken: string,
+): Promise<
+  { kind: "loaded"; items: (Eligible | Skipped)[] } | RsvpWithoutGuestFailure
+> {
+  try {
+    const { data, error, response } = await client().POST(
+      "/api/admin/invitations/rsvp-without-guest/preview",
+      {
+        body: { invitationIds },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
+      },
+    );
+    if (response.status === 200 && Array.isArray(data?.items))
+      return { kind: "loaded", items: data.items };
+    const failure = await rsvpWithoutGuestFailure(response.status, error);
+    if (failure) return failure;
+  } catch {
+    // Fall through: the preview is read-only, so the dialog offers a retry.
+  }
+  return { kind: "uncertain" };
+}
+
+export async function applyRsvpWithoutGuest(
+  items: ApplyItem[],
+  csrfToken: string,
+): Promise<{ kind: "done"; results: ApplyResult[] } | RsvpWithoutGuestFailure> {
+  try {
+    const { data, error, response } = await client().POST(
+      "/api/admin/invitations/rsvp-without-guest",
+      {
+        body: { items },
+        headers: { "X-CSRF-Token": latestCsrf(csrfToken) },
+      },
+    );
+    if (response.status === 200 && Array.isArray(data?.results))
+      return { kind: "done", results: data.results };
+    const failure = await rsvpWithoutGuestFailure(response.status, error);
+    if (failure) return failure;
+  } catch {
+    // A transport failure does not establish which items committed.
+  }
+  return { kind: "uncertain" };
 }

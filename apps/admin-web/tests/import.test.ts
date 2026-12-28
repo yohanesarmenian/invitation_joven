@@ -74,6 +74,10 @@ it("accepts the RSVP answer an OWNER import row records", () => {
     eventNames: ["Resepsi"],
   });
   expect(isPreview(value)).toBe(true);
+  Reflect.set(value.rows[0]!.parsed!.rsvp!, "guestSelfServiceDisabled", true);
+  expect(isPreview(value)).toBe(true);
+  Reflect.set(value.rows[0]!.parsed!.rsvp!, "guestSelfServiceDisabled", false);
+  expect(isPreview(value)).toBe(false);
 });
 it("accepts a parsed side from the simple guest list", () => {
   const value = structuredClone(preview);

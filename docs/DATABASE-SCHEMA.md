@@ -20,6 +20,10 @@ Migration `20261219090000_invitation_music_10mb` widens the `invitation_music_up
 
 Migration `20261220090000_invitation_restore` adds `INVITATION_RESTORED` to `admin_activity_action` (OWNER decision 2026-12-18: archive is reversible). It is additive only. The `admin_activity_events_target` CHECK already accepts it as an invitation-scoped action, and restore itself only writes the existing `status`, `archived_at`, and `updated_at` columns. Rollback: PostgreSQL cannot drop an enum value, so roll back by removing the endpoint first, then delete `INVITATION_RESTORED` activity rows and recreate the enum without it.
 
+## Guest RSVP opt-out
+
+Migration `20261228090000_rsvp_guest_self_service_disabled` adds `rsvps.guest_self_service_disabled BOOLEAN NOT NULL DEFAULT false` plus CHECK `rsvps_guest_self_service_disabled_accepted_check` (`NOT guest_self_service_disabled OR status = 'ACCEPTED'`). Only the OWNER RSVP override writes it. Additive: every existing row gets `false`, so guests keep their form. Reset rule: trigger `rsvps_reset_guest_self_service` (BEFORE INSERT OR UPDATE OF status) sets the flag to `false` whenever `status` is not `ACCEPTED`, so `delete_admin_event` resetting an RSVP to PENDING gives the guest the form back; the CHECK stays as the backstop. Rollback: drop the trigger, its function, the CHECK and the column; the flag is lost and flagged guests see the RSVP form again.
+
 ## Event RSVP requirement
 
 Migration `20261221090000_event_rsvp_required` adds `events.rsvp_required BOOLEAN NOT NULL DEFAULT true` (OWNER decision 2026-12-19). The default keeps every existing event asking for an RSVP, so the app behaves as before until the OWNER switches an event off. No other column, table or row changes. Existing RSVP answers and event selections are never deleted or rewritten when the flag changes. The rule that reads it lives in `apps/api/src/invitations/rsvp-required.ts`: an event needs an RSVP when it is active and `rsvp_required`, and an invitation needs one when at least one linked event does (an invitation with no linked events still counts as needing one).
@@ -303,6 +307,7 @@ Purpose: Household RSVP lifecycle.
   - `submitted_at timestamptz null`.
   - `last_updated_at timestamptz`.
   - `admin_override_reason text null`.
+  - `guest_self_service_disabled boolean not null default false`: OWNER turned off guest RSVP for this ACCEPTED answer.
   - `created_at timestamptz`.
 - Constraints/indexes:
   - Unique `invitation_id`.

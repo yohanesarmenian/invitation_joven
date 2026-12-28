@@ -111,6 +111,7 @@ function isRsvp(v: unknown) {
       positiveCount(v.version) &&
       Array.isArray(v.attendingEvents) &&
       v.attendingEvents.every(isEvent) &&
+      typeof v.guestSelfServiceDisabled === "boolean" &&
       nullableDate(v.submittedAt) &&
       date(v.lastUpdatedAt))
   );

@@ -5,7 +5,12 @@ import {
   isSupportedInvitationSessionCount,
   MAX_INVITATION_SESSIONS,
 } from "../invitations/eligibility-policy.js";
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  HttpException,
+  Inject,
+  Injectable,
+} from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
   type InvitationInviter,
@@ -23,6 +28,9 @@ import {
   PublicRsvpService,
   type SubmitAdminRsvpOverrideCommand,
 } from "../invitations/public-rsvp.service.js";
+import { isPublicRsvpDomainError } from "../invitations/public-rsvp.errors.js";
+import { childLimit } from "../invitations/child-limit.js";
+import { rsvpEventWhere } from "../invitations/rsvp-required.js";
 import { CredentialService } from "../security/credential.service.js";
 import type { DerivedCredential } from "../security/credential.types.js";
 import { AdminReadService } from "./admin-read.service.js";
@@ -39,6 +47,10 @@ import {
 } from "./dto/admin-read.dto.js";
 import type { AssignMessageTemplateResponseDto } from "./dto/message-templates.dto.js";
 import type {
+  RsvpWithoutGuestApplyResponseDto,
+  RsvpWithoutGuestFailedResultDto,
+  RsvpWithoutGuestPreviewResponseDto,
+  RsvpWithoutGuestSkipReason,
   AdminBulkArchiveResponseDto,
   AdminBulkDeleteResponseDto,
   AdminInviteeMutationDto,
@@ -97,9 +109,17 @@ const OVERRIDE_RSVP_FIELDS = new Set([
   "dietaryNotes",
   "eventSelections",
   "expectedVersion",
+  "guestSelfServiceDisabled",
   "overrideReason",
   "status",
 ]);
+const RSVP_WITHOUT_GUEST_ITEM_FIELDS = new Set([
+  "attendees",
+  "eventSelections",
+  "expectedVersion",
+  "invitationId",
+]);
+const RSVP_WITHOUT_GUEST_REASON = "Tanpa RSVP (massal)";
 const UPDATE_GUEST_MESSAGE_FIELDS = new Set(["isHidden"]);
 const OVERRIDE_REASON_MAX_CODE_POINTS = 500;
 
@@ -496,6 +516,19 @@ function normalizeAdminRsvpOverrideInput(
     validationError();
   }
 
+  const status = normalizeRsvpStatus(body.status);
+  const guestSelfServiceDisabled =
+    body.guestSelfServiceDisabled === undefined
+      ? undefined
+      : normalizeBoolean(body.guestSelfServiceDisabled);
+  if (guestSelfServiceDisabled && status !== RSVPStatus.ACCEPTED) {
+    throw new BadRequestException({
+      code: "VALIDATION_ERROR",
+      details: { field: "guestSelfServiceDisabled" },
+      message: "guestSelfServiceDisabled requires status ACCEPTED",
+    });
+  }
+
   return {
     attendees: normalizeRsvpAttendees(body.attendees),
     dietaryNotes:
@@ -504,9 +537,84 @@ function normalizeAdminRsvpOverrideInput(
         : normalizeNullableText(body.dietaryNotes),
     eventSelections: normalizeRsvpEventSelections(body.eventSelections),
     expectedVersion: normalizeExpectedVersion(body.expectedVersion),
+    guestSelfServiceDisabled,
     overrideReason: normalizeOverrideReason(body.overrideReason),
-    status: normalizeRsvpStatus(body.status),
+    status,
   };
+}
+
+function normalizeRsvpWithoutGuestPreview(body: unknown): string[] {
+  if (!isPlainObject(body)) {
+    validationError();
+  }
+  assertKnownKeys(body, new Set(["invitationIds"]));
+  return normalizeUuidList(body.invitationIds, 1, MAX_PAGE_SIZE);
+}
+
+function normalizeRsvpWithoutGuestApply(body: unknown) {
+  if (!isPlainObject(body)) {
+    validationError();
+  }
+  assertKnownKeys(body, new Set(["items"]));
+  if (
+    !Array.isArray(body.items) ||
+    body.items.length < 1 ||
+    body.items.length > MAX_PAGE_SIZE
+  ) {
+    validationError();
+  }
+  const items = body.items.map((item: unknown) => {
+    if (
+      !isPlainObject(item) ||
+      !Object.hasOwn(item, "expectedVersion") ||
+      typeof item.invitationId !== "string"
+    ) {
+      validationError();
+    }
+    assertKnownKeys(item, RSVP_WITHOUT_GUEST_ITEM_FIELDS);
+    assertUuid(item.invitationId);
+    return {
+      attendees: normalizeRsvpAttendees(item.attendees),
+      eventSelections: normalizeRsvpEventSelections(item.eventSelections),
+      expectedVersion: normalizeExpectedVersion(item.expectedVersion),
+      invitationId: item.invitationId.toLowerCase(),
+    };
+  });
+  if (
+    new Set(items.map(({ invitationId }) => invitationId)).size !== items.length
+  ) {
+    validationError();
+  }
+  return items;
+}
+
+function rsvpWithoutGuestFailure(
+  error: unknown,
+): Omit<RsvpWithoutGuestFailedResultDto, "invitationId"> {
+  const skipped = (code: RsvpWithoutGuestSkipReason, message: string) => ({
+    code,
+    message,
+    outcome: "SKIPPED" as const,
+  });
+  if (isPublicRsvpDomainError(error)) {
+    if (error.code === "RSVP_ALREADY_ANSWERED")
+      return skipped("ANSWERED", error.message);
+    if (error.code === "RSVP_LOCKED_AFTER_CHECKIN")
+      return skipped("DISABLED", error.message);
+    if (error.code === "RSVP_NOT_REQUIRED")
+      return skipped("NO_RSVP_SESSION", error.message);
+    return {
+      code: error.code,
+      message: error.message,
+      outcome: error.code === "RSVP_VERSION_CONFLICT" ? "CONFLICT" : "INVALID",
+    };
+  }
+  if (error instanceof HttpException) {
+    const status = error.getStatus();
+    if (status === 404) return skipped("NOT_FOUND", "Invitation not found.");
+    if (status === 409) return skipped("ARCHIVED", "Invitation is archived.");
+  }
+  throw error;
 }
 
 function normalizeGuestMessageUpdateInput(
@@ -1595,6 +1703,115 @@ export class AdminMutationService {
     });
 
     return this.adminReadService.getRsvpDetail(rsvpId);
+  }
+
+  async previewRsvpWithoutGuest(
+    body: unknown,
+  ): Promise<RsvpWithoutGuestPreviewResponseDto> {
+    const ids = normalizeRsvpWithoutGuestPreview(body);
+    const rows = await this.prisma.invitation.findMany({
+      select: {
+        allowPlusOne: true,
+        displayName: true,
+        id: true,
+        invitationEvents: {
+          select: {
+            event: {
+              select: {
+                displayOrder: true,
+                id: true,
+                name: true,
+                startsAt: true,
+              },
+            },
+          },
+          where: { event: rsvpEventWhere },
+        },
+        invitees: {
+          orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
+          select: { id: true },
+          take: 1,
+        },
+        maxAdditionalChildren: true,
+        rsvp: { select: { status: true, version: true } },
+        status: true,
+        walkinRegistration: { select: { id: true } },
+      },
+      where: { id: { in: ids } },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+
+    return {
+      items: ids.map((invitationId) => {
+        const row = byId.get(invitationId);
+        const skip = (reason: RsvpWithoutGuestSkipReason) => ({
+          displayName: row?.displayName ?? null,
+          invitationId,
+          outcome: "SKIPPED" as const,
+          reason,
+        });
+        if (!row) return skip("NOT_FOUND");
+        if (row.status !== InvitationStatus.ACTIVE) return skip("ARCHIVED");
+        if (row.walkinRegistration) return skip("DISABLED");
+        if (row.rsvp && row.rsvp.status !== RSVPStatus.PENDING)
+          return skip("ANSWERED");
+        if (row.invitationEvents.length === 0) return skip("NO_RSVP_SESSION");
+        return {
+          childLimit: childLimit(row.maxAdditionalChildren),
+          displayName: row.displayName,
+          invitationId,
+          inviteeId: row.invitees[0]?.id ?? null,
+          outcome: "ELIGIBLE" as const,
+          partnerAllowed: row.allowPlusOne,
+          prefill: {
+            childrenAttending: row.maxAdditionalChildren,
+            partnerAttending: row.allowPlusOne,
+          },
+          rsvpVersion: row.rsvp?.version ?? null,
+          sessions: row.invitationEvents
+            .map(({ event }) => event)
+            .sort((a, b) => a.displayOrder - b.displayOrder)
+            .map((event) => ({
+              eventId: event.id,
+              name: event.name,
+              startsAt: event.startsAt?.toISOString() ?? null,
+            })),
+        };
+      }),
+    };
+  }
+
+  async applyRsvpWithoutGuest(
+    body: unknown,
+    adminUserId: string,
+  ): Promise<RsvpWithoutGuestApplyResponseDto> {
+    assertUuid(adminUserId);
+    const items = normalizeRsvpWithoutGuestApply(body);
+    const results: RsvpWithoutGuestApplyResponseDto["results"] = [];
+    for (const item of items) {
+      try {
+        const { version } =
+          await this.publicRsvpService.submitAdminRsvpOverride({
+            ...item,
+            createOnly: true,
+            guestSelfServiceDisabled: true,
+            overrideReason: RSVP_WITHOUT_GUEST_REASON,
+            status: RSVPStatus.ACCEPTED,
+            submittedByAdminUserId: adminUserId,
+          });
+        results.push({
+          invitationId: item.invitationId,
+          outcome: "SAVED",
+          rsvpVersion: version,
+        });
+      } catch (error) {
+        results.push({
+          invitationId: item.invitationId,
+          ...rsvpWithoutGuestFailure(error),
+        });
+      }
+    }
+    return { results };
   }
 
   async updateGuestMessageVisibility(

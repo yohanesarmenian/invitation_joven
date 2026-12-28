@@ -18,7 +18,7 @@ import { InvitationRowSharing } from "./invitation-row-sharing";
 import { AssignedSend } from "./send-confirmation";
 import { InvitationSessionLabels } from "./invitation-session-labels";
 import { InvitationDetailTabs } from "./invitation-detail-tabs";
-import { RsvpStatusBadge } from "./status-badge";
+import { GuestRsvpOffBadge, RsvpStatusBadge } from "./status-badge";
 import { RsvpOverrideForm } from "./rsvp-override-form";
 import {
   deadlineSummary,
@@ -271,6 +271,9 @@ export function InvitationDetail({
                           {invitation.rsvp || invitation.rsvpRequired === false
                             ? rsvpStatus
                             : "Belum ada RSVP"}
+                          {invitation.rsvp?.guestSelfServiceDisabled && (
+                            <GuestRsvpOffBadge />
+                          )}
                           {/* First answers only; a saved answer is changed from its RSVP detail page. */}
                           {invitation.status === "ACTIVE" &&
                             invitation.rsvpRequired &&

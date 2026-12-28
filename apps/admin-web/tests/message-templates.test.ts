@@ -21,6 +21,7 @@ import {
   type MessageTemplate,
   type ShareContext,
 } from "../src/invitations/message-templates";
+import { TANPA_RSVP_MESSAGE } from "../src/invitations/message-template";
 import { exportQuery } from "../components/invitation-messages-download";
 import { auth, failure, json } from "./fixtures";
 
@@ -345,6 +346,12 @@ it("shares the recorded answer instead of any template once the family has answe
       label: "Konfirmasi kehadiran",
       body: "Halo [nama]",
     });
+  expect(
+    resolveShare(
+      context({ assigned: assignedTo(groom), recorded: TANPA_RSVP_MESSAGE }),
+      AS_ASSIGNED,
+    ),
+  ).toEqual({ label: "Undangan tanpa RSVP", body: TANPA_RSVP_MESSAGE });
   const share = { context: answered, link: "l", version: 1 };
   expect(
     shareChange(

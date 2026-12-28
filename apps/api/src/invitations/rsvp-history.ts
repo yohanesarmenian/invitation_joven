@@ -26,6 +26,7 @@ export type RsvpHistoryValues = {
   }[];
   dietaryNotes: string | null;
   partyMode?: RSVPPublicPartyMode;
+  guestSelfServiceDisabled?: true;
   submittedByAdminUserId: string | null;
   overrideReason: string | null;
 };
@@ -65,6 +66,7 @@ const rsvpHistorySelect = {
   submittedAt: true,
   dietaryNotes: true,
   publicPartyMode: true,
+  guestSelfServiceDisabled: true,
   submittedByAdminUserId: true,
   adminOverrideReason: true,
   attendees: {
@@ -145,6 +147,9 @@ function mapRsvpHistory(
       .sort((a, b) => a.eventId.localeCompare(b.eventId)),
     dietaryNotes: row.dietaryNotes,
     ...(row.publicPartyMode ? { partyMode: row.publicPartyMode } : {}),
+    ...(row.guestSelfServiceDisabled
+      ? { guestSelfServiceDisabled: true as const }
+      : {}),
     submittedByAdminUserId: row.submittedByAdminUserId,
     overrideReason: row.adminOverrideReason,
   };
@@ -195,6 +200,7 @@ export function sameRsvpValues(
     sameRsvpAttendance(before, after) &&
     before.dietaryNotes === after.dietaryNotes &&
     before.partyMode === after.partyMode &&
+    before.guestSelfServiceDisabled === after.guestSelfServiceDisabled &&
     before.submittedByAdminUserId === after.submittedByAdminUserId &&
     before.overrideReason === after.overrideReason
   );
@@ -207,6 +213,7 @@ type HistorySnapshot = {
   total: number;
   events: { name: string; count: number }[];
   dietaryNotes: string | null;
+  guestSelfServiceDisabled: boolean;
 };
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -262,6 +269,7 @@ function parseHistorySnapshot(value: unknown): HistorySnapshot | null {
     total: adults + children,
     events,
     dietaryNotes,
+    guestSelfServiceDisabled: values.guestSelfServiceDisabled === true,
   };
 }
 
@@ -271,6 +279,10 @@ const attendanceLabel = (status: HistorySnapshot["status"]) =>
     : status === "DECLINED"
       ? "Tidak hadir"
       : "Belum menjawab";
+const guestRsvpLabel = (snapshot: HistorySnapshot) =>
+  snapshot.guestSelfServiceDisabled
+    ? "Tanpa RSVP dari tamu"
+    : "Tamu dapat mengisi RSVP";
 const eventsLabel = (events: HistorySnapshot["events"]) =>
   events.map((event) => `${event.name} ${event.count}`).join(" · ");
 
@@ -284,6 +296,7 @@ function snapshotSummary(snapshot: HistorySnapshot): string[] {
     ...(snapshot.dietaryNotes
       ? [`Catatan makanan: ${snapshot.dietaryNotes}`]
       : []),
+    ...(snapshot.guestSelfServiceDisabled ? [guestRsvpLabel(snapshot)] : []),
   ];
 }
 
@@ -307,6 +320,7 @@ export function describeRsvpHistory(
     ["children", "Anak", (s) => `${s.children} anak`],
     ["events", "Acara", (s) => eventsLabel(s.events) || "Tidak ada"],
     ["dietaryNotes", "Catatan makanan", (s) => s.dietaryNotes ?? "Tidak ada"],
+    ["guestSelfServiceDisabled", "RSVP tamu", guestRsvpLabel],
   ];
   const changes = fields
     .filter(
@@ -359,6 +373,7 @@ export function rsvpHistoryDiff(
       ? "Authenticated Admin"
       : "Guest-link holder",
     overrideReason: values?.overrideReason || "None",
+    guestSelfService: values?.guestSelfServiceDisabled ? "Off" : "On",
   });
   const labels: Record<string, string> = {
     status: "Attendance",
@@ -369,6 +384,7 @@ export function rsvpHistoryDiff(
     partyMode: "Party choice",
     attribution: "Submitted by",
     overrideReason: "Override reason",
+    guestSelfService: "Guest RSVP",
   };
   const previous = display(before),
     updated = display(after);

@@ -569,6 +569,10 @@ Regeneration behavior while pending and after:
 
 The override form clearly indicates that this is an OWNER action and requires an `overrideReason`. It may operate after the public RSVP deadline, and it preserves every canonical RSVP validation. An `RSVP_VERSION_CONFLICT` is handled by refetching and reviewing the current RSVP, never by an automatic retry. Raw `qrPayload` is never displayed.
 
+**Hadir without guest RSVP (28 December 2026).** When Hadir is chosen, the Isi RSVP sheet and the RSVP detail override show a checkbox "Tanpa RSVP dari tamu" above the session counts. It is unticked for a first answer and shows the saved value when correcting. Choosing Tidak hadir hides it and clears it. The save confirmation names the change ("Tamu tidak akan melihat formulir RSVP." or "Formulir RSVP tamu dibuka kembali."). After save, an outline badge "Tanpa RSVP dari tamu" sits next to the Hadir status in the OWNER invitation detail header, the Aktivitas RSVP row and the RSVP detail; INVITATION_MANAGER never sees it. The message preview labels the warm invitation "Undangan tanpa RSVP". On the guest page, a flagged invitation renders like one whose events need no RSVP: no RSVP section, opening prompt, sticky action or deadline. A stale form submit shows the existing "RSVP tidak diperlukan" notice. The wording is a default; see [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
+
+**Tanpa RSVP dari tamu in bulk (28 December 2026).** OWNER-only. With active rows selected on Daftar Undangan, the bulk bar shows a secondary "Atur RSVP" menu with "Tanpa RSVP dari tamu…". It opens a dialog that first lists the skipped invitations with a reason (already answered, archived, no session needs RSVP, already recorded on site, not found). Then it shows one group per eligible household: "Pasangan hadir" (when allowed), "Anak hadir", and each RSVP session ticked with the whole party as its count. A session count follows the party size until the OWNER edits it. "Total per acara" shows the people and households per session. "Periksa" opens "Periksa sebelum menyimpan", which lists each household with its per-session counts, the totals and the skipped list. Nothing saves before that step. "Simpan n undangan" saves each household on its own, and a second press cannot send a second request. "Hasil Tanpa RSVP" reports the saved count and each household not saved with its reason. "Muat ulang yang belum disimpan" loads a fresh preview for those households only. The list refreshes only when the dialog closes, so a filter such as Belum menjawab cannot hide the results. A preview that comes back after the dialog closed or the selection changed is ignored. INVITATION_MANAGER has no row selection and never sees the action. The labels are defaults; see [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
+
 ### Guest message moderation
 
 The `/messages` page shows plain-text content, an `authorName` value or an explicit anonymous state, the invitation context (`displayName`), `createdAt`, and the hidden state, with a hide/unhide action.
@@ -695,6 +699,10 @@ Preview is a preview. The screen must not imply that rows already exist, and the
 - Commit requires explicit confirmation and is never automatic.
 - An uncertain outcome (`COMMIT_UNCERTAIN`) presents an explicit recovery affordance that resubmits the **exact same** preview and selection. It must not auto-retry, and it must not present the outcome as a failure.
 - A stale-preview or expired-preview conflict sends the operator back to validation for a new preview rather than attempting to repair the committed selection.
+
+### OWNER RSVP columns (simple template)
+
+The OWNER simple template has four optional RSVP columns, K to N: Kehadiran, Pasangan hadir, Anak hadir and Tanpa RSVP (`Ya`, `Tidak` or blank). All four blank leaves the invitation unanswered. `Tanpa RSVP = Ya` needs Kehadiran = Hadir. The preview row shows the RSVP answer, plus the outline badge "Tanpa RSVP dari tamu" when N is `Ya`. The INVITATION_MANAGER template has none of these columns.
 
 ## Accessibility
 
