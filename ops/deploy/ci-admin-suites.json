@@ -10,7 +10,9 @@
     "e2e/messages.e2e.ts",
     "e2e/mobile-first-screen.e2e.ts",
     "e2e/pengiriman.e2e.ts",
-    "e2e/staff.e2e.ts"
+    "e2e/rsvp-without-guest-bulk.e2e.ts",
+    "e2e/staff.e2e.ts",
+    "e2e/tanpa-rsvp.e2e.ts"
   ],
   "b": [
     "e2e/action-feedback.e2e.ts",
