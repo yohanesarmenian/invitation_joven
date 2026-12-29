@@ -46,6 +46,8 @@ async function cleanDatabase() {
   await prisma.invitee.deleteMany();
   await prisma.invitationDistribution.deleteMany();
   await prisma.invitation.deleteMany();
+  await prisma.messageTemplateSideDefault.deleteMany();
+  await prisma.messageTemplate.deleteMany();
   await prisma.event.deleteMany();
   await prisma.adminSession.deleteMany();
   await prisma.adminUser.deleteMany();
@@ -111,6 +113,7 @@ describe("bulk Tanpa RSVP (rsvp-without-guest)", () => {
       status?: InvitationStatus;
       allowPlusOne?: boolean;
       maxAdditionalChildren?: number;
+      messageTemplateId?: string;
     } = {},
   ) {
     const id = randomUUID();
@@ -135,6 +138,7 @@ describe("bulk Tanpa RSVP (rsvp-without-guest)", () => {
           create: { category: "ADULT", displayOrder: 1, fullName: displayName },
         },
         maxAdditionalChildren: options.maxAdditionalChildren ?? 2,
+        messageTemplateId: options.messageTemplateId ?? null,
         publicTokenHash: credentialService.hashCredential(credential),
         publicTokenVersion: 1,
         status: options.status ?? InvitationStatus.ACTIVE,
@@ -533,6 +537,126 @@ describe("bulk Tanpa RSVP (rsvp-without-guest)", () => {
       (await apply([{ ...item(fresh, null), status: "DECLINED" }])).statusCode,
     ).toBe(400);
     expect(await prisma.rSVP.count()).toBe(0);
+  });
+
+  it("sends the assigned template without its RSVP ask, single and bulk", async () => {
+    const template = (name: string, body: string, archived = false) =>
+      prisma.messageTemplate.create({
+        data: {
+          archivedAt: archived ? new Date() : null,
+          body,
+          name,
+          nameKey: name.toLowerCase(),
+        },
+      });
+    const sender = await template(
+      "Pengirim Keluarga Contoh",
+      "Dear [Nama],\n\nKami sekeluarga mengundang Anda di pernikahan putra kami.\n\nDetail acara:\n[LINK UNDANGAN]\n\nMohon konfirmasi kehadiran sebelum [BATAS RSVP]. Jawaban dapat diubah lewat tautan di atas.\n\nSalam hangat,\nKeluarga Contoh",
+    );
+    const tangled = await template(
+      "Satu Paragraf",
+      "Halo [nama], mohon RSVP lewat [link undangan]",
+    );
+    const archived = await template(
+      "Lama",
+      "Halo [nama]\n[link undangan]",
+      true,
+    );
+    const bulk = await seed("Keluarga Massal", {
+      messageTemplateId: sender.id,
+    });
+    const single = await seed("Keluarga Satu", {
+      messageTemplateId: sender.id,
+    });
+    const unsafe = await seed("Keluarga Rumit", {
+      messageTemplateId: tangled.id,
+    });
+    const old = await seed("Keluarga Arsip", {
+      messageTemplateId: archived.id,
+    });
+    const pending = await seed("Keluarga Menunggu", {
+      messageTemplateId: sender.id,
+    });
+    const saved = await apply([
+      item(bulk, null),
+      item(unsafe, null),
+      item(old, null),
+    ]);
+    expect(
+      saved.json().results.map((r: { outcome: string }) => r.outcome),
+    ).toEqual(["SAVED", "SAVED", "SAVED"]);
+    const put = await inject({
+      headers: owner.headers,
+      method: "PUT",
+      payload: {
+        ...item(single, null),
+        guestSelfServiceDisabled: true,
+        invitationId: undefined,
+        overrideReason: "Dikabari lewat telepon",
+        status: "ACCEPTED",
+      },
+      url: `/api/admin/invitations/${single.id}/rsvp`,
+    });
+    expect(put.statusCode, put.body).toBe(200);
+
+    const adapted = (name: string, link: string) =>
+      `Dear ${name},\n\nKami sekeluarga mengundang Anda di pernikahan putra kami.\n\nDetail acara:\n${link}\n\nSalam hangat,\nKeluarga Contoh`;
+    const fixed = (name: string, link: string) =>
+      fillMessageTemplate(TANPA_RSVP_MESSAGE, { link, name });
+    const expected = [
+      [
+        bulk,
+        "Keluarga Massal",
+        "Pengirim Keluarga Contoh (tanpa RSVP)",
+        adapted,
+      ],
+      [
+        single,
+        "Keluarga Satu",
+        "Pengirim Keluarga Contoh (tanpa RSVP)",
+        adapted,
+      ],
+      [
+        unsafe,
+        "Keluarga Rumit",
+        "Undangan tanpa RSVP (template Satu Paragraf tidak dapat disesuaikan)",
+        fixed,
+      ],
+      [old, "Keluarga Arsip", "Undangan tanpa RSVP", fixed],
+    ] as const;
+    const exported = await get("/api/admin/message-template/export.xlsx");
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(exported.rawPayload as unknown as ExcelJS.Buffer);
+    const rows: unknown[][] = [];
+    book
+      .getWorksheet("Daftar undangan")!
+      .eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+    for (const [household, name, label, message] of expected) {
+      const link = (
+        await get(`/api/admin/invitations/${household.id}/public-url`)
+      ).json().publicUrl as string;
+      const prepared = (
+        await get(`/api/admin/distribution/${household.id}/prepared`)
+      ).json();
+      expect(prepared.messageLabel, name).toBe(label);
+      expect(prepared.message, name).toBe(message(name, link));
+      expect(prepared.message).not.toMatch(/rsvp|konfirmasi|ubah|WIB|\[/i);
+      const row = rows.find((r) => r[0] === name)!;
+      expect([row[2], row[4]], name).toEqual([label, prepared.message]);
+    }
+    const waiting = (
+      await get(`/api/admin/distribution/${pending.id}/prepared`)
+    ).json();
+    expect(waiting.messageLabel).toBe("Pengirim Keluarga Contoh");
+    expect(waiting.message).toContain("Mohon konfirmasi kehadiran sebelum ");
+    expect(
+      await prisma.messageTemplate.findUniqueOrThrow({
+        where: { id: sender.id },
+      }),
+    ).toMatchObject({
+      body: sender.body,
+      version: 1,
+    });
   });
 
   it("treats a bulk-saved household like a single Tanpa RSVP everywhere", async () => {

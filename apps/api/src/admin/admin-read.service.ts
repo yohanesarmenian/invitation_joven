@@ -173,7 +173,7 @@ const adminEventOrder = [
   { id: "asc" },
 ] satisfies Prisma.EventOrderByWithRelationInput[];
 
-/** The saved answer a share message reports; see recordedRsvpTemplate. */
+/** The saved answer a share message reports; see recordedRsvpMessage. */
 export const recordedRsvpSelect = {
   select: {
     status: true,

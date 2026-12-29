@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import {
   fillMessageTemplate as fillInApi,
-  recordedRsvpTemplate as recordedInApi,
+  recordedRsvpMessage as recordedInApi,
 } from "../../api/src/admin/message-template";
 import { whatsappUrl, whatsappWebUrl } from "../src/distribution/contract";
 import { whatsappInvitationUrl } from "../src/invitations/create-workflow";
@@ -9,7 +9,7 @@ import {
   fillMessageTemplate,
   formatRsvpDeadline,
   hasInvitationLink,
-  recordedRsvpTemplate,
+  recordedRsvpMessage,
 } from "../src/invitations/message-template";
 import { fillTemplateSample } from "../src/invitations/template-sample";
 
@@ -190,6 +190,11 @@ it("replaces the RSVP request with the recorded per-session answer, like the API
   };
   const declined = { status: "DECLINED", sessions: [] };
   const withoutGuestRsvp = { ...accepted, guestSelfServiceDisabled: true };
+  const template = {
+    archived: false,
+    name: "Pengirim Keluarga Contoh",
+    body: "Dear [Nama],\n\nKami mengundang Anda.\n[LINK UNDANGAN]\n\nMohon konfirmasi sebelum [BATAS RSVP].",
+  };
   for (const rsvp of [
     accepted,
     noCurrent,
@@ -199,10 +204,21 @@ it("replaces the RSVP request with the recorded per-session answer, like the API
     { status: "PENDING", sessions: [] },
     null,
   ])
-    expect(recordedRsvpTemplate(rsvp)).toBe(recordedInApi(rsvp));
-  expect(recordedRsvpTemplate(null)).toBeNull();
-  expect(recordedRsvpTemplate({ status: "PENDING", sessions: [] })).toBeNull();
-  const message = fillMessageTemplate(recordedRsvpTemplate(accepted)!, values);
+    for (const assigned of [null, template, { ...template, archived: true }])
+      for (const body of [
+        template.body,
+        "Halo [nama],\n\nMohon RSVP di [link undangan]",
+        "Halo [nama],\n\nKami mengundang Anda.\n[link undangan]",
+      ])
+        expect(
+          recordedRsvpMessage(rsvp, assigned && { ...assigned, body }),
+        ).toEqual(recordedInApi(rsvp, assigned && { ...assigned, body }));
+  expect(recordedRsvpMessage(null)).toBeNull();
+  expect(recordedRsvpMessage({ status: "PENDING", sessions: [] })).toBeNull();
+  const message = fillMessageTemplate(
+    recordedRsvpMessage(accepted)!.template,
+    values,
+  );
   expect(message).toContain(
     "sudah kami catat:\n- Pemberkatan: 2 orang\n- Resepsi: 4 orang\n\n",
   );
@@ -210,13 +226,13 @@ it("replaces the RSVP request with the recorded per-session answer, like the API
   expect(message).toContain("silakan hubungi kami");
   expect(hasInvitationLink(message, values.link)).toBe(true);
   expect(
-    fillMessageTemplate(recordedRsvpTemplate(noCurrent)!, values),
+    fillMessageTemplate(recordedRsvpMessage(noCurrent)!.template, values),
   ).toContain("konfirmasi kehadiran Anda sudah kami catat.\n\n");
   expect(
-    fillMessageTemplate(recordedRsvpTemplate(declined)!, values),
+    fillMessageTemplate(recordedRsvpMessage(declined)!.template, values),
   ).toContain("berhalangan hadir");
   const warm = fillMessageTemplate(
-    recordedRsvpTemplate(withoutGuestRsvp)!,
+    recordedRsvpMessage(withoutGuestRsvp)!.template,
     values,
   );
   expect(warm).not.toMatch(/rsvp|konfirmasi|batas|ubah|edit|jawaban/i);

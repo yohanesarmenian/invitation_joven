@@ -315,6 +315,7 @@ export async function mockDistribution(
         ...state(row),
         recipientPhone: row.phone,
         message: message(row, session.email),
+        messageLabel: row.template?.name ?? "Pesan umum",
         publicUrl: publicUrl(row),
         effectiveRsvpDeadlineAt: effectiveDeadline(row),
       });

@@ -2790,6 +2790,8 @@ export interface components {
             recipientPhone: string | null;
             /** @description Filled message. Contains the bearer link; never log it. */
             message: string;
+            /** @description The export's Template column label: the template name, Pesan umum, Konfirmasi kehadiran or a Tanpa RSVP label. */
+            messageLabel: string;
             /** @description Bearer link; never log it. */
             publicUrl: string;
             /**

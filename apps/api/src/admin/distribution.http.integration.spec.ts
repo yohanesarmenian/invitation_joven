@@ -802,6 +802,7 @@ describe("manual WhatsApp distribution", () => {
         link: url,
         name: "Bapak Budi",
       }),
+      messageLabel: "Formal",
       messageTemplate: { id: template.id, name: "Formal" },
       needsCheck: false,
       opened: null,
@@ -821,6 +822,7 @@ describe("manual WhatsApp distribution", () => {
         link: generalUrl,
         name: "Keluarga Tanpa Nomor",
       }),
+      messageLabel: "Pesan umum",
       messageTemplate: null,
       recipientPhone: null,
     });

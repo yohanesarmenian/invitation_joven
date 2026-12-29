@@ -167,7 +167,8 @@ OWNER decision 2026-12-19: each event has a "Perlu RSVP" flag, default on. A mix
 
 These implementation details were filled by default, not chosen by the OWNER. The OWNER can change any of them.
 
-- **Wording** - Default: the OWNER detail badge reads "Tanpa RSVP dari tamu". The admin message preview and the Excel message export label the warm invitation "Undangan tanpa RSVP". Ordinary answered rows keep "Konfirmasi kehadiran".
+- **Wording** - Default: the OWNER detail badge reads "Tanpa RSVP dari tamu". Ordinary answered rows keep "Konfirmasi kehadiran".
+- **Share message** - OWNER decision 2026-12-29 (option C): a flagged invitation with an active assigned template, from the admin or Excel column H, sends that template with each blank-line paragraph that asks for an RSVP removed, labelled "<template> (tanpa RSVP)". Templates have no conditional text, so removal works per paragraph. If a removed paragraph also holds `[nama]` or `[link undangan]`, or the link would be lost, the fixed warm invitation is sent instead and labelled "Undangan tanpa RSVP (template <name> tidak dapat disesuaikan)". Default: an archived assigned template counts as unavailable and gets the fixed message labelled "Undangan tanpa RSVP", like an unassigned one. The detection wording list is a default the OWNER can widen.
 - **Guest RSVP read** - Default: `GET .../rsvp` returns `422 RSVP_NOT_REQUIRED` while the flag is on; the guest page already hides the RSVP when `rsvpRequired` is false.
 - **Dashboard and reports** - Default: a flagged answer counts as an ordinary ACCEPTED answer.
 - **Event deletion** - Default: when deleting an event leaves the answer with no attending session, it resets to PENDING and the guest gets the form back.

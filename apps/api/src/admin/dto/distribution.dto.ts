@@ -353,6 +353,13 @@ export class DistributionPreparedDto extends DistributionStateDto {
   })
   message: string;
 
+  @ApiProperty({
+    description:
+      "The export's Template column label: the template name, Pesan umum, Konfirmasi kehadiran or a Tanpa RSVP label.",
+    type: String,
+  })
+  messageLabel: string;
+
   @ApiProperty({ description: "Bearer link; never log it.", type: String })
   publicUrl: string;
 

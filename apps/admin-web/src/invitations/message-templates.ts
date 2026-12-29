@@ -8,11 +8,8 @@ import { recoverCsrf } from "../auth/session-expiry";
 import { isUuid } from "./contract";
 import {
   MAX_MESSAGE_TEMPLATE_LENGTH,
-  TANPA_RSVP_MESSAGE,
+  type recordedRsvpMessage,
 } from "./message-template";
-
-export const RECORDED_RSVP_LABEL = "Konfirmasi kehadiran";
-export const TANPA_RSVP_LABEL = "Undangan tanpa RSVP";
 import {
   isNullableSide,
   isSide,
@@ -163,8 +160,7 @@ export type ShareContext = {
   assigned: AssignedTemplate | null;
   general: string;
   templates: readonly MessageTemplate[];
-  /** recordedRsvpTemplate of a family that already answered; it replaces every template choice. */
-  recorded?: string | null;
+  recorded?: ReturnType<typeof recordedRsvpMessage>;
 };
 /** "" means "as assigned" (or Templat umum when unassigned); the choice is never saved. */
 export const AS_ASSIGNED = "";
@@ -193,13 +189,7 @@ export function resolveShare(
   choice: string,
 ): { label: string; body: string } | null {
   if (context.recorded)
-    return {
-      label:
-        context.recorded === TANPA_RSVP_MESSAGE
-          ? TANPA_RSVP_LABEL
-          : RECORDED_RSVP_LABEL,
-      body: context.recorded,
-    };
+    return { label: context.recorded.label, body: context.recorded.template };
   const id = choice === AS_ASSIGNED ? context.assigned?.id : choice;
   if (id === undefined || id === GENERAL_CHOICE)
     return { label: GENERAL_TEMPLATE_LABEL, body: context.general };

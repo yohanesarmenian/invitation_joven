@@ -44,9 +44,10 @@ import type {
   DistributionStateDto,
   DistributionSummaryResponseDto,
 } from "./dto/distribution.dto.js";
+import { assignedTemplateLabel } from "./invitation-message-workbook.js";
 import {
   fillMessageTemplate,
-  recordedRsvpTemplate,
+  recordedRsvpMessage,
 } from "./message-template.js";
 
 /** Who may see which distribution rows. Senders only ever reach their own assignments. */
@@ -113,7 +114,9 @@ const stateSelect = {
   },
   greetingName: true,
   id: true,
-  messageTemplate: { select: { body: true, id: true, name: true } },
+  messageTemplate: {
+    select: { archivedAt: true, body: true, id: true, name: true },
+  },
   publicTokenHash: true,
   publicTokenVersion: true,
   recipientPhone: true,
@@ -615,11 +618,18 @@ export class DistributionService {
       row.rsvpDeadlineAt,
       generalDeadlineAt,
     );
+    const assigned = row.messageTemplate && {
+      archived: row.messageTemplate.archivedAt !== null,
+      body: row.messageTemplate.body,
+      name: row.messageTemplate.name,
+    };
+    const recorded = recordedRsvpMessage(recordedRsvp(row.rsvp), assigned);
     return {
       ...mapState(row),
       effectiveRsvpDeadlineAt,
+      messageLabel: recorded?.label ?? assignedTemplateLabel(assigned),
       message: fillMessageTemplate(
-        recordedRsvpTemplate(recordedRsvp(row.rsvp)) ??
+        recorded?.template ??
           row.messageTemplate?.body ??
           general?.template ??
           DEFAULT_MESSAGE_TEMPLATE,
