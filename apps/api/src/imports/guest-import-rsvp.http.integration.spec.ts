@@ -45,9 +45,11 @@ const tokenService = new AdminSessionTokenService();
 
 type Headers = Record<string, string>;
 // A Nama di undangan, B Nama tamu, C Sesi, D Sesi kedua, E Pendamping,
-// F Jumlah anak, K Kehadiran, L Pasangan hadir, M Anak hadir, N Tanpa RSVP.
+// F Jumlah anak, H Templat Pesan, K Kehadiran, L Pasangan hadir, M Anak hadir,
+// N Tanpa RSVP.
 type Line = {
   name: string;
+  template?: string;
   sessions: [string, string?];
   partner?: string;
   children?: string | number;
@@ -159,7 +161,7 @@ describe("guest import with OWNER RSVP answers", () => {
         line.partner ?? "",
         line.children ?? "",
         "",
-        "",
+        line.template ?? "",
         "",
         "",
         rsvp[0] ?? "",
@@ -710,6 +712,75 @@ describe("guest import with OWNER RSVP answers", () => {
     expect(
       (await get(`/api/admin/invitations/${tanpa.id}/reminders`)).statusCode,
     ).toBe(409);
+  });
+
+  it("sends a Tanpa RSVP row its Excel-assigned template without the RSVP ask", async () => {
+    const created = await server().inject({
+      headers: owner,
+      method: "POST",
+      payload: {
+        body: "Dear [nama],\n\nKami sekeluarga mengundang Anda.\n\nMohon konfirmasi kehadiran sebelum [batas rsvp].\n\n[link undangan]\n\nPengirim Keluarga Contoh",
+        name: "Pengirim Keluarga Contoh",
+      },
+      url: "/api/admin/message-templates",
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const preview = await validate(
+      await workbook([
+        {
+          name: "Keluarga Templat",
+          rsvp: ["Hadir", "Tidak", 0, "Ya"],
+          sessions: [BLESSING],
+          template: "Pengirim Keluarga Contoh",
+        },
+        {
+          name: "Keluarga Menunggu",
+          sessions: [BLESSING],
+          template: "Pengirim Keluarga Contoh",
+        },
+      ]),
+    );
+    expect(preview.statusCode, preview.body).toBe(201);
+    expect(
+      (preview.json().rows as PreviewRow[]).map((row) => row.status),
+    ).toEqual(["VALID", "VALID"]);
+    const committed = await commit(preview.json().previewId, [2, 3]);
+    expect(committed.statusCode, committed.body).toBe(200);
+
+    const get = (url: string) =>
+      server().inject({
+        headers: { cookie: owner.cookie! },
+        method: "GET",
+        url,
+      });
+    const prepared = async (displayName: string) => {
+      const { id, messageTemplateId } =
+        await prisma.invitation.findFirstOrThrow({ where: { displayName } });
+      expect(messageTemplateId).toBe(created.json().id);
+      return (await get(`/api/admin/distribution/${id}/prepared`)).json() as {
+        message: string;
+        messageLabel: string;
+      };
+    };
+    const tanpa = await prepared("Keluarga Templat");
+    expect(tanpa.messageLabel).toBe("Pengirim Keluarga Contoh (tanpa RSVP)");
+    expect(tanpa.message).toMatch(
+      /^Dear Keluarga Templat,\n\nKami sekeluarga mengundang Anda\.\n\nhttp:\/\/localhost:3000\/\S+\n\nPengirim Keluarga Contoh$/,
+    );
+    const pending = await prepared("Keluarga Menunggu");
+    expect(pending.messageLabel).toBe("Pengirim Keluarga Contoh");
+    expect(pending.message).toContain("Mohon konfirmasi kehadiran sebelum");
+
+    const exported = await get("/api/admin/message-template/export.xlsx");
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(exported.rawPayload as unknown as ExcelJS.Buffer);
+    const exportRows: unknown[][] = [];
+    book
+      .getWorksheet("Daftar undangan")!
+      .eachRow((row) => exportRows.push(row.values as unknown[]));
+    const row = exportRows.find((r) => r.includes("Keluarga Templat"))!;
+    expect(row).toContain("Pengirim Keluarga Contoh (tanpa RSVP)");
+    expect(row).toContain(tanpa.message);
   });
 
   it("refuses a manager preview that carries a stored Tanpa RSVP answer", async () => {

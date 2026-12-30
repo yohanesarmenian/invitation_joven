@@ -7,6 +7,7 @@ import {
   shareChoices,
   type ShareContext,
 } from "../src/invitations/message-templates";
+import { RECORDED_RSVP_LABEL } from "../src/invitations/message-template";
 import { sideLabel } from "../src/invitations/side";
 import { FormSelect } from "./form-select";
 import { Field, FieldDescription, FieldLabel } from "./ui/field";
@@ -52,8 +53,9 @@ export function ShareTemplatePicker({
           className="text-sm text-muted-foreground"
           data-testid="share-recorded"
         >
-          Tamu ini sudah menjawab RSVP, jadi pesan memuat jawaban yang tercatat
-          per acara, bukan permintaan RSVP baru.
+          {context.recorded.label === RECORDED_RSVP_LABEL
+            ? "Tamu ini sudah menjawab RSVP, jadi pesan memuat jawaban yang tercatat per acara, bukan permintaan RSVP baru."
+            : "Undangan ini tanpa RSVP dari tamu, jadi pesan tidak memuat permintaan RSVP."}
         </p>
       ) : (
         <Field>

@@ -14,7 +14,6 @@ import {
   type DistributionFailure,
 } from "../src/distribution/client";
 import {
-  GENERAL_TEMPLATE,
   MANUAL_CONFIRMATION,
   type DistributionPrepared,
   type DistributionQueue as Queue,
@@ -578,9 +577,7 @@ export function DistributionQueue({
                     )}
                   </dd>
                   <dt className="text-muted-foreground">Template</dt>
-                  <dd className="wrap-anywhere">
-                    {prepared.messageTemplate?.name ?? GENERAL_TEMPLATE}
-                  </dd>
+                  <dd className="wrap-anywhere">{prepared.messageLabel}</dd>
                 </dl>
                 <div>
                   <div className="mb-1 flex items-center justify-between gap-2">

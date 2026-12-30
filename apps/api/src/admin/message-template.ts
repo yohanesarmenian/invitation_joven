@@ -52,10 +52,42 @@ export type RecordedRsvp = {
 export const TANPA_RSVP_MESSAGE =
   "Halo [nama],\n\nDengan penuh sukacita kami mengundang Anda untuk hadir dan berbagi kebahagiaan di hari pernikahan kami. Detail acara dapat dilihat lewat tautan undangan berikut.\n[link undangan]\n\nSampai jumpa di hari bahagia kami.";
 
-export function recordedRsvpTemplate(rsvp: RecordedRsvp | null | undefined) {
+export const RECORDED_RSVP_LABEL = "Konfirmasi kehadiran";
+export const TANPA_RSVP_LABEL = "Undangan tanpa RSVP";
+
+// "onfirmasi" catches "mengonfirmasi", which has no "konfirm".
+const RSVP_ASK =
+  /\brsvp\b|konfirm|onfirmasi|confirm|batas waktu|deadline|paling lambat|\b(?:meng|di|per)?ubah|\bedit|jawab|\bbalas|\breply|\brespond|formulir|\b(?:meng|di)?isi(?:kan|nya)?\b|kabar(?:i|kan)\b|beri kabar|kabar kehadiran|ditunggu kabar|informasikan|let us know|tell us/i;
+const PERSONAL_TOKEN = /\[(?:nama|link undangan)\]/i;
+
+function withoutRsvpParagraphs(body: string) {
+  const parts = body.split(/(\r?\n\s*\n)/);
+  let kept = "";
+  for (let i = 0; i < parts.length; i += 2) {
+    const paragraph = parts[i] ?? "";
+    if (!RSVP_ASK.test(paragraph))
+      kept += (kept && (parts[i - 1] ?? "")) + paragraph;
+    else if (PERSONAL_TOKEN.test(paragraph)) return null;
+  }
+  return /\[link undangan\]/i.test(kept) ? kept : null;
+}
+
+export function recordedRsvpMessage(
+  rsvp: RecordedRsvp | null | undefined,
+  assigned?: { archived: boolean; body: string; name: string } | null,
+): { label: string; template: string } | null {
   if (rsvp?.status !== "ACCEPTED" && rsvp?.status !== "DECLINED") return null;
-  if (rsvp.status === "ACCEPTED" && rsvp.guestSelfServiceDisabled)
-    return TANPA_RSVP_MESSAGE;
+  if (rsvp.status === "ACCEPTED" && rsvp.guestSelfServiceDisabled) {
+    if (!assigned || assigned.archived)
+      return { label: TANPA_RSVP_LABEL, template: TANPA_RSVP_MESSAGE };
+    const adapted = withoutRsvpParagraphs(assigned.body);
+    return adapted === null
+      ? {
+          label: `${TANPA_RSVP_LABEL} (template ${assigned.name} tidak dapat disesuaikan)`,
+          template: TANPA_RSVP_MESSAGE,
+        }
+      : { label: `${assigned.name} (tanpa RSVP)`, template: adapted };
+  }
   const sessions = rsvp.sessions.filter(
     (session) => session.isActive && session.rsvpRequired && session.count > 0,
   );
@@ -68,5 +100,8 @@ export function recordedRsvpTemplate(rsvp: RecordedRsvp | null | undefined) {
             "Terima kasih, konfirmasi kehadiran Anda sudah kami catat:",
             ...sessions.map(({ name, count }) => `- ${name}: ${count} orang`),
           ].join("\n");
-  return `Halo [nama],\n\n${answer}\n\nJawaban Anda dapat dilihat lewat tautan undangan berikut. Bila perlu mengubahnya dan perubahan sudah tidak tersedia di sana, silakan hubungi kami.\n[link undangan]`;
+  return {
+    label: RECORDED_RSVP_LABEL,
+    template: `Halo [nama],\n\n${answer}\n\nJawaban Anda dapat dilihat lewat tautan undangan berikut. Bila perlu mengubahnya dan perubahan sudah tidak tersedia di sana, silakan hubungi kami.\n[link undangan]`,
+  };
 }

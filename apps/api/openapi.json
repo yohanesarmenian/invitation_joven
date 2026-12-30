@@ -12119,6 +12119,10 @@
             "type": "string",
             "description": "Filled message. Contains the bearer link; never log it."
           },
+          "messageLabel": {
+            "type": "string",
+            "description": "The export's Template column label: the template name, Pesan umum, Konfirmasi kehadiran or a Tanpa RSVP label."
+          },
           "publicUrl": {
             "type": "string",
             "description": "Bearer link; never log it."
@@ -12142,6 +12146,7 @@
           "linkVersion",
           "recipientPhone",
           "message",
+          "messageLabel",
           "publicUrl"
         ]
       },

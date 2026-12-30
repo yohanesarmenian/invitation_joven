@@ -142,6 +142,7 @@ export const isDistributionPrepared = (v: unknown): v is DistributionPrepared =>
   isDistributionState(v) &&
   nullable((v as DistributionPrepared).recipientPhone, phone) &&
   text((v as DistributionPrepared).message) &&
+  text((v as DistributionPrepared).messageLabel) &&
   text((v as DistributionPrepared).publicUrl);
 
 const sendQuery = (phone: string | null, message: string) =>

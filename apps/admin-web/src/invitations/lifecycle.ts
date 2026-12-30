@@ -21,7 +21,7 @@ import {
   isInviteeMutation,
   isPublicUrl,
 } from "./contract";
-import { isMessageTemplate, recordedRsvpTemplate } from "./message-template";
+import { isMessageTemplate, recordedRsvpMessage } from "./message-template";
 import {
   isMessageTemplateLibrary,
   type ShareContext,
@@ -297,6 +297,9 @@ export async function loadMessageContext(
       return { kind: "unavailable" };
     const { invitation } = detail.data;
     if (invitation.status === "ARCHIVED") return { kind: "archived" };
+    const assigned = library.data.templates.find(
+      ({ id }) => id === invitation.messageTemplate?.id,
+    );
     return {
       kind: "loaded",
       data: {
@@ -305,7 +308,7 @@ export async function loadMessageContext(
         assigned: invitation.messageTemplate ?? null,
         general: library.data.general.template,
         templates: library.data.templates,
-        recorded: recordedRsvpTemplate(
+        recorded: recordedRsvpMessage(
           invitation.rsvp && {
             status: invitation.rsvp.status,
             guestSelfServiceDisabled: invitation.rsvp.guestSelfServiceDisabled,
@@ -313,6 +316,11 @@ export async function loadMessageContext(
               ...event,
               count: event.expectedAttendeeCount,
             })),
+          },
+          assigned && {
+            archived: assigned.archivedAt !== null,
+            body: assigned.body,
+            name: assigned.name,
           },
         ),
       },

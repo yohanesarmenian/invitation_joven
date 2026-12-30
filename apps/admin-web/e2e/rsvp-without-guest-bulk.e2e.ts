@@ -377,3 +377,38 @@ for (const width of [1280, 375]) {
     await noOverflow(page);
   });
 }
+
+test("a household marked Tanpa RSVP shares its assigned template, labelled as adapted", async ({
+  page,
+}) => {
+  // msgtpl-*: Household 01 is assigned Keluarga Pria, a template without RSVP wording.
+  await login(page, "msgtpl-tanpa-bulk@example.com");
+  await page.goto("/invitations");
+  await page.getByRole("checkbox", { name: "Pilih Household 01" }).check();
+  await page.getByRole("button", { name: "Atur RSVP", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Tanpa RSVP dari tamu…" }).click();
+  await page
+    .getByRole("dialog", { name: "Tanpa RSVP dari tamu" })
+    .getByRole("button", { name: "Periksa", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Periksa sebelum menyimpan" })
+    .getByRole("button", { name: "Simpan 1 undangan", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Hasil Tanpa RSVP" }),
+  ).toContainText("1 undangan disimpan tanpa RSVP dari tamu.");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("link", { name: "Household 01", exact: true }).click();
+  await page.getByRole("button", { name: "Siapkan Pesan" }).click();
+  await expect(page.getByTestId("share-template")).toHaveText(
+    "Keluarga Pria (tanpa RSVP)",
+  );
+  await expect(page.getByTestId("share-recorded")).toHaveText(
+    "Undangan ini tanpa RSVP dari tamu, jadi pesan tidak memuat permintaan RSVP.",
+  );
+  await expect(page.getByLabel("Pratinjau pesan")).toHaveValue(
+    /^Halo Greeting 1, keluarga pria mengundang Anda: http:\/\/localhost:3000\/i\//,
+  );
+});

@@ -339,7 +339,7 @@ describe("invitation form template choice", () => {
 it("shares the recorded answer instead of any template once the family has answered", () => {
   const answered = context({
     assigned: assignedTo(groom),
-    recorded: "Halo [nama]",
+    recorded: { label: "Konfirmasi kehadiran", template: "Halo [nama]" },
   });
   for (const choice of [AS_ASSIGNED, GENERAL_CHOICE, any.id])
     expect(resolveShare(answered, choice)).toEqual({
@@ -348,7 +348,13 @@ it("shares the recorded answer instead of any template once the family has answe
     });
   expect(
     resolveShare(
-      context({ assigned: assignedTo(groom), recorded: TANPA_RSVP_MESSAGE }),
+      context({
+        assigned: assignedTo(groom),
+        recorded: {
+          label: "Undangan tanpa RSVP",
+          template: TANPA_RSVP_MESSAGE,
+        },
+      }),
       AS_ASSIGNED,
     ),
   ).toEqual({ label: "Undangan tanpa RSVP", body: TANPA_RSVP_MESSAGE });
@@ -356,7 +362,16 @@ it("shares the recorded answer instead of any template once the family has answe
   expect(
     shareChange(
       share,
-      { ...share, context: { ...answered, recorded: "Halo lagi [nama]" } },
+      {
+        ...share,
+        context: {
+          ...answered,
+          recorded: {
+            label: "Konfirmasi kehadiran",
+            template: "Halo lagi [nama]",
+          },
+        },
+      },
       AS_ASSIGNED,
     ),
   ).toBe("content");
